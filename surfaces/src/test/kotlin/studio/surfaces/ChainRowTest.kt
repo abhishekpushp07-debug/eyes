@@ -13,9 +13,6 @@ import studio.engine.session.Intent
 import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
-import studio.surfaces.hearing.Chain
-import studio.surfaces.hearing.ChainLink
-import studio.surfaces.hearing.NONE
 import studio.surfaces.hearing.ONE
 import studio.ui.kit.tokens.Haptics
 import kotlin.test.assertEquals
@@ -68,21 +65,6 @@ internal class ChainRowTest {
             assertEquals(listOf("Proof 1 of 2: still empty.", "Proof 2 of 2: $WEIGHED"), places())
             assertEquals(listOf(null, null), states())
         }
-
-    /** What the eye sees of it: the ring is whole again, whichever of the two went. */
-    @Test
-    fun aJoinIsOpenOnlyWhileBothProofsLieThere() {
-        for (place in listOf(NONE, ONE)) {
-            val row = Chain(ONE + ONE)
-            repeat(ONE + ONE) { row.lay(ChainLink(TICKET, WEIGHT)) }
-            assertNull(row.parted)
-            row.part(NONE, ONE)
-            assertEquals(NONE..ONE, row.parted)
-            row.takeOut(place)
-            assertNull(row.parted)
-            assertEquals(place, row.next)
-        }
-    }
 
     @Test
     fun whatHeTookOutIsNotLaidDownWithTheRest() {
@@ -148,10 +130,10 @@ internal class ChainRowTest {
             assertEquals(listOf<Target>(Target.Against(atHome, SetOf(setOf(vanLine, slip)))), laid)
         }
 
-    /** The room had moved on. The paper is still in his hand, and the place it was meant for is still empty. */
+    /** The story has published since he saw the page, and the question is the same. */
     @Test
-    fun aProofThatCameTooLateIsNotInTheRow() =
-        sit(chain) {
+    fun aProofLaidOnAPageThatIsAMomentOldCompletesTheRow() =
+        sit(chain, chain) {
             layVan()
             pull(TICKET)
             pick(WEIGHT)
@@ -159,10 +141,25 @@ internal class ChainRowTest {
             hearing.session.intent(Intent.SetPace(Pace.FAST))
             hearing.settle()
             lay.activate()
+            screen.advance(OVER)
+            assertEquals(listOf<Target>(Target.Against(atHome, SetOf(setOf(vanLine, slip)))), laid)
+        }
+
+    /** The room had moved on. His proof does not begin the row of the next question, and he hears why. */
+    @Test
+    fun aProofForAQuestionThatHasPassedIsNotInTheNextRow() =
+        sit(chain, chain) {
+            layVan()
+            pull(TICKET)
+            pick(WEIGHT)
+            val lay = nodes().single { it.label == LAY }
+            hearing.play(Target.Against(atHome, SetOf(setOf(vanLine, slip))))
+            lay.activate()
+            screen.advance(OVER)
             assertEquals(emptyList(), laid)
             assertNull(nodes().firstOrNull { it.label == LAY }, "It lies on the table again")
-            assertNotNull(nodes().firstOrNull { it.label == words("hearing.bench.wait") }, "and he hears why")
-            assertEquals(listOf("Proof 1 of 2: Gate book. 21:12, in, one van", "Proof 2 of 2: still empty."), places())
+            assertNotNull(nodes().firstOrNull { it.label == words("hearing.bench.passed") }, "and he hears why")
+            assertEquals(listOf("Proof 1 of 2: still empty.", "Proof 2 of 2: still empty."), places())
         }
 
     /** The bench asks the same again: he begins with an empty row, and nothing of the old one goes along. */

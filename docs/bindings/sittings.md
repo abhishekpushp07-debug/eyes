@@ -70,7 +70,10 @@ degrees = [
   the player reads neither: the one with `onTimeout = true` lets the answer come. The bench asks for the ground in the next question, without a clock.
   Without the tool it is asked in words, like every other question.
 - A window needs something of the player's between its question and its `until`: a question that waits, or a line of his own. The story runs on
-  until it meets one, so a window without it opens and shuts in the same breath.
+  until it meets one, so a window without it opens and shuts in the same breath. At a line of his own he lays a paper only while nobody else has the
+  floor. A question is his to answer whoever has it.
+- A `[[choice.claim]]` quotes the record, and the record begins at `from`: what was said before it, by somebody without a seat, in a chat of another
+  place or in a voice note is not on it, and no paper can be laid against that.
 - `caller = "P07"` and `P07 = "nell"` under `voices` say: whoever holds P07 knows that the number is Nell's. Until then it is a voice of its own.
 
 ## What is refused
@@ -87,17 +90,22 @@ degrees = [
 | an outcome can never be the one | move it above the one that always holds first |
 | a question asks for a paper that no road brings in time | give the paper earlier, or close the window later |
 | a question asks for a line of an old chat that no file opens | an old chat is read in the files and nowhere else. Give `files.toml` a `[[file]]` with `thread = "..."` and the moment from which it is there |
-| on this road he comes to a question without anything that is right there, and stands still for good | the question waits, and he has nothing that ends it. The message names the shortest such road. Give him the paper there too, or another right one, or write an option that needs no paper |
-| a question can never be answered | put a question or a line of the player's before its `until` |
+| on this road he comes to a question without anything that is right there, and stands still for good | the question waits, and he has nothing that ends it. The message names the shortest such road. Bring the paper before that road parts, for the same pin cannot stand in two branches. Or give that road a right paper of its own, or write an option that needs no paper. `# MEANT` does not help here |
+| a question can never be answered | put a question or a line of the player's before its `until`. If somebody has the floor at each of them, give it to the player in `floors` |
+| a sentence is not on the record by then | let `from` begin before it, give whoever says it a seat, or quote other words in the `[[choice.claim]]` |
+| an answer asks for more papers than the table has places | an exhibit is one paper, a chain has as many places as its `voices`. Several papers of which one is enough are several `against(..)` |
+| an answer asks for something that cannot be laid on the table | a paper is `pin(..)`, `file(..)`, `line(..)`, `row(..)`, `message(..)` or `thread(..)` |
+| an answer names no sentence | the others do, so write `against(..)` around its paper too |
 
-Six things are only warnings, because each of them may be the point:
+Seven things are only warnings, because each of them may be the point:
 
 | You read | You do |
 | --- | --- |
 | this line is not on the record | the record is kept in the room, and in every conversation where the sitting begins, gives somebody the floor or puts a question. Let a floor or a move stand in this one too, or leave it if it is said under the table. You read it once for each conversation |
 | "..." is not on the record | a clerk writes down `Name: "words"`, with a name or an alias of the cast at the start of the line or after a stop, and what the same person goes on to say in that line. `A stranger: "..."`, `Nell turns to Kit: "..."` and a new line that begins with a quotation are nobody's. If somebody says these words, put their `Name:` right before them. Something that is only read needs no colon: `The sign says "open"` |
-| on this road he comes to a question without anything that is right there, and the scene is lost | the evening goes on, but he has never had a chance. Bring the paper before that road parts, or give that road a right paper of its own. If it is the price of what he did, write `# MEANT: why` above the question in the story: a release waits for one or the other. You read it once for each question |
-| not checked: more roads lead here than the studio can follow | go through it yourself: does he always have one of these papers by then? Then write `# MEANT: why` above the question. A release does not wait for it |
+| on this road he comes to a question without anything that is right there, and the scene is lost | the evening goes on, but he has never had a chance. Bring the paper, or the sentence it is laid against, before that road parts, or give that road a right paper of its own. A paper that was only offered comes for sure when you take `grant = "manual"` away. If it is the price of what he did, write `# MEANT: why` above the question in the story: a release waits for one or the other. You read it once for each question |
+| on this road the story runs past a question without waiting for him | the table opens and shuts before he can lay anything. Put a question or a line of his own before its `until` on that road too, or write `# MEANT: why` |
+| not checked: more roads lead here than the studio can follow | go through it yourself: does he always have one of these papers by then? Then write `# MEANT: why` above the question: a release waits until you have. Fewer `% IF` around the papers let the studio count again |
 | "Kit" speaks here without a seat | a clerk writes down only who has a seat. Add one to `seats`, or leave it if nobody writes it down. You read it once for each person |
 | this question counts two voices, and both are one person | leave it if that is the secret. The room cannot know it yet |
 

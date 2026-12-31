@@ -1,0 +1,1729 @@
+base 093046b5e02465927cd4af65f694ad72155beffb
+diff --git a/app/src/main/kotlin/studio/app/book3/HisRecords.kt b/app/src/main/kotlin/studio/app/book3/HisRecords.kt
+new file mode 100644
+index 000000000..a44417eaf
+--- /dev/null
++++ b/app/src/main/kotlin/studio/app/book3/HisRecords.kt
+@@ -0,0 +1,87 @@
++package studio.app.book3
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.Stable
++import androidx.compose.runtime.collectAsState
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Modifier
++import kotlinx.collections.immutable.PersistentList
++import kotlinx.collections.immutable.persistentListOf
++import kotlinx.collections.immutable.toPersistentList
++import studio.apps.files.play.PaperRow
++import studio.apps.files.play.PaperShelf
++import studio.apps.files.play.PlayPapers
++import studio.engine.paper.WrittenPaper
++import studio.engine.paper.WrittenPapers
++import studio.engine.phone.Phones
++import studio.engine.session.SessionState
++import studio.kernel.Lexicon
++import studio.script.model.ContactKind
++import studio.script.model.LexKeys
++import studio.script.model.words.P70Words
++import studio.surfaces.hearing.writtenRecord
++import studio.ui.kit.Studio
++
++/**
++ * The records of his hearings, for his Files app: tonight's while it is being written, and those of every evening before. What he
++ * signed is laid beside them with the pages of Phase 71.
++ */
++@Stable
++internal class HisRecords(
++    private val at: PlayingTitle,
++) : PlayPapers {
++    private val written = WrittenPapers(at.owner)
++
++    /** Null until the save has been read. */
++    private var earlier by mutableStateOf<PersistentList<WrittenPaper>?>(null)
++
++    @Composable
++    override fun shelf(frame: SessionState): PaperShelf {
++        LaunchedEffect(frame.playback) { earlier = written.earlier(at.owner.state.value) }
++        val lexicon = Studio.lexicon
++        val old = earlier
++        return remember(this, frame, old, lexicon) {
++            if (at.isInHisHand(frame)) {
++                PaperShelf(records(frame, old).map { it.row(lexicon) }.toPersistentList(), whole = old != null)
++            } else {
++                PaperShelf(persistentListOf())
++            }
++        }
++    }
++
++    @Composable
++    override fun Page(
++        key: String,
++        modifier: Modifier,
++    ) {
++        val frame by at.owner.state.collectAsState()
++        val paper = remember(frame, earlier, key) { records(frame, earlier).find { it.key == key } } ?: return
++        writtenRecord(paper, at.cast, open = paper.episode == frame.episode, modifier)
++    }
++
++    private fun records(
++        frame: SessionState,
++        old: PersistentList<WrittenPaper>?,
++    ): List<WrittenPaper> = (written.now(frame) + old.orEmpty()).filter { it.kind == WrittenPaper.Kind.RECORD }
++}
++
++/** Every evening may have a sitting of the same name. */
++private val WrittenPaper.key: String get() = "${episode.season.value}/${episode.episode}/${id.value}"
++
++private fun WrittenPaper.row(lexicon: Lexicon): PaperRow {
++    val kind = lexicon.text(P70Words.RECORD)
++    val day = lines.firstNotNullOfOrNull { it.at }?.date
++    val note = if (day == null) kind else lexicon.text(LexKeys.FILES_META, "kind" to kind, "date" to day.format())
++    return PaperRow(key, title, note, lines.map { it.text }.toPersistentList())
++}
++
++/** Nobody carries the records of his own hearings on the phone of somebody else. */
++private fun PlayingTitle.isInHisHand(frame: SessionState): Boolean {
++    val phone = Phones.inHand(frame)?.phone ?: return true
++    val owner = Phones.all(title).firstOrNull { it.id == phone }?.owner
++    return title.cast.contacts.any { it.id == owner && it.kind == ContactKind.ME }
++}
+diff --git a/app/src/main/kotlin/studio/app/book3/P70Wiring.kt b/app/src/main/kotlin/studio/app/book3/P70Wiring.kt
+index 59b2af523..f292cf0af 100644
+--- a/app/src/main/kotlin/studio/app/book3/P70Wiring.kt
++++ b/app/src/main/kotlin/studio/app/book3/P70Wiring.kt
+@@ -1,8 +1,10 @@
+ package studio.app.book3
+ 
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.remember
+ import studio.app.LocalTitleFeedback
++import studio.apps.files.play.LocalPlayPapers
+ import studio.media.audio.TitleSound
+ import studio.surfaces.hearing.HearingPlugin
+ import studio.surfaces.hearing.RoomSound
+@@ -25,6 +27,13 @@ internal object P70Wiring : PhaseWiring {
+         return listOf(room) + ALIKE.map(room::asked)
+     }
+ 
++    /** What the clerk has written lies in his files, while the hearing goes on and evenings later. */
++    @Composable
++    override fun Around(
++        at: PlayingTitle,
++        content: @Composable () -> Unit,
++    ) = CompositionLocalProvider(LocalPlayPapers provides remember(at) { HisRecords(at) }, content)
++
+     private val ALIKE = listOf("chain", "objection", "plea")
+ }
+ 
+diff --git a/app/src/test/kotlin/studio/app/book3/RecordInFilesTest.kt b/app/src/test/kotlin/studio/app/book3/RecordInFilesTest.kt
+new file mode 100644
+index 000000000..e2606e2b2
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/RecordInFilesTest.kt
+@@ -0,0 +1,188 @@
++@file:Suppress("MagicNumber") // Evenings, and how far a finger pulls a page.
++
++package studio.app.book3
++
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import studio.app.ActivityFrames
++import studio.app.SlicePlayer
++import studio.app.action
++import studio.app.labels
++import studio.engine.phone.Phones
++import studio.engine.session.SessionStatus
++import studio.engine.sitting.SittingReader
++import studio.kernel.PhoneId
++import studio.ui.testkit.audit.readAloud
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** What the clerk writes down lies in his files: while the hearing goes on, and two evenings later. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], application = ThreeEveningsApp::class, qualifiers = "w360dp-h640dp-xhdpi")
++internal class RecordInFilesTest {
++    @get:Rule val frames = ActivityFrames()
++
++    @Test
++    fun heReadsTheRecordWhileTheyWaitForHimAndTwoEveningsLater() =
++        inTheHearing(frames) {
++            until(QUESTION)
++            opensTheRecord()
++            photo("record-tonight")
++            assertTrue(said().last() in lines().last(), "he sees the last word: ${lines()}")
++            val tonight = readsAll()
++            assertEquals(said().size, tonight.size)
++            for ((line, words) in tonight.zip(said())) assertTrue(words in line, "$words: $line")
++            goTo(ROOM)
++            assertTrue(QUESTION in seen() && TABLE in seen(), "he is still asked: ${seen()}")
++            assertTrue(offers("Who else has a key to the shutter?") != null)
++
++            touch("Who else has a key to the shutter?")
++            opensTheRecord()
++            assertTrue(said().last() in lines().last(), "it has grown: ${lines()}")
++            goTo(ROOM)
++
++            val whole = nextEvening(2)
++            assertEquals(tonight, whole.take(tonight.size))
++            assertTrue(whole.size > tonight.size)
++            assertEquals(whole, nextEvening(3))
++            photo("record-two-evenings-later")
++        }
++
++    /** His papers stay in his pocket. On her phone there are only hers, and no heading over nothing. */
++    @Test
++    @Config(application = BorrowedPhoneApp::class)
++    fun onThePhoneOfSomebodyElseLiesNoneOfHisPapers() =
++        inTheHearing(frames) {
++            endsTheEvening()
++            assertTrue(holds(PhoneId("bea")), "${Phones.inHand(state)}")
++            toHisFiles()
++            photo("files-of-hers")
++            assertTrue(seen().none { it == "Written down" || it.startsWith("Record") }, "${seen()}")
++        }
++
++    /** The smallest phone and the largest letters. Whatever took the phone away, the page lies open and the way out stands over it. */
++    @Test
++    @Config(application = HearingAway::class, qualifiers = "w360dp-h568dp-mdpi")
++    fun theRecordLiesOpenWhereverHeHasBeen() {
++        val before = RuntimeEnvironment.getFontScale()
++        RuntimeEnvironment.setFontScale(2f)
++        try {
++            inTheHearing(frames) {
++                until(QUESTION)
++                opensTheRecord()
++                for ((road, go) in roads) {
++                    go(this)
++                    rest()
++                    if (lines().isEmpty()) toHisFiles()
++                    assertTrue(lines().isNotEmpty(), "$road: ${seen()}")
++                    val way = nodes().first { "Files" in it.labels() && it.action() != null }.boundsInWindow
++                    assertTrue(way.top >= 0f && way.height >= 48f, "$road: $way")
++                    assertTrue(root.readAloud().any(LINE::containsMatchIn), "$road: nobody reads it aloud")
++                }
++                back()
++                assertTrue("Written down" in seen(), "Back leads to the list: ${seen()}")
++            }
++        } finally {
++            RuntimeEnvironment.setFontScale(before)
++        }
++    }
++
++    /** To the end of this evening, through the library into the next, and there to the record of the first. */
++    private fun SlicePlayer.nextEvening(number: Int): List<String> {
++        endsTheEvening()
++        assertEquals(number, state.episode.episode)
++        opensTheRecord()
++        return readsAll()
++    }
++
++    private fun SlicePlayer.endsTheEvening() {
++        repeat(EVERY_ANSWER) {
++            if (state.status == SessionStatus.EPISODE_ENDED) return@repeat
++            answerWithWords(
++                state.interaction
++                    ?.options
++                    ?.lastOrNull { !it.tried }
++                    ?.label,
++            )
++        }
++        assertEquals(SessionStatus.EPISODE_ENDED, state.status)
++        leave()
++        openParcel("The Last Word")
++        rest()
++    }
++
++    /** Out of the room first, if he sits there. */
++    private fun SlicePlayer.toHisFiles() {
++        if (offers(TABLE) != null) goTo(TABLE)
++        goTo("Home")
++        goTo("Files")
++    }
++
++    private fun SlicePlayer.opensTheRecord() {
++        toHisFiles()
++        if (lines().isEmpty()) {
++            photo("files")
++            assertTrue("Written down" in seen(), "his papers have a place of their own: ${seen()}")
++            press("the record", assertNotNull(theRow(), "${seen()}"))
++            advanceUntil("the page") { lines().isNotEmpty() }
++        }
++        settle(STILL)
++    }
++
++    /** The bar that leads back to the room has the same name. */
++    private fun SlicePlayer.theRow() =
++        nodes().firstOrNull { node ->
++            val labels = node.labels()
++            ROOM in labels && labels.any { it.startsWith("Record") } && node.action() != null
++        }
++
++    private fun SlicePlayer.goTo(step: String) {
++        advanceUntil(step) { offers(step) != null }
++        press(step, assertNotNull(offers(step)))
++        settle(STILL)
++    }
++
++    private fun SlicePlayer.lines() = nodes().flatMap { it.labels() }.filter { LINE.containsMatchIn(it) }
++
++    private fun SlicePlayer.readsAll(): List<String> {
++        pull(-FAR)
++        val read = linkedSetOf<String>()
++        repeat(EVERY_ANSWER) {
++            read += lines()
++            pull(A_LITTLE)
++        }
++        return read.toList()
++    }
++
++    private fun SlicePlayer.pull(by: Float) {
++        val page = nodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.ScrollBy)?.action }
++        val _ = page(0f, by)
++        settle(STILL)
++    }
++
++    private fun SlicePlayer.said(): List<String> =
++        assertNotNull(SittingReader(session).view(state)).record.lines.map { it.text }
++
++    private companion object {
++        const val QUESTION = "What do you ask her?"
++        const val EVERY_ANSWER = 40
++        const val FAR = 100_000f
++        const val A_LITTLE = 300f
++        val LINE = Regex("^Line \\d+\\.")
++        val roads =
++            toolRoads.filterKeys { it.startsWith("Back").not() } +
++                mapOf<String, (SlicePlayer) -> Unit>(
++                    "The library" to {
++                        it.leave()
++                        it.openParcel("The Last Word")
++                    },
++                )
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/ThreeEvenings.kt b/app/src/test/kotlin/studio/app/book3/ThreeEvenings.kt
+new file mode 100644
+index 000000000..10ea218b0
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/ThreeEvenings.kt
+@@ -0,0 +1,117 @@
++@file:Suppress("MagicNumber") // Evenings, and the place of one operation in them.
++
++package studio.app.book3
++
++import kotlinx.serialization.json.Json
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import kotlinx.serialization.json.jsonArray
++import kotlinx.serialization.json.jsonObject
++import studio.app.InterruptionApp
++import studio.app.TestPacks
++import studio.engine.session.PackSource
++import studio.engine.world.EpisodeKey
++import studio.kernel.ContactId
++import studio.kernel.Outcome
++import studio.kernel.PhoneId
++import studio.kernel.TitleId
++import studio.script.model.TitleManifest
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
++import studio.script.model.ir.SysEvent
++import studio.script.model.pack.TitlePack
++import studio.script.model.story.Device
++import studio.script.model.story.PhoneTurns
++import studio.script.model.story.PhonesTable
++import studio.script.model.story.StoryEvents
++
++private val lastWord = TitleId("p70")
++private const val THIRD = 3
++
++/** "The Last Word" with a third evening that only a test knows: the second once more. */
++internal class ThreeEvenings(
++    private val packs: PackSource,
++) : PackSource by packs {
++    override suspend fun title(id: TitleId): Outcome<TitlePack> = packs.title(id).map { it.copy(manifest = more(it)) }
++
++    override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> {
++        if (key.episode < THIRD) return packs.episode(key)
++        return packs.episode(key.copy(episode = THIRD - 1)).map { pack ->
++            pack.run {
++                EpisodePack(
++                    header.copy(episode = THIRD),
++                    ops,
++                    interactions,
++                    pages,
++                    pins,
++                    places,
++                    assets,
++                    direction,
++                    infoPages,
++                    tables,
++                )
++            }
++        }
++    }
++
++    private fun more(title: TitlePack): TitleManifest {
++        val form = TitleManifest.serializer()
++        val whole = Json.encodeToJsonElement(form, title.manifest).jsonObject
++        val season =
++            whole
++                .getValue("seasons")
++                .jsonArray
++                .single()
++                .jsonObject
++        val evenings = season.getValue("episodes").jsonArray
++        val third = evenings.last().jsonObject + mapOf("id" to JsonPrimitive("e3"), "number" to JsonPrimitive(THIRD))
++        val longer = JsonObject(season + ("episodes" to JsonArray(evenings + JsonObject(third))))
++        return Json.decodeFromJsonElement(form, JsonObject(whole + ("seasons" to JsonArray(listOf(longer)))))
++    }
++}
++
++internal class ThreeEveningsApp : InterruptionApp() {
++    override fun source(): PackSource = ThreeEvenings(TestPacks(listOf(lastWord)))
++}
++
++/** On his second evening somebody else's phone lies in his hand, from the first words on. */
++internal class BorrowedPhoneApp : InterruptionApp() {
++    override fun source(): PackSource = BorrowedPhone(TestPacks(listOf(lastWord)))
++}
++
++private class BorrowedPhone(
++    private val packs: PackSource,
++) : PackSource by packs {
++    private val pell = ContactId("pell")
++    private val bea = ContactId("bea")
++    private val his = PhoneId("pell")
++    private val hers = PhoneId("bea")
++
++    override suspend fun title(id: TitleId): Outcome<TitlePack> =
++        packs.title(id).map { title ->
++            val phones = PhonesTable(listOf(Device(his, pell, title.cast.threads.map { it.id }), Device(hers, bea)))
++            title.copy(tables = title.tables + PhonesTable.TABLE.run { name to encode(phones) })
++        }
++
++    /** Every operation keeps its place: what the sergeant says first gives way to the hand that takes her phone. */
++    override suspend fun episode(key: EpisodeKey): Outcome<EpisodePack> =
++        packs.episode(key).map { pack ->
++            val taken = SysEvent(StoryEvents.HANDOVER, mapOf("phone" to hers.value, "holder" to pell.value))
++            val said = pack.ops.indexOfFirst { it is Op.Narrate }
++            pack.run {
++                EpisodePack(
++                    header,
++                    if (key.episode == 1) ops else ops.toMutableList().also { it[said] = Op.Sys(taken) },
++                    interactions,
++                    pages,
++                    pins,
++                    places,
++                    assets,
++                    direction,
++                    infoPages,
++                    tables + PhoneTurns.TABLE.run { name to encode(PhoneTurns(his, pell)) },
++                )
++            }
++        }
++}
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt b/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
+index 20a6dad4a..2fc06974c 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/EpisodeFiles.kt
+@@ -38,6 +38,7 @@ import studio.apps.files.log.register
+ import studio.apps.files.paper.Liftable
+ import studio.apps.files.paper.LiftableImage
+ import studio.apps.files.paper.inHand
++import studio.apps.files.play.paperDesk
+ import studio.engine.query.fileAnswers
+ import studio.engine.query.selectors
+ import studio.engine.session.Intent
+@@ -116,7 +117,7 @@ private class EpisodeFiles(
+                 FilesPlugin(labelKey, { null }, { _, row -> selected = row }, queries, session)
+             }
+         if (hit == null) {
+-            plugin.Screen(route, host)
++            paperDesk(frame, background) { plugin.Screen(route, host) }
+         } else {
+             PageBackHandler { if (selected === hit) selected = null }
+             withFileVisit({ selected === hit }) {
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/list/FileListing.kt b/apps/files/src/main/kotlin/studio/apps/files/list/FileListing.kt
+index 56deaf8f5..46999a24b 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/list/FileListing.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/list/FileListing.kt
+@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.foundation.lazy.LazyListScope
+ import androidx.compose.foundation.lazy.items
+ import androidx.compose.foundation.text.BasicTextField
+ import androidx.compose.foundation.text.input.TextFieldLineLimits
+@@ -38,6 +39,9 @@ import kotlinx.collections.immutable.persistentListOf
+ import kotlinx.coroutines.isActive
+ import kotlinx.coroutines.launch
+ import studio.apps.files.evidenceButton
++import studio.apps.files.play.FoundPapers
++import studio.apps.files.play.foundPapers
++import studio.apps.files.play.paperRows
+ import studio.apps.files.withFileVisit
+ import studio.script.model.LexKeys
+ import studio.script.model.ir.FileContent
+@@ -113,6 +117,7 @@ internal fun catalogScreen(
+     val scope = rememberCoroutineScope()
+     var opening by remember(open) { mutableStateOf(false) }
+     LaunchedEffect(state, state.input.text.toString()) { state.refresh() }
++    val written = foundPapers(state.input.text.toString())
+     Column(
+         Modifier.fillMaxSize().background(Studio.colors.surface0).padding(Studio.dimens.space16),
+         verticalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
+@@ -136,16 +141,24 @@ internal fun catalogScreen(
+                         }
+                     }
+                 }
+-                if (state.empty) {
+-                    item(contentType = "empty") {
+-                        Text(Studio.lexicon.text(LexKeys.SEARCH_EMPTY), style = Studio.type.bodySmall)
+-                    }
+-                }
++                belowTheFiles(state, written)
+             }
+         }
+     }
+ }
+ 
++private fun LazyListScope.belowTheFiles(
++    state: FileListingState,
++    written: FoundPapers,
++) {
++    paperRows(written)
++    if (state.empty && written.empty) {
++        item(contentType = "empty") {
++            Text(Studio.lexicon.text(LexKeys.SEARCH_EMPTY), style = Studio.type.bodySmall)
++        }
++    }
++}
++
+ @Composable
+ private fun folderHeading(
+     name: String,
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/play/PaperDesk.kt b/apps/files/src/main/kotlin/studio/apps/files/play/PaperDesk.kt
+new file mode 100644
+index 000000000..739eac49e
+--- /dev/null
++++ b/apps/files/src/main/kotlin/studio/apps/files/play/PaperDesk.kt
+@@ -0,0 +1,84 @@
++package studio.apps.files.play
++
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.ProvidableCompositionLocal
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
++import androidx.compose.runtime.saveable.rememberSaveable
++import androidx.compose.runtime.setValue
++import androidx.compose.runtime.staticCompositionLocalOf
++import androidx.compose.ui.Modifier
++import studio.apps.files.fileActionButton
++import studio.apps.files.withFileVisit
++import studio.engine.session.SessionState
++import studio.script.model.LexKeys
++import studio.ui.kit.Studio
++import studio.ui.phone.shell.LocalToolMemory
++import studio.ui.phone.shell.PageBackHandler
++import kotlin.coroutines.CoroutineContext
++
++/** The rows for the [list] of files, or in its place the paper he has opened. */
++internal class LaidPapers(
++    val shelf: PaperShelf,
++    val background: CoroutineContext,
++    val open: (String) -> Unit,
++)
++
++internal val LocalLaidPapers: ProvidableCompositionLocal<LaidPapers?> = staticCompositionLocalOf { null }
++
++/**
++ * Which paper lies open is kept where the phone keeps his tables: the settings, the library and an ended app give it back as he
++ * left it. The list itself remembers what it always did.
++ */
++@Composable
++internal fun paperDesk(
++    frame: SessionState,
++    background: CoroutineContext,
++    list: @Composable () -> Unit,
++) {
++    val papers = LocalPlayPapers.current ?: return list()
++    val phone = LocalSaveableStateRegistry.current
++    val shelf = papers.shelf(frame)
++    val desk: @Composable () -> Unit = {
++        var open by rememberSaveable { mutableStateOf<String?>(null) }
++        val key = open?.takeIf(shelf::mayHold)
++        if (key == null) {
++            val laid = remember(shelf, background) { LaidPapers(shelf, background) { open = it } }
++            CompositionLocalProvider(
++                LocalSaveableStateRegistry provides phone,
++                LocalLaidPapers provides laid,
++                content = list,
++            )
++        } else {
++            openPaper(papers, key) { open = null }
++        }
++    }
++    LocalToolMemory.current?.Page(frame, NAME, desk) ?: desk()
++}
++
++/** One of an earlier evening may still be on its way. He waits at its page and not at the list. */
++private fun PaperShelf.mayHold(key: String): Boolean = !whole || rows.any { it.key == key }
++
++@Composable
++private fun openPaper(
++    papers: PlayPapers,
++    key: String,
++    close: () -> Unit,
++) {
++    PageBackHandler(close)
++    withFileVisit {
++        Column(Modifier.fillMaxSize()) {
++            fileActionButton(Studio.lexicon.text(LexKeys.FILES_TITLE), null, click = close)
++            papers.Page(key, Modifier.weight(REST).fillMaxWidth())
++        }
++    }
++}
++
++private const val NAME = "files:written"
++private const val REST = 1f
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/play/PaperRows.kt b/apps/files/src/main/kotlin/studio/apps/files/play/PaperRows.kt
+new file mode 100644
+index 000000000..28792ed59
+--- /dev/null
++++ b/apps/files/src/main/kotlin/studio/apps/files/play/PaperRows.kt
+@@ -0,0 +1,101 @@
++package studio.apps.files.play
++
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.lazy.LazyListScope
++import androidx.compose.foundation.lazy.items
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.semantics.Role
++import kotlinx.coroutines.withContext
++import studio.engine.find.Finds
++import studio.script.model.words.P70Words
++import studio.ui.kit.Studio
++import studio.ui.kit.a11y.heading
++import studio.ui.kit.components.Icon
++import studio.ui.kit.components.Text
++import studio.ui.kit.icons.Icons
++
++/** What the list shows of his papers for these words. It is not [ready] while they are being looked for. */
++internal class FoundPapers(
++    val rows: List<PaperRow>,
++    private val ready: Boolean = true,
++    val open: (String) -> Unit = {},
++) {
++    val empty: Boolean get() = ready && rows.isEmpty()
++}
++
++/** The last rows stay until the new ones are found, as those of the files do. */
++@Composable
++internal fun foundPapers(query: String): FoundPapers {
++    val laid = LocalLaidPapers.current ?: return FoundPapers(emptyList())
++    val rows = laid.shelf.rows
++    var found by remember { mutableStateOf<Pair<String, Set<String>>?>(null) }
++    LaunchedEffect(rows, query) {
++        found =
++            if (query.isBlank()) {
++                null
++            } else {
++                query to withContext(laid.background) { rows.filter { it.has(query) }.mapTo(mutableSetOf()) { it.key } }
++            }
++    }
++    val shown = found
++    if (query.isBlank() || shown == null) return FoundPapers(rows, query.isBlank(), laid.open)
++    return FoundPapers(rows.filter { it.key in shown.second }, shown.first == query, laid.open)
++}
++
++private fun PaperRow.has(query: String): Boolean =
++    Finds
++        .paper(listOf(title) + lines, flows = false)
++        .find(query)
++        ?.places
++        .orEmpty()
++        .isNotEmpty()
++
++/** Below everything that lies on the phone: a paper of an earlier evening that comes late moves nothing under his finger. */
++internal fun LazyListScope.paperRows(papers: FoundPapers) {
++    if (papers.rows.isEmpty()) return
++    item(key = HEADING, contentType = HEADING) {
++        Text(
++            Studio.lexicon.text(P70Words.WRITTEN),
++            Modifier.padding(vertical = Studio.dimens.space12).heading(),
++            style = Studio.type.label,
++            color = Studio.colors.accent,
++        )
++    }
++    items(papers.rows, key = { "$HEADING:${it.key}" }, contentType = { "entry" }) { paperRow(it, papers.open) }
++}
++
++@Composable
++private fun paperRow(
++    paper: PaperRow,
++    open: (String) -> Unit,
++) {
++    Row(
++        Modifier
++            .fillMaxWidth()
++            .clickable(role = Role.Button) { open(paper.key) }
++            .padding(vertical = Studio.dimens.space12),
++        verticalAlignment = Alignment.CenterVertically,
++        horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
++    ) {
++        Icon(Icons.File, null, Modifier.size(Studio.dimens.space24), Studio.colors.onSurfaceMedium)
++        Column {
++            Text(paper.title)
++            Text(paper.note, style = Studio.type.meta, color = Studio.colors.onSurfaceMedium)
++        }
++    }
++}
++
++private const val HEADING = "written"
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/play/PlayPapers.kt b/apps/files/src/main/kotlin/studio/apps/files/play/PlayPapers.kt
+new file mode 100644
+index 000000000..a20e3d3fe
+--- /dev/null
++++ b/apps/files/src/main/kotlin/studio/apps/files/play/PlayPapers.kt
+@@ -0,0 +1,47 @@
++package studio.apps.files.play
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.Immutable
++import androidx.compose.runtime.ProvidableCompositionLocal
++import androidx.compose.runtime.Stable
++import androidx.compose.runtime.staticCompositionLocalOf
++import androidx.compose.ui.Modifier
++import kotlinx.collections.immutable.ImmutableList
++import studio.engine.session.SessionState
++
++/**
++ * What came out of play, such as the record of a hearing. No file of the title is one of these: whoever knows them hands them in
++ * and draws them. This app gives them a heading, a row, the search and the way back.
++ */
++@Stable
++public interface PlayPapers {
++    /** As they stand at this [frame]. There are none on a phone that is not his. */
++    @Composable
++    public fun shelf(frame: SessionState): PaperShelf
++
++    /** Only the paper itself. The way out stands over it. */
++    @Composable
++    public fun Page(
++        key: String,
++        modifier: Modifier,
++    )
++}
++
++/** The newest first. It is not [whole] while the phone still reads what was written on the evenings before. */
++@Immutable
++public data class PaperShelf(
++    val rows: ImmutableList<PaperRow>,
++    val whole: Boolean = true,
++)
++
++/** [note] says what it is and from which day. A search finds it by its [title] and by its [lines]. */
++@Immutable
++public data class PaperRow(
++    val key: String,
++    val title: String,
++    val note: String,
++    val lines: ImmutableList<String>,
++)
++
++/** Null: the files of the title are all there is. */
++public val LocalPlayPapers: ProvidableCompositionLocal<PlayPapers?> = staticCompositionLocalOf { null }
+diff --git a/apps/files/src/test/kotlin/studio/apps/files/play/PaperDeskTest.kt b/apps/files/src/test/kotlin/studio/apps/files/play/PaperDeskTest.kt
+new file mode 100644
+index 000000000..8b3471ade
+--- /dev/null
++++ b/apps/files/src/test/kotlin/studio/apps/files/play/PaperDeskTest.kt
+@@ -0,0 +1,289 @@
++@file:Suppress("MagicNumber") // Pixels of the smallest phone, and an invented day.
++
++package studio.apps.files.play
++
++import android.view.View.MeasureSpec
++import androidx.activity.ComponentActivity
++import androidx.compose.foundation.text.BasicText
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.node.RootForTest
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.semantics.Role
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getAllSemanticsNodes
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.text.AnnotatedString
++import androidx.compose.ui.text.TextLayoutResult
++import androidx.compose.ui.unit.Density
++import kotlinx.collections.immutable.persistentListOf
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.apps.files.filesApp
++import studio.apps.files.filesHost
++import studio.apps.files.playing
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.kernel.AppId
++import studio.kernel.AssetId
++import studio.kernel.ContactId
++import studio.kernel.SeasonId
++import studio.kernel.StoryDate
++import studio.kernel.TitleId
++import studio.script.model.AppDef
++import studio.script.model.Cast
++import studio.script.model.CatalogEntry
++import studio.script.model.Contact
++import studio.script.model.ContactKind
++import studio.script.model.TitleManifest
++import studio.script.model.Words
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.FileContent
++import studio.script.model.ir.FileDef
++import studio.script.model.ir.FileDetails
++import studio.script.model.ir.FileDirectory
++import studio.script.model.ir.FileFolder
++import studio.script.model.ir.FileOrigin
++import studio.script.model.ir.FileVisibility
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.PackHeader
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.pack.TitlePack
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.StudioTheme
++import studio.ui.kit.components.LocalTextLayoutAudit
++import studio.ui.phone.plugin.AppRoute
++import studio.ui.phone.shell.LocalToolMemory
++import studio.ui.phone.shell.ToolMemory
++import studio.ui.testkit.ViewFrames
++import kotlin.coroutines.EmptyCoroutineContext
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** What came out of play lies in his files beside the papers of the title, and he finds, opens and leaves it like one of them. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class PaperDeskTest {
++    private val frames = ViewFrames()
++    private val tonight =
++        PaperRow("e2", "The second day", "Record · 2 Jan 2030", persistentListOf("Who shut the gate?"))
++    private val before = PaperRow("e1", "The first day", "Record · 1 Jan 2030", persistentListOf("Nobody came."))
++    private val written = Papers(PaperShelf(persistentListOf(tonight, before)))
++
++    @Test
++    fun hisPapersStandUnderAHeadingBelowTheFilesTheNewestFirst() =
++        files {
++            assertEquals(listOf("Files", "", "Work", "Notes", WRITTEN, tonight.title, before.title), names())
++            assertTrue(SemanticsProperties.Heading in named(WRITTEN).config)
++            for (paper in listOf(tonight, before)) {
++                val row = named(paper.title)
++                assertEquals(listOf(paper.title, paper.note), row.texts(), "one row, and it says what it is")
++                assertEquals(Role.Button, row.config[SemanticsProperties.Role])
++                assertTrue(row.boundsInRoot.height >= 48f)
++            }
++        }
++
++    @Test
++    fun withoutHisPapersTheListIsTheOneItWas() {
++        var bare = emptyList<Any>()
++        files(papers = null) { bare = nodes().map { it.texts() to it.boundsInRoot } }
++        written.shelf = PaperShelf(persistentListOf())
++        files { assertEquals(bare, nodes().map { it.texts() to it.boundsInRoot }) }
++    }
++
++    @Test
++    fun theButtonAndBackBothLeadToTheList() =
++        files {
++            press(tonight.title)
++            assertEquals(listOf("Files", "Page e2"), names())
++            press("Files")
++            press(before.title)
++            assertEquals(listOf("Files", "Page e1"), names())
++            (view.context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
++            assertTrue(WRITTEN in names())
++        }
++
++    @Test
++    fun aSearchFindsHimAPaperByItsTitleAndByItsLines() =
++        files {
++            val found = { words: String -> write(words).let { names().drop(2) } }
++            assertEquals(listOf(WRITTEN, before.title), found("first"))
++            assertEquals(listOf(WRITTEN, tonight.title), found("gate"))
++            assertEquals(listOf("Work", "Notes"), found("Notes"))
++            assertEquals(1, found("boat").size, "one word that says there is nothing")
++            assertTrue(WRITTEN in found(""))
++        }
++
++    /** The save of the evenings before is still being read when he looks at the list. */
++    @Test
++    fun whatComesLateMovesNothing() {
++        written.shelf = PaperShelf(persistentListOf(tonight), whole = false)
++        files {
++            val rows = { nodes().filter { it.texts().isNotEmpty() }.map { it.texts() to it.boundsInRoot } }
++            val early = rows()
++            written.shelf = PaperShelf(persistentListOf(tonight, before))
++            assertEquals(early, rows().take(early.size))
++            assertEquals(before.title, names().last())
++        }
++    }
++
++    /** The settings, the library and an ended app take the phone away. Until his old paper has been read he waits at its page. */
++    @Test
++    fun thePaperLiesOpenWhenHeComesBack() {
++        val memory = ToolMemory()
++        files(memory = memory) { press(before.title) }
++        written.shelf = PaperShelf(persistentListOf(tonight), whole = false)
++        files(memory = memory) {
++            assertEquals("Files", names().first())
++            assertTrue(WRITTEN !in names(), "the list does not flash up: ${names()}")
++            written.shelf = PaperShelf(persistentListOf(tonight, before))
++            assertEquals(listOf("Files", "Page e1"), names())
++            // On the phone of somebody else there is none of them.
++            written.shelf = PaperShelf(persistentListOf())
++            assertEquals(listOf("Files", "", "Work", "Notes"), names())
++        }
++    }
++
++    @Test
++    fun theWayOutAndEveryWordHaveTheirPlaceOnTheSmallestPhone() {
++        val laid = mutableListOf<TextLayoutResult>()
++        files(letters = 2f, laid = laid) {
++            press(tonight.title)
++            val way = named("Files").boundsInRoot
++            assertTrue(way.height >= 48f && way.top >= 0f && way.bottom <= named("Page e2").boundsInRoot.top, "$way")
++        }
++        assertEquals(emptyList(), laid.filter { it.hasVisualOverflow }.map { it.layoutInput.text.text })
++    }
++
++    private fun page(key: String) = "Page $key"
++
++    private inner class Papers(
++        shelf: PaperShelf,
++    ) : PlayPapers {
++        var shelf by mutableStateOf(shelf)
++
++        @Composable
++        override fun shelf(frame: SessionState): PaperShelf = shelf
++
++        @Composable
++        override fun Page(
++            key: String,
++            modifier: Modifier,
++        ) {
++            if (shelf.rows.any { it.key == key }) BasicText(page(key), modifier)
++        }
++    }
++
++    private inner class Hand(
++        val view: ComposeView,
++    ) {
++        fun nodes(): List<SemanticsNode> {
++            repeat(5) {
++                frames.advance(16)
++                view.measure(
++                    MeasureSpec.makeMeasureSpec(360, MeasureSpec.EXACTLY),
++                    MeasureSpec.makeMeasureSpec(568, MeasureSpec.EXACTLY),
++                )
++                view.layout(0, 0, 360, 568)
++                (view.getChildAt(0) as RootForTest).measureAndLayoutForTest()
++            }
++            return (view.getChildAt(0) as RootForTest).semanticsOwner.getAllSemanticsNodes(true)
++        }
++
++        fun SemanticsNode.texts() = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
++
++        /** The first word of everything that says something, and nothing for the field. */
++        fun names(): List<String> =
++            nodes()
++                .filter { it.texts().isNotEmpty() || SemanticsActions.SetText in it.config }
++                .map { if (SemanticsActions.SetText in it.config) "" else it.texts().first() }
++
++        fun named(name: String): SemanticsNode = nodes().single { it.texts().firstOrNull() == name }
++
++        fun press(name: String) {
++            assertTrue(assertNotNull(named(name).config[SemanticsActions.OnClick].action)())
++            val _ = nodes()
++        }
++
++        fun write(words: String) {
++            val field = nodes().single { SemanticsActions.SetText in it.config }
++            assertTrue(assertNotNull(field.config[SemanticsActions.SetText].action)(AnnotatedString(words)))
++        }
++    }
++
++    private fun files(
++        papers: PlayPapers? = written,
++        memory: ToolMemory? = null,
++        letters: Float = 1f,
++        laid: MutableList<TextLayoutResult> = mutableListOf(),
++        check: Hand.() -> Unit,
++    ) {
++        val pack = EpisodePack(header, listOf(Op.Ask(0), Op.Lock("", true)), listOf(asked))
++        title.playing(pack).use { run ->
++            val session = run.director
++            session.intent(Intent.Focus(OpContext.InApp(app.id)))
++            run.advanceUntilIdle()
++            val plugin = filesApp(session, title, pack, EmptyCoroutineContext)
++            title.filesHost(session).use { host ->
++                frames.mount { view ->
++                    view.setContent {
++                        CompositionLocalProvider(
++                            LocalStudioLexicon provides Words.of("en"),
++                            LocalPlayPapers provides papers,
++                            LocalToolMemory provides memory,
++                            LocalDensity provides Density(1f, letters),
++                            LocalTextLayoutAudit provides { laid += it },
++                        ) {
++                            StudioTheme(reduceMotion = true) { plugin.Screen(AppRoute(app.id), host) }
++                        }
++                    }
++                    Hand(view).check()
++                }
++            }
++        }
++    }
++
++    private companion object {
++        const val WRITTEN = "Written down"
++        val app = AppDef(AppId("archive"), "files", "A")
++        val day = StoryDate(2030, 1, 1)
++        val manifest = TitleManifest(TitleId("sample"), "A", 1, 1, seasons = emptyList(), apps = listOf(app))
++        val header = PackHeader(manifest.id, SeasonId("s"), 1, "", day, "")
++        val notes =
++            FileDef(
++                AssetId("notes"),
++                FileDetails("work", "Notes", day),
++                FileContent.Document("notes", FileOrigin(header.season, 1), 1),
++                FileVisibility.Always,
++            )
++        val title =
++            TitlePack(
++                manifest,
++                Cast(listOf(Contact(ContactId("self"), "B", kind = ContactKind.ME)), emptyList()),
++                emptyMap(),
++                CatalogEntry.from(manifest),
++                emptyMap(),
++                emptyMap(),
++                false,
++                files = FileDirectory(listOf(FileFolder("work", "Work")), listOf(notes)),
++            )
++
++        /** So that the evening is not over. */
++        val asked =
++            InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "Who?", null, listOf(OptionDef("Nobody")))
++    }
++}
+diff --git a/engine/api/engine.api b/engine/api/engine.api
+index bd4a36ceb..98e9bda71 100644
+--- a/engine/api/engine.api
++++ b/engine/api/engine.api
+@@ -1027,11 +1027,12 @@ public final class studio/engine/paper/StatementReader$Writing {
+ }
+ 
+ public final class studio/engine/paper/WrittenPaper {
+-	public synthetic fun <init> (Ljava/lang/String;Lstudio/engine/paper/WrittenPaper$Kind;Ljava/lang/String;Lstudio/engine/world/EpisodeKey;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/paper/WrittenPaper$Signature;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
++	public synthetic fun <init> (Ljava/lang/String;Lstudio/engine/paper/WrittenPaper$Kind;Ljava/lang/String;Lstudio/engine/world/EpisodeKey;Lkotlinx/collections/immutable/PersistentList;Lstudio/engine/paper/WrittenPaper$Signature;Lstudio/engine/paper/WrittenPaper$Room;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+ 	public final fun getEpisode ()Lstudio/engine/world/EpisodeKey;
+ 	public final fun getId-otUj3t8 ()Ljava/lang/String;
+ 	public final fun getKind ()Lstudio/engine/paper/WrittenPaper$Kind;
+ 	public final fun getLines ()Lkotlinx/collections/immutable/PersistentList;
++	public final fun getRoom ()Lstudio/engine/paper/WrittenPaper$Room;
+ 	public final fun getSigned ()Lstudio/engine/paper/WrittenPaper$Signature;
+ 	public final fun getTitle ()Ljava/lang/String;
+ }
+@@ -1056,6 +1057,11 @@ public final class studio/engine/paper/WrittenPaper$Line {
+ 	public final fun getText ()Ljava/lang/String;
+ }
+ 
++public final class studio/engine/paper/WrittenPaper$Room {
++	public final fun getCalled ()Lkotlinx/collections/immutable/PersistentMap;
++	public final fun getSeats ()Lkotlinx/collections/immutable/PersistentList;
++}
++
+ public final class studio/engine/paper/WrittenPaper$Signature {
+ 	public final fun getAt-zJeHqNA ()Lstudio/kernel/StoryInstant;
+ 	public final fun getBy-0Cjv_1o ()Ljava/lang/String;
+diff --git a/engine/src/main/kotlin/studio/engine/paper/WrittenPaper.kt b/engine/src/main/kotlin/studio/engine/paper/WrittenPaper.kt
+index a33db11e4..a5fcba457 100644
+--- a/engine/src/main/kotlin/studio/engine/paper/WrittenPaper.kt
++++ b/engine/src/main/kotlin/studio/engine/paper/WrittenPaper.kt
+@@ -1,11 +1,13 @@
+ package studio.engine.paper
+ 
+ import kotlinx.collections.immutable.PersistentList
++import kotlinx.collections.immutable.PersistentMap
+ import kotlinx.collections.immutable.persistentListOf
+ import studio.engine.world.EpisodeKey
+ import studio.kernel.AssetId
+ import studio.kernel.ContactId
+ import studio.kernel.StoryInstant
++import studio.script.model.story.Sitting
+ 
+ /** A paper that came out of play: rebuilt from the pack and the journal every time, never saved. */
+ @Suppress("LongParameterList")
+@@ -17,6 +19,8 @@ public class WrittenPaper internal constructor(
+     public val lines: PersistentList<Line>,
+     /** Absent while the paper is still being written. */
+     public val signed: Signature? = null,
++    /** Only a record has one. */
++    public val room: Room? = null,
+ ) {
+     public enum class Kind { RECORD, STATEMENT, CHRONOLOGY, SPEECH }
+ 
+@@ -41,4 +45,13 @@ public class WrittenPaper internal constructor(
+         public val by: ContactId,
+         public val at: StoryInstant?,
+     )
++
++    /**
++     * Who sat there, and in [called] what stood under each seat. Whoever is missing there was a figure without a name when he
++     * saw the last of it, and no page that shows this paper may say who it was.
++     */
++    public class Room internal constructor(
++        public val seats: PersistentList<Sitting.Seat>,
++        public val called: PersistentMap<ContactId, String>,
++    )
+ }
+diff --git a/engine/src/main/kotlin/studio/engine/sitting/SeatNames.kt b/engine/src/main/kotlin/studio/engine/sitting/SeatNames.kt
+index ee6550804..e07755bfa 100644
+--- a/engine/src/main/kotlin/studio/engine/sitting/SeatNames.kt
++++ b/engine/src/main/kotlin/studio/engine/sitting/SeatNames.kt
+@@ -14,11 +14,13 @@ import studio.script.model.story.Sitting
+ /**
+  * What may stand under the seats: the name the record used last; before that a name he has met elsewhere, his own, or what
+  * his phone shows for a number. The others are figures. So is everybody in [veiled], known or not, until the record names him.
++ * Whom he meets after the row [until] is still a figure.
+  */
+ internal fun SessionState.seatNames(
+     sitting: Sitting,
+     said: List<RecordLine>,
+     veiled: Set<ContactId>,
++    until: Int = Int.MAX_VALUE,
+ ): PersistentMap<ContactId, String> {
+     val voices = voices(sitting)
+     return sitting.seats
+@@ -28,7 +30,7 @@ internal fun SessionState.seatNames(
+             val voice = voices.speaker(OpContext.InScene, who)
+             // Words that came from a number are not taken for his, even when the engine knows better.
+             val own = said.lastOrNull { it.voice == voice && it.line.by == who.takeIf { number == null } }
+-            val met = voices.isPlayer(who) || (who !in veiled && voices.hasMet(who))
++            val met = voices.isPlayer(who) || (who !in veiled && voices.hasMet(who, until))
+             val name = own?.line?.called ?: number ?: voices.name(who).takeIf { own != null || met }
+             name?.let { who to it }
+         }.toMap()
+diff --git a/engine/src/main/kotlin/studio/engine/sitting/SittingBook.kt b/engine/src/main/kotlin/studio/engine/sitting/SittingBook.kt
+index c1e4c4471..d262b74b4 100644
+--- a/engine/src/main/kotlin/studio/engine/sitting/SittingBook.kt
++++ b/engine/src/main/kotlin/studio/engine/sitting/SittingBook.kt
+@@ -104,13 +104,24 @@ internal class SittingReading(
+     private fun read(): SittingView {
+         val outcome = if (proceedings.over) outcome() else null
+         val lines = record.onPaper().addingAll(listOfNotNull(outcome?.let { WrittenPaper.Line(it) }))
++        val seats = sitting.seats.toPersistentList()
++        // Nobody rises from an empty room and names himself. Its page stays as it was when the last word was said.
++        val until =
++            proceedings.rows
++                .lastOrNull()
++                ?.item
++                ?.seq
++                ?.takeIf { proceedings.left } ?: Int.MAX_VALUE
++        val called = frame.seatNames(sitting, said, entry.veiled(frame.view.raw.cast), until)
++        val room = WrittenPaper.Room(seats, called)
++        val id = AssetId("record.${entry.id}")
+         val paper =
+-            WrittenPaper(AssetId("record.${entry.id}"), WrittenPaper.Kind.RECORD, sitting.name, frame.episode, lines)
++            WrittenPaper(id, WrittenPaper.Kind.RECORD, sitting.name, frame.episode, lines, room = room)
+         return SittingView(
+             id = entry.id,
+             name = sitting.name,
+             kind = sitting.kind,
+-            seats = sitting.seats.toPersistentList(),
++            seats = seats,
+             floor = floor(),
+             speaker = said.lastOrNull()?.line?.by,
+             record = paper,
+@@ -118,7 +129,7 @@ internal class SittingReading(
+             move = move(),
+             custody = sitting.custody?.at(frame.view.storyClock),
+             outcome = outcome,
+-            called = frame.seatNames(sitting, said, entry.veiled(frame.view.raw.cast)),
++            called = called,
+             asked = record.indexOfLast(marks::opposes).takeIf { it in record.indices },
+             asides = taken.asides(record),
+         )
+diff --git a/engine/src/main/kotlin/studio/engine/sitting/Voices.kt b/engine/src/main/kotlin/studio/engine/sitting/Voices.kt
+index 4a5295151..dd5520146 100644
+--- a/engine/src/main/kotlin/studio/engine/sitting/Voices.kt
++++ b/engine/src/main/kotlin/studio/engine/sitting/Voices.kt
+@@ -78,13 +78,19 @@ internal class Voices(
+         return contact.name.takeIf { !contact.isNumber() && hasMet(contact.id) }
+     }
+ 
+-    /** His name has stood over a message, at the head of a chat or before words he spoke. A seat alone names nobody. */
+-    fun hasMet(id: ContactId): Boolean =
+-        frame.view.items(OpContext.InScene).any { it.names(id) } ||
++    /**
++     * His name has stood over a message, at the head of a chat or before words he spoke, no later than [until]. A seat
++     * alone names nobody.
++     */
++    fun hasMet(
++        id: ContactId,
++        until: Int = Int.MAX_VALUE,
++    ): Boolean =
++        frame.view.items(OpContext.InScene).any { it.seq <= until && it.names(id) } ||
+             cast.threads.any { thread ->
+                 val rows = if (thread.kind in NAMELESS) emptyList() else frame.view.items(OpContext.InThread(thread.id))
+                 val head = thread.kind != ThreadKind.GROUP && id in thread.members
+-                rows.any { head || it.names(id) }
++                rows.any { it.seq <= until && (head || it.names(id)) }
+             }
+ 
+     private fun Item.names(id: ContactId): Boolean =
+diff --git a/engine/src/test/kotlin/studio/engine/sitting/RecordRoomTest.kt b/engine/src/test/kotlin/studio/engine/sitting/RecordRoomTest.kt
+new file mode 100644
+index 000000000..e3ca76190
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/sitting/RecordRoomTest.kt
+@@ -0,0 +1,80 @@
++package studio.engine.sitting
++
++import studio.engine.paper.WrittenPaper
++import studio.engine.paper.papers
++import studio.engine.vm.Input
++import studio.kernel.PlaceId
++import studio.script.model.ir.Op
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Target
++import studio.script.model.story.Sitting
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++
++/** A record is read in his files as well, evenings after its room is empty. It names there whom the room named, and nobody else. */
++internal class RecordRoomTest {
++    private val slipOfNell = Sitting.Answer("One", nell, Target.File(slip))
++    private val exhibit =
++        Round(
++            move(Sitting.MoveKind.EXHIBIT).copy(answers = listOf(slipOfNell)),
++            listOf(OptionDef("One", targets = listOf(Target.File(register)))),
++        )
++    private val rise = Op.Scene(PlaceId("hall"), listOf("All rise."))
++    private val ops =
++        listOf(
++            rise,
++            Op.Narrate(listOf("Chair: \"Sit down.\"")),
++            Op.Ask(NOTHING),
++            Op.Narrate(listOf("Chair: \"Enough.\"")),
++            enter(direct),
++            says(nell, "The slip was mine."),
++            rise,
++            Op.Narrate(listOf("Chair: \"Again.\"")),
++            Op.Lock("End", true),
++        )
++    private val room =
++        Room(
++            ops,
++            listOf(exhibit.ask()),
++            sittings =
++                mapOf(
++                    "first" to
++                        sitting(NOTHING, CHAT, listOf(exhibit.move.copy(at = line(ops.indexOf(Op.Ask(NOTHING)))))),
++                    "second" to sitting(AGAIN, ops.lastIndex),
++                ),
++        ).apply { play(Input.Choose(NOTHING, NOTHING)) }
++
++    private fun papers() = room.frame().papers(SittingBook(room.pack), room.title.files)
++
++    private fun List<WrittenPaper>.room(id: String) = assertNotNull(single { it.id.value == "record.$id" }.room)
++
++    /** She has laid down a slip and never said a word. On the way home she writes to him, and the old page still does not know her. */
++    @Test
++    fun whomHeMeetsAfterwardsStaysAFigureOnThePage() {
++        val hers = papers().single { it.id.value == "record.first" }.lines.single { it.by == nell }
++        assertEquals(listOf("P-1", null), listOf(hers.mark, hers.called))
++        for (papers in listOf(papers(), room.end().papers(room.title))) {
++            assertEquals(mapOf(chair to "Chair", ash to "Ash"), papers.room("first").called.toMap())
++            assertEquals("Nell", papers.room("second").called[nell])
++        }
++    }
++
++    /** While the room is full its page has the names that stand under the seats. */
++    @Test
++    fun aRunningRecordNamesWhomTheRoomNames() {
++        val views = (NOTHING..room.world.seq).mapNotNull(room::view)
++        assertEquals(setOf("first", "second"), views.map { it.id }.toSet())
++        for (view in views) {
++            val page = assertNotNull(view.record.room)
++            assertEquals(view.called, page.called)
++            assertEquals(view.seats, page.seats)
++        }
++    }
++
++    private companion object {
++        const val NOTHING = 0
++        const val CHAT = 4
++        const val AGAIN = 6
++    }
++}
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P70Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P70Words.kt
+index 618540d70..56bd73ebe 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P70Words.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P70Words.kt
+@@ -2,10 +2,15 @@ package studio.script.model.words
+ 
+ /** Hearing and interrogation: bench, exhibits, proof chains. Owner S14. */
+ public object P70Words {
++    /** Over what came out of play, in his files. */
++    public const val WRITTEN: String = "hearing.written"
++    public const val RECORD: String = "hearing.record"
++
+     internal val words =
+         PhaseWords(
+             "hearing.",
+-            "hearing.record" to Line("Record", "रिकॉर्ड", "Record"),
++            WRITTEN to Line("Jo likha gaya", "जो लिखा गया", "Written down"),
++            RECORD to Line("Record", "रिकॉर्ड", "Record"),
+             "hearing.record.latest" to Line("Aakhri line", "आखिरी पंक्ति", "Latest line"),
+             "hearing.record.line" to
+                 Line(
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/hearing/RecordLine.kt b/surfaces/src/main/kotlin/studio/surfaces/hearing/RecordLine.kt
+index 873fe76df..00cce4997 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/hearing/RecordLine.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/hearing/RecordLine.kt
+@@ -46,18 +46,21 @@ import studio.ui.kit.tokens.MotionTokens
+ internal class RecordHand(
+     val pen: RecordPen,
+     val look: RecordLook,
+-    private val take: (Int) -> Unit,
++    /** Null on a page that he only reads. */
++    private val take: ((Int) -> Unit)?,
+     /** While they speak, a touch lets them go on, as on every page of the story. */
+     val goOn: (() -> Unit)? = null,
+ ) {
++    val onlyReads: Boolean get() = take == null && goOn == null
++
+     /** The first touch on a line that is being typed lets it be finished. */
+     fun touch(number: Int) {
+         if (pen.finish(number)) return
+-        if (goOn == null) take(number) else goOn.invoke()
++        if (goOn == null) take?.invoke(number) else goOn.invoke()
+     }
+ }
+ 
+-/** What was said can be taken up and answered. */
++/** What was said can be taken up and answered, but not on a page that he only reads. */
+ @Composable
+ private fun Modifier.taken(
+     row: RecordRow,
+@@ -66,6 +69,7 @@ private fun Modifier.taken(
+ ): Modifier {
+     val lexicon = Studio.lexicon
+     val spoken = remember(row, lexicon) { row.spoken(lexicon) }
++    if (hand.onlyReads) return clearAndSetSemantics { contentDescription = spoken }
+     val label =
+         if (hand.goOn != null) {
+             LexKeys.SCENE_ADVANCE
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/hearing/RecordPage.kt b/surfaces/src/main/kotlin/studio/surfaces/hearing/RecordPage.kt
+index 7c3cfef9d..96287d50f 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/hearing/RecordPage.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/hearing/RecordPage.kt
+@@ -23,6 +23,8 @@ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberCoroutineScope
++import androidx.compose.runtime.saveable.Saver
++import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import androidx.compose.runtime.snapshotFlow
+ import androidx.compose.ui.Alignment
+@@ -47,29 +49,32 @@ import studio.ui.kit.components.Text
+ import studio.ui.kit.components.rememberStableCallback
+ import studio.ui.kit.icons.Icons
+ 
+-/** The record as a sheet of paper: numbers in the margin, words as they fell. [held] is the line he answers. */
++/**
++ * The record as a sheet of paper: numbers in the margin, words as they fell. [held] is the line he answers. Without [take] he only
++ * reads it. A page that is not [open] any more begins with its first line, for nothing is written on it.
++ */
+ @Suppress("LongParameterList")
+ @Composable
+ internal fun recordPage(
+     sheet: RecordSheet,
+     pen: RecordPen,
+     held: Int?,
+-    take: (Int) -> Unit,
++    take: ((Int) -> Unit)?,
+     modifier: Modifier = Modifier,
+     goOn: (() -> Unit)? = null,
++    open: Boolean = true,
+ ) {
+     val look = recordLook()
+-    val stable = rememberStableCallback(take)
+-    val next = rememberStableCallback<Unit> { goOn?.invoke() }
+-    val hand =
+-        remember(pen, look, goOn == null) { RecordHand(pen, look, stable, { next(Unit) }.takeIf { goOn != null }) }
++    val hand = rememberHand(pen, look, take, goOn)
+     val rows = sheet.lines
+     val end = sheet.page.size + ONE
+-    val list = rememberLazyListState(end)
+-    val reading = remember(list) { RecordReading(list) }
+-    pageLife(sheet, pen) { still -> reading.follow(end, still) }
+-    LaunchedEffect(reading) { reading.watch() }
+-    LaunchedEffect(reading, end) { reading.stay(end) }
++    val list = rememberLazyListState(if (open) end else NONE)
++    val reading = rememberSaveable(list, saver = RecordReading.saver(list)) { RecordReading(list) }
++    if (open) {
++        pageLife(sheet, pen) { still -> reading.follow(end, still) }
++        LaunchedEffect(reading) { reading.watch() }
++        LaunchedEffect(reading, end) { reading.stay(end) }
++    }
+     Box(modifier.background(look.ink.paper).border(HAIR.dp, look.ink.hair).ruled(look)) {
+         list.StudioLazyColumn(reverseLayout = false, modifier = Modifier.fillMaxSize()) {
+             item(HEAD, HEAD) { recordHead(sheet.title, look) }
+@@ -89,6 +94,20 @@ internal fun recordPage(
+     }
+ }
+ 
++@Composable
++private fun rememberHand(
++    pen: RecordPen,
++    look: RecordLook,
++    take: ((Int) -> Unit)?,
++    goOn: (() -> Unit)?,
++): RecordHand {
++    val stable = rememberStableCallback<Int> { take?.invoke(it) }
++    val next = rememberStableCallback<Unit> { goOn?.invoke() }
++    return remember(pen, look, take == null, goOn == null) {
++        RecordHand(pen, look, stable.takeIf { take != null }, { next(Unit) }.takeIf { goOn != null })
++    }
++}
++
+ /** A line keeps its number and a note its place among the notes, so nothing on the page is made again when it grows. */
+ private fun RecordSheet.keyOf(place: Int): Any =
+     when (val at = page[place]) {
+@@ -190,12 +209,16 @@ private fun BoxScope.backToNewest(
+     }
+ }
+ 
+-/** Follows the newest line until the reader goes back. Then it waits until he is at the end again. */
++/**
++ * Follows the newest line until the reader goes back. Then it waits until he is at the end again, also when the phone was turned
++ * meanwhile: whoever was [away] finds the line he was reading.
++ */
+ @Stable
+ internal class RecordReading(
+     private val list: LazyListState,
++    away: Boolean = false,
+ ) {
+-    var away: Boolean by mutableStateOf(false)
++    var away: Boolean by mutableStateOf(away)
+         private set
+     private var ours by mutableStateOf(false)
+ 
+@@ -230,6 +253,10 @@ internal class RecordReading(
+             .filterNotNull()
+             .collect { away = it }
+     }
++
++    companion object {
++        fun saver(list: LazyListState): Saver<RecordReading, Boolean> = Saver({ it.away }) { RecordReading(list, it) }
++    }
+ }
+ 
+ private fun Modifier.ruled(look: RecordLook): Modifier =
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/hearing/SittingSheet.kt b/surfaces/src/main/kotlin/studio/surfaces/hearing/SittingSheet.kt
+index 1ce02ef86..e03f0b882 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/hearing/SittingSheet.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/hearing/SittingSheet.kt
+@@ -11,25 +11,28 @@ import studio.surfaces.clockLabel
+ 
+ /** The page of a sitting. This file is the only one that knows the engine's view. */
+ internal fun SittingView.sheet(cast: Cast): RecordSheet {
++    val notes = asides.map { RecordAside(it.after, it.words) }.toPersistentList()
++    return record.sheet(cast).copy(asked = asked?.plus(ONE), asides = notes)
++}
++
++/** The record alone, as the clerk has it, in the room and in his files. */
++internal fun WrittenPaper.sheet(cast: Cast): RecordSheet {
++    val seats = room?.seats.orEmpty()
+     val rows =
+-        record.lines.mapIndexed {
+-            at,
+-            line,
+-            ->
++        lines.mapIndexed { at, line ->
+             line.row(at + ONE, seats.firstOrNull { it.who == line.by }, nameOn(line, cast))
+         }
+-    val notes = asides.map { RecordAside(it.after, it.words) }.toPersistentList()
+-    return RecordSheet(name, rows.toPersistentList(), asked?.plus(ONE), asides = notes)
++    return RecordSheet(title, rows.toPersistentList())
+ }
+ 
+ /** Whoever has a seat is called here what stands under it, or nothing: the page names nobody whom the room does not know. */
+-private fun SittingView.nameOn(
++private fun WrittenPaper.nameOn(
+     line: WrittenPaper.Line,
+     cast: Cast,
+ ): String {
+     val who = line.by
+-    val name = line.called ?: if (seats.any { it.who == who }) called[who] else who?.let(cast::nameOf)
+-    return name.orEmpty()
++    val seated = room?.takeIf { room -> room.seats.any { it.who == who } }
++    return (line.called ?: if (seated == null) who?.let(cast::nameOf) else seated.called[who]).orEmpty()
+ }
+ 
+ /** The room of a sitting. In an interrogation nobody sits at a bench. */
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/hearing/WrittenRecord.kt b/surfaces/src/main/kotlin/studio/surfaces/hearing/WrittenRecord.kt
+new file mode 100644
+index 000000000..0c536d047
+--- /dev/null
++++ b/surfaces/src/main/kotlin/studio/surfaces/hearing/WrittenRecord.kt
+@@ -0,0 +1,23 @@
++package studio.surfaces.hearing
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.remember
++import androidx.compose.ui.Modifier
++import studio.engine.paper.WrittenPaper
++import studio.script.model.Cast
++
++/**
++ * A record as it lies among his papers. It is the page of the room, and here he only reads it. While its evening goes on it is
++ * [open]: it grows under his eyes and shows the newest line.
++ */
++@Composable
++public fun writtenRecord(
++    paper: WrittenPaper,
++    cast: Cast,
++    open: Boolean,
++    modifier: Modifier = Modifier,
++) {
++    val sheet = remember(paper, cast) { paper.sheet(cast) }
++    val pen = remember(paper.episode, paper.id) { RecordPen(sheet.rows.size, cursor = false) }
++    recordPage(sheet, pen, held = null, take = null, modifier, open = open)
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/SittingSheetTest.kt b/surfaces/src/test/kotlin/studio/surfaces/SittingSheetTest.kt
+index 7b6192497..de739dbe8 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/SittingSheetTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/SittingSheetTest.kt
+@@ -1,5 +1,6 @@
+ package studio.surfaces
+ 
++import studio.engine.paper.WrittenPapers
+ import studio.script.model.ir.Target
+ import studio.script.model.story.Sitting
+ import studio.surfaces.hearing.plan
+@@ -99,6 +100,8 @@ internal class SittingSheetTest {
+                     .rows
+                     .single { it.stamp == "T-1" }
+             assertEquals("", paper.who)
++            val kept = WrittenPapers(hearing.session).now(hearing.state).single()
++            assertEquals(hearing.view.sheet(hearing.cast).rows, kept.sheet(hearing.cast).rows, "the same in his files")
+         }
+     }
+ 
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/WrittenRecordTest.kt b/surfaces/src/test/kotlin/studio/surfaces/WrittenRecordTest.kt
+new file mode 100644
+index 000000000..e9e7b1151
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/WrittenRecordTest.kt
+@@ -0,0 +1,148 @@
++@file:Suppress("MagicNumber") // Lines counted by hand, and pixels of the smallest phone.
++
++package studio.surfaces
++
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
++import androidx.compose.runtime.saveable.SaveableStateRegistry
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.text.TextLayoutResult
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.paper.WrittenPaper
++import studio.engine.paper.WrittenPapers
++import studio.script.model.ir.Target
++import studio.surfaces.hearing.writtenRecord
++import studio.ui.kit.components.LocalTextLayoutAudit
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/** The record in his files: the page of the room, and he only reads it. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class WrittenRecordTest {
++    private val talk =
++        List(40) { line ->
++            val who = listOf("Kit", "Theo").elementAt(line % 2)
++            spoken(
++                "$who: \"Van ${line + 1} stood at the weighbridge and nobody signed for it.\"",
++                "10:%02d".format(line),
++            )
++        }
++
++    private fun record(play: (WrittenPaper, HearingSession) -> Unit) =
++        HearingSession(talk).use { play(WrittenPapers(it.session).now(it.state).single(), it) }
++
++    /** What he sees of it. What is only read aloud when it comes stands on no line. */
++    private fun SpokenScreen.lines() =
++        nodes()
++            .filter { SemanticsProperties.LiveRegion !in it.config && it.sight().height > 0f }
++            .map { it.description }
++            .filter { it.startsWith("Line ") }
++
++    private fun SpokenScreen.scroll(by: Float) {
++        val scroll = nodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.ScrollBy)?.action }
++        assertTrue(scroll(0f, by))
++        advance(2_000)
++    }
++
++    @Test
++    fun anOldRecordBeginsWithItsFirstLineAndNoneOfThemIsAnswered() =
++        record { paper, hearing ->
++            spokenScreen({ hearingDesk { smallestPhone(1f) { writtenRecord(paper, hearing.cast, open = false) } } }) {
++                assertEquals("Line 1. Kit: ${paper.lines.first().text}", lines().first())
++                assertTrue(nodes().none { it.clickable }, "a page to be read")
++                assertTrue(nodes().none { SemanticsProperties.LiveRegion in it.config }, "it says nothing by itself")
++                assertTrue(nodes().any { it.label == paper.title && SemanticsProperties.Heading in it.config })
++                val read = linkedSetOf<String>()
++                repeat(60) {
++                    read += lines()
++                    if (read.size < paper.lines.size) scroll(200f)
++                }
++                assertEquals(paper.lines.map { it.text }, read.map { it.substringAfter(": ") })
++            }
++        }
++
++    /** The room goes on. Whoever is at the end sees the next line, and whoever has gone back is left where he reads. */
++    @Test
++    fun anOpenRecordGrowsUnderHisEyes() =
++        HearingSession(talk, List(3) { HearingQuestion(plainQuestion()) }).use { hearing ->
++            val papers = WrittenPapers(hearing.session)
++            var paper by mutableStateOf(papers.now(hearing.state).single())
++            spokenScreen({ hearingDesk { smallestPhone(1f) { writtenRecord(paper, hearing.cast, open = true) } } }) {
++                assertTrue(lines().last().startsWith("Line 40. "), "${lines()}")
++                hearing.choose(0)
++                paper = papers.now(hearing.state).single()
++                advance(2_000)
++                assertEquals("Go on.", paper.lines.last().text)
++                assertTrue(lines().last().startsWith("Line ${paper.lines.size}. "), "${lines()}")
++                scroll(-900f)
++                val here = lines()
++                hearing.choose(0)
++                paper = papers.now(hearing.state).single()
++                advance(2_000)
++                assertEquals(here, lines())
++                assertTrue(nodes().any { it.label == HearingWords.ENGLISH.lexicon.text("hearing.record.latest") })
++            }
++        }
++
++    /** The phone is turned while he reads something further up. */
++    @Test
++    fun whoeverHasGoneBackFindsHisLineAgain() =
++        record { paper, hearing ->
++            var saved = SaveableStateRegistry(null) { true }
++            val show: (SpokenScreen.() -> Unit) -> Unit = { play ->
++                spokenScreen({
++                    CompositionLocalProvider(LocalSaveableStateRegistry provides saved) {
++                        hearingDesk { smallestPhone(1f) { writtenRecord(paper, hearing.cast, open = true) } }
++                    }
++                }, play)
++            }
++            var here = emptyList<String>()
++            var kept = emptyMap<String, List<Any?>>()
++            show {
++                scroll(-900f)
++                here = lines()
++                kept = saved.performSave()
++            }
++            assertFalse(here.last().startsWith("Line 40. "))
++            saved = SaveableStateRegistry(kept) { true }
++            show { assertEquals(here, lines()) }
++        }
++
++    @Test
++    fun noWordIsCutOnTheSmallestPhone() {
++        val questions = listOf(paperQuestion(vanLine), paperQuestion(vanLine))
++        for (letters in everyLetters) {
++            HearingSession(talk.take(2) + spoken("Nell: \"$AT_HOME\"", "10:41"), questions).use { hearing ->
++                hearing.play(Target.Against(atHome, vanLine))
++                val paper = WrittenPapers(hearing.session).now(hearing.state).single()
++                val laid = mutableListOf<TextLayoutResult>()
++                spokenScreen({
++                    hearingDesk {
++                        CompositionLocalProvider(LocalTextLayoutAudit provides { laid += it }) {
++                            smallestPhone(letters) {
++                                Column { writtenRecord(paper, hearing.cast, open = false, Modifier.fillMaxWidth()) }
++                            }
++                        }
++                    }
++                }) {
++                    repeat(8) { scroll(300f) }
++                    assertTrue(lines().any { "D-1" in it }, "${lines()}")
++                    assertEquals(emptyList(), laid.maimed(), "at $letters")
++                }
++            }
++        }
++    }
++}

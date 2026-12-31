@@ -21,7 +21,7 @@ internal class ChainBinding(
         val problems = read.values.flatten().flatMap { it.problemsOrEmpty() }
         if (problems.isNotEmpty()) return Outcome.Err(problems)
         val found = read.mapValues { (_, targets) -> targets.flatMap { it.getOrNull().orEmpty() }.distinct() }
-        val issue = block.checkArgument(found, scope.anchors) ?: return found.apart(block.ref)
+        val issue = block.checkArgument(found, scope.anchors, room = true) ?: return found.apart(block.ref)
         return Outcome.Err(listOf(issue))
     }
 

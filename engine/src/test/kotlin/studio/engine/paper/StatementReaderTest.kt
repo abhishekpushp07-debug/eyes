@@ -3,6 +3,7 @@ package studio.engine.paper
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.toPersistentList
 import studio.engine.SessionClock
+import studio.engine.director.DirectorMode
 import studio.engine.director.Pace
 import studio.engine.followNotices
 import studio.engine.paper.StatementReader.Signing
@@ -107,6 +108,23 @@ internal class StatementReaderTest {
             assertEquals(Signing.STALE, sign(reader, page))
             assertEquals(Signing.STALE, reader.sign(before, page) { error("An old frame was sent") })
             assertEquals(ONCE, director.journal.inputs.size)
+        }
+
+    /** He comes back, and the last lines before the question are told once more. He signs into them. */
+    @Test
+    fun whoSignsWhileTheStoryStillSpeaksHasSigned() =
+        atTheDesk { reader ->
+            val page = reader.page(frame).write(OPENED).write(MONDAY)
+            val telling = frame.copy(director = frame.director.copy(mode = DirectorMode.REVEALING))
+            assertNull(telling.decisionContext)
+            var answer: Input.Submit? = null
+            assertEquals(Signing.MISSING, reader.sign(telling, reader.page(frame).write(OPENED)) { answer = it })
+            assertNull(answer)
+            assertEquals(Signing.SENT, reader.sign(telling, page) { answer = it })
+            assertEquals(page.answer, answer?.target)
+            assertEquals(Signing.SENT, sign(reader, page))
+            val gone = frame.copy(director = frame.director.copy(mode = DirectorMode.REVEALING))
+            assertEquals(Signing.STALE, reader.sign(gone, page) { error("It was signed already") })
         }
 
     @Test

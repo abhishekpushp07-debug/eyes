@@ -35,6 +35,7 @@ import studio.kernel.Lexicon
 import studio.script.model.LexKeys
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.Target
+import studio.script.model.words.P72Words
 import studio.ui.kit.Studio
 import studio.ui.phone.plugin.LocalArgumentLinks
 import studio.ui.phone.plugin.SurfaceHost
@@ -206,7 +207,8 @@ internal class BoardEditor(
         List(board.order.capacity) { index ->
             val item = board.order.at(index)
             val text = names[item] ?: lex.text(LexKeys.EVIDENCE_ATTACH)
-            SlotLabel(board.order.identity(index).toString(), lex.numbered(index.inc(), text), item != null)
+            val takeOut = item?.let { lex.text(P72Words.TAKE, "paper" to text) }
+            SlotLabel(board.order.identity(index).toString(), lex.numbered(index.inc(), text), takeOut)
         }.toPersistentList()
 
     fun choose(id: ClaimId) {

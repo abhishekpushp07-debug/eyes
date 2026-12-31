@@ -2,6 +2,7 @@ package studio.surfaces
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -22,6 +23,7 @@ import studio.surfaces.hearing.RecordPen
 import studio.surfaces.hearing.RecordSheet
 import studio.surfaces.hearing.RoomPlan
 import studio.surfaces.hearing.RoomSeat
+import studio.surfaces.hearing.hasPlace
 import studio.surfaces.hearing.recordPage
 import studio.surfaces.hearing.room
 import studio.ui.testkit.Shot
@@ -118,17 +120,20 @@ private fun above(
     plan: RoomPlan,
     still: (@Composable () -> Unit)? = null,
 ) = hearingDesk {
-    Column {
-        room(plan, folded = false, still = still)
-        val sheet = remember { RecordSheet(TITLE, persistentListOf(lines.first())) }
-        recordPage(
-            sheet,
-            // A blinking cursor would be there in one picture and gone in the next.
-            remember { RecordPen(lines.first().number).apply { stopped = true } },
-            null,
-            {},
-            Modifier.fillMaxSize().padding(start = EDGE.dp, end = EDGE.dp),
-        )
+    BoxWithConstraints {
+        val folded = !hasPlace(constraints.maxHeight)
+        Column {
+            room(plan, folded, still = still)
+            val sheet = remember { RecordSheet(TITLE, persistentListOf(lines.first())) }
+            recordPage(
+                sheet,
+                // A blinking cursor would be there in one picture and gone in the next.
+                remember { RecordPen(lines.first().number).apply { stopped = true } },
+                null,
+                {},
+                Modifier.fillMaxSize().padding(start = EDGE.dp, end = EDGE.dp),
+            )
+        }
     }
 }
 
@@ -159,7 +164,7 @@ private val nobodyKnown =
             }.toPersistentList(),
     )
 
-private val interrogation =
+internal val interrogation =
     RoomPlan(
         persistentListOf(
             RoomSeat("ada", "Ada", Side.OURS, floor = true),

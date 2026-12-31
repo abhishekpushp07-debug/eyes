@@ -1,0 +1,241 @@
+package studio.sim
+
+import kotlinx.coroutines.CoroutineDispatcher
+import studio.engine.director.Pace
+import studio.engine.query.argumentMessage
+import studio.engine.query.heldPins
+import studio.engine.query.localToolOptions
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.engine.sitting.SittingReader
+import studio.engine.sitting.SittingReader.Tender
+import studio.engine.sitting.tender
+import studio.engine.vm.Input
+import studio.kernel.Rng
+import studio.script.compiler.checkSeason
+import studio.script.compiler.emit.Emitter
+import studio.script.compiler.read.ManifestReader
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.LogRowTarget
+import studio.script.model.ir.Resolution
+import studio.script.model.ir.SetOf
+import studio.script.model.ir.Target
+import studio.script.model.ir.parts
+import studio.script.model.pack.TitlePack
+import studio.testkit.VirtualDirector
+import java.io.File
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.coroutines.ContinuationInterceptor
+
+/** SCRATCH. Never committed. Compiles a small title and lets a hand play it. */
+internal class Probe(private val out: StringBuilder) {
+    private fun say(s: String) { out.appendLine(s) }
+
+    fun scene(name: String, story: String, bind: String, files: String = "", way: Map<String, String> = emptyMap(), later: List<Pair<String, String>> = emptyList(), book: Map<String, String> = emptyMap(), play: Boolean = true) {
+        say("=== $name" + if (way.isEmpty()) "" else "  $way")
+        val root = Files.createTempDirectory("probe").resolve("room")
+        try {
+            val all = listOf(story to bind) + later
+            val rows = all.indices.joinToString { "{ id = \"e${it + 1}\", number = ${it + 1}, file = \"e${it + 1}.story\", name = \"One\" }" }
+            write(root.resolve("title.toml"), TITLE.replace("EPISODES", rows))
+            write(root.resolve("cast.toml"), CAST)
+            if (files.isNotEmpty()) write(root.resolve("files.toml"), files)
+            for ((n, t) in book) write(root.resolve("book/$n"), t)
+            all.forEachIndexed { i, (s, b) ->
+                write(root.resolve("seasons/s1/e${i + 1}.story"), s)
+                write(root.resolve("seasons/s1/e${i + 1}.bind.toml"), b)
+            }
+            val source = ManifestReader.read(root).let { it.getOrNull() ?: return say("  MANIFEST ${it.problemsOrEmpty().map { p -> p.message }}") }
+            val problems = checkSeason(source, source.manifest.seasons.single()).problems
+            if (problems.isEmpty()) say("  compiler: SILENT")
+            for (p in problems) say("  compiler: ${p.severity} ${p.code} ${p.ref?.file?.substringAfterLast('/')}:${p.ref?.line} ${p.message}")
+            if (!play) return
+            val packs = root.resolveSibling("packs")
+            val _ = Emitter.emit(source, packs)
+            val inputs = CompiledInputs.read(packs.resolve("room")).getOrNull() ?: return say("  not emitted")
+            play(inputs.title, inputs.episodes.first(), way)
+        } catch (e: Throwable) {
+            say("  !! $e"); e.stackTrace.filter { "studio" in it.className }.take(6).forEach { say("     $it") }
+        } finally {
+            root.parent.toFile().deleteRecursively()
+        }
+    }
+
+    private class Stuck(m: String) : RuntimeException(m)
+
+    private fun play(title: TitlePack, pack: EpisodePack, way: Map<String, String>) {
+        VirtualDirector<TitleSession, SessionState>(
+            { scope, clock ->
+                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+                TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
+            },
+            { it.state },
+        ).use { time ->
+            val session = time.director
+            val reader = SittingReader(session)
+            session.intent(Intent.SetPace(Pace.FAST))
+            val live = LiveSession(session, title, pack, time::advance)
+            try {
+                val stop = live.run({ moves, _, _ -> pick(title, pack, session, reader, moves, way) }, Rng(0L), known = true).stop
+                say("  played to $stop")
+            } catch (e: Stuck) {
+                say("  STUCK ${e.message}")
+            }
+            val view = reader.view(session.state.value)
+            if (view != null) say("  record " + view.record.lines.joinToString(" / ") { (it.mark?.let { m -> "[$m]" } ?: "") + it.text })
+        }
+    }
+
+    private val told = mutableSetOf<String>()
+
+    private fun pick(title: TitlePack, pack: EpisodePack, session: TitleSession, reader: SittingReader, moves: List<Move<Input>>, way: Map<String, String>): Move<Input> {
+        val state = session.state.value
+        val view = reader.view(state)
+        val asked = state.interaction
+        say("  stop: ${asked?.prompt ?: "his line"} | move ${view?.move?.let { pack.interactions[it.ask].prompt + " " + it.kind + "x" + it.voices }} | floor ${view?.floor?.value} | asked-line ${view?.asked?.let { view.record.lines[it].text }}")
+        val move = view?.move
+        val table = move?.takeIf { pack.interactions[it.ask].tool in setOf("exhibit", "chain") }
+        if (table != null) {
+            val question = pack.interactions[table.ask]
+            val papers = papers(title, session, state, question.options.flatMap { it.targets })
+            val rows = papers.subsets(table.voices)
+            val sent = linkedMapOf<Input.Submit, String>()
+            val kinds = mutableMapOf<String, Int>()
+            for (items in rows) {
+                for (line in listOf(null) + view.record.lines.indices) {
+                    var got: Input.Submit? = null
+                    val t = reader.tender(state, items, line) { got = it }
+                    val word = when (t) { Tender.Sent -> "Sent"; Tender.Unmoved -> "Unmoved"; Tender.Gone -> "Gone"; Tender.Late -> "Late"; is Tender.OutOfTurn -> "OutOfTurn(${t.floor.value})"; is Tender.Refused -> "Refused(${t.verdict})" }
+                    kinds.merge(word, 1, Int::plus)
+                    got?.let { if (it !in sent) sent[it] = (if (line == null) "at once" else "on line \"${view.record.lines[line].text}\"") + " -> " + (option(pack, it) ?: "?") }
+                }
+            }
+            say("    table of ${table.voices}: papers ${papers.map { it.short() }} tenders $kinds")
+            for ((i, w) in sent) say("      ${i.target.short()} $w")
+            val offered = session.localToolOptions(state, 3, 0L)
+            say("    after three misses: ${offered.map { it.label }} | list in the question ${asked?.options?.map { it.label }}")
+            val wish = way.entries.firstOrNull { question.prompt.startsWith(it.key) }?.value
+            if (wish != "leave" && sent.isNotEmpty()) {
+                val input = sent.entries.firstOrNull { wish != null && it.value.substringAfter("-> ").startsWith(wish) }?.key ?: sent.keys.first()
+                say("    lays ${input.target.short()}")
+                return Move(input, MoveKind.TARGET)
+            }
+            if (asked?.index == table.ask && waiting(pack, state) == table.ask) {
+                val row = offered.firstOrNull { !it.tried } ?: throw Stuck("at \"${question.prompt}\": nothing can be laid and no list comes")
+                say("    takes from the list ${row.label}")
+                return Move(Input.Choose(table.ask, row.index), MoveKind.CHOOSE)
+            }
+        }
+        val prompt = asked?.prompt.orEmpty()
+        val wish = way.entries.firstOrNull { prompt.startsWith(it.key) }?.value
+        if (wish == "timeout") return moves.first { it.kind == MoveKind.WAIT }
+        val named = wish?.let { w -> moves.firstOrNull { m -> m.key?.let { pack.interactions[it.interaction].options[it.option].label.startsWith(w) } == true } }
+        val ask = waiting(pack, state)
+        val first = moves.firstOrNull { it.kind == MoveKind.SEND } ?: moves.firstOrNull { it.key?.interaction == ask && ask != null && it.right != false } ?: moves.firstOrNull { it.key?.interaction == ask && ask != null } ?: moves.first()
+        val chosen = named ?: first
+        if (asked != null && ask != null) say("    says ${chosen.key?.let { pack.interactions[it.interaction].options[it.option].label } ?: chosen.input}")
+        return chosen
+    }
+
+    private fun waiting(pack: EpisodePack, state: SessionState): Int? = state.interaction?.index?.takeIf { pack.interactions[it].resolve != Resolution.OPTIONAL }
+
+    private fun option(pack: EpisodePack, input: Input.Submit): String? {
+        fun Target.flat(): Set<String> = when (this) { is Target.Against -> setOf("c:" + claim.value) + target.flat(); is SetOf -> items.flatMap { it.flat() }.toSet(); is Target.Sequence -> items.flatMap { it.flat() }.toSet(); is Target.Message -> setOf("m:" + thread.value); else -> setOf(toString()) }
+        return pack.interactions[input.interaction].options.firstOrNull { o -> o.targets.any { it.flat() == input.target.flat() } }?.label
+    }
+
+    private fun papers(title: TitlePack, session: TitleSession, state: SessionState, named: List<Target>): List<Target> {
+        fun Target.leaves(): List<Target> = if (this is SetOf || this is Target.Against || this is Target.Sequence) parts().flatMap { it.leaves() } else listOf(this)
+        val messages = title.cast.threads.flatMap { t -> (-20..state.view.revealed).mapNotNull { session.argumentMessage(state, t.id, it) } }.distinct()
+        val others = named.flatMap { it.leaves() }.filter { it is Target.File || it is Target.Line || it is LogRowTarget || it is Target.Thread }
+        return (state.heldPins.map(Target::Pin) + others.distinct() + messages).take(16)
+    }
+
+    private fun Target.short(): String = when (this) { is Target.Pin -> id.value; is Target.Message -> "msg(${thread.value} \"${fragment.take(18)}\")"; is Target.Against -> "${claim.value}<-${target.short()}"; is SetOf -> items.joinToString("+") { it.short() }; is Target.File -> "file(${id.value})"; is Target.Line -> "line(${file.value},$number)"; else -> toString() }
+
+    private fun List<Target>.subsets(size: Int): List<List<Target>> =
+        fold(listOf(emptyList<Target>())) { rows, paper -> rows + rows.filter { it.size < size }.map { it + paper } }.filter { it.size == size }
+
+    private fun write(file: Path, text: String) { Files.createDirectories(file.parent); Files.writeString(file, text.trimIndent() + "\n") }
+
+    companion object {
+        val OUT = File("/tmp/claude-0/s/037798797309/scratchpad/b/probe.txt")
+        val TITLE = """
+id = "room"
+name = "Room"
+version = 1
+engineApi = 1
+locale = "en"
+[[seasons]]
+id = "s1"
+name = "One"
+episodes = [EPISODES]
+[vocab]
+me = "ME"
+tools = {}
+replyPrompts = ["Reply"]
+[[apps]]
+id = "chat"
+kind = "chat"
+label = "Chats"
+[[apps]]
+id = "notes"
+kind = "ledger"
+label = "Notes"
+[[apps]]
+id = "files"
+kind = "files"
+label = "Files"
+[[eventPatterns]]
+kind = "scene.open"
+pattern = '^\d{2}:\d{2} · Room One · .+$'
+"""
+        val CAST = """
+[[contacts]]
+id = "ash"
+name = "Ash"
+kind = "ME"
+[[contacts]]
+id = "nell"
+name = "Nell"
+aliases = ["Miss N"]
+[[contacts]]
+id = "kit"
+name = "Kit"
+[[contacts]]
+id = "caller"
+name = "+44 001"
+kind = "UNKNOWN_NUMBER"
+[[threads]]
+id = "nell"
+written = "Nell"
+title = "Nell"
+kind = "CHAT"
+host = "chat"
+members = ["ash", "nell"]
+[[threads]]
+id = "caller-line"
+written = "+44 001"
+title = "+44 001"
+kind = "CHAT"
+host = "chat"
+members = ["ash", "caller"]
+[[threads]]
+id = "kit"
+written = "Kit"
+title = "Kit"
+kind = "CHAT"
+host = "chat"
+members = ["ash", "kit"]
+[[threads]]
+id = "old"
+written = "Old chat"
+title = "Old chat"
+kind = "ARCHIVE"
+host = "chat"
+members = ["nell", "kit"]
+"""
+    }
+}

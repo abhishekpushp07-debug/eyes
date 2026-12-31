@@ -1,0 +1,37 @@
+id = "p71"
+name = "The Tidy Page"
+version = 1
+engineApi = 1
+locale = "en"
+blurb = "A borrowed key, an empty tin, and one sentence that would have been better left out."
+
+[[seasons]]
+id = "s1"
+name = "The Boathouse"
+episodes = [
+  { id = "e1", number = 1, file = "e1.story", name = "The Key" },
+  { id = "e2", number = 2, file = "e2.story", name = "Two Words" },
+  { id = "e3", number = 3, file = "e3.story", name = "The Reading" },
+]
+
+[vocab]
+me = "ME"
+tools = {}
+replyPrompts = ["Reply"]
+appNames = []
+
+[[apps]]
+id = "chat"
+kind = "chat"
+label = "Chats"
+[[apps]]
+id = "files"
+kind = "files"
+label = "Files"
+
+[[eventPatterns]]
+kind = "scene.open"
+pattern = '^\d{2}:\d{2} · (?:The front desk|The clubhouse) · .+$'
+
+[phone]
+owner = "Wren"

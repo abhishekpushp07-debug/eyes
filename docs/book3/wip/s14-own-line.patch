@@ -1,9 +1,9 @@
-Base cb75e04d3. P71.21 his own line as a proof, with G49 and G61 (WrittenPaper.Line.sources), a draft of the engine by hand B, 30 December. Never compiled, WrittenLinesTest is not written, and the compiler cannot read `line(first, knew)` yet. Use: git apply --directory=engine
+Base eb96de240, set there anew on 30 December, 14:35 UTC, merged without a clash (InHand.kt has changed). P71.21 his own line as a proof, with G49 and G61 (WrittenPaper.Line.sources), a draft of the engine by hand B. Never compiled, WrittenLinesTest is not written, and the compiler cannot read `line(first, knew)` yet. Use: git apply
 
-diff --git a/src/main/kotlin/studio/engine/files/SessionFileIndex.kt b/src/main/kotlin/studio/engine/files/SessionFileIndex.kt
-index fcc7bd6..edf4b0f 100644
---- a/src/main/kotlin/studio/engine/files/SessionFileIndex.kt
-+++ b/src/main/kotlin/studio/engine/files/SessionFileIndex.kt
+diff --git a/engine/src/main/kotlin/studio/engine/files/SessionFileIndex.kt b/engine/src/main/kotlin/studio/engine/files/SessionFileIndex.kt
+index fcc7bd64e..edf4b0ff7 100644
+--- a/engine/src/main/kotlin/studio/engine/files/SessionFileIndex.kt
++++ b/engine/src/main/kotlin/studio/engine/files/SessionFileIndex.kt
 @@ -1,6 +1,7 @@
  package studio.engine.files
  
@@ -44,10 +44,10 @@ index fcc7bd6..edf4b0f 100644
 +        val papers: List<WrittenPaper> = emptyList(),
      )
  }
-diff --git a/src/main/kotlin/studio/engine/paper/EveningPapers.kt b/src/main/kotlin/studio/engine/paper/EveningPapers.kt
-index 2e3ca36..240ec63 100644
---- a/src/main/kotlin/studio/engine/paper/EveningPapers.kt
-+++ b/src/main/kotlin/studio/engine/paper/EveningPapers.kt
+diff --git a/engine/src/main/kotlin/studio/engine/paper/EveningPapers.kt b/engine/src/main/kotlin/studio/engine/paper/EveningPapers.kt
+index 2e3ca3676..240ec6379 100644
+--- a/engine/src/main/kotlin/studio/engine/paper/EveningPapers.kt
++++ b/engine/src/main/kotlin/studio/engine/paper/EveningPapers.kt
 @@ -16,15 +16,19 @@ import studio.script.model.pack.TitlePack
  internal fun SessionState.papers(
      book: SittingBook,
@@ -71,10 +71,10 @@ index 2e3ca36..240ec63 100644
 -    return end.papers(SittingBook(whole, title.manifest.locale), title.filesAt(this))
 +    return end.papers(SittingBook(whole, title.manifest.locale), title.filesAt(this), past)
  }
-diff --git a/src/main/kotlin/studio/engine/paper/SignedStatements.kt b/src/main/kotlin/studio/engine/paper/SignedStatements.kt
-index 10f2599..2d707a5 100644
---- a/src/main/kotlin/studio/engine/paper/SignedStatements.kt
-+++ b/src/main/kotlin/studio/engine/paper/SignedStatements.kt
+diff --git a/engine/src/main/kotlin/studio/engine/paper/SignedStatements.kt b/engine/src/main/kotlin/studio/engine/paper/SignedStatements.kt
+index 10f2599bd..2d707a57c 100644
+--- a/engine/src/main/kotlin/studio/engine/paper/SignedStatements.kt
++++ b/engine/src/main/kotlin/studio/engine/paper/SignedStatements.kt
 @@ -47,7 +47,10 @@ private fun EpisodePack.signed(
      val page = pages.map { Composition.of(statement, it.picked) }.firstOrNull { it.lines.isNotEmpty() }
      val his =
@@ -87,11 +87,11 @@ index 10f2599..2d707a5 100644
          }
      val lines = form.head.printed() + his + form.foot.printed()
      val signature = WrittenPaper.Signature(form.by, answer.clock)
-diff --git a/src/main/kotlin/studio/engine/paper/WrittenLines.kt b/src/main/kotlin/studio/engine/paper/WrittenLines.kt
+diff --git a/engine/src/main/kotlin/studio/engine/paper/WrittenLines.kt b/engine/src/main/kotlin/studio/engine/paper/WrittenLines.kt
 new file mode 100644
-index 0000000..301bf4f
+index 000000000..301bf4f32
 --- /dev/null
-+++ b/src/main/kotlin/studio/engine/paper/WrittenLines.kt
++++ b/engine/src/main/kotlin/studio/engine/paper/WrittenLines.kt
 @@ -0,0 +1,54 @@
 +package studio.engine.paper
 +
@@ -147,10 +147,10 @@ index 0000000..301bf4f
 +        .orEmpty()
 +        .values
 +        .mapNotNullTo(mutableSetOf()) { it.paper?.id }
-diff --git a/src/main/kotlin/studio/engine/paper/WrittenPaper.kt b/src/main/kotlin/studio/engine/paper/WrittenPaper.kt
-index a33db11..54a37e1 100644
---- a/src/main/kotlin/studio/engine/paper/WrittenPaper.kt
-+++ b/src/main/kotlin/studio/engine/paper/WrittenPaper.kt
+diff --git a/engine/src/main/kotlin/studio/engine/paper/WrittenPaper.kt b/engine/src/main/kotlin/studio/engine/paper/WrittenPaper.kt
+index a33db11e4..54a37e17c 100644
+--- a/engine/src/main/kotlin/studio/engine/paper/WrittenPaper.kt
++++ b/engine/src/main/kotlin/studio/engine/paper/WrittenPaper.kt
 @@ -6,6 +6,7 @@ import studio.engine.world.EpisodeKey
  import studio.kernel.AssetId
  import studio.kernel.ContactId
@@ -178,10 +178,10 @@ index a33db11..54a37e1 100644
      )
  
      public class Signature internal constructor(
-diff --git a/src/main/kotlin/studio/engine/query/ArgumentFiles.kt b/src/main/kotlin/studio/engine/query/ArgumentFiles.kt
-index cfad943..71ce56a 100644
---- a/src/main/kotlin/studio/engine/query/ArgumentFiles.kt
-+++ b/src/main/kotlin/studio/engine/query/ArgumentFiles.kt
+diff --git a/engine/src/main/kotlin/studio/engine/query/ArgumentFiles.kt b/engine/src/main/kotlin/studio/engine/query/ArgumentFiles.kt
+index cfad94371..71ce56a6c 100644
+--- a/engine/src/main/kotlin/studio/engine/query/ArgumentFiles.kt
++++ b/engine/src/main/kotlin/studio/engine/query/ArgumentFiles.kt
 @@ -6,6 +6,8 @@ import kotlinx.collections.immutable.toPersistentList
  import kotlinx.serialization.json.JsonArray
  import kotlinx.serialization.json.JsonPrimitive
@@ -221,10 +221,10 @@ index cfad943..71ce56a 100644
      if (frame !== state.value) return persistentListOf()
      val pack = frame.view.pack ?: return persistentListOf()
      val directory = revealedFiles(frame) ?: return persistentListOf()
-diff --git a/src/main/kotlin/studio/engine/query/InHand.kt b/src/main/kotlin/studio/engine/query/InHand.kt
-index 8704bf0..bc04379 100644
---- a/src/main/kotlin/studio/engine/query/InHand.kt
-+++ b/src/main/kotlin/studio/engine/query/InHand.kt
+diff --git a/engine/src/main/kotlin/studio/engine/query/InHand.kt b/engine/src/main/kotlin/studio/engine/query/InHand.kt
+index be504746b..1fa1fba89 100644
+--- a/engine/src/main/kotlin/studio/engine/query/InHand.kt
++++ b/engine/src/main/kotlin/studio/engine/query/InHand.kt
 @@ -5,6 +5,9 @@ import studio.engine.bench.broughtFiles
  import studio.engine.director.RevealedWorld
  import studio.engine.edit.onScreen
@@ -233,9 +233,9 @@ index 8704bf0..bc04379 100644
 +import studio.engine.paper.proofs
 +import studio.engine.paper.signedStatements
  import studio.engine.phone.shutDoors
+ import studio.engine.social.standsOnPage
  import studio.engine.vm.Step
- import studio.engine.vm.StoryRows
-@@ -45,6 +48,8 @@ internal class InHand private constructor(
+@@ -49,6 +52,8 @@ internal class InHand private constructor(
      private val timeline: FileTimeline,
      private val story: StoryRows,
      private val world: World,
@@ -244,7 +244,7 @@ index 8704bf0..bc04379 100644
  ) : Vm.Hand {
      /** At the first moment of an evening. What he had open when [before] ended is open still, as long as the season lasts. */
      constructor(
-@@ -52,17 +57,21 @@ internal class InHand private constructor(
+@@ -56,17 +61,21 @@ internal class InHand private constructor(
          pack: EpisodePack,
          start: World,
          before: InHand? = null,
@@ -260,15 +260,15 @@ index 8704bf0..bc04379 100644
 +    }
  
      override fun after(step: Step): InHand {
-         // Only a changed message and a photo ask which line of the script brought a row.
-         val asked = EditTable.TABLE.of(pack) != null || PhotoTable.TABLE.of(pack) != null
+         // Only a changed message, a photo and a post ask which line of the script brought a row.
+         val asked = listOf(EditTable.TABLE, PhotoTable.TABLE, SocialTable.TABLE).any { it.of(pack) != null }
          val rows = if (asked) StoryRows.Builder(story).record(step).build() else story
 -        return InHand(title, pack, timeline.record(step), rows, step.world)
 +        return InHand(title, pack, timeline.record(step), rows, step.world, before)
      }
  
      override fun sequence(message: Target.Message): Int? = readable(message).firstOrNull()?.seq
-@@ -88,8 +97,8 @@ internal class InHand private constructor(
+@@ -94,8 +103,8 @@ internal class InHand private constructor(
          offered: Set<PinId>,
      ): Boolean? =
          when (target) {
@@ -279,7 +279,7 @@ index 8704bf0..bc04379 100644
              is LogRowTarget -> opens(target.file, offered)
              is Target.Hotspot -> shows(target.asset)
              is DetailTarget -> shows(target.asset)
-@@ -155,6 +164,16 @@ internal class InHand private constructor(
+@@ -161,6 +170,16 @@ internal class InHand private constructor(
      }
  
      private companion object {
@@ -296,10 +296,10 @@ index 8704bf0..bc04379 100644
          fun kept(
              start: World,
              before: InHand?,
-diff --git a/src/main/kotlin/studio/engine/session/History.kt b/src/main/kotlin/studio/engine/session/History.kt
-index 32a19da..9f9e03e 100644
---- a/src/main/kotlin/studio/engine/session/History.kt
-+++ b/src/main/kotlin/studio/engine/session/History.kt
+diff --git a/engine/src/main/kotlin/studio/engine/session/History.kt b/engine/src/main/kotlin/studio/engine/session/History.kt
+index 32a19da18..9f9e03eba 100644
+--- a/engine/src/main/kotlin/studio/engine/session/History.kt
++++ b/engine/src/main/kotlin/studio/engine/session/History.kt
 @@ -238,7 +238,7 @@ internal class History(
                  .mapNotNull { pack.signedPage(world, it) }
          val rows = story.build()
@@ -309,10 +309,10 @@ index 32a19da..9f9e03e 100644
          val end = RevealedWorld(world, world.seq, pack.finished(), rows)
          return Transcript(end, pages, pack.pinSources(), chapter = Chapter(title, end, pack), papers = papers)
      }
-diff --git a/src/main/kotlin/studio/engine/session/SessionActor.kt b/src/main/kotlin/studio/engine/session/SessionActor.kt
-index a2c3fe6..82bc286 100644
---- a/src/main/kotlin/studio/engine/session/SessionActor.kt
-+++ b/src/main/kotlin/studio/engine/session/SessionActor.kt
+diff --git a/engine/src/main/kotlin/studio/engine/session/SessionActor.kt b/engine/src/main/kotlin/studio/engine/session/SessionActor.kt
+index a2c3fe664..82bc286f7 100644
+--- a/engine/src/main/kotlin/studio/engine/session/SessionActor.kt
++++ b/engine/src/main/kotlin/studio/engine/session/SessionActor.kt
 @@ -20,6 +20,7 @@ import studio.engine.phone.tried
  import studio.engine.query.hasPinRoom
  import studio.engine.vm.Input
@@ -343,10 +343,10 @@ index a2c3fe6..82bc286 100644
                  publish(fresh = true)
              }
          }
-diff --git a/src/main/kotlin/studio/engine/session/TitleSession.kt b/src/main/kotlin/studio/engine/session/TitleSession.kt
-index 503cd4e..43d1c27 100644
---- a/src/main/kotlin/studio/engine/session/TitleSession.kt
-+++ b/src/main/kotlin/studio/engine/session/TitleSession.kt
+diff --git a/engine/src/main/kotlin/studio/engine/session/TitleSession.kt b/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
+index 503cd4e5b..43d1c277a 100644
+--- a/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
++++ b/engine/src/main/kotlin/studio/engine/session/TitleSession.kt
 @@ -285,6 +285,10 @@ public class TitleSession(
      @JvmSynthetic
      internal suspend fun pastPapers(frame: SessionState): PersistentList<WrittenPaper> = past.papers(frame)
@@ -358,10 +358,10 @@ index 503cd4e..43d1c27 100644
      /**
       * Every finished episode at its end, for the same readers that take the running one. Its pack has the header, the
       * questions and all tables, but no operations, pins or pages: a season with them weighs half as much again.
-diff --git a/src/main/kotlin/studio/engine/sitting/PaperNames.kt b/src/main/kotlin/studio/engine/sitting/PaperNames.kt
-index 2854dc6..3fbdf8f 100644
---- a/src/main/kotlin/studio/engine/sitting/PaperNames.kt
-+++ b/src/main/kotlin/studio/engine/sitting/PaperNames.kt
+diff --git a/engine/src/main/kotlin/studio/engine/sitting/PaperNames.kt b/engine/src/main/kotlin/studio/engine/sitting/PaperNames.kt
+index 2854dc691..3fbdf8f13 100644
+--- a/engine/src/main/kotlin/studio/engine/sitting/PaperNames.kt
++++ b/engine/src/main/kotlin/studio/engine/sitting/PaperNames.kt
 @@ -2,6 +2,7 @@ package studio.engine.sitting
  
  import studio.engine.edit.saying
@@ -413,10 +413,10 @@ index 2854dc6..3fbdf8f 100644
 +    thread: ThreadId,
 +    row: Item.Bubble,
 +): Target.Message = Target.Message(thread, row.visibleFragment(), view.saying(thread, row.seq))
-diff --git a/src/main/kotlin/studio/engine/sitting/RecordLines.kt b/src/main/kotlin/studio/engine/sitting/RecordLines.kt
-index e73c21d..9460fc4 100644
---- a/src/main/kotlin/studio/engine/sitting/RecordLines.kt
-+++ b/src/main/kotlin/studio/engine/sitting/RecordLines.kt
+diff --git a/engine/src/main/kotlin/studio/engine/sitting/RecordLines.kt b/engine/src/main/kotlin/studio/engine/sitting/RecordLines.kt
+index e73c21d9c..9460fc4f6 100644
+--- a/engine/src/main/kotlin/studio/engine/sitting/RecordLines.kt
++++ b/engine/src/main/kotlin/studio/engine/sitting/RecordLines.kt
 @@ -14,6 +14,7 @@ import studio.kernel.Lexicon
  import studio.kernel.StoryInstant
  import studio.script.model.ir.Body
@@ -455,10 +455,10 @@ index e73c21d..9460fc4 100644
  
  /** A voice note or a picture is named, with its caption. What its transcript holds is not on the screen, so it is not here. */
  internal fun Item.Bubble.shownWords(words: Lexicon): String =
-diff --git a/src/main/kotlin/studio/engine/sitting/RecordMarks.kt b/src/main/kotlin/studio/engine/sitting/RecordMarks.kt
-index b9e1f34..a310a3f 100644
---- a/src/main/kotlin/studio/engine/sitting/RecordMarks.kt
-+++ b/src/main/kotlin/studio/engine/sitting/RecordMarks.kt
+diff --git a/engine/src/main/kotlin/studio/engine/sitting/RecordMarks.kt b/engine/src/main/kotlin/studio/engine/sitting/RecordMarks.kt
+index b9e1f34cc..a310a3fd4 100644
+--- a/engine/src/main/kotlin/studio/engine/sitting/RecordMarks.kt
++++ b/engine/src/main/kotlin/studio/engine/sitting/RecordMarks.kt
 @@ -1,5 +1,6 @@
  package studio.engine.sitting
  
@@ -491,10 +491,10 @@ index b9e1f34..a310a3f 100644
      }
  
      private fun tendered(
-diff --git a/src/main/kotlin/studio/engine/sitting/SittingBook.kt b/src/main/kotlin/studio/engine/sitting/SittingBook.kt
-index c1e4c44..89c6e25 100644
---- a/src/main/kotlin/studio/engine/sitting/SittingBook.kt
-+++ b/src/main/kotlin/studio/engine/sitting/SittingBook.kt
+diff --git a/engine/src/main/kotlin/studio/engine/sitting/SittingBook.kt b/engine/src/main/kotlin/studio/engine/sitting/SittingBook.kt
+index c1e4c4471..89c6e258b 100644
+--- a/engine/src/main/kotlin/studio/engine/sitting/SittingBook.kt
++++ b/engine/src/main/kotlin/studio/engine/sitting/SittingBook.kt
 @@ -2,6 +2,9 @@ package studio.engine.sitting
  
  import kotlinx.collections.immutable.toPersistentList
@@ -555,10 +555,10 @@ index c1e4c44..89c6e25 100644
      private val marks = RecordMarks(frame, book.pack, entry, names, words)
      private val taken = takenDown(frame, sitting, proceedings, entry.places, words)
      private val said = taken.lines
-diff --git a/src/main/kotlin/studio/engine/sitting/SittingReader.kt b/src/main/kotlin/studio/engine/sitting/SittingReader.kt
-index 00c73a0..dd42cd6 100644
---- a/src/main/kotlin/studio/engine/sitting/SittingReader.kt
-+++ b/src/main/kotlin/studio/engine/sitting/SittingReader.kt
+diff --git a/engine/src/main/kotlin/studio/engine/sitting/SittingReader.kt b/engine/src/main/kotlin/studio/engine/sitting/SittingReader.kt
+index 00c73a002..dd42cd6e7 100644
+--- a/engine/src/main/kotlin/studio/engine/sitting/SittingReader.kt
++++ b/engine/src/main/kotlin/studio/engine/sitting/SittingReader.kt
 @@ -30,14 +30,13 @@ public class SittingReader(
          // A paused or locked screen has no directory, and he still knows what his papers are called.
          val files = session.revealedFiles(frame) ?: session.filesAt(frame.view)
@@ -591,10 +591,10 @@ index 00c73a0..dd42cd6 100644
      }
  
      /** What becomes of a paper he lays before the bench. Only what was [Sent] is in the journal. */
-diff --git a/src/main/kotlin/studio/engine/sitting/Tender.kt b/src/main/kotlin/studio/engine/sitting/Tender.kt
-index 8e28057..4c44d54 100644
---- a/src/main/kotlin/studio/engine/sitting/Tender.kt
-+++ b/src/main/kotlin/studio/engine/sitting/Tender.kt
+diff --git a/engine/src/main/kotlin/studio/engine/sitting/Tender.kt b/engine/src/main/kotlin/studio/engine/sitting/Tender.kt
+index 8e280571d..4c44d5492 100644
+--- a/engine/src/main/kotlin/studio/engine/sitting/Tender.kt
++++ b/engine/src/main/kotlin/studio/engine/sitting/Tender.kt
 @@ -43,7 +43,6 @@ private fun SittingReading.interrupted(): ContactId? {
  
  /** One voice speaking twice is never two proofs, whatever was asked for. */
@@ -603,11 +603,11 @@ index 8e28057..4c44d54 100644
      val spoken = items.flatMap(voices::each)
      val verdict = ChainVerdict.of(spoken, view.move?.voices ?: ONE_VOICE)
      if (verdict !is ChainVerdict.SameVoice) return verdict
-diff --git a/src/main/kotlin/studio/engine/sitting/Voices.kt b/src/main/kotlin/studio/engine/sitting/Voices.kt
-index b62f0d8..3f00784 100644
---- a/src/main/kotlin/studio/engine/sitting/Voices.kt
-+++ b/src/main/kotlin/studio/engine/sitting/Voices.kt
-@@ -39,6 +39,8 @@ internal class Voices(
+diff --git a/engine/src/main/kotlin/studio/engine/sitting/Voices.kt b/engine/src/main/kotlin/studio/engine/sitting/Voices.kt
+index 4a5295151..3a6b407c6 100644
+--- a/engine/src/main/kotlin/studio/engine/sitting/Voices.kt
++++ b/engine/src/main/kotlin/studio/engine/sitting/Voices.kt
+@@ -40,6 +40,8 @@ internal class Voices(
      private val declared: Map<String, String>,
      /** Chats of the past whose file he has. */
      opened: Set<ThreadId> = emptySet(),
@@ -616,7 +616,7 @@ index b62f0d8..3f00784 100644
  ) {
      private val cast = frame.view.raw.cast
      private val held by lazy { frame.visiblePins().held }
-@@ -61,7 +63,7 @@ internal class Voices(
+@@ -62,7 +64,7 @@ internal class Voices(
              }
  
              else -> {
@@ -625,7 +625,7 @@ index b62f0d8..3f00784 100644
              }
          }
  
-@@ -176,7 +178,8 @@ internal class Voices(
+@@ -177,7 +179,8 @@ internal class Voices(
          return speaker(OpContext.InThread(source), writer)
      }
  
@@ -635,7 +635,7 @@ index b62f0d8..3f00784 100644
  
      private fun chat(id: ThreadId): String =
          others(id).singleOrNull()?.let { speaker(OpContext.InThread(id), it) } ?: declared(id.value)
-@@ -229,7 +232,8 @@ internal class Voices(
+@@ -230,7 +233,8 @@ internal class Voices(
  internal fun SessionState.voices(
      sitting: Sitting,
      opened: Set<ThreadId> = emptySet(),

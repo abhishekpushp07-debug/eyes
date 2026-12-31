@@ -6,6 +6,7 @@ import studio.script.compiler.bind.BindingFile
 import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.check.SeasonInput
 import studio.script.compiler.check.SittingCheck
+import studio.script.compiler.emit.Emitter
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.TitleSource
@@ -36,6 +37,13 @@ internal class Room(
     private val script = season.tree.episodes.single { it.number == number }
     val anchors = Anchors(season.tree, script, source.fileDeclarations().getOrNull())
     val file: BindingFile = script.bindings.overrides.file ?: BindingFile.none
+
+    /** What a release makes of these evenings. */
+    val released: List<Problem>
+        get() =
+            Emitter
+                .prepare(source, CompileOptions(release = true))
+                .compilation.problems
 
     /** The place of the instruction that plays the first line with these words. */
     fun pc(words: String): Int {

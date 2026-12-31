@@ -6,7 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Picture
 import studio.app.ActivityFrames
-import studio.app.FrameApp
+import studio.app.InterruptionApp
 import studio.app.RootState
 import studio.app.SlicePlayer
 import studio.app.TestPacks
@@ -26,7 +26,7 @@ internal const val STILL = 60
 internal const val WHOLE = 40
 private const val BEST = 100
 
-internal class HearingApp : FrameApp() {
+internal class HearingApp : InterruptionApp() {
     override fun source(): PackSource = TestPacks(listOf(TitleId("p70")))
 }
 
@@ -44,10 +44,16 @@ internal fun SlicePlayer.done() =
 internal fun inTheHearing(
     frames: ActivityFrames,
     walk: SlicePlayer.() -> Unit,
+) = fromTheShelf(frames, "The Last Word", walk)
+
+internal fun fromTheShelf(
+    frames: ActivityFrames,
+    title: String,
+    walk: SlicePlayer.() -> Unit,
 ) = SlicePlayer(frames).use { player ->
     with(player) {
         advanceUntil("catalog") { host.startup.value != null }
-        tap("shelf", "The Last Word")
+        tap("shelf", title)
         tap("play", "Play")
         advanceUntil("player") { host.state.value is RootState.InTitle && host.title.value != null }
         rest()

@@ -1,0 +1,38 @@
+# The front desk. Seven lines, a pen, and one sentence that a careful man would leave out.
+
+[statements.desk]
+at = "What do you write?"
+kind = "statement"
+pen = true
+paper = { id = "desk", title = "Statement", by = "wren", head = ["Taken at the front desk", "In the matter of one tin"], foot = ["Read over and found right"] }
+rules = [{ needs = "day", why = "A statement without a day is a letter. Which day was it?" }]
+clauses = [
+  { id = "monday", slot = "day", text = "On Monday I borrowed the key to the boathouse.", says = ["day"] },
+  { id = "tuesday", slot = "day", text = "On Tuesday I borrowed the key to the boathouse.", says = ["day"] },
+  { id = "coat", slot = "reason", text = "I had left my coat there." },
+  { id = "hinges", slot = "reason", text = "I wanted to oil the hinges." },
+  { id = "shelf", text = "The tin stood on its shelf.", says = ["tin"] },
+  { id = "knew", text = "I knew the tin was empty.", says = ["tin", "empty"] },
+  { id = "nobody", text = "Nobody else was there." },
+  { id = "nine", slot = "lock", text = "I locked up at nine." },
+  { id = "dark", slot = "lock", text = "I locked up when it got dark." },
+  { id = "sorry", text = "I am sorry for the trouble." },
+]
+
+# Harl wants the tin. What he thinks of the rest he says to your face.
+[[choice]]
+at = "What do you write?"
+route = "scene"
+resolve = "retry"
+[[choice.option]]
+at = "You slide it across"
+targets = ["clauses(bars(tin))"]
+[[choice.option]]
+at = "You sign under every line"
+targets = ["clauses(needs(knew))"]
+[[choice.option]]
+at = "You sign under the struck line"
+targets = ["clauses(needs(~knew))"]
+[[choice.option]]
+at = "You sign it as it is"
+targets = ["clauses()"]

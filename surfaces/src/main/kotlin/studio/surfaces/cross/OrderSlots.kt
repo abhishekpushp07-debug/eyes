@@ -4,7 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -16,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
@@ -24,6 +29,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntOffset
@@ -31,6 +37,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.PersistentList
 import studio.ui.kit.Studio
+import studio.ui.kit.components.Icon
+import studio.ui.kit.components.Pressable
+import studio.ui.kit.icons.Icons
 import studio.ui.kit.tokens.MotionTokens
 import kotlin.math.abs
 
@@ -43,12 +52,16 @@ private const val GUTTER_DP = 2
 private const val INSET_DP = 4
 private const val HALF = 2f
 private const val FIRST = 0
+private const val ONE = 1
 
+/** [takeOut] is what the button on a laid paper says. An empty place has none. */
 internal data class SlotLabel(
     val stableId: String,
     val text: String,
-    val filled: Boolean,
-)
+    val takeOut: String?,
+) {
+    val filled: Boolean get() = takeOut != null
+}
 
 internal data class SlotActions(
     val find: (Int) -> Unit,
@@ -75,32 +88,52 @@ internal fun orderSlots(
     val placement = if (Studio.reduceMotion) null else MotionTokens.returning<IntOffset>()
     LazyRow(state = scroll) {
         itemsIndexed(slots, key = { _, slot -> slot.stableId }) { index, slot ->
-            val gesture =
-                if (slot.filled) {
-                    Modifier
-                        .reorder(scroll, index, actions)
-                        .moves(index, slots.lastIndex, labels, actions)
-                } else {
-                    Modifier
-                }
-            BasicText(
-                text = slot.text,
-                style = style,
-                modifier =
-                    Modifier
-                        .animateItem(placementSpec = placement)
-                        .fillParentMaxWidth(fraction)
-                        .padding(vertical = SPACE_DP.dp, horizontal = GUTTER_DP.dp)
-                        .sizeIn(minWidth = MIN_SLOT_DP.dp, minHeight = MIN_SLOT_DP.dp)
-                        .background(if (slot.filled) colors.surface2 else colors.surface1)
-                        .border(BORDER_DP.dp, colors.outline)
-                        .then(gesture)
-                        .clickable(role = Role.Button) { actions.find(index) }
-                        .padding(vertical = SPACE_DP.dp, horizontal = INSET_DP.dp),
-            )
+            var pulled by remember(index) { mutableStateOf(Offset.Zero) }
+            Box(
+                Modifier
+                    .animateItem(placementSpec = placement)
+                    .fillParentMaxWidth(fraction)
+                    .padding(vertical = SPACE_DP.dp, horizontal = GUTTER_DP.dp)
+                    .graphicsLayer {
+                        translationX = pulled.x
+                        translationY = pulled.y
+                    }.background(if (slot.filled) colors.surface2 else colors.surface1)
+                    .border(BORDER_DP.dp, colors.outline)
+                    .semantics { isTraversalGroup = true },
+            ) {
+                val gesture = if (slot.filled) Modifier.reorder(scroll, index, actions) { pulled = it } else Modifier
+                val moves = if (slot.filled) Modifier.moves(index, slots.lastIndex, labels, actions) else Modifier
+                BasicText(
+                    text = slot.text,
+                    style = style,
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .sizeIn(minWidth = MIN_SLOT_DP.dp, minHeight = MIN_SLOT_DP.dp)
+                            .then(gesture)
+                            .then(moves)
+                            .clickable(role = Role.Button) { actions.find(index) }
+                            .padding(if (slot.filled) besideTheButton(alone = slots.size == ONE) else PaddingValues())
+                            .padding(vertical = SPACE_DP.dp, horizontal = INSET_DP.dp),
+                )
+                slot.takeOut?.let { takeOut(it, Modifier.align(Alignment.TopEnd)) { val _ = actions.remove(index) } }
+            }
         }
     }
 }
+
+@Composable
+private fun takeOut(
+    words: String,
+    corner: Modifier,
+    act: () -> Unit,
+) = Pressable(act, corner, description = words) {
+    Icon(Icons.Close, null, Modifier.size(Studio.dimens.space16), Studio.colors.onSurfaceMedium)
+}
+
+/** The button stays in its corner however long the words are. In a narrow place they begin under it, in one that is alone beside it. */
+private fun besideTheButton(alone: Boolean): PaddingValues =
+    if (alone) PaddingValues(end = MIN_SLOT_DP.dp) else PaddingValues(top = (MIN_SLOT_DP - SPACE_DP).dp)
 
 private fun Modifier.moves(
     index: Int,
@@ -122,15 +155,16 @@ private fun Modifier.reorder(
     scroll: LazyListState,
     index: Int,
     actions: SlotActions,
+    pull: (Offset) -> Unit,
 ): Modifier {
     val direction = LocalLayoutDirection.current
-    var delta by remember(index) { mutableStateOf(Offset.Zero) }
-    return graphicsLayer {
-        translationX = delta.x
-        translationY = delta.y
-    }.pointerInput(scroll, index, actions, direction) {
+    return pointerInput(scroll, index, actions, direction) {
+        var delta = Offset.Zero
         detectDragGesturesAfterLongPress(
-            onDragCancel = { delta = Offset.Zero },
+            onDragCancel = {
+                delta = Offset.Zero
+                pull(delta)
+            },
             onDragEnd = {
                 val dx = if (direction == LayoutDirection.Rtl) -delta.x else delta.x
                 val outside = abs(delta.y) > size.height / HALF
@@ -143,10 +177,12 @@ private fun Modifier.reorder(
                         target != index && actions.move(index, target)
                     }
                 delta = Offset.Zero
+                pull(delta)
             },
         ) { change, distance ->
             change.consume()
             delta += distance
+            pull(delta)
         }
     }
 }

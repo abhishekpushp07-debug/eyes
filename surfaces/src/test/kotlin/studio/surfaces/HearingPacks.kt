@@ -35,7 +35,7 @@ internal val base: Pair<TitlePack, EpisodePack> by lazy {
 private fun InteractionDef.until(pc: Int) =
     InteractionDef(present, tool, Resolution.OPTIONAL, prompt, anchor, options, pc)
 
-private val ownChat = ThreadId("own")
+internal val ownChat = ThreadId("own")
 private val chatApp by lazy {
     base.first.cast.threads
         .first()
@@ -102,12 +102,11 @@ internal class HearingPacks(
             base.second.header,
             ops + Op.Lock("End", true),
             questions.mapIndexed { ask, question ->
-                if (ask == FIRST &&
-                    texts != null
-                ) {
-                    question.def.until(talk.size + window.size)
-                } else {
-                    question.def
+                when {
+                    ask == FIRST && texts != null -> question.def.until(talk.size + window.size)
+                    question.closes == null -> question.def
+                    question.closes in questions.indices -> question.def.until(ops.indexOf(Op.Ask(question.closes)))
+                    else -> question.def.until(ops.size)
                 }
             },
             direction =

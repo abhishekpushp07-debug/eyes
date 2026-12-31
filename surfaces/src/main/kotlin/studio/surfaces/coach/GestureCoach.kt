@@ -85,6 +85,11 @@ internal class GestureCoach<Surface : Any>(
     var seen: Set<Surface> = Collections.unmodifiableSet(restored.toSet())
         private set
 
+    /** He has done it by himself, so nobody shows it to him. */
+    fun learnt(surface: Surface) {
+        seen = Collections.unmodifiableSet(seen + surface)
+    }
+
     fun open(
         surface: Surface,
         gesture: Gesture,
@@ -93,7 +98,12 @@ internal class GestureCoach<Surface : Any>(
         caption: String,
     ): CoachHint? {
         if (!enabled || surface in seen) return null
-        seen = Collections.unmodifiableSet(seen + surface)
+        learnt(surface)
         return if (reduceMotion) CoachHint.Caption(caption) else CoachHint.Demo(gesture)
+    }
+
+    /** The tool was closed before he could see the hint, so the next opening shows it again. */
+    fun takeBack(surface: Surface) {
+        seen = Collections.unmodifiableSet(seen - surface)
     }
 }

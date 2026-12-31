@@ -1,0 +1,99 @@
+package studio.sim
+
+import kotlinx.coroutines.CoroutineDispatcher
+import org.junit.Rule
+import studio.engine.director.Pace
+import studio.engine.query.localToolOptions
+import studio.engine.session.Intent
+import studio.engine.session.SessionState
+import studio.engine.session.TitleSession
+import studio.engine.sitting.SittingReader
+import studio.engine.sitting.tender
+import studio.engine.vm.Input
+import studio.kernel.Rng
+import studio.script.model.ir.Target
+import studio.testkit.VirtualDirector
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.test.Test
+
+internal class StuckScratchDumpTest {
+    @get:Rule val title = WrittenTitle()
+
+    @Test fun stuck() {
+        val out = java.io.File("/tmp/claude-0/s/037798797309/scratchpad/r/stuck.txt")
+        out.writeText("")
+        val inputs = title.compile(STORY, TABLES_CAST, BINDING, TABLES_ROOMS)
+        val pack = inputs.episodes.single()
+        VirtualDirector<TitleSession, SessionState>(
+            { scope, clock -> TitleSession(scope, inputs.title, pack, clock, dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher) },
+            { it.state },
+        ).use { time ->
+            val session = time.director
+            val reader = SittingReader(session)
+            session.intent(Intent.SetPace(Pace.FAST))
+            val live = LiveSession(session, inputs.title, pack, time::advance) { }
+            var n = 0
+            runCatching {
+                live.run({ moves, done, _ ->
+                    val state = session.state.value
+                    out.appendText("asked ${state.interaction?.prompt} tool ${state.interaction?.tool} options ${state.interaction?.options?.map { it.label }}\n")
+                    out.appendText("  rows after 99 misses ${session.localToolOptions(state, 99, 0L).map { it.label }}\n")
+                    val pins = pack.pins.map { it.id }
+                    for ((n, a) in pins.withIndex()) for (b in pins.drop(n + 1)) out.appendText("  $a+$b ${reader.tender(state, listOf(Target.Pin(a), Target.Pin(b))) { }}\n")
+                    out.appendText("  robot ${moves.map { it.input }}\n")
+                    if (++n > 6) error("enough")
+                    moves.first()
+                }, Rng(0), known = true)
+            }.onFailure { out.appendText("${it.message}\n") }
+        }
+    }
+
+    private companion object {
+        const val STORY = """
+            = EP 1 | Stuck | 2 Mar 2028 | A chain that nobody can carry.
+            * 10:00 · Room One · a table and six chairs
+            + P01 | Receipt | Stamped at 21.12.
+            + P02 | Register | Shut at nine.
+            * All rise
+            ? Who else was there?
+            - [ok] Nobody asks => Kit: "Go on."
+            - [ok] The driver => Kit: "He wrote this." {DRIVER}
+            % IF DRIVER | He wrote
+            + P03 | Letter | I was there.
+            % END
+            * Kit: "Nobody came. Show me two."
+            ? What carries it?
+            - [ok] The receipt and the letter => Kit: "Good."
+            - [ok] I have nothing more => Kit: "Then I have what I have."
+            * The bench rises
+        """
+        const val BINDING = """
+            [[choice]]
+            at = "What carries it?"
+            present = "tool"
+            tool = "chain"
+            resolve = "commit"
+            route = "scene"
+            missLimit = 3
+            [[choice.claim]]
+            id = "came"
+            from = 'text("Nobody came.")'
+            [[choice.option]]
+            at = "The receipt and the letter"
+            targets = ["chain(came, 2, pin(P01), pin(P03))"]
+            [sittings.one]
+            kind = "hearing"
+            name = "Stuck"
+            from = 'event("All rise")'
+            until = 'event("The bench rises")'
+            voices = { P01 = "nell", P02 = "nell" }
+            seats = [
+              { who = "kit", role = "Chair", side = "bench" },
+              { who = "ash", role = "For the tenant", side = "ours", mark = "R-" },
+              { who = "nell", role = "Witness", side = "witness" },
+            ]
+            moves = [{ at = "What carries it?", kind = "chain", voices = 2 }]
+            degrees = [{ id = "open", words = "Put off." }]
+        """
+    }
+}

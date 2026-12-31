@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,12 +20,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import studio.kernel.Lexicon
 import studio.surfaces.bench.goesOn
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
@@ -46,6 +49,23 @@ internal class HearingState(
 
     /** What the bench says to a paper that it does not take. */
     var word: String? by mutableStateOf(null)
+
+    /** How long the record was when the bench said that something had passed. The page may not have drawn that line yet. */
+    private var spokenAt = NONE
+
+    /** What he meant to answer is over. He hears it, or he would think that the phone had not felt his finger. */
+    fun passed(
+        lexicon: Lexicon,
+        lines: Int,
+    ) {
+        word = lexicon.text(PASSED)
+        spokenAt = lines
+    }
+
+    /** The record is so long now: whatever the bench said before is over. */
+    fun heard(lines: Int) {
+        if (lines > spokenAt) word = null
+    }
 
     /** The places under a claim that takes more than one proof. */
     var chain: Chain? by mutableStateOf(null)
@@ -78,6 +98,7 @@ internal fun hearing(
     state: HearingState,
     acts: HearingActs,
     still: (@Composable () -> Unit)? = null,
+    wall: WallTime? = null,
     /** A question of the phone lies over the lower part: what is left belongs to the words. */
     covered: Boolean = false,
     /** Which question the words belong to. Another one is read from its beginning. */
@@ -87,12 +108,16 @@ internal fun hearing(
     // Whoever has to hear the question lets the paper sink. It is in his hand again when the breath is over.
     val reading = state.table.reading.takeIf { sheet.breath == null }
     var rail by remember { mutableIntStateOf(NONE) }
-    Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+    // The window is the first guess. From its first picture on the page knows how much of it is left.
+    val window = LocalWindowInfo.current.containerSize.height
+    var height by remember { mutableIntStateOf(window) }
+    val folded = reading != null || covered || !hasPlace(height)
+    Box(Modifier.fillMaxSize().onSizeChanged { height = it.height }.background(Studio.colors.surface0)) {
         Column {
             Box(
                 Modifier.onSizeChanged { rail = it.height },
-            ) { room(plan, folded = reading != null || covered, still = still) }
-            Box(Modifier.weight(END)) {
+            ) { room(plan, folded, wall = wall, still = still) }
+            Box(Modifier.weight(END).onlyMeant(reading?.id to asked)) {
                 // A screen reader does not wander into what the paper covers.
                 threeParts(
                     if (reading == null) Modifier else Modifier.clearAndSetSemantics {},
@@ -167,7 +192,8 @@ private fun lowerEdge(
     fetch: () -> Unit,
     breath: Breath?,
 ) = Column {
-    state.word?.let { benchWord(it) }
+    // Another word is another line. The reader is not told of words that changed under the paper in his hand.
+    state.word?.let { key(it) { benchWord(it) } }
     Box {
         tableEdge(state.table, state.chain, fetch, if (breath == null) Modifier else Modifier.clearAndSetSemantics {})
         overHisPapers(breath)
@@ -205,6 +231,7 @@ private fun benchWord(words: String) =
     )
 
 internal const val SIDE = 8
+private const val PASSED = "hearing.bench.passed"
 
 /** What he can say never takes more than this of the height that his papers leave. */
 private const val SAID = 0.6f

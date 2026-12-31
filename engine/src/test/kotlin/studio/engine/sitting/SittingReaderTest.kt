@@ -96,6 +96,15 @@ internal class SittingReaderTest {
         assertEquals(listOf(chair to nell, nell to ash, chair to ash, chair to chair), seen)
     }
 
+    /** The writer types the floors in any order. The story knows which of them came last. */
+    @Test
+    fun theFloorsMayStandInTheFileInAnyOrder() {
+        val turned = mapOf("first" to first.copy(floors = first.floors.reversed()))
+        val room = Room(ops, listOf(ask(SHOWN), ask(AFTER)), sittings = turned)
+        room.answer(RIGHT)
+        assertEquals(ash, assertNotNull(room.view(row("Enough", room))).floor)
+    }
+
     @Test
     fun aWindowThatShutsTakesTheMoveAndNothingElse() {
         val open = assertNotNull(room.view())

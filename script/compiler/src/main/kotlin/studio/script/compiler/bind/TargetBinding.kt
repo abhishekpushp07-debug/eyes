@@ -25,7 +25,7 @@ public class TargetBinding(
         val issue =
             when (tool) {
                 "compare" -> block.checkComparison(results, file, anchors)
-                "case", "cross" -> block.checkArgument(results, anchors)
+                "case", "cross", "exhibit" -> block.checkArgument(results, anchors, room = tool == "exhibit")
                 else -> null
             }
         return if (issue == null) Outcome.Ok(results) else Outcome.Err(listOf(issue))

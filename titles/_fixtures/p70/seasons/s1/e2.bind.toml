@@ -10,6 +10,7 @@ deadline = 8
 at = "Let her answer"
 onTimeout = true
 
+# Only the custody sheet counts. The papers of Thursday get a "Go on" and leave the table open: any answer would shut it.
 [[choice]]
 at = "What do you show the inspector?"
 present = "tool"

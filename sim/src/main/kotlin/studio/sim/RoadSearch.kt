@@ -11,6 +11,7 @@ import studio.kernel.FlagId
 import studio.kernel.PinId
 import studio.kernel.Rng
 import studio.script.model.Vocab
+import studio.script.model.ir.ClaimId
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.FileDef
 import java.util.PriorityQueue
@@ -158,6 +159,7 @@ internal class RoadSearch(
                 Talk(
                     Met(node.met.lines.still(ahead.heard), node.met.answers.still(ahead.told)),
                     if (pc <= ahead.tested) node.patience else emptyMap(),
+                    RoomTable.heard(pack, world),
                 ),
                 questions.associateWith { world.pending.attempt(it).let { given -> given.tried to given.pins.size } },
             )
@@ -198,6 +200,8 @@ internal class RoadSearch(
     private data class Talk(
         val met: Met,
         val patience: Map<ContactId, Int>,
+        /** What stands on the record of a sitting, for the papers that can be laid against it. */
+        val record: Set<Pair<Int, ClaimId>>,
     )
 
     /** Everything the rest of the way can depend on. Only the first road to a place is followed. */

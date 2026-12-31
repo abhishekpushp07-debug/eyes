@@ -278,13 +278,9 @@ internal class EpisodeWalk(
         fields: JsonObject?,
     ): Int? = fields.number("onTimeout") ?: pack.fieldSilence(question).takeIf { fields.hasClock() }
 
-    /** The engine knows no clock without a second on it. */
-    private fun JsonObject?.hasClock(): Boolean = (number("deadline") ?: NO_TIME) > NO_TIME
-
     private fun OptionDef.gain(): Long =
         flags.fold(NOTHING) { sum, flag -> sum or (bits[Fact.Flagged(flag)] ?: NOTHING) }
 }
 
 private const val FIRST = 0
 private const val ONE = 1
-private const val NO_TIME = 0

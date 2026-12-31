@@ -26,12 +26,16 @@ import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.story.Sitting
 
-/** A question of the small hearing. With a [move] it is a window for a paper, or for proofs of so many [voices], and [note] holds the words it stands on. */
+/**
+ * A question of the small hearing. With a [move] it takes a paper, or proofs of so many [voices], and [note] holds the words it
+ * stands on. One that [closes] stays open beside what is asked after it, until the question with that number.
+ */
 internal class HearingQuestion(
     val def: InteractionDef,
     val move: Sitting.MoveKind? = null,
     val note: JsonObject = JsonObject(emptyMap()),
     val voices: Int = 1,
+    val closes: Int? = null,
 )
 
 internal val gateBook = AssetId("gatebook")

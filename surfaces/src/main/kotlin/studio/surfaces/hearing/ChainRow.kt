@@ -15,15 +15,24 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
@@ -31,13 +40,17 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
@@ -86,6 +99,7 @@ private fun slips(
     Row(
         Modifier
             .horizontalScroll(rememberScrollState())
+            .seenWhenLaid(chain.links, slip.width)
             .padding(horizontal = SIDE.dp, vertical = COLUMN.dp)
             .ringed(joins, look.ink),
         Arrangement.spacedBy(JOIN.dp),
@@ -104,6 +118,32 @@ private fun slips(
     }
 }
 
+/** The answers in words may stand over the row, and a wide row begins with its first place. What he lays down is seen to lie there. */
+@Composable
+private fun Modifier.seenWhenLaid(
+    links: List<ChainLink?>,
+    slip: Dp,
+): Modifier {
+    // The row goes to the place and not the paper, which is not laid out yet when it comes to lie there.
+    val sight = remember { BringIntoViewRequester() }
+    val page = remember { mutableStateOf(links) }
+    var high by remember { mutableIntStateOf(NONE) }
+    val space = LocalDensity.current
+    LaunchedEffect(links) {
+        val before = page.value
+        page.value = links
+        val at =
+            links.indices.firstOrNull { links[it] != null && links[it] != before.getOrNull(it) }
+                ?: return@LaunchedEffect
+        val place =
+            with(
+                space,
+            ) { Rect(Offset((SIDE.dp + (slip + JOIN.dp) * at).toPx(), START), Size(slip.toPx(), high.toFloat())) }
+        sight.bringIntoView(place)
+    }
+    return bringIntoViewRequester(sight).onSizeChanged { high = it.height }
+}
+
 @Composable
 private fun opened(open: Boolean): State<Float> =
     animateFloatAsState(
@@ -117,12 +157,17 @@ private fun Modifier.takenOut(
     said: String,
     reason: String?,
     takeOut: () -> Unit,
-): Modifier =
-    clickable(onClickLabel = Studio.lexicon.text(OUT), role = Role.Button, onClick = takeOut)
+): Modifier {
+    // It says by itself that it lies there. As soon as the bench has spoken of it, the bench has the word.
+    var tells by remember { mutableStateOf(reason == null) }
+    LaunchedEffect(reason) { if (reason != null) tells = false }
+    return clickable(onClickLabel = Studio.lexicon.text(OUT), role = Role.Button, onClick = takeOut)
         .semantics {
             contentDescription = said
             if (reason != null) stateDescription = reason
+            if (tells && reason == null) liveRegion = LiveRegionMode.Polite
         }
+}
 
 @Composable
 private fun proof(

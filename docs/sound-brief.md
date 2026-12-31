@@ -18,6 +18,7 @@ Deliver original mono Ogg Vorbis at 24 kHz. Peak-normalise each source with head
 | ui.lock | The screen closes or the episode ends | 92 | Soft |
 | ui.unlock | Control returns to the player | 88 | Confirm |
 | ui.card | A new evidence card | 146 | Confirm |
+| ui.paper | A paper is laid before the bench: a dull knock on wood | 121 | Tick |
 | ui.removed | A member disappears and room sound cuts away | 286 | Thud |
 | ui.reminder | An earlier commitment comes due | 246 | Paired pulse |
 | ui.call | A missed or ended call, and a call in a chat | 295 | Ring |

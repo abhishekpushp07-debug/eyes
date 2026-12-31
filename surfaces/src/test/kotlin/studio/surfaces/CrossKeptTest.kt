@@ -141,6 +141,30 @@ internal class CrossKeptTest {
         assertEquals(listOf(null, null), restored(saved, rows.map { it.target }, attempt.copy(index = 1)))
     }
 
+    /** The board cannot know whose game it was: that is the library's part. Yet it never names what he has not read in this one. */
+    @Test
+    fun theBoardOfAnotherGameNamesNothingThatIsUnreadInThisOne() {
+        var left: Map<String, List<Any?>>? = null
+        atTheBoard {
+            shown {
+                pick(numbered(TWO, NOON))
+                put(ONE, last)
+                put(TWO, first)
+            }
+            left = drawer
+        }
+        atTheBoard(::early) {
+            drawer = left
+            shown {
+                val texts = nodes().map { it.label }
+                assertTrue(texts.none { last in it || NOON in it }, "$texts")
+                assertTrue(texts.any { NINE in it } && numbered(TWO, first) in texts, "$texts")
+                pick(confirm)
+                assertEquals(emptyList(), host.sent, "Half a board is no answer")
+            }
+        }
+    }
+
     private fun blank() = CrossState<ClaimId, Target>(emptyList(), setOf(2))
 
     private fun names(
@@ -175,7 +199,7 @@ internal class CrossKeptTest {
         val last: String = pins[1].title
         val words = Lexicons.defaults
         val confirm = words.text(LexKeys.DECISION_CONFIRM)
-        private var drawer: Map<String, List<Any?>>? = null
+        var drawer: Map<String, List<Any?>>? = null
 
         fun shown(
             board: CrossPlugin = plugin,
@@ -216,7 +240,10 @@ internal class CrossKeptTest {
         }
     }
 
-    private fun atTheBoard(play: Desk.() -> Unit) = ToolSession(::argued).use { Desk(it).play() }
+    private fun atTheBoard(
+        story: (EpisodePack) -> EpisodePack = ::argued,
+        play: Desk.() -> Unit,
+    ) = ToolSession(story).use { Desk(it).play() }
 
     private companion object {
         const val ONE = 1
@@ -226,10 +253,19 @@ internal class CrossKeptTest {
         const val NOON = "The van came at noon."
         val attempt = CrossAttempt(playback = 1, index = 0, misses = 0)
 
-        fun argued(source: EpisodePack): EpisodePack {
+        fun argued(source: EpisodePack) = asked(source, TWO)
+
+        /** The same question under the same number, but it comes before the second paper and knows only one sentence. */
+        fun early(source: EpisodePack) = asked(source, ONE)
+
+        private fun asked(
+            source: EpisodePack,
+            read: Int,
+        ): EpisodePack {
             val pins = listOf(source.pins.first(), source.pins.last())
             val room = source.ops.filterIsInstance<Op.Enter>().first { it.context is OpContext.InThread }
-            val ops = listOf(room) + pins.map { Op.Grant(it.id) } + listOf(Op.Ask(0), Op.Lock("End", true))
+            val grants = pins.map { Op.Grant(it.id) }
+            val ops = listOf(room) + grants.take(read) + Op.Ask(0) + grants.drop(read) + Op.Lock("End", true)
             val order = pins.map { Target.Pin(it.id) }
             val options =
                 listOf(
@@ -242,12 +278,12 @@ internal class CrossKeptTest {
                 )
             val ask = InteractionDef(Presentation.TOOL, "cross", Resolution.RETRY, "Evidence", null, options)
             val claims =
-                listOf("nine" to NINE, "noon" to NOON).map { (id, words) ->
+                listOf("nine" to NINE, "noon" to NOON).take(read).map { (id, words) ->
                     JsonObject(
                         mapOf("id" to JsonPrimitive(id), "from" to JsonPrimitive("message(nell, 23:50, \"$words\")")),
                     )
                 }
-            val direction = mapOf("choice.${ops.lastIndex - 1}" to JsonObject(mapOf("claim" to JsonArray(claims))))
+            val direction = mapOf("choice.${read + 1}" to JsonObject(mapOf("claim" to JsonArray(claims))))
             return EpisodePack(source.header, ops, listOf(ask), pins = pins, direction = direction).withHashes()
         }
     }

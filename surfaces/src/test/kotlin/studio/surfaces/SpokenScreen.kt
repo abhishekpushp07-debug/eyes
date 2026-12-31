@@ -22,6 +22,9 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import androidx.core.graphics.createBitmap
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleRegistry
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -37,19 +40,27 @@ import java.time.Duration
 internal fun spokenScreen(
     content: @Composable () -> Unit,
     play: SpokenScreen.() -> Unit,
-) = spokenScreen(AS_WRITTEN, ShotConfig.PhoneTall, content, play)
+) = spokenScreen(AS_WRITTEN, ShotConfig.PhoneTall, content = content, play = play)
+
+/** With the plain [main] an effect waits its turn, as on the phone, and a finger can come before it. */
+internal fun spokenScreen(
+    main: CoroutineDispatcher,
+    content: @Composable () -> Unit,
+    play: SpokenScreen.() -> Unit,
+) = spokenScreen(AS_WRITTEN, ShotConfig.PhoneTall, main, content, play)
 
 /** The settings of a phone make every animation [motion] times as long. Switched off there, nothing is left of it. */
 internal fun spokenScreen(
     motion: Float = AS_WRITTEN,
     device: ShotConfig = ShotConfig.PhoneTall,
+    main: CoroutineDispatcher = Dispatchers.Main.immediate,
     content: @Composable () -> Unit,
     play: SpokenScreen.() -> Unit,
 ) {
     Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
         val screen = ComposeView(owner.get())
         val clock = BroadcastFrameClock()
-        val scope = CoroutineScope(Dispatchers.Main.immediate + clock + Scale(motion))
+        val scope = CoroutineScope(main + clock + Scale(motion))
         val recomposer = Recomposer(scope.coroutineContext)
         scope.launch { recomposer.runRecomposeAndApplyChanges() }
         try {
@@ -184,6 +195,24 @@ internal class SpokenScreen(
             advance(FRAME)
         }
         send(start, MotionEvent.ACTION_UP, points.last())
+        advance(FRAME)
+    }
+
+    /** The phone goes into his pocket, or another app comes: what Android ends afterwards, it has stopped first. */
+    fun putAway() {
+        ((screen.context as ComponentActivity).lifecycle as LifecycleRegistry).currentState = Lifecycle.State.CREATED
+        advance(FRAME)
+    }
+
+    /** A finger rests on the glass while something else happens. */
+    fun resting(
+        at: Offset,
+        meanwhile: () -> Unit,
+    ) {
+        val start = SystemClock.uptimeMillis()
+        send(start, MotionEvent.ACTION_DOWN, at)
+        meanwhile()
+        send(start, MotionEvent.ACTION_UP, at)
         advance(FRAME)
     }
 

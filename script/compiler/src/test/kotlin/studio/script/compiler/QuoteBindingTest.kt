@@ -271,7 +271,7 @@ internal class QuoteBindingTest {
         assertContains(seen.message, "nell reads out \"first\" and cannot have seen it IF -NEAR")
     }
 
-    private companion object {
+    companion object {
         const val ONE = 1
         const val FIRST = 1
         const val SECOND = 2

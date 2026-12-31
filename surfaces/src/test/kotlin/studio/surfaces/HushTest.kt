@@ -3,8 +3,12 @@ package studio.surfaces
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -65,6 +69,32 @@ internal class HushTest {
         assertLasted(SHORT_MS, over)
     }
 
+    /** He is called away in the quiet. The room waits for him, and the rest of his phone is not silent with it. */
+    @Test
+    fun whoIsAwayWhenTheQuietIsOverHearsHisPhoneAgain() {
+        val page = Page(still = true, back = { awaitCancellation() })
+        val sounds = mutableListOf<String?>()
+        val frames = page.fall { sounds += heard.lastOrNull() }
+        assertTrue("sink $SINK_MS" in sounds)
+        assertEquals("rise", sounds.last())
+        assertTrue(frames.none { it.fallen } && frames.last().lying, "His paper lies there until he is back")
+    }
+
+    /** The library, another evening, a question that closes itself: the page is gone in the middle of the quiet. */
+    @Test
+    fun thePageThatGoesInTheQuietTakesTheSilenceWithIt() {
+        val page = Page(still = false)
+        val sounds = mutableListOf<String?>()
+        page.fall {
+            if (state.hush.lying) here = false
+            sounds += heard.lastOrNull()
+        }
+        val gone = sounds.indexOf("sink $SINK_MS")
+        assertTrue("sink $SINK_MS" in sounds, "$sounds")
+        assertLasted(FRAME, sounds.indexOf("rise") - gone)
+        assertEquals("rise", sounds.last())
+    }
+
     @Test
     fun aTouchCannotHurryTheRoom() {
         val page = Page(still = false)
@@ -109,9 +139,11 @@ internal class HushTest {
         private val still: Boolean,
         typed: Int = FIRST,
         private val falls: Page.() -> Boolean = { true },
+        private val back: suspend () -> Unit = {},
     ) {
         val state = HearingState(typed).apply { table.has(papers) }
         val heard = mutableListOf<String>()
+        var here by mutableStateOf(true)
         private val sheet =
             RecordSheet(
                 TITLE,
@@ -151,13 +183,15 @@ internal class HushTest {
         @Composable
         private fun desk() =
             StudioTheme(reduceMotion = still) {
-                hearingDesk {
-                    hearing(sheet, hearingRoom, state, HearingActs({ _, _, _ -> }, {}))
-                    LaunchedEffect(state) {
-                        snapshotFlow { falls() }.first { it }
-                        val senses = HushSenses(sound) { if (it == Haptics.tick) note("touch") }
-                        state.hush.fall(papers.first(), still, senses)
-                        fallen = true
+                if (here) {
+                    hearingDesk {
+                        hearing(sheet, hearingRoom, state, HearingActs({ _, _, _ -> }, {}))
+                        LaunchedEffect(state) {
+                            snapshotFlow { falls() }.first { it }
+                            val senses = HushSenses(sound) { if (it == Haptics.tick) note("touch") }
+                            state.hush.fall(papers.first(), still, senses, back)
+                            fallen = true
+                        }
                     }
                 }
             }

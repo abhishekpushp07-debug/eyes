@@ -162,7 +162,7 @@ internal class SittingCheckTest {
         val light = "10:03 Nell: The light was off."
         never(short, light to "10:03 Nell: It was late.\n$light")
         for (his in listOf("10:03 ME: It was late.", "K | It was [late].")) {
-            assertEquals(emptyList(), problems(short, light to "$his\n$light"), "the story waits at $his")
+            assertEquals(emptyList(), problems(short, light to "$his\n$light", FLOOR), "the story waits at $his")
         }
     }
 
@@ -182,29 +182,26 @@ internal class SittingCheckTest {
 
     @Test
     fun aChainTakesTwoVoices() {
-        val table = "tool = \"exhibit\"" to "tool = \"chain\""
-
-        fun chain(voices: String) = "show?\", kind = \"exhibit\"" to "show?\", kind = \"chain\"$voices"
         for (voices in listOf("", ", voices = 1")) {
-            refused("A chain needs voices = 2 or more", table, chain(voices), line = "What do you show?")
+            val few = CHAIN.first to CHAIN.second.replace(", voices = 2", voices)
+            refused("A chain needs voices = 2 or more", CHAINED, few, line = "What do you show?")
         }
-        assertEquals(emptyList(), problems(table, chain(", voices = 2")))
+        val two = "against(shut, pin(P01))" to "chain(shut, 2, pin(P01), message(nell, \"I closed\"))"
+        assertEquals(emptyList(), problems(CHAINED, CHAIN, two))
     }
 
-    /** The table of a chain comes with S01's head. Until then its sets are put into the pack by hand. */
+    /** `chain(..)` refuses such a pair by itself. So the set is put into the pack by hand. */
     @Test
     fun twoVoicesOfOnePersonAreToldToTheWriter() {
         fun warnings(voices: String): List<Problem> {
-            val proofs = setOf(Target.Pin(PinId("P01")), Target.Message(ThreadId("nell"), "i closed at noon"))
-            return changed("P01 = \"kit\"" to voices).taking(Target.Against(ClaimId("shut"), SetOf(proofs)))
+            val proofs = SetOf(setOf(Target.Pin(PinId("P01")), Target.Message(ThreadId("nell"), "i closed at noon")))
+            return changed("P01 = \"kit\"" to voices, CHAINED, CHAIN).taking(Target.Against(ClaimId("shut"), proofs))
         }
         assertEquals(emptyList(), warnings("P01 = \"kit\""))
         val told = warnings("P01 = \"caller\", caller = \"nell\"").single()
         assertEquals(ProblemCode.STORY_PROOF_SAME_SOURCE to Severity.WARNING, told.code to told.severity)
-        assertContains(
-            told.message,
-            "counts pin(P01) and message(nell, \"i closed at noon\") as two voices, and both are nell",
-        )
+        val both = "counts pin(P01) and message(nell, \"i closed at noon\") as two voices, and both are nell"
+        assertContains(told.message, both)
     }
 
     private companion object {
@@ -218,6 +215,9 @@ internal class SittingCheckTest {
                 "{ id = \"won\", words = \"Won.\", when = \"SHOWN+SIGNED\" },",
                 "{ id = \"open\", words = \"Put off.\" },",
             )
+        val CHAINED = "tool = \"exhibit\"" to "tool = \"chain\""
+        val CHAIN = "show?\", kind = \"exhibit\"" to "show?\", kind = \"chain\", voices = 2"
+        val FLOOR = "floors = [{ from = 'message(nell, \"I closed\")', who = \"kit\" }]" to "floors = []"
         const val PAPER = "+ P01 | Receipt | Stamped at noon."
         const val TABLE =
             "? What do you show?\n- [ok] The receipt => Nell reads it twice. {SHOWN}\n- [x] The door => Nell waits."

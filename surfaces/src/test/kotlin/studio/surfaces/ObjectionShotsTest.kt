@@ -52,6 +52,8 @@ internal class ObjectionShotsTest {
             remember {
                 HearingState(question.number).apply {
                     table.has(papers)
+                    // The page says so a moment later (ObjectionTest). A picture must not depend on which moment it takes.
+                    pen.awaits(answer = true)
                     pen.stopped = true
                 }
             }

@@ -66,12 +66,11 @@ private fun SessionState.withWatched(intent: Intent.Watch): ViewState {
     return if (watched == player.watched) viewState else viewState.copy(player = player.copy(watched = watched))
 }
 
+/** Shown in a tool that he sees: the one he is asked with, or the one that stays open beside it. */
 internal fun SessionState.withCoachSeen(intent: Intent.CoachSeen): ViewState {
-    val prompt = interaction ?: return viewState
+    val prompt = question(intent.interaction) ?: return viewState
     if (intent.playback != playback || status != SessionStatus.PLAYING || !director.interactive()) return viewState
-    if (prompt.present != Presentation.TOOL || prompt.index != intent.interaction || prompt.tool != intent.kind) {
-        return viewState
-    }
+    if (prompt.present != Presentation.TOOL || prompt.tool != intent.kind) return viewState
     if (intent.kind in viewState.coached) return viewState
     return viewState.copy(player = viewState.player.copy(coached = viewState.coached.adding(intent.kind)))
 }

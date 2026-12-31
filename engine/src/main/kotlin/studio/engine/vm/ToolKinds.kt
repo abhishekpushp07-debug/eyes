@@ -35,6 +35,7 @@ internal object ToolKinds {
             "place" to Kind(counted = true, missLimit = MISSES),
             "plea" to Kind(inRoom = true),
             "search" to Kind(missLimit = MISSES),
+            "statement" to Kind(roaming = true, inRoom = true),
             "timeline" to Kind(counted = true, roaming = true, missLimit = MISSES),
             "unlock" to Kind(counted = true, missLimit = MISSES),
         )
@@ -53,6 +54,9 @@ internal object ToolKinds {
 
     /** Asked by somebody in a room and answered there. The scene stays, where every other tool takes him to his phone. */
     val inRoom: Set<String> = kinds { it.inRoom }
+
+    /** Papers are laid on it in front of somebody who waits for them. */
+    val tables: Set<String> = kinds { it.argued && it.inRoom }
 
     /** Misses before the list opens when neither the question nor its title says so. Null never opens it. */
     fun missLimit(tool: String?): Int? = table[tool]?.missLimit
