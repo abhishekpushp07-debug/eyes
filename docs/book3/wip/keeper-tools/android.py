@@ -13,6 +13,7 @@ print('compiled', flush=True)
 for module, how in zip(modules, hows):
     begun = time.time(); parts = shards.split(shards.found(how, ()), seconds)
     with ThreadPoolExecutor(shards.SLOTS) as pool:
-        results = list(pool.map(lambda one: shards.run(how, one[1], f'{out}/{module[1:].replace(":", ".")}-{one[0]}'), enumerate(parts)))
+        kept = shards.results(how) if hasattr(shards, 'results') else '-Dnothing=kept'
+        results = list(pool.map(lambda one: shards.run(how, one[1], f'{out}/{module[1:].replace(":", ".")}-{one[0]}', kept), enumerate(parts)))
     red = [line for _, failed in results for line in failed]
     print(f'{module}: {sum(done for done, _ in results)} tests in {sum(map(len, parts))} classes, {len(red)} failed, {time.time() - begun:.0f} s', *(f'  RED {line[:420]}' for line in red), sep='\n', flush=True)
