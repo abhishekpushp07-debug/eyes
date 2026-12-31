@@ -1,0 +1,95 @@
+"""Synthetic capture projections. All identities and digests are test data."""
+from dataclasses import replace
+from hashlib import sha256
+import json
+import unittest
+
+from collect_clips import Binding, Phone, collect_clips
+
+ORDER = (13, 7, 29, 26, 44, 23, 27, 34, 39, 14, 18, 19, 17, 6, 36, 25, 35, 22, 16, 20, 37, 30, 41,
+         43, 38, 15, 10, 1, 21, 8, 0, 9, 48, 4, 3, 24, 49, 28, 31, 47, 2, 5, 42, 11, 33, 12, 40, 45, 32, 46)
+PLAN = dict(build='a' * 40, fixture=1, frame_count=50, seed=-1, key_frame=48, requests=ORDER)
+FIXTURE = 'b' * 64
+ENTRY = Phone('Entry', 'Neutral', '14', PLAN['build'], '2026-12-31', 'Floor')
+EVERYDAY = replace(ENTRY, label='Everyday', tier='Reference')
+
+
+def capture(phone=ENTRY, phone_id=1, run=11, **changes):
+    data = dict(phone=phone_id, run=run, build=3, tier=phone.tier, label=phone.label, model=phone.model,
+                android=phone.android, day=phone.day, revision=phone.build, fixture_sha256=FIXTURE,
+                fixture=1, frame_count=50, seed=-1, key_frame=48, firstMovingNs=600_000_001,
+                playbackSeconds=60, dropped=3, stepFrom=49, stepPrinted=48, stepNs=200_000_000,
+                seeks=[[n, n, 150_000_000] for n in ORDER])
+    data.update(changes)
+    raw = json.dumps(data).encode()
+    return Binding(phone, phone_id, run, sha256(raw).hexdigest()), raw
+
+
+ONE = capture()
+TWO = capture(EVERYDAY, 2, 22, firstMovingNs=300_000_000, stepNs=100_000_000)
+
+
+def repin(raw, binding=ONE[0]):
+    return replace(binding, capture_sha256=sha256(raw).hexdigest()), raw
+
+
+class CaptureTest(unittest.TestCase):
+    def test_relabelled_playback_cannot_erase_both_failures(self):
+        retry = capture(run=12, firstMovingNs=600_000_000, stepNs=200_000_001)
+        for pair, failed in ((ONE, '| firstFrameMs | 600 | 601 | 11 | fail |'),
+                             (retry, '| stepBackMs | 200 | 201 | 12 | fail |')):
+            report = collect_clips(PLAN, 3, FIXTURE, pair, TWO)
+            self.assertIn(failed, report)
+            self.assertEqual((1, 9), (report.count(' | fail |'), report.count(' | pass |')))
+        mixed = ONE[1].replace(b'600000001', b'600000000')
+        for raw in (mixed, retry[1], TWO[1], ONE[1] + b' '):
+            with self.assertRaisesRegex(ValueError, 'digest'):
+                collect_clips(PLAN, 3, FIXTURE, (ONE[0], raw), TWO)
+
+    def test_even_rehashed_capture_cannot_reassign_an_identity(self):
+        for key, change in dict(phone=7, run=12, build=2, tier='Mid', model='Other', android='15', label='Other',
+                                day='2026-12-30', revision='f' * 40, fixture=2, fixture_sha256='f' * 64,
+                                frame_count=51, seed=(1 << 48) - 1, key_frame=47).items():
+            raw = json.dumps(dict(json.loads(ONE[1]), **{key: change})).encode()
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, key):
+                collect_clips(PLAN, 3, FIXTURE, repin(raw), TWO)
+        for bad in (capture(EVERYDAY, 1, 22), capture(EVERYDAY, 2, 11), capture(EVERYDAY, True, 22),
+                    capture(EVERYDAY, 2, 1 << 31), capture(EVERYDAY, 2, 0), capture(ENTRY, 2, 22)):
+            with self.assertRaises(ValueError):
+                collect_clips(PLAN, 3, FIXTURE, ONE, bad)
+
+    def test_unreadable_frames_and_overruns_survive_projection(self):
+        seeks = json.loads(ONE[1])['seeks']
+        seeks[-1][1] = None
+        seeks[1][1] = 0
+        bad = capture(seeks=seeks, stepPrinted=None, dropped=4)
+        report = collect_clips(PLAN, 3, FIXTURE, bad, TWO)
+        self.assertIn('| wrongSeeksOf50 | 0 | 2 | 11 | fail |', report)
+        self.assertIn('| droppedPerMin | 3 | 4 | 11 | fail |', report)
+        self.assertIn('| seekMs | 300 | — | — | not yet measured |', report)
+        self.assertIn('| stepBackMs | 200 | — | — | not yet measured |', report)
+        self.assertIn('| seekMs | 150 | 150 | 22 | pass |', report)
+        self.assertEqual(3, report.count(' | fail |'))
+
+    def test_unscored_tiers_still_validate_raw_times_order_and_counts(self):
+        lite = capture(replace(ENTRY, tier='Lite'))
+        mid = capture(replace(EVERYDAY, tier='Mid'), 2, 22)
+        report = collect_clips(PLAN, 3, FIXTURE, lite, mid)
+        self.assertEqual(4, report.count(' | pass |'))
+        seeks = json.loads(lite[1])['seeks']
+        for changes in (dict(firstMovingNs=0), dict(stepNs=1 << 63), dict(stepFrom=48), dict(stepPrinted=False),
+                        dict(playbackSeconds=59), dict(dropped=False), dict(seeks=seeks[:-1]),
+                        dict(seeks=seeks[::-1]), dict(seeks=seeks[:-1] + [[46, None, 0]])):
+            with self.assertRaises(ValueError):
+                collect_clips(PLAN, 3, FIXTURE, capture(lite[0].phone, **changes), mid)
+        with self.assertRaisesRegex(ValueError, 'seeded requests'):
+            collect_clips(dict(PLAN, requests=ORDER[::-1]), 3, FIXTURE, lite, mid)
+
+    def test_reject_ambiguous_bytes_shapes_and_weak_aliases(self):
+        for raw in (b'\xff', b'[]', b'{}', b'{"run": 1, ' + ONE[1][1:], b'{"x": 2, ' + ONE[1][1:],
+                    ONE[1].replace(b'"phone": 1', b'"phone": true'), ONE[1].replace(b'600000001', b'NaN')):
+            with self.assertRaises(ValueError):
+                collect_clips(PLAN, 3, FIXTURE, repin(raw), TWO)
+        for build, fixture in ((True, FIXTURE), (1 << 31, FIXTURE), (3, 'x' * 64), (3, 'f' * 64)):
+            with self.assertRaises(ValueError):
+                collect_clips(PLAN, build, fixture, ONE, TWO)

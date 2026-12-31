@@ -9,7 +9,7 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The 30 tests read its `tools/device/bench_all.py` declarations and the Floor and Reference
+The 35 tests need sibling drafts P47.23, P48.24 and P48.06. The plan checks read the reference's `tools/device/bench_all.py` declarations and the Floor and Reference
 budgets in `docs/book1/slice.toml`. The runner checks shell syntax, saves a dry plan and compares
 the blank report against `--template`. This projection never invokes the inherited collector.
 Keep that collector, its observations, regression baselines and reports intact at integration.
@@ -95,6 +95,46 @@ Floor. Only the droppedPerMin reading accepts and requires `playback_seconds=60`
 can contribute its drop count even when its timing has no target. Preserve failures.
 Two traces for one phone or a mixture of their results invalidate the report.
 The collector remains responsible for the alias mapping and integrity of the original Run.
+
+## Check both synthetic captures before rendering
+
+For P48.24 projections, call the offline collector in `tools/device/collect_clips.py`.
+Use the returned Markdown directly. The low-level `numbers` function cannot detect a playback
+relabelled with another run's ID. The collector accepts no caller-supplied readings.
+
+```python
+from collect_clips import Binding, Phone, collect_clips
+
+entry = (Binding(entry_phone, entry_alias, entry_run, entry_digest), entry_bytes)
+everyday = (Binding(everyday_phone, everyday_alias, everyday_run, everyday_digest), everyday_bytes)
+report = collect_clips(plan, build_id, fixture_sha256, entry, everyday)
+```
+
+Use this module's Phone type. Keep the two bindings, build alias, fixture digest and the
+six-field P47.23 plan separately from the incoming data. Verify the plan with P48.24 first.
+Capture digests cover the exact original UTF-8 bytes of each synthetic JSON projection.
+All digests use lowercase SHA-256 hex. Never derive trusted inputs from the record under test.
+The fixture digest identifies the common fixture in the saved alias mapping.
+Changing both the trusted record and the capture is outside this check.
+
+Each projection is a single JSON object with exactly these fields.
+
+| Fields | Meaning |
+| --- | --- |
+| phone, run, build | Positive Int aliases. Distinct phones and runs, one build. |
+| label, model, android, day, tier, revision | Exact Phone strings. Use the full build revision and non-identifying labels. |
+| fixture, fixture_sha256, frame_count, seed, key_frame | Saved fixture alias and digest, frame count, signed seed and key frame. |
+| firstMovingNs, playbackSeconds, dropped | Original first-frame time, 60 seconds and nonnegative Int drop count. |
+| stepFrom, stepPrinted, stepNs | Start frame, printed frame or null and elapsed time. |
+| seeks | 50 ordered arrays of requested frame, printed frame or null and elapsed time. |
+
+Keep all times as positive signed Long nanoseconds. Keep the complete original Run including
+diagnostics separately. The collector verifies the pinned bytes before decoding, derives all
+five budget rows where applicable and passes both traces through P47.23 in one call.
+Wrong or unreadable frames withhold the affected time. Miss counts and over-budget values
+remain visible. Lite and Mid receive only accuracy and drop scores.
+This verifies consistency against trusted records. No phone or media was accessed and no
+device provenance, fixture bytes, capture authority or actual display were established.
 
 ## Still open
 
