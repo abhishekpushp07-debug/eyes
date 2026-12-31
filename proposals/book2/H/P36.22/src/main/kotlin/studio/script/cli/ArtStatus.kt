@@ -2,6 +2,8 @@ package studio.script.cli
 
 import studio.script.compiler.report.MediaBudget
 import java.io.IOException
+import java.util.IllformedLocaleException
+import java.util.Locale
 
 /** Build-only report for a selected season. Resolve all uses of an ID before calling. */
 internal object ArtStatus {
@@ -17,6 +19,15 @@ internal object ArtStatus {
     }
 
     data class Source(val path: String, val sha256: String)
+    data class Use(val episode: Int, val id: String, val ordinal: Int, val source: Source?)
+    data class AltCheck(
+        val use: Use,
+        val language: String,
+        val errors: List<String>,
+        val missing: Boolean = "ASSET_ALT_MISSING" in errors,
+    )
+    data class AltInventory(val languages: Set<String>, val uses: Set<Use>, val checks: List<AltCheck>)
+
     data class PairUse(val earlier: Boolean, val blockSha256: String)
     data class Member(val id: String, val source: Source) {
         fun matches(image: Picture) = id == image.id && source == image.source
@@ -37,6 +48,45 @@ internal object ArtStatus {
 
     private val digest = Regex("[0-9a-f]{64}")
 
+    // Join before grouping by picture. One optional use cannot clear another use or language.
+    private fun altIssues(
+        pictures: Map<Int, List<Picture>>,
+        alt: AltInventory,
+    ): Map<Pair<Int, String>, Set<Issue>>? {
+        val locales = try {
+            alt.languages.map { Locale.Builder().setLanguageTag(it).build() }
+        } catch (_: IllformedLocaleException) {
+            return null
+        }
+        if (locales.isEmpty() || locales.any { it.language.isEmpty() } || locales.distinct().size != locales.size) {
+            return null
+        }
+        val counts = alt.uses.groupingBy { it.episode to it.id }.eachCount().toMutableMap()
+        for ((n, images) in pictures) for (image in images) {
+            val size = counts.remove(n to image.id) ?: return null
+            for (ordinal in 0 until size) if (Use(n, image.id, ordinal, image.source) !in alt.uses) return null
+        }
+        if (counts.isNotEmpty() || alt.checks.size.toLong() != alt.uses.size.toLong() * locales.size) return null
+        val seen = mutableSetOf<Pair<Use, String>>()
+        val issues = mutableMapOf<Pair<Int, String>, MutableSet<Issue>>()
+        for (check in alt.checks) {
+            val use = check.use
+            if (use !in alt.uses || check.language !in alt.languages || !seen.add(use to check.language)) return null
+            val row = issues.getOrPut(use.episode to use.id) { mutableSetOf() }
+            if (check.missing) {
+                if ("ASSET_ALT_MISSING" !in check.errors && "ASSET_ALT_NOT_DECORATIVE" !in check.errors) return null
+                row += Issue.ALT
+            }
+            for (code in check.errors) when (code) {
+                "ASSET_ALT_MISSING" -> if (!check.missing) return null
+                "ASSET_ALT_NOT_DECORATIVE", "ASSET_ALT_TOO_LONG", "ASSET_ALT_PREFIX", "BIND_REGION_LABEL_LEAKS" ->
+                    row += Issue.INVALID_BINDING
+                else -> return null
+            }
+        }
+        return issues
+    }
+
     private fun valid(value: String): Boolean =
         value.isNotBlank() && value.none { it.isISOControl() || it == '\u2028' || it == '\u2029' } &&
             value.codePoints().noneMatch { it in 0xd800..0xdfff }
@@ -51,6 +101,7 @@ internal object ArtStatus {
         json: Appendable,
         provenance: Map<Source, String?>,
         pairResults: Map<Pair<Int, String>, PairResult>,
+        alt: AltInventory? = null,
     ): Int {
         fun reject(message: String, code: Int): Int = try {
             output.appendLine(message)
@@ -93,6 +144,11 @@ internal object ArtStatus {
             sources += measured
         }
         if (sources != provenance.keys) return invalid()
+        val findings = when {
+            alt != null -> altIssues(pictures, alt) ?: return invalid()
+            sources.isEmpty() -> emptyMap() // Legacy owed-list comparison with fileless placeholders.
+            else -> return invalid()
+        }
         val budget = try {
             MediaBudget(files)
         } catch (_: IllegalArgumentException) {
@@ -107,7 +163,8 @@ internal object ArtStatus {
         val rows = mutableListOf<Map<String, Long>>()
         for (episode in budget.rows) {
             val n = episode.number
-            val images = pictures.getValue(n).sortedBy { it.id }.map { image ->
+            val images = pictures.getValue(n).sortedBy { it.id }.map { input ->
+                val image = input.copy(issues = input.issues + findings[n to input.id].orEmpty())
                 // P36.03 returns sparse findings. The adapter must include checked paths with a null result.
                 when (image.source?.let { provenance.getValue(it) }) {
                     null -> image

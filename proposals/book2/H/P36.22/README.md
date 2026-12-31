@@ -5,11 +5,33 @@ season inventory, one resolved picture per episode and asset ID, and separate
 text and JSON writers. Include empty episodes. Use a fresh build-only JSON file
 and publish it only after both writers close successfully. Keep both reports out of packs.
 
-Supply release findings even in development. Merge all uses, languages and bound
-pair IDs. Report missing alt only when required, missing regions only for bound
+Supply release findings even in development. Report missing regions only for bound
 targets and owner approvals only for the named placeholder. Missing depth is
 informational. Budget fixes identify the largest asset. The episode filter limits
 details while the exit code and problem total cover the whole season.
+
+For the final argument supply `AltInventory(languages, uses, checks)`.
+
+- Declare all title languages as BCP 47 tags with a language subtag.
+- Enumerate visible uses from the current script and bindings before checking
+  translations. Give each picture a separate `Use(episode, id, ordinal, source)`
+  per occurrence in script order, starting at zero within that episode and ID.
+  Include absent files and placeholders with their actual nullable source.
+- For every use in each language invoke that language’s P36.13 policy with
+  `check(listOf(resolvedImage), release = true)`. Resolve the kind, decorative
+  mark, place, translated alt and region answers for that occurrence.
+  Pass one `AltCheck(use, language, result.errors.map { it.code.name },
+  result.writingBrief.any { it.required })`, including successes.
+  The compiler owns this conversion. Keep all writing and answers private.
+- The CLI rejects incomplete, duplicate, stale-source or unknown evidence in
+  either mode. It merges missing alt and malformed bindings once per issue per
+  picture with existing findings. Only missing text alone can wait in development.
+  Every file-backed season requires this argument. The old fileless owed-list
+  comparison can still omit it. Supply it even for visible fileless placeholders.
+
+Use fresh, independent script and locale inventories. Evidence alone cannot
+detect a use or language omitted from both the expected list and its checks,
+or a changed translation reused under the same key. Regenerate on every run.
 
 Pass measured `MediaBudget.Asset` lists as `files` before P36.16 deduplicates
 identical blobs. Each episode's image paths and lowercase SHA-256 digests must
@@ -35,10 +57,25 @@ by ID. The caller must supply fresh measurements and rerun after tool changes.
 Synthetic tests leave CLI registration, compiler and P36.19 approvals adapters,
 actual owed list parity, Phase 50 ingestion and the legacy aggregate cap unresolved.
 
-Run from the isolated workspace with its Kotlin/JUnit harness.
+## Standalone JVM checks
+
+Use a JDK 21 shell from the proposal root and point LIB to the existing
+Kotlin 2.5.0 compiler, JUnit 4.13.2 and Hamcrest jars.
 
 ```bash
+set -eu
 base=proposals/book2/H
-bash test.sh "$base"/P36.16/src/main/kotlin/studio/script/compiler/report/MediaBudget.kt \
-    "$base"/P36.22/src/*/kotlin/studio/script/cli/*.kt
+out=$(mktemp -d)
+trap 'rm -rf -- "$out"' EXIT
+cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
+compile() {
+    java -XX:-UsePerfData -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -cp "$LIB/*" \
+        org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror -jvm-target 17 "$@"
+}
+compile -Xexplicit-api=strict -classpath "$cp" -d "$out/compiler.jar" \
+    "$base/P36.16/src/main/kotlin/studio/script/compiler/report/MediaBudget.kt"
+compile -Xexplicit-api=strict -classpath "$cp:$out/compiler.jar" -d "$out/cli.jar" "$base/P36.22/src/main"
+cp="$cp:$out/cli.jar:$out/compiler.jar"
+compile -Xfriend-paths="$out/cli.jar" -classpath "$cp" -d "$out/test.jar" "$base/P36.22/src/test"
+java -cp "$out/test.jar:$cp" org.junit.runner.JUnitCore studio.script.cli.ArtStatusTest
 ```

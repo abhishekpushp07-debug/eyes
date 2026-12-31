@@ -1,6 +1,8 @@
 package studio.script.cli
 
 import org.junit.Test
+import studio.script.cli.ArtStatus.AltCheck
+import studio.script.cli.ArtStatus.AltInventory
 import studio.script.cli.ArtStatus.Issue
 import studio.script.cli.ArtStatus.Member
 import studio.script.cli.ArtStatus.PairResult
@@ -8,6 +10,7 @@ import studio.script.cli.ArtStatus.PairUse
 import studio.script.cli.ArtStatus.Picture
 import studio.script.cli.ArtStatus.Source
 import studio.script.cli.ArtStatus.State
+import studio.script.cli.ArtStatus.Use
 import studio.script.compiler.report.MediaBudget
 import java.io.Writer
 
@@ -28,6 +31,11 @@ class ArtStatusTest {
 
     private data class Result(val code: Int, val text: String, val json: String)
 
+    private fun clear(pictures: Map<Int, List<Picture>>): AltInventory {
+        val uses = pictures.flatMap { (n, images) -> images.map { Use(n, it.id, 0, it.source) } }.toSet()
+        return AltInventory(setOf("en"), uses, uses.map { AltCheck(it, "en", emptyList()) })
+    }
+
     private fun run(
         pictures: Map<Int, List<Picture>>,
         inventory: Map<Int, List<MediaBudget.Asset>> = files(pictures),
@@ -35,10 +43,11 @@ class ArtStatusTest {
         provenance: Map<Source, String?> = pictures.values.flatten()
             .mapNotNull { it.source }.associateWith { null },
         pairResults: Map<Pair<Int, String>, PairResult> = emptyMap(),
+        alt: AltInventory? = clear(pictures),
     ): Result {
         val text = StringBuilder()
         val json = StringBuilder()
-        val code = ArtStatus.run(args, inventory, pictures, text, json, provenance, pairResults)
+        val code = ArtStatus.run(args, inventory, pictures, text, json, provenance, pairResults, alt)
         return Result(code, text.toString(), json.toString())
     }
 
@@ -121,6 +130,57 @@ class ArtStatusTest {
     }
 
     private val devArgs = arrayOf("art", "status")
+
+    private val shared = mapOf(1 to listOf(photo), 2 to emptyList())
+    private val avatar = Use(1, "photo", 0, a)
+    private val chat = avatar.copy(ordinal = 1)
+    private val uses = setOf(avatar, chat)
+    private val tags = setOf("en", "fr")
+    private val complete = AltInventory(tags, uses, uses.flatMap { use -> tags.map { AltCheck(use, it, emptyList()) } })
+
+    @Test fun oneUntranslatedUseCountsOncePerPictureAndBlocksTheWholeRelease() {
+        val missing = AltCheck(chat, "fr", listOf("ASSET_ALT_MISSING"))
+        val partial = complete.copy(checks = complete.checks.dropLast(1) + missing)
+        val dev = run(shared, args = devArgs, alt = partial)
+        val prod = run(shared, alt = partial)
+        check(prod.code == 1 && dev.code == 0 && prod.text == dev.text)
+        check(""""noAlt":1""" in prod.json && """"seasonProblems":1""" in prod.json)
+        val hidden = run(shared, args = release + arrayOf("--episode", "2"), alt = partial)
+        check(hidden.code == 1 && "Season problems: 1 (showing 0)" in hidden.text)
+        val both = partial.checks.map { if (it.use == chat) missing.copy(language = it.language) else it }
+        check(run(shared, alt = partial.copy(checks = both.reversed())) == prod)
+        check(run(shared, alt = complete).code == 0)
+    }
+
+    @Test fun malformedAltAndRegionLabelsBlockDevelopmentWithoutRevealingTheirText() {
+        for (finding in listOf("ASSET_ALT_PREFIX", "ASSET_ALT_TOO_LONG", "ASSET_ALT_NOT_DECORATIVE",
+            "BIND_REGION_LABEL_LEAKS")) {
+            val invalid = AltCheck(chat, "fr", listOf(finding))
+            val alt = complete.copy(checks = complete.checks.dropLast(1) + invalid)
+            val report = run(shared, args = devArgs, alt = alt)
+            check(report.code == 1 && "Correct the compiler errors" in report.text)
+            check(""""noAlt":1""" !in report.json)
+        }
+        val blank = AltCheck(chat, "fr", listOf("ASSET_ALT_NOT_DECORATIVE"), missing = true)
+        val report = run(shared, args = devArgs, alt = complete.copy(checks = complete.checks.dropLast(1) + blank))
+        check(report.code == 1 && """"noAlt":1""" in report.json && """"seasonProblems":2""" in report.json)
+    }
+
+    @Test fun unresolvedCoverageCannotPassWithAnOtherwiseCleanInventory() {
+        val checks = complete.checks.dropLast(1)
+        for (input in listOf(
+            null, complete.copy(checks = checks), complete.copy(checks = checks + checks.first()),
+            complete.copy(checks = checks + AltCheck(chat, "fr", listOf("unknown"))),
+            complete.copy(uses = setOf(avatar, chat.copy(source = b))),
+            complete.copy(uses = setOf(avatar, chat.copy(ordinal = 2))),
+            complete.copy(uses = emptySet(), checks = emptyList()),
+            complete.copy(languages = emptySet(), checks = emptyList()),
+            complete.copy(languages = setOf("en", "en-!")),
+        )) {
+            val result = run(shared, args = devArgs + arrayOf("--episode", "2"), alt = input)
+            check(result.code == 1 && result.json.isEmpty() && "unknown" !in result.text)
+        }
+    }
 
     @Test fun missingSidecarIsCountedOncePerUseEvenWithARepeatedFinding() {
         val episodes = mapOf(1 to listOf(photo.copy(issues = setOf(Issue.PROVENANCE))), 2 to listOf(photo))
@@ -249,8 +309,9 @@ class ArtStatusTest {
         val sink = Writer.nullWriter().apply { close() }
         val images = mapOf(1 to listOf(photo))
         val source = mapOf(a to null)
-        check(ArtStatus.run(release, files(images), images, StringBuilder(), sink, source, emptyMap()) == 1)
-        check(ArtStatus.run(release, files(images), images, sink, StringBuilder(), source, emptyMap()) == 1)
+        val alt = clear(images)
+        check(ArtStatus.run(release, files(images), images, StringBuilder(), sink, source, emptyMap(), alt) == 1)
+        check(ArtStatus.run(release, files(images), images, sink, StringBuilder(), source, emptyMap(), alt) == 1)
         check(ArtStatus.run(emptyArray(), files(images), images, sink, StringBuilder(), source, emptyMap()) == 1)
         check(ArtStatus.run(release, files(images), emptyMap(), sink, StringBuilder(), emptyMap(), emptyMap()) == 1)
     }
