@@ -98,7 +98,7 @@ internal class RingWaysTest {
         return List(text.lineCount) { word.substring(text.getLineStart(it), text.getLineEnd(it)).trim() }
     }
 
-    /** They are twice as long as our longest answer. They roll, and the head of the sheet keeps its place. */
+    /** They are twice as long as our longest answer at all. They roll, and the head of the sheet keeps its place. */
     @Test
     fun everyLineHeCanSendIsWholeOnTheSmallestPhone() {
         val before = RuntimeEnvironment.getFontScale()
