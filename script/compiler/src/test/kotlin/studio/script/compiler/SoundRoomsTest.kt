@@ -35,8 +35,11 @@ internal class SoundRoomsTest : SoundFaults() {
     fun whatCannotBeCountedIsNotSure() {
         val flags = List(ROADS) { "F$it" }
         val asked = flags.joinToString("") { WAITS.replace("Do you wait", "Do you wait at $it").replace("LATE", it) }
-        val said = told(changed(THIRD, asked + on(flags.joinToString("+"), THIRD), SCRIPT)).single()
-        assertContains(said, "Not proven, too many roads lead to this question")
+        val script = changed(THIRD, asked + on(flags.joinToString("+"), THIRD), SCRIPT)
+        // The hum of the third says the answer, and nobody knows whether he ever lays it beside this one.
+        for (binding in listOf(BINDING, changed("Only a thin hiss", "The third hiss"))) {
+            assertContains(told(script, binding).single(), "Not proven, too many roads lead to this question")
+        }
     }
 
     /** A flag that a wrong answer gives is a flag as well, and what he may leave open he can answer later. */

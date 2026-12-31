@@ -299,7 +299,7 @@
   [
    "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
    "(it.before as? Door.Folder)?.id == folder",
-   "(it.before as? Door.Folder) != null && folder != null"
+   "(it.before as? Door.Folder) != null"
   ],
   [
    "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
@@ -352,6 +352,18 @@
    "script/compiler/src/main/kotlin/studio/script/compiler/check/RoomKeys.kt",
    ".takeIf { shown.counts(pc) }.orEmpty()",
    ""
+  ]
+ ],
+ "again": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/RoomKeys.kt",
+   ".takeIf { shown.counts(pc) }.orEmpty()",
+   ""
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "(it.before as? Door.Folder)?.id == folder",
+   "(it.before as? Door.Folder) != null"
   ]
  ]
 }
