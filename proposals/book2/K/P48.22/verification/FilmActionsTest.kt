@@ -546,4 +546,39 @@ class FilmActionsTest {
             assertNull(receiver.takeExit())
         }
     }
+
+    @Test fun completionJustBeforeBackgroundRestoresOneExitAndNoOldMenu() {
+        for (destination in FilmExit.entries) with(FilmRoute()) {
+            if (destination == FilmExit.RETURN_TO_TITLE) {
+                button("Skip").activate()
+                assertEquals(FilmExit.BEGIN_EPISODE, takeExit())
+                button("Replay").activate()
+            }
+            val finish = queueCompletion()
+            val late = queueCompletion()
+            val skip = button("Skip")
+            val draw = queueControls()
+            position(9_999)
+            finish()
+            val oldExit = queueExit()
+            interrupt(FilmInterruption.BACKGROUND, true)
+            restore()
+            assertNull(takeExit())
+            interrupt(FilmInterruption.BACKGROUND, false)
+            assertNull(oldExit())
+            assertTrue(controls().isEmpty())
+            val pending = queueControls()
+            assertEquals(destination, takeExit())
+            assertNull(pending())
+            assertNull(takeExit())
+
+            val replay = button("Replay")
+            skip.activate()
+            assertNull(draw())
+            replay.activate()
+            late()
+            assertEquals(FilmView.InProgress(0, true), view)
+            assertNull(takeExit())
+        }
+    }
 }
