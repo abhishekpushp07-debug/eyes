@@ -25,12 +25,11 @@ internal fun folderPhones(
     if (devices.size <= ONE || files == null) return emptyList()
     val named = devices.flatMapTo(mutableSetOf()) { it.folders }
     val severity = if (release) Severity.ERROR else Severity.WARNING
+    val phones = devices.joinToString { it.id.value }
     return files.folders.withIndex().filter { it.value.id !in named }.map { (row, folder) ->
         val message =
             "No phone has the folder '${folder.id}', so it would lie on the first one. " +
-                "Write folders = [\"${folder.id}\"] in book/phones.toml, under the [[phone]] on which it lies: ${devices.joinToString {
-                    it.id.value
-                }}."
+                "Write folders = [\"${folder.id}\"] in book/phones.toml, under the [[phone]] on which it lies: $phones."
         Problem(ProblemCode.BIND_PHONE_INVALID, severity, message, files.ref("folder[$row].id"))
     }
 }

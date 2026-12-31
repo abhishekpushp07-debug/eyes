@@ -5,6 +5,7 @@ import studio.kernel.ProblemCode
 import studio.script.compiler.ast.Item
 import studio.script.compiler.sem.EventGrammar
 import studio.script.compiler.sem.EventKinds
+import studio.script.compiler.sem.HIGHER
 import studio.script.compiler.sem.StoryNote
 import studio.script.compiler.sem.noteProblem
 
@@ -53,11 +54,17 @@ internal object AwayCheck {
         block: StoryNote.Away,
     ): Problem? {
         val phones = scene.notes.map { it.ref }
-        val above = scene.items.takeWhile { it.ref != block.ref }.lastOrNull { it !is Item.Note || it.ref in phones }
-        if (above == null || above.ref in phones) return null
-        return noteProblem(
-            "Put the AWAY block right under its '# PHONE:' note, above every line of this phone.",
-            block.ref,
-        )
+        val before = scene.items.takeWhile { it.ref != block.ref }
+        val above = before.takeLastWhile { it.ref !in phones }
+        // Where no note stands above it, the notes themselves say so before the clock reads its hours.
+        if (above.size == before.size || above.all { it is Item.Note }) return null
+        val same = above.any { scene.isAway(it.ref) }
+        val message =
+            if (same) {
+                "This phone has its AWAY block already. Put the lines of both into one block, right under the note."
+            } else {
+                HIGHER
+            }
+        return noteProblem(message, block.ref)
     }
 }

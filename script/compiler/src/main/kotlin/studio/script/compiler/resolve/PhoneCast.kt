@@ -49,7 +49,6 @@ internal class PhoneCast private constructor(
             .getOrNull()
             ?.files
             .orEmpty()
-            .associate { it.id to it.details.folder }
     }
     private val apps = source.manifest.apps.mapTo(mutableSetOf()) { it.label }
 
@@ -62,7 +61,16 @@ internal class PhoneCast private constructor(
             .let { found ->
                 devices.associate {
                     it.id to
-                        (own(it) + found[it.id].orEmpty().map { name -> thread(it, name) })
+                        found[it.id].orEmpty().distinct().fold(own(it)) { all, name ->
+                            val chat = thread(it, name)
+                            if (all.any { one -> one.id == chat.id } ||
+                                twin(all, chat, name) != null
+                            ) {
+                                all
+                            } else {
+                                all + chat
+                            }
+                        }
                 }
             }.mapValues { (_, all) -> all.distinctBy { it.id } }
 
@@ -86,8 +94,13 @@ internal class PhoneCast private constructor(
     fun conversations(phone: PhoneId): Set<ThreadId> = threads[phone].orEmpty().mapTo(linkedSetOf()) { it.id }
 
     /** The phone on which this paper lies, in its folder. Null for what is no row of files.toml. */
-    fun holding(file: AssetId): Device? {
-        return lies(files[file] ?: return null)
+    fun holding(file: AssetId): Device? = files.find { it.id == file }?.let { lies(it.details.folder) }
+
+    /** The phones on which an old chat is read, for its file lies there. Null for a chat of now, and for one without a file. */
+    fun reading(chat: ThreadId): Set<PhoneId>? {
+        if (cast.threads.none { it.id == chat && it.kind == ThreadKind.ARCHIVE }) return null
+        val papers = files.filter { it.link.key == "thread" && it.link.value == chat.value }
+        return papers.map { lies(it.details.folder).id }.toSet().ifEmpty { null }
     }
 
     /** Every evening on which he holds a phone, in the order of the story. */
@@ -151,9 +164,23 @@ internal class PhoneCast private constructor(
         heading: String,
     ): String {
         val here = thread(device, heading.trim())
-        val line = threads[device.id].orEmpty().find { it.kind == ThreadKind.CALL && it.id == here.id }
-        return (line ?: here).written
+        val all = threads[device.id].orEmpty()
+        val line = all.find { it.kind == ThreadKind.CALL && it.id == here.id }
+        return (line ?: twin(all, here, heading.trim()) ?: here).written
     }
+
+    /** The chat with the same person under another of their names, where cast.toml says nothing of this [heading]. */
+    private fun twin(
+        all: List<ThreadDef>,
+        chat: ThreadDef,
+        heading: String,
+    ): ThreadDef? {
+        if (shared(heading) != null || chat.members.isEmpty() || all.any { it.id == chat.id }) return null
+        return all.find { it.kind == chat.kind && it.host == chat.host && it.members == chat.members && isBare(it) }
+    }
+
+    /** A chat that is named after its person, and after nothing else of them, as "Ash (old number)" would be. */
+    private fun isBare(chat: ThreadDef): Boolean = written.resolve(chat.title) != null
 
     /** Whether this heading or name is the owner of the phone. */
     fun owns(

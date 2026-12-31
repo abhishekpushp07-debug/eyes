@@ -27,15 +27,35 @@ internal object PhoneDate {
             }
 
             DayWord.LATER -> {
-                here to "$from is not later than ${latest.clock} above.".takeIf { here <= latest }
+                later(phrase, here, latest)
             }
 
             DayWord.OTHER, null -> {
-                (if (back == NONE) here else before + DAY) to
-                    unsaid(here, latest).takeIf { back in ONE..MOST_BACK }
+                val day = if (back == NONE) here else before + DAY
+                val said = far(phrase ?: return day to near(here, latest), here, latest)
+                day to (near(here, latest) ?: said.takeIf { day.date != latest.date })
             }
         }
     }
+
+    /** A night goes on behind midnight. Nothing else of a day does. */
+    private fun later(
+        phrase: DayPhrase,
+        here: StoryInstant,
+        latest: StoryInstant,
+    ): Pair<StoryInstant, String?> {
+        if (here > latest) return here to null
+        if (phrase.word == NIGHT && here.clock.minuteOfDay < DAWN && latest.clock.minuteOfDay >= NOON) {
+            return here + DAY to null
+        }
+        val back = if (latest - here <= MOST_BACK) "'the same day again' or " else ""
+        return here to "${here.clock} is not later than ${latest.clock} above. End the note with $back'the next day'."
+    }
+
+    private fun near(
+        here: StoryInstant,
+        latest: StoryInstant,
+    ): String? = unsaid(here, latest).takeIf { latest - here.clock.lastBefore(latest) in ONE..MOST_BACK }
 
     private fun unclear(phrase: DayPhrase): String =
         "'$phrase' is no date for a phone. Write just 'the next day' or 'the same day again' between the commas, " +
@@ -50,7 +70,8 @@ internal object PhoneDate {
             "${here.clock} comes after ${latest.clock} above. For this day leave '$phrase' out. " +
                 "The day before is too far. Ten hours are the most to go back."
         } else {
-            "${here.clock} is far before ${latest.clock}. Ten hours are the most to go back."
+            "${here.clock} is far before ${latest.clock}. Ten hours are the most to go back. " +
+                "Write ${(latest + -MOST_BACK).clock} or later, or 'the next day'."
         }
 
     /** Before the sun is up the night may still belong to the day before, so its "next evening" could be either one. */

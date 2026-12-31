@@ -5,6 +5,7 @@ import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.SourceRef
+import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
 import studio.script.compiler.sem.DayWord
 import studio.script.compiler.sem.StoryNote
@@ -60,11 +61,11 @@ internal class PhoneClock(
         val message =
             when {
                 floor != null && time < floor.at -> {
-                    "${time.clock} lies before ${floor.at.clock}. ${floor.words}"
+                    early(time, floor)
                 }
 
                 block != null && time !in block.from..block.to -> {
-                    "${time.clock} lies outside this AWAY block, which runs from ${block.from.clock} to ${block.to.clock}."
+                    return outside(time, block, ref)
                 }
 
                 else -> {
@@ -72,6 +73,40 @@ internal class PhoneClock(
                 }
             }
         message?.let { problem(it, ref) }
+    }
+
+    private fun early(
+        time: StoryInstant,
+        floor: Floor,
+    ): String =
+        if (time.date == floor.at.date) {
+            "${time.clock} lies before ${floor.at.clock}. ${floor.words} ${floor.way}".trim()
+        } else {
+            "${time.clock} of ${time.date} lies before ${floor.at.clock} of ${floor.at.date}. ${floor.words} " +
+                "Set the clock above this line, with a '# PHONE:' note that ends in 'the next day'."
+        }
+
+    /** A block that lasts almost a day has its two hours the wrong way round, and that is no fault of the lines in it. */
+    private fun outside(
+        time: StoryInstant,
+        block: Meanwhile,
+        ref: SourceRef,
+    ) {
+        val hours = "runs from ${block.from.clock} to ${block.to.clock}"
+        if (block.to - block.from > PhoneDate.DAY - PhoneDate.MOST_BACK) {
+            if (problems.any { it.ref == block.ref }) return
+            val turned = "'# AWAY: ${block.to.clock} to ${block.from.clock}'"
+            return problem("This block $hours of the next day. Write the earlier hour first: $turned.", block.ref)
+        }
+        val here = time.clock.lastBefore(block.taken)
+        val wide = minOf(here, block.from) to maxOf(here, block.to)
+        val way =
+            if (wide.second - wide.first <= PhoneDate.DAY - PhoneDate.MOST_BACK) {
+                "Write '# AWAY: ${wide.first.clock} to ${wide.second.clock}', or another hour here."
+            } else {
+                "Write an hour of the block, or put the line under '# AWAY END'."
+            }
+        problem("${time.clock} lies outside this AWAY block, which $hours. $way", ref)
     }
 
     /** A step ahead that is as well a short one back. On one phone the clock takes it for the short one and says so. */
@@ -92,20 +127,30 @@ internal class PhoneClock(
     ): StoryInstant {
         val after = maxOf(latest, floor?.at ?: latest)
         val from = note.from ?: return after
-        if (told) {
-            val (start, doubt) = PhoneDate.of(note.day, from, after)
-            val short = if (note.day?.kind == DayWord.AGAIN) start else PhoneDate.of(note.day, from, latest).first
-            val roads =
-                "${floor?.words} So this could be ${short.date} or ${start.date}. " +
-                    "End the note with 'the next day' or leave such words out."
-            (doubt ?: roads.takeIf { short.date != start.date })?.let { problem(it, note.ref) }
-            return start
-        }
+        if (told) return again(note, from, latest, floor)
         told = true
         note.day?.let {
             problem("The first phone takes its date from the first line of the episode. Leave '$it' out.", note.ref)
         }
         return StoryInstant(latest.date, from)
+    }
+
+    /** The clock of a phone that is not the first, on the road that everybody takes and on the one with [floor]. */
+    private fun again(
+        note: StoryNote.Phone,
+        from: StoryClock,
+        latest: StoryInstant,
+        floor: Floor?,
+    ): StoryInstant {
+        val (start, doubt) = PhoneDate.of(note.day, from, maxOf(latest, floor?.at ?: latest))
+        val short = if (note.day?.kind == DayWord.AGAIN) start else PhoneDate.of(note.day, from, latest).first
+        // Seen from the road that everybody takes it lies behind the other one as well, so it is one date for both.
+        if (floor != null && note.day?.kind == DayWord.NEXT && short >= floor.at) return short
+        val roads =
+            "${floor?.words} So this could be ${short.date} or ${start.date}. " +
+                "End the note with 'the next day' or leave such words out."
+        (doubt ?: roads.takeIf { short.date != start.date })?.let { problem(it, note.ref) }
+        return start
     }
 
     /** Both ends lie before the minute in which the phone is taken up, the night before if need be. */
@@ -115,10 +160,14 @@ internal class PhoneClock(
     ): Meanwhile {
         val to = note.to.lastBefore(taken)
         if (to.date != taken.date && taken - to > PhoneDate.DAY - PhoneDate.MOST_BACK) {
-            val message = "This block ends at ${note.to}, after the phone was taken up at ${taken.clock}"
-            problem("$message or more than 14 hours before it.", note.ref)
+            val message = "This block ends at ${note.to}, after the phone was taken up at ${taken.clock}."
+            problem(
+                "$message End it at ${taken.clock}, or take the phone up at ${note.to} or later. " +
+                    "One of the evening before ends 14 hours before that at most.",
+                note.ref,
+            )
         }
-        return Meanwhile(note.from.lastBefore(to), to, taken)
+        return Meanwhile(note.from.lastBefore(to), to, taken, note.ref)
     }
 
     private fun problem(
@@ -133,6 +182,7 @@ internal class PhoneClock(
         val at: StoryInstant,
         val words: String,
         private val road: FlagExpr? = null,
+        val way: String = "",
     ) {
         fun standsOn(other: FlagExpr): Boolean = road == null || other.terms.containsAll(road.terms)
     }
@@ -141,5 +191,6 @@ internal class PhoneClock(
         val from: StoryInstant,
         val to: StoryInstant,
         val taken: StoryInstant,
+        val ref: SourceRef,
     )
 }

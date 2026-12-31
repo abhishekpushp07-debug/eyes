@@ -12,7 +12,6 @@ import studio.script.compiler.CheckedSeason
 import studio.script.compiler.emit.AssetManifest
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.resolve.PhoneCast
-import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.FileDef
 import studio.script.model.ir.FileDirectory
@@ -33,15 +32,17 @@ internal fun TitleSource.bindFiles(
     last: Map<SeasonId, Int> = emptyMap(),
 ): Outcome<FileDirectory?> =
     fileDeclarations().flatMap { directory ->
-        val holds = { at: FileOrigin -> at.episode <= (last[at.season] ?: Int.MAX_VALUE) }
-        if (directory ==
-            null
-        ) {
-            Outcome.Ok(null)
-        } else {
-            FileResolver(directory, seasons, assets, release, phones, holds).resolve()
-        }
+        val build = Extent(release, last)
+        if (directory == null) Outcome.Ok(null) else FileResolver(directory, seasons, assets, phones, build).resolve()
     }
+
+/** What is built, up to the [last] episode of each season. */
+private class Extent(
+    val release: Boolean,
+    private val last: Map<SeasonId, Int>,
+) {
+    fun holds(at: FileOrigin): Boolean = at.episode <= (last[at.season] ?: Int.MAX_VALUE)
+}
 
 private data class LocatedBlock(
     val origin: FileOrigin,
@@ -52,9 +53,8 @@ private class FileResolver(
     private val directory: FileDeclarations,
     private val seasons: List<CheckedSeason>,
     private val assets: AssetManifest,
-    private val release: Boolean,
     private val phones: PhoneCast?,
-    private val holds: (FileOrigin) -> Boolean,
+    private val build: Extent,
 ) {
     private val problems = mutableListOf<Problem>()
     private val warnings = mutableListOf<Problem>()
@@ -92,10 +92,13 @@ private class FileResolver(
 
     private fun resolve(entry: FileEntry): FileDef? {
         val ref = directory.ref("${entry.path}.${entry.link.key}")
-        val opens = seasons.firstNotNullOfOrNull { season -> entry.opensIn(season.tree, phones)?.let { season.at(it) } }
+        // What nobody ever holds still has the evening of its gate, and its words may not stand before that one either.
+        val opens = entry.opens(phones) ?: entry.opens(null)
         val source = content(entry) ?: unpainted(entry, opens)
         if (source == null) return missing(ref, "Expected one matching file source")
-        if (source is FileContent.Document && source.lineCount == EMPTY && release && holds(source.origin)) {
+        if (source is FileContent.Document && source.lineCount == EMPTY && build.release &&
+            build.holds(source.origin)
+        ) {
             return missing(ref, "Supply the document pages before release")
         }
         source.origin()?.let { early(ref, it, opens) }
@@ -103,6 +106,9 @@ private class FileResolver(
         val visibility = visibility(entry.gate, at) ?: return missing(at, "Expected one matching pin or episode anchor")
         return FileDef(entry.id, entry.details, source, visibility)
     }
+
+    private fun FileEntry.opens(phones: PhoneCast?): FileOrigin? =
+        seasons.firstNotNullOfOrNull { season -> opensIn(season.tree, phones)?.let { season.at(it) } }
 
     private fun content(entry: FileEntry): FileContent? {
         val id = entry.link.value
@@ -128,7 +134,7 @@ private class FileResolver(
         entry: FileEntry,
         opens: FileOrigin?,
     ): FileContent? {
-        val waits = entry.link.key == "image" && opens != null && !holds(opens)
+        val waits = entry.link.key == "image" && opens != null && !build.holds(opens)
         if (!waits || assets.files.any { it.id == entry.link.value }) return null
         return AssetId.of(entry.link.value).getOrNull()?.let(FileContent::Image)
     }
@@ -186,7 +192,7 @@ private class FileResolver(
         val why = "Its words stand in an earlier episode than the one that opens it, so they could be read too soon"
         val found =
             invalid(ref, "$why. Move its block into e${opens.episode}.bind.toml", ProblemCode.BIND_FILE_TARGET_MISSING)
-        if (release) problems.add(found) else warnings.add(found.copy(severity = Severity.WARNING))
+        if (build.release) problems.add(found) else warnings.add(found.copy(severity = Severity.WARNING))
     }
 
     private fun missing(
@@ -207,34 +213,6 @@ internal fun AssetManifest.resolveImage(id: String): FileContent.Image? {
     val checked = AssetId.of(id).getOrNull() ?: return null
     if (files.singleOrNull { it.id == id }?.kind != "image") return null
     return FileContent.Image(checked)
-}
-
-/**
- * From which evening of the [season] on somebody can hold this file, or null when another season opens it. Whoever could read
- * its name or its picture sooner would know what is to come. On several phones nobody holds it before the phone on which it lies.
- */
-internal fun FileEntry.opensIn(
-    season: SeasonTree,
-    phones: PhoneCast?,
-): Int? {
-    val held = if (phones == null) FIRST_LINE else phones.heldFrom(season.season.id, details.folder)
-    val shown =
-        when (gate) {
-            is FileGate.Always -> {
-                held
-            }
-
-            is FileGate.Pin -> {
-                season.pins.pins[gate.id]?.episode
-            }
-
-            is FileGate.Point -> {
-                val evening = season.episodes.singleOrNull { it.number == gate.episode }
-                val found = evening?.let { Anchors(season, it).at(gate.anchor, SourceRef(path, FIRST_LINE)) }
-                gate.episode.takeIf { found is Outcome.Ok }
-            }
-        }
-    return shown?.let { maxOf(it, held ?: it) }
 }
 
 /** An ambiguous episode must never be mistaken for an absent match in another season. */

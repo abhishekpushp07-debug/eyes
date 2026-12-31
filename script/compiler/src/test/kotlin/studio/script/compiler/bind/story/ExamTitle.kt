@@ -9,7 +9,9 @@ import kotlin.test.assertEquals
 internal data class ExamTitle(
     val script: String = SCRIPT,
     val bind: String = BIND,
-    val files: Map<String, String> = mapOf("book/phones.toml" to PHONES, "files.toml" to FILES),
+    /** The garage lies on the phone from the bag, and on his own in a story without that one. */
+    val files: Map<String, String> =
+        mapOf("book/phones.toml" to if (BAG in script) "$PHONES$GARAGE" else PHONES, "files.toml" to FILES),
     /** Whole episodes before this one. */
     val before: List<Pair<String, String>> = emptyList(),
 ) {
@@ -56,6 +58,9 @@ internal data class ExamTitle(
     }
 
     companion object {
+        private const val BAG = "# PHONE: Desk"
+        private const val GARAGE = "folders = [\"garage\"]\n"
+
         fun assertGood(title: ExamTitle): Unit = assertEquals(emptyList(), title.compile().errors.map { it.message })
     }
 }
