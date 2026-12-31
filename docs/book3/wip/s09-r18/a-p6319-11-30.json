@@ -1,0 +1,100 @@
+{
+ "where": {
+  "SocialFrameTest,PinPartTest,KeptForTomorrowTest,PostAnswerTest,NextMorningAnswerTest,TargetFormsTest": ":engine:test",
+  "EditedAnswerTest,WordingTest,KeptAgainTest,StandingTest,KeptEveningTest,EditedRowsTest,EditedSeasonTest,TimelineWordsTest,WatchSignsTest,WatcherViewTest,RowPinsTest,SocialPhonesTest": ":engine:test",
+  "SocialTitleTest": ":sim:test"
+ },
+ "breaks": [
+  [
+   "engine/src/main/kotlin/studio/engine/social/Social.kt",
+   ".filter { it.copy(part = null) == line.place }",
+   ".filter { it.thread == line.place.thread && it.seq == line.place.seq }",
+   "19 a picture of last night is marked on the reel of this morning",
+   "SocialFrameTest,PinPartTest,KeptForTomorrowTest,PostAnswerTest,NextMorningAnswerTest,TargetFormsTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Social.kt",
+   "frame.touchKeep(post.line.place.copy(part",
+   "frame.touchKeep(post.line.keep.copy(part",
+   "19 a picture taken after the words were changed is lost",
+   "SocialFrameTest,PinPartTest,KeptForTomorrowTest,PostAnswerTest,NextMorningAnswerTest,TargetFormsTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Attend.kt",
+   "Input.DropPin(pin.thread, pin.seq, pin.part, earlier)",
+   "Input.DropPin(pin.thread, pin.seq, pin.part)",
+   "19 a picture of last night cannot be given back",
+   "SocialFrameTest,PinPartTest,KeptForTomorrowTest,PostAnswerTest,NextMorningAnswerTest,TargetFormsTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/vm/PlayerPins.kt",
+   "PlayerPin(input.thread, input.seq, input.episode ?: world.episode.episode, input.part)\n    val saved",
+   "PlayerPin(input.thread, input.seq, input.episode ?: world.episode.episode)\n    val saved",
+   "19 the save forgets which picture it was",
+   "SocialFrameTest,PinPartTest,KeptForTomorrowTest,PostAnswerTest,NextMorningAnswerTest,TargetFormsTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/vm/PlayerPins.kt",
+   "    return media.assets.isEmpty() || clip in media.assets",
+   "    return media.assets.isEmpty() || clip.value.isNotEmpty()",
+   "19 a row gives a picture of a clip that it does not have",
+   "SocialFrameTest,PinPartTest,KeptForTomorrowTest,PostAnswerTest,NextMorningAnswerTest,TargetFormsTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/RevealedRows.kt",
+   "        worded(OpContext.InThread(thread.id)).recentActivities",
+   "        items(OpContext.InThread(thread.id)).recentActivities",
+   "30 the list of chats has the first words",
+   "EditedAnswerTest,WordingTest,KeptAgainTest,StandingTest,KeptEveningTest,EditedRowsTest,EditedSeasonTest,TimelineWordsTest,WatchSignsTest,WatcherViewTest,RowPinsTest,SocialPhonesTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/RevealedMedia.kt",
+   "details, view.worded(context))",
+   "details)",
+   "30 the preview of a picture that came down still tells it",
+   "EditedAnswerTest,WordingTest,KeptAgainTest,StandingTest,KeptEveningTest,EditedRowsTest,EditedSeasonTest,TimelineWordsTest,WatchSignsTest,WatcherViewTest,RowPinsTest,SocialPhonesTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/OpenCase.kt",
+   "            .worded(OpContext.InThread(thread))",
+   "            .items(OpContext.InThread(thread))",
+   "30 a case lays the first words on the table",
+   "EditedAnswerTest,WordingTest,KeptAgainTest,StandingTest,KeptEveningTest,EditedRowsTest,EditedSeasonTest,TimelineWordsTest,WatchSignsTest,WatcherViewTest,RowPinsTest,SocialPhonesTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/sitting/PaperNames.kt",
+   "            .worded(OpContext.InThread(thread))",
+   "            .items(OpContext.InThread(thread))",
+   "30 a paper is called by its first words",
+   "EditedAnswerTest,WordingTest,KeptAgainTest,StandingTest,KeptEveningTest,EditedRowsTest,EditedSeasonTest,TimelineWordsTest,WatchSignsTest,WatcherViewTest,RowPinsTest,SocialPhonesTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/query/Rows.kt",
+   "        view.worded(ctx),",
+   "        view.items(ctx),",
+   "30 the open chat has the first words",
+   "EditedAnswerTest,WordingTest,KeptAgainTest,StandingTest,KeptEveningTest,EditedRowsTest,EditedSeasonTest,TimelineWordsTest,WatchSignsTest,WatcherViewTest,RowPinsTest,SocialPhonesTest"
+  ],
+  [
+   "titles/_fixtures/p63/seasons/s1/e1.bind.toml",
+   "[[stream]]\napp = \"beam\"\nopen = 'event(\"23:31 · Beam · Pia is live\")'\ncaptions = ['event(\"Pia holds up a brass key\")']\neffects = [{ at = 'event(\"The lamp goes out\")', show = \"lights-down\" }]\nend = 'event(\"Beam · The broadcast has ended\")'\n",
+   "",
+   "11 there is no live room any more",
+   "SocialTitleTest"
+  ],
+  [
+   "titles/_fixtures/p63/seasons/s1/e1.bind.toml",
+   "[[edit]]\nat = 'event(\"This message was deleted\")'\nof = 'message(page, 18:40, \"She never locks\")'\n",
+   "",
+   "11 nobody takes a comment down",
+   "SocialTitleTest"
+  ],
+  [
+   "titles/_fixtures/p63/seasons/s1/e1.bind.toml",
+   "{ who = \"rasmus\", at = \"7 Mar 2031, 23.14\" }, ",
+   "",
+   "11 Rasmus is not on the list that proves it",
+   "SocialTitleTest"
+  ]
+ ]
+}
