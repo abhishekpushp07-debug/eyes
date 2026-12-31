@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""br.py <out with app.json> <report> <line>... ; a line is  break|title[ episode][ roads]  or  break|+ClassWord,ClassWord
+"""br.py <out with app.json> <report> <line>... ; a line is  break|title[ episode][ roads]  or  break|[:module ]+ClassWord,ClassWord
 Each line is one Java of its own. Prints what the walk said."""
 import json, os, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -10,6 +10,9 @@ import shards
 def one(out, how, line):
     name, what = line.split('|', 1)
     env, words = dict(os.environ), ['OrderedWalkTest']
+    if what.startswith(':'):
+        module, what = what.split()
+        how = json.load(open(f'{out}/{module[1:].replace(":", ".")}.json'))
     if what.startswith('+'):
         words = what[1:].split(',')
     else:
@@ -40,7 +43,7 @@ def main(out, report, *lines):
     how = json.load(open(f'{out}/app.json'))
     if lines and lines[0].startswith('@'):
         lines = [l.strip() for l in open(lines[0][1:]) if l.strip() and not l.startswith('#')]
-    with ThreadPoolExecutor(3) as pool:
+    with ThreadPoolExecutor(int(os.environ.get('JAVAS', 1))) as pool:
         texts = list(pool.map(lambda line: one(out, how, line), lines))
     open(report, 'w').write('\n'.join(texts) + '\n')
 
