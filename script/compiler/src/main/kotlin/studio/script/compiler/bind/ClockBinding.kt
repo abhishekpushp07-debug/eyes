@@ -10,6 +10,7 @@ import studio.kernel.StoryClock
 import studio.kernel.StoryDate
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
+import studio.script.compiler.parse.OptionResult
 import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Presentation
@@ -42,7 +43,9 @@ internal class ClockBinding(
         }
         val targets = checkNotNull(parsed.getOrNull())
         val explicit = targets.values.flatten()
-        val twice = explicit.firstNotNullOfOrNull(artifact::standsTwice)
+        // Whichever of two he points at, a wrong answer is wrong, and he hears the same of both.
+        val counted = targets.filterKeys { choice.item.options[it].result != OptionResult.WRONG }.values.flatten()
+        val twice = counted.firstNotNullOfOrNull(artifact::standsTwice)
         if (twice != null) {
             return Outcome.Err(listOf(invalid(block.ref, twice, ProblemCode.BIND_TARGET_NOT_IN_ARTIFACT)))
         }

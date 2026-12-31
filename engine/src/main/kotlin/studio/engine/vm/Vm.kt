@@ -98,7 +98,11 @@ public object Vm {
         pack: EpisodePack,
         world: World,
         input: Input,
-    ): Outcome<Step> = Execution(pack, world).refusal(input)?.let(::invalid) ?: applyRecorded(pack, world, input)
+    ): Outcome<Step> {
+        Execution(pack, world).refusal(input)?.let { return invalid(it) }
+        val execution = Execution(pack, world).apply { recorded = false }
+        return execution.runRecorded(input) ?: Outcome.Ok(execution.snapshot())
+    }
 
     /** For a journal. What was accepted once is not judged again. */
     internal fun applyRecorded(

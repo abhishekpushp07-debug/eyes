@@ -22,6 +22,11 @@ internal class ClockModel<R>(
     ): LongRange? {
         val a = rows[first] ?: return null
         val b = rows[second] ?: return null
-        return minOf(a, b)..maxOf(a, b)
+        return (minOf(a, b)..maxOf(a, b)).takeIf { it.last - it.first < DAY }
+    }
+
+    private companion object {
+        /** An answer is two hours without a night, so nothing of a day or longer has a name. */
+        const val DAY = 1_440L
     }
 }
