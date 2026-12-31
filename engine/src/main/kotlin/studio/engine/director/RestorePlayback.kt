@@ -30,6 +30,7 @@ internal fun Playback.rehydrate(step: Step) {
         val beat = scene.partialBeats.lastOrNull()
         unreadMs = if (beat != null) pacing.readingFor(beat) else previous?.let(::readingAfter) ?: ZERO_MS
     }
+    calls.asksBehindTheRing = step.asksBehindTheRing(this)
     midLock = current.locked && current.lockText != null && current.ending == null
     current =
         current.copy(

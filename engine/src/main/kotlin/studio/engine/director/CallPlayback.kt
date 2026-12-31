@@ -109,7 +109,8 @@ internal fun Playback.enqueueTurn(step: Step) {
     }
 }
 
-private fun Step.asksBehindTheRing(on: Playback): Boolean {
+/** What he is asked on the line, and it has nothing to do with the ring. */
+internal fun Step.asksBehindTheRing(on: Playback): Boolean {
     val asked = (block as? Block.NeedsChoice)?.interaction ?: return false
     val place = world.pending.attempt(asked).context
     return on.calls.book.onTheLine(place) != null && on.pack.callRoles(asked).isEmpty()
@@ -136,10 +137,16 @@ internal fun Playback.enqueueHangUp() {
     }
 }
 
-/** After a restore the closed line, or her last sentence, begins again. */
+/** After a restore the closed line, or her last sentence, begins again. Whoever was on the line still is. */
 internal fun Playback.resumeCall() {
     calls.speech.restart()
-    if (current.lockText != null) calls.free(current.focus) else enqueueHangUp()
+    if (calls.asksBehindTheRing && (current.focus == calls.line || clocks.seen)) calls.pickUp()
+    when {
+        current.lockText == null -> enqueueHangUp()
+        calls.state is CallState.Ended -> calls.free(current.focus)
+        else -> calls.hush()
+    }
+    showCall()
 }
 
 /** What he does with the phone in his hand counts at once, before the story says a word about it. */
