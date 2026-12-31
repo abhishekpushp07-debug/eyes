@@ -253,7 +253,9 @@ internal class HandOverVoiceTest {
                         node.config
                 }
             val name = node.config.getOrNull(SemanticsProperties.PaneTitle)
-            List(announced + if (focused) 1 else 0) { name ?: node.config[SemanticsProperties.ContentDescription].single() }
+            List(announced + if (focused) 1 else 0) {
+                name ?: node.config[SemanticsProperties.ContentDescription].single()
+            }
         }
 
     private fun ComposeView.actions(node: SemanticsNode): List<String> =

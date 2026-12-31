@@ -53,8 +53,8 @@ internal object PhoneLooks {
             val ground = look.dark to look.tokens.filterKeys(GROUND::contains)
             val first = seen.getOrPut(look.lockWallpaper ?: look.wallpaper ?: ground) { device.id }
             val message =
-                "The phone '${device.id}' has the same lock screen as '$first', so the player cannot see whose phone he " +
-                    "holds. Give it a 'wallpaper' of its own under [phone.profile]"
+                "The phone '${device.id}' has the same lock screen as '$first', so the player cannot see whose phone " +
+                    "he holds. Give it a 'wallpaper' of its own under [phone.profile]"
             Problem(ProblemCode.STORY_PHONE_UNSURE, Severity.WARNING, message, file.at("phone[$index]"))
                 .takeIf { first != device.id }
         }
