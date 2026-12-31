@@ -1,4 +1,4 @@
-# The work, 31 December 2026, 07:50 UTC: everybody rests until 5 January, 16:01 UTC
+# The work, 31 December 2026, 07:44 UTC: everybody rests until 5 January, 16:01 UTC
 
 The week of the account is used to 99 percent, and there the owner wants everybody still. Nothing runs, everything is pushed. It is new on **5 January 2027, 16:00 UTC (9:30 PM Indian time)**. A minute later the CTO's alarm goes and he wakes all fourteen crews. Then the hand-ins come first, and nothing new begins before round nineteen is joined.
 
@@ -7,7 +7,7 @@ The week of the account is used to 99 percent, and there the owner wants everybo
 - **255 of the 625 are done (40.8 percent).** The count is made by `count.py` only. No phase is closed. Nothing has run on a real phone.
 - `book3/joined` holds **round eighteen** (2b1fc4540; decision 180 has the proof: 7,897 tests, 0 failed, and `ledgerCheck` green whole for the first time).
 - **Round nineteen, what waits for it:**
-  - **The first half lies on `book3/round19-trial`, e007dfe9d**: S12 4ec8ae836, S07 f3933e26a, S06 c5ac16e09, S01 f90f64e0c, and the pages. Guards, seams, API, all test sources and the APK: exit 0. StrandsTest 11, 0 failed. **The whole run was stopped at 07:46 UTC for the limit, in the middle of `:app`: no module has a result, so nothing of it is joined.** First step of the keeper on 5 January: this run again, from its beginning, on this head; then S13, S10 and the rest.
+  - **The first half lies on `book3/round19-trial`, e007dfe9d**: S12 4ec8ae836, S07 f3933e26a, S06 c5ac16e09, S01 f90f64e0c, and the pages. Guards, seams, API, all test sources and the APK: exit 0. StrandsTest 11, 0 failed. **The whole run was stopped at about 07:43 UTC for the limit, in the middle of `:app`: no module has a result, so nothing of it is joined.** First step of the keeper on 5 January: this run again, from its beginning, on this head; then S13, S10 and the rest.
   - S01 **f90f64e0c**, a JOIN: every module whole, `:app` with it, ktlint, detekt, 0 failed.
   - S06 c5ac16e09 (c2c581051 with nine modules whole, two red, both known; `:engine`, `:sim`, `:apps:photos` again on c5ac16e09, 0 failed), S12 4ec8ae836, S15 e8adf2bf0 (`:engine`, `:script:compiler`, `:surfaces`, `:sim`, `:apps:chat`, `:script:cli`, `:script:model` whole; not `:app`, not `:ui:phone`; never 12b42c1fc or ec33e8e69, they do not compile).
   - S14 0125d9625 and S02's branch: their sessions may not start a whole run without the owner's word. The ordinary proof of the round brings what is missing (P70.22 with P71.04 and P71.07; P52.18 with P52.19).
@@ -42,7 +42,7 @@ The rule of 171 holds for every hand-in: who calls it in the real app, what it s
 
 | Crew | Head at rest | First |
 |---|---|---|
-| S01 | c40fd0bf4 | P51.13 and P55.07: the CTO has read both, sixteen breaks lie ready (`wip/cto-exam/p51-13-p55-07-breaks.py`), the numbers in their blocks; they free P55.08 and P66.18; P55.15, for which the accepted P55.17 waits; decision 178, written, not compiled; the examiner's P55.01 (a chapter that vanished) and P55.02 (`Bound.kt`); then P55.07, which holds P66.18 |
+| S01 | acafd6ea3 | P51.13 and P55.07: the CTO has read both, sixteen breaks lie ready (`wip/cto-exam/p51-13-p55-07-breaks.py`), the numbers in their blocks; they free P55.08 and P66.18; P55.15, for which the accepted P55.17 waits; decision 178, written, not compiled; the examiner's P55.01 (a chapter that vanished) and P55.02 (`Bound.kt`) |
 | S02 | 40f0970f2 | the two breaks of P52.22 (`hour`, `stays`), P52.14; P52.18 and P52.19 from the proof of the round; `Device.folders` when S12 asks |
 | S03 | 30bb38c1d | P53.19, P53.20 with their breaks (the accepted P53.23 waits for them); a sign that more ways lie below, no line cut in half (P53.16), P61.18 (it calls `pastCustody`), the question about the stopped composer, P53.24 with air under the second "online"; `ChannelSheetShotsTest.twoWaysAndFourOnANarrowPhone`: red in one run, green in the next, find out why |
 | S04 | cd0b47a11 | `FilmChatTest.aTouchOnItsPictureRunsTheFilmAndBackIsTheSameLine` ("frame 4") was red in the whole runs of S06 and S12 and green alone: it measures the computer and not the film, let it wait for the picture and not for the time; P56.08 with .09 (breaks on the final text), P54.17 (P54.19) and P54.18, P54.15, then .16, .20, .22, the breaks of P54.23; P54.21 with S13's four faults; a decoder that never brings its first picture gives its permit back; a JOIN |
