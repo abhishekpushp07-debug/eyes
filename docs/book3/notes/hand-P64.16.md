@@ -1,8 +1,8 @@
-P64.16 | tested on 34325dd02 (branch s10-br2) | NOT READY: a red test on the hold, a mend nobody else has broken, one group of breaks not run
+P64.16 | **06078843a** | **HAND-IN**, its two mends want a stranger (S08)
+ran on 06078843a: `:app` whole 466, 0 failed, 4 skipped (its last run was before a comment in one test and two lines of docs) · `:apps:calls` 143, `:ui:phone` 709, `:engine` 1,869 with apiCheck, `:sim` 399 (1 skipped), 0 failed · checkPurity, checkGenericity, mountCheck, ktlintCheck green
 checks: CallToneTest 6, CallSoundTest 8 (one new), in `:apps:calls` 143 of 143; `:app` RealCallWalkTest, CallVoiceTest, CallVoiceRoadsTest green (14 ran with P64RingTest, its 3 red); device check pending-device
-RED: P64RingTest aRingLeavesHimFiveSecondsAlsoWhenTheGameWasEndedMeanwhile: 3648 ms left, at least 4000 wanted. 18 s less the waiting is just that, so after the app was ended on hold no five seconds seem to be given. Cause not found: start at `RealCall.kt` back() and `PlaybackControls.kt` giveBack() in a session just restored. With `remember` for `rememberSaveable` it is 3648 too.
-breaks: sound1 5 of 5, mends 0 noticed by whileSomebodyReallyCallsHimOursDoesNotRing, app1 3 of 4 (NOT noticed: the hold is not kept when the app is ended), app2 3 of 3. app3 (2 breaks: the room does not say "on hold", the story is not paused) DID NOT RUN, stopped in the queue.
+mended, red first (c76e2aace, the lead): an app ended on hold rang on with 3,648 ms. A new session stands on Untimed until it has read his setting, and under it five seconds were worth nothing (`TimePolicy.kt` atLeast). RealCallTest.fiveSecondsAreThereAlsoBeforeThePhoneKnowsHisSetting, P64RingTest.aRingLeavesHimFiveSeconds
+breaks by the stranger B2: 15 of 15 noticed: sound1 5, the ring during a real call 1, app1 4 (also the hold that is not kept when the app is ended, noticed since the mend), app2 3, app3 2 (no "on hold" in the room, the story not paused)
 mended here, f2431b5e4: our ring went on sounding and shaking while somebody really called. Somebody else must break this.
 who calls it: rememberCallSound in `CallsPlugin.Call`; CallVoice `P64Wiring.kt:22`, RealCall `P64Wiring.kt:30` | finds nothing: no call, no sound; a silent phone stays silent | 360 x 568: no words of its own
-did not run: RealCallTest in `:engine`, `tones.py --check`, the whole gate, a phone
-next: `cd /home/user/s10-d && python3 /home/user/s10-t/batch.py docs/book3/wip/s10-d-breaks.json app3 bash tools/book3/g.sh :app:testDebugUnitTest --tests '*P64RingTest' --tests '*RealCallWalkTest' --tests '*CallVoice*' --continue`
+did not run: `tones.py --check`, detekt of the modules (changed files 0), a phone
