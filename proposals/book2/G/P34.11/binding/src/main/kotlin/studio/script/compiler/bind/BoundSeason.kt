@@ -1,6 +1,7 @@
 package studio.script.compiler.bind
 
 import kotlinx.serialization.json.JsonPrimitive
+import studio.kernel.AssetId
 import studio.kernel.PinId
 import studio.script.compiler.ast.Item
 import studio.script.compiler.resolve.SeasonEpisode
@@ -13,6 +14,7 @@ internal fun reviewBoundPapers(
     files: Map<String, Document>,
     release: Boolean,
     shared: Set<String> = emptySet(),
+    directory: FileDeclarations? = null,
 ): List<PinSourcesBinding.Table>? {
     val pending = mutableMapOf<PinId, PinBinding>()
     for (binding in bindings) {
@@ -55,5 +57,17 @@ internal fun reviewBoundPapers(
         PinSourcesBinding.Episode(episode.number.toString(), pins, vocabulary)
     }
     if (pending.isNotEmpty()) return null
-    return PinSourcesBinding.reviewSeason(batch, files, release, shared)
+    if (directory == null) return PinSourcesBinding.reviewSeason(batch, files, release, shared)
+
+    // Read only original document keys. A file ID can also be a different document's ID.
+    val papers = mutableMapOf<String, Document>()
+    for (episode in batch) for (pin in episode.pins) for (id in pin.sources) {
+        if (id in papers) continue
+        val link = directory.byId[AssetId(id)]?.link ?: return null
+        if (link.key != "doc") return null
+        val document = files[link.value]?.takeIf { it.id == link.value } ?: return null
+        // The compiler table and sharing policy address files, not document keys.
+        papers[id] = document.copy(id = id)
+    }
+    return PinSourcesBinding.reviewSeason(batch, papers, release, shared)
 }

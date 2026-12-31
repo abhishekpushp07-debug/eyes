@@ -59,3 +59,18 @@ omitted together with their bindings. Production invocation, full registry,
 real parser and export enforcement still need integration.
 The scalar reader only checks file grants at offset zero. A leading space before
 file(b) must stop the review, even when b exists in the documents map.
+
+## File directory
+
+When a directory exists, pass the same validated FileDeclarations used by Anchors
+as the last argument of reviewBoundPapers. Supply original documents by document ID.
+The default is only for direct IDs. A referenced file must have a document link and
+a matching document. No lookup falls back to a paper named after the file. The
+temporary report uses file IDs for passage locations, additions and sharing.
+No copied document goes to the runtime. This check is for paper sources only.
+
+Reproduction in BoundSeasonTest uses files a and b linked to first and second.
+Put a matching quotation in a stray document named b and change second. The
+release table must still fail. Removing both stray documents and restoring the
+linked text must pass. The runner models the directory with reduced declarations
+matching the byId and link fields in the reference FilesReader.

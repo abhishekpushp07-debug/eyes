@@ -18,13 +18,18 @@ class BoundSeasonTest {
         Document(id, "typed", listOf(Page(listOf(Para(listOf(text))))), DocMeta())
     }
 
-    private fun accepted(n: Int, stack: Boolean, scalar: String = "file(b)"): Pair<SeasonEpisode, PinBinding> {
+    private fun accepted(
+        n: Int,
+        stack: Boolean,
+        scalar: String = "file(b)",
+        catalog: FileDeclarations = directory,
+    ): Pair<SeasonEpisode, PinBinding> {
         val ref = SourceRef("example", n)
         val pin = Item.Pin(PinId("p$n"), "", if (stack) "“one” “two”" else "“two”", ref)
         val items = if (stack) listOf(pin, Item.Message("", "", "extra", false, ref)) else listOf(pin)
         val ast = EpisodeAst(n, "", StoryDate(2001, 1, n), "", items)
         val episode = SeasonEpisode(n, ast, emptyList())
-        val anchors = Anchors(SeasonTree(listOf(episode)), episode, directory)
+        val anchors = Anchors(SeasonTree(listOf(episode)), episode, catalog)
         val single = JsonPrimitive(scalar)
         val source = if (stack) "sources" to JsonArray(listOf(JsonPrimitive("file(a)"), single))
             else "source" to single
@@ -63,5 +68,43 @@ class BoundSeasonTest {
     @Test fun unvalidatedScalarCannotBecomeAPaperAfterTrimming() {
         val (episode, binding) = accepted(2, false, " file(b)")
         assertNull(reviewBoundPapers(listOf(episode), listOf(binding), files, false))
+    }
+
+    private fun catalog(second: FileLink) = FileDeclarations(mapOf(
+        AssetId("a") to FileEntry(FileGate.Always, FileLink("doc", "first")),
+        AssetId("b") to FileEntry(FileGate.Always, second),
+    ))
+
+    private val linked = files + mapOf(
+        "first" to files.getValue("a").copy(id = "first"),
+        "second" to files.getValue("b").copy(id = "second"),
+    )
+
+    private fun review(catalog: FileDeclarations, docs: Map<String, Document>): PinSourcesBinding.Table? {
+        val (episode, binding) = accepted(1, true, catalog = catalog)
+        return reviewBoundPapers(listOf(episode), listOf(binding), docs, true, directory = catalog)?.single()
+    }
+
+    @Test fun matchingDecoysCannotHideAWrongDocument() {
+        val catalog = catalog(FileLink("doc", "second"))
+        val changed = linked + ("second" to files.getValue("a").copy(id = "second"))
+        val report = requireNotNull(review(catalog, changed))
+        assertTrue(report.failed)
+        assertEquals(listOf("a", null), report.rows.single().report.passages.map { it.file })
+    }
+
+    @Test fun directoryNamesSurviveEvenWithoutSameNamedDocuments() {
+        val catalog = catalog(FileLink("doc", "second"))
+        val table = requireNotNull(review(catalog, linked - "a" - "b"))
+        assertFalse(table.failed)
+        assertEquals(listOf("a", "b"), table.rows.single().report.passages.map { it.file })
+        assertEquals(setOf("a", "b"), table.rows.single().additions.keys)
+    }
+
+    @Test fun linksRequireTheDeclaredKindAndMatchingDocumentIdentity() {
+        val catalog = catalog(FileLink("doc", "second"))
+        assertNull(review(catalog, linked - "second"))
+        assertNull(review(catalog, linked + ("second" to files.getValue("b"))))
+        assertNull(review(catalog(FileLink("image", "second")), linked))
     }
 }
