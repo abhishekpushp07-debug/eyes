@@ -46,12 +46,13 @@ internal class SceneTransitions(private val layer: PlaceSceneLayer) {
 
     /** Read normalized motion progress inside graphicsLayer. A black base separates the sleep fades. */
     fun transform(fraction: Float, reduced: Boolean, phone: Boolean, output: LayerTransform) {
-        val progress = if (fraction.isFinite()) fraction.coerceIn(0f, 1f) else 0f
-        val p = if (!reduced) progress else if (showPlace) 1f else 0f
+        // An invalid frame must not bring the phone back over an away scene.
+        val animate = !reduced && fraction.isFinite()
+        val p = if (animate) fraction.coerceIn(0f, 1f) else if (showPlace) 1f else 0f
         val alpha = if (phone) 1f - p else p
         when {
             !inHand -> output.set((2f * alpha - 1f).coerceAtLeast(0f), 1f, 0f)
-            phone && !reduced -> output.set(alpha, 1f - 0.08f * p, 0.9f * p)
+            phone && animate -> output.set(alpha, 1f - 0.08f * p, 0.9f * p)
             else -> output.set(alpha, 1f, 0f)
         }
     }

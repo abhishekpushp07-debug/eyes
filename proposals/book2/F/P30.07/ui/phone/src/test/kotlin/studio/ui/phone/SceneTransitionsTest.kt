@@ -113,6 +113,37 @@ internal class SceneTransitionsTest {
         }
     }
 
+    @Test fun interruptedMotionCutsToTheCurrentTargetWithoutExposingThePhoneWhileAway() {
+        val visit = SceneTransitions(layer)
+        val output = RecordingLayer()
+        fun assertCut(toPhone: Boolean) {
+            for (fraction in listOf(Float.NaN, Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY)) {
+                for (phone in listOf(true, false)) {
+                    visit.transform(fraction, false, phone, output)
+                    assertEquals(Triple(if (phone == toPhone) 1f else 0f, 1f, 0f), output.frames.last())
+                }
+            }
+        }
+
+        visit.stage(true, "Hall", time)
+        assertTrue(checkNotNull(visit.handle).press())
+        val back = checkNotNull(visit.handle)
+        visit.transform(0.5f, false, true, output)
+        assertEquals(Triple(0.5f, 0.96f, 0.45f), output.frames.last())
+        assertNull(visit.stage(false, "Hall", time))
+        assertCut(toPhone = false)
+        assertFalse(back.press())
+        assertNull(visit.handle)
+        assertNull(visit.stage(true, "Hall", time))
+        assertCut(toPhone = false)
+        assertTrue(checkNotNull(visit.handle).press())
+        assertCut(toPhone = true)
+        assertTrue(checkNotNull(visit.handle).press())
+        assertCut(toPhone = false)
+        visit.leave()
+        assertCut(toPhone = true)
+    }
+
     private class RecordingLayer : LayerTransform {
         val frames = mutableListOf<Triple<Float, Float, Float>>()
         override fun set(alpha: Float, scale: Float, shift: Float) {
