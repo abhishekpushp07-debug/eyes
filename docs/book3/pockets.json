@@ -8461,6 +8461,368 @@
   ]
  },
  {
+  "id": "P63.26",
+  "phase": 63,
+  "title": "A message set for later",
+  "tier": "U",
+  "module": ":script:model :engine",
+  "deps": [],
+  "files": [
+   "script/model/src/main/kotlin/studio/script/model/ir/Op.kt",
+   "engine/src/main/kotlin/studio/engine/vm/OpsSend.kt",
+   "engine/src/main/kotlin/studio/engine/vm/WorldHash.kt",
+   "engine/src/test/kotlin/studio/engine/SetForLaterTest.kt",
+   "script/model/src/test/kotlin/studio/script/model/SetForLaterSerialTest.kt"
+  ],
+  "tests": [
+   "SetForLaterSerialTest",
+   "SetForLaterTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "`engine/src/test/kotlin/studio/engine/SetForLaterTest.kt`: the player's line with a setting time goes without a tap, the next one waits for its tap; two in a row; inside an outcome; for another person's line nothing changes but the meta; the world's hash knows the setting time and is the old one without it"
+   },
+   {
+    "kind": "JVM",
+    "text": "`script/model/src/test/kotlin/studio/script/model/SetForLaterSerialTest.kt`: a pack without the field has the same bytes as before"
+   }
+  ]
+ },
+ {
+  "id": "P63.27",
+  "phase": 63,
+  "title": "When it was set",
+  "tier": "U",
+  "module": ":script:compiler",
+  "deps": [
+   "P63.26"
+  ],
+  "files": [
+   "script/compiler/src/main/kotlin/studio/script/compiler/bind/LaterBinding.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/LaterBindingTest.kt"
+  ],
+  "tests": [
+   "LaterBindingTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "`script/compiler/src/test/kotlin/studio/script/compiler/LaterBindingTest.kt`: set the same day, the day before, over midnight; refused: set after it was sent, on a line without a minute, on an event, on a dated line, together with a typing time; the typing time of the line is none"
+   }
+  ]
+ },
+ {
+  "id": "P63.28",
+  "phase": 63,
+  "title": "The mark and the sheet",
+  "tier": "U",
+  "module": ":apps:chat",
+  "deps": [
+   "P63.26"
+  ],
+  "files": [
+   "apps/chat/src/test/kotlin/studio/apps/chat/SetForLaterUiTest.kt"
+  ],
+  "tests": [
+   "SetForLaterUiTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "`apps/chat/src/test/kotlin/studio/apps/chat/SetForLaterUiTest.kt`: the mark is spoken as words; the sheet for own and other lines; a line without it is unchanged"
+   },
+   {
+    "kind": "SHOT",
+    "text": "both sides, dark and light, 1.0 and 1.5"
+   }
+  ]
+ },
+ {
+  "id": "P63.29",
+  "phase": 63,
+  "title": "Which line changes which",
+  "tier": "U",
+  "module": ":script:compiler",
+  "deps": [
+   "P63.05"
+  ],
+  "files": [
+   "script/model/src/main/kotlin/studio/script/model/story/Edits.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/EditRulesTest.kt"
+  ],
+  "tests": [
+   "EditRulesTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "`script/compiler/src/test/kotlin/studio/script/compiler/EditRulesTest.kt`: a chain of two edits; refused: another writer, another thread, a later line, itself, a voice message onto a text"
+   }
+  ]
+ },
+ {
+  "id": "P63.30",
+  "phase": 63,
+  "title": "Everybody reads the last words",
+  "tier": "U",
+  "module": ":engine",
+  "deps": [
+   "P63.05"
+  ],
+  "files": [
+   "engine/src/test/kotlin/studio/engine/edit/EditedRowsTest.kt",
+   "engine/src/test/kotlin/studio/engine/edit/EditedSeasonTest.kt"
+  ],
+  "tests": [
+   "EditedRowsTest",
+   "EditedSeasonTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "`engine/src/test/kotlin/studio/engine/edit/EditedRowsTest.kt`, `engine/src/test/kotlin/studio/engine/edit/EditedSeasonTest.kt`: six readers before and after one edit and after two; a pin from before; an edit of a line the player never saw; an edit that comes in another episode than its line"
+   }
+  ]
+ },
+ {
+  "id": "P63.31",
+  "phase": 63,
+  "title": "Words that change where they stand",
+  "tier": "U",
+  "module": ":apps:chat",
+  "deps": [
+   "P63.30"
+  ],
+  "files": [
+   "apps/chat/src/test/kotlin/studio/apps/chat/EditInPlaceTest.kt"
+  ],
+  "tests": [
+   "EditInPlaceTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "`apps/chat/src/test/kotlin/studio/apps/chat/EditInPlaceTest.kt`: scroll position and focus stay; height grows downward; no second announcement"
+   },
+   {
+    "kind": "SHOT",
+    "text": "before and after"
+   }
+  ]
+ },
+ {
+  "id": "P63.32",
+  "phase": 63,
+  "title": "A word in one paper",
+  "tier": "U",
+  "module": ":engine",
+  "deps": [],
+  "files": [
+   "engine/src/main/kotlin/studio/engine/find/Finds.kt",
+   "engine/src/test/kotlin/studio/engine/find/PaperFindTest.kt"
+  ],
+  "tests": [
+   "PaperFindTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "`engine/src/test/kotlin/studio/engine/find/PaperFindTest.kt`: case, accents, joined signs and another script; words over the end of a line; empty input finds nothing and not everything; 2,000 lines under 4 ms (median of 200)"
+   }
+  ]
+ },
+ {
+  "id": "P63.33",
+  "phase": 63,
+  "title": "Nothing, or a stated number",
+  "tier": "U",
+  "module": ":script:model :engine",
+  "deps": [
+   "P63.32"
+  ],
+  "files": [
+   "engine/src/test/kotlin/studio/engine/find/PaperFindTest.kt",
+   "script/model/src/test/kotlin/studio/script/model/story/ExcerptsTest.kt"
+  ],
+  "tests": [
+   "ExcerptsTest",
+   "PaperFindTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "`engine/src/test/kotlin/studio/engine/find/PaperFindTest.kt` (`aPartOfAPaperSaysOnlyWhatIsKnown`, `aPlaceTheReaderSeesWinsOverAStatedZero`, `aStatedNumberBelongsToOneWordOnly`), `script/model/src/test/kotlin/studio/script/model/story/ExcerptsTest.kt` (`aWordIsKnownInEveryWritingOfItAndUnknownIsNotNone`): counted wins where the paper is whole; stated where the writer shows a part; none as its own answer; an unknown word in a paper shown in part says \"not on these pages\" and never \"none\""
+   }
+  ]
+ },
+ {
+  "id": "P63.34",
+  "phase": 63,
+  "title": "The number that holds",
+  "tier": "U",
+  "module": ":script:compiler",
+  "deps": [
+   "P63.33"
+  ],
+  "files": [
+   "script/compiler/src/test/kotlin/studio/script/compiler/FindRulesTest.kt"
+  ],
+  "tests": [
+   "FindRulesTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "`script/compiler/src/test/kotlin/studio/script/compiler/FindRulesTest.kt`: refused: a number below what the shown pages hold; a number for a whole paper; two numbers for one word; a question whose word is not stated and not in the paper"
+   }
+  ]
+ },
+ {
+  "id": "P63.35",
+  "phase": 63,
+  "title": ":apps:files with S06: The strip over the paper",
+  "tier": "U",
+  "module": "",
+  "deps": [],
+  "files": [
+   "apps/files/src/test/kotlin/studio/apps/files/find/FindStripTest.kt"
+  ],
+  "tests": [
+   "FindStripTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "`apps/files/src/test/kotlin/studio/apps/files/find/FindStripTest.kt`: next and previous with keys and by voice; count spoken; keep on nothing found"
+   },
+   {
+    "kind": "SHOT",
+    "text": "seven places, none, a stated number, dark and light, 1.5"
+   }
+  ]
+ },
+ {
+  "id": "P63.36",
+  "phase": 63,
+  "title": "The four forms, played",
+  "tier": "U",
+  "module": "titles/_fixtures/p63",
+  "deps": [
+   "P63.26",
+   "P63.27",
+   "P63.28",
+   "P63.29",
+   "P63.30",
+   "P63.31",
+   "P63.32",
+   "P63.33",
+   "P63.34"
+  ],
+  "files": [
+   "titles/_fixtures/p63/seasons/s2/e1.story",
+   "sim/src/test/kotlin/studio/sim/FourFormsTest.kt"
+  ],
+  "tests": [
+   "FourFormsTest"
+  ],
+  "checks": [
+   {
+    "kind": "SIM",
+    "text": "`sim/src/test/kotlin/studio/sim/FourFormsTest.kt`: the robot plays every road; the question that asks for nothing found is answered with nothing found"
+   },
+   {
+    "kind": "JVM",
+    "text": "`sim/src/test/kotlin/studio/sim/FourFormsTest.kt`: the replay after a kill at every line gives the same state"
+   }
+  ]
+ },
+ {
+  "id": "P63.37",
+  "phase": 63,
+  "title": "The writer's page and the report",
+  "tier": "S",
+  "module": "docs",
+  "deps": [
+   "P63.36"
+  ],
+  "files": [
+   "docs/bindings.md",
+   "docs/book3/phase-63-report.md"
+  ],
+  "tests": [],
+  "checks": [
+   {
+    "kind": "DOC",
+    "text": "`docs/bindings.md` has the four tables with one example each, and `docs/book3/phase-63-report.md` the numbers of the runs"
+   }
+  ]
+ },
+ {
+  "id": "P63.38",
+  "phase": 63,
+  "title": "The feed with everything else gone",
+  "tier": "U",
+  "module": ":apps:social",
+  "deps": [
+   "P63.06",
+   "P63.13"
+  ],
+  "files": [
+   "apps/social/src/main/kotlin/studio/apps/social/find/{FindScreen,FoundRow}.kt",
+   "apps/social/src/test/kotlin/studio/apps/social/find/FoundRowTest.kt",
+   "apps/social/src/test/kotlin/studio/apps/social/PageFacesTest.kt",
+   "apps/social/src/test/kotlin/studio/apps/social/find/SocialFindRoadTest.kt"
+  ],
+  "tests": [
+   "FoundRowTest",
+   "PageFacesTest",
+   "SocialFindRoadTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "`apps/social/src/test/kotlin/studio/apps/social/find/FoundRowTest.kt`, `apps/social/src/test/kotlin/studio/apps/social/PageFacesTest.kt`: what was found leads to where it stands, also a comment under a story that only he still has"
+   },
+   {
+    "kind": "JVM",
+    "text": "`apps/social/src/test/kotlin/studio/apps/social/find/SocialFindRoadTest.kt`: letter by letter; to a comment and back to the same list; a story that is up and one that ended; a line that comes while he looks"
+   },
+   {
+    "kind": "SHOT",
+    "text": "found, nowhere, empty, Hindi; dark and light, 1.0 and 1.5"
+   }
+  ]
+ },
+ {
+  "id": "P63.39",
+  "phase": 63,
+  "title": "What people write under a story",
+  "tier": "U",
+  "module": ":apps:social",
+  "deps": [
+   "P63.15"
+  ],
+  "files": [
+   "apps/social/src/test/kotlin/studio/apps/social/story/StoryScreenTest.kt",
+   "apps/social/src/test/kotlin/studio/apps/social/SocialRoadsTest.kt"
+  ],
+  "tests": [
+   "SocialRoadsTest",
+   "StoryScreenTest"
+  ],
+  "checks": [
+   {
+    "kind": "JVM",
+    "text": "`apps/social/src/test/kotlin/studio/apps/social/story/StoryScreenTest.kt`, `apps/social/src/test/kotlin/studio/apps/social/SocialRoadsTest.kt`: read, kept, and only read once the story has ended; a link to such a comment leads to the story"
+   },
+   {
+    "kind": "SHOT",
+    "text": "a story with a comment"
+   }
+  ]
+ },
+ {
   "id": "P64.01",
   "phase": 64,
   "title": "The types of every countdown and every call",
