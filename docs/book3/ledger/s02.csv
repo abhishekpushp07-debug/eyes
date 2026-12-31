@@ -7,9 +7,9 @@ P52.05,done,0ca003411,2026-12-29,PhonesTableTest 3/3; PhonesTest 4/4; PhonesAfte
 P52.06,done,e17e24f69,2026-12-30,"whole pure run 3,344 tests, 0 failed; PhoneSavesTest 93 stops; ReplayerTest alone 94,225 of 20,000 a second",save format 3 is closed with this hash; 50 rules broken by a second agent
 P52.07,done,41a57b78a,2026-12-29,SessionStoryIndexTest 5/5; PhonesAfterReloadTest 2/2,"repaired after a reload; a second agent broke two rules, both seen"
 P52.08,done,1c4f472d3,2026-12-29,SilentPillTest 7/7,"read by a second agent, faults repaired"
-P52.09,back,0dbf32520,2026-12-30,"compiler 992, 0 failed; 1 red test of the check (wip/s02-k.patch)","checked by an agent who built none of it: 47 breaks over the four pockets, 38 seen, 7 new guards; the faults stand in wip/s02-k.md"
-P52.10,back,0dbf32520,2026-12-30,"compiler 992, 0 failed; 3 red tests of the check (wip/s02-k.patch)","checked by an agent who built none of it: 47 breaks over the four pockets, 38 seen, 7 new guards; the faults stand in wip/s02-k.md"
-P52.11,back,0dbf32520,2026-12-30,"compiler 992, 0 failed; 2 red tests of the check (wip/s02-k.patch)","checked by an agent who built none of it: 47 breaks over the four pockets, 38 seen, 7 new guards; the faults stand in wip/s02-k.md"
+P52.09,built,f995135c4,2026-12-31,"335 named tests, 0 failed; PhoneFaultsTest 10, PhoneOwnerTest 9, PhoneFileAttackTest 5, OldPacksTest 2","handed in 31 December; 5 breaks by an agent who built none of it, 3 noticed, 2 have guards; no module whole"
+P52.10,built,f995135c4,2026-12-31,"335 named tests, 0 failed; PhoneScriptTest 6, PhoneRulesTest 10, PhoneFaultsTest 10, StrangerPhonesTest 7","handed in 31 December; 8 breaks, 5 noticed, 3 have guards; no module whole"
+P52.11,built,f995135c4,2026-12-31,"335 named tests, 0 failed; PhoneClockTest 14, StrangerClockTest 11, PhoneRulesTest 10, OldPacksTest 2, PhoneNightTest 3","handed in 31 December; 8 breaks, 7 noticed, 1 has a guard; no module whole"
 P52.12,built,ef2eb3d08,2026-12-31,"245 named tests, 0 failed; SameMessagesTest 8, SameAttackTest 10, SameOnBothPhonesTest 5, PhoneFaultsTest 10","handed in 31 December; 12 breaks by an agent who built none of it, 12 noticed; 4 dead ends for the writer mended in 7fb49804e; no module whole"
 P52.13,done,8bf937396,2026-12-29,MeanwhileTest 6/6; HandOverStopTest 10/10,"a second agent broke five rules besides the builder, all seen"
 P52.15,done,71a7cbce3,2026-12-29,PhoneOrdersTest 6/6,"a second agent broke four rules; two were not seen and got their tests; 10,000 seasons once by hand, 0 stuck"
