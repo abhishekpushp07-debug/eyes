@@ -4,7 +4,7 @@ import java.io.File
 import java.util.zip.ZipFile
 import javax.xml.parsers.DocumentBuilderFactory
 
-/** Check merged XML, original class names before obfuscation and every DEX in the APK. */
+/** Check merged XML, original class names and DEX markers in the APK and bundle. */
 internal object RehearsalScan {
     private val devPackage = Regex("""(^|\.)dev\.""")
     private val rehearsalPackage = Regex("""(^|\.)rehearsal\.""", RegexOption.IGNORE_CASE)
@@ -75,8 +75,18 @@ internal object RehearsalScan {
             }
             check(count > 0)
         }
-        ZipFile(apk).use { zip ->
-            check(zip.getEntry("classes.dex") != null && zip.getEntry("AndroidManifest.xml") != null)
+        inspectDex(apk, "classes.dex", "AndroidManifest.xml")
+    }
+
+    fun inspectBundle(bundle: File) {
+        inspectDex(bundle, "base/dex/classes.dex", "base/manifest/AndroidManifest.xml")
+    }
+
+    private fun inspectDex(archive: File, primary: String, manifest: String) {
+        ZipFile(archive).use { zip ->
+            for (path in listOf(primary, manifest)) {
+                check((zip.getEntry(path)?.size ?: 0L) > 0L) { "Missing or empty $path" }
+            }
             for (entry in zip.entries()) {
                 if (!entry.name.endsWith(".dex")) continue
                 val names = zip.getInputStream(entry).use { it.readBytes().toString(Charsets.ISO_8859_1) }

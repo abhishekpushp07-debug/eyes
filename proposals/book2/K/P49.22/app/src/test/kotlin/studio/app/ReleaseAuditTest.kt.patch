@@ -1,10 +1,11 @@
 --- a/app/src/test/kotlin/studio/app/ReleaseAuditTest.kt
 +++ b/app/src/test/kotlin/studio/app/ReleaseAuditTest.kt
-@@ -127,6 +127,7 @@
+@@ -127,6 +127,8 @@
          val issues = manifest.inputStream().use { ReleaseManifestAudit.inspect(it, backup) }
          val shrinker = removedCode(usage, mapping) + unsafeLogs(input("sources"))
          val payload = packaged(apk)
 +        RehearsalScan.inspect(manifest, mapping, apk)
++        RehearsalScan.inspectBundle(bundle)
          check(identity == artifacts.map { it.inputStream().use(::sha256) }) { "Release changed during audit" }
          val (bundleHash, apkHash, mappingHash) = identity
          output.parentFile?.mkdirs()

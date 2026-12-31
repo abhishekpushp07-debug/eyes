@@ -6,7 +6,7 @@ technical reference 5318a2bce38e7d2a08aaed51390d89613e977155. The three patch pa
 name the required originals. Use Bash, GNU patch, JDK 17+, existing Kotlin 2.5.0
 and JUnit 4.13.2 jars with supporting jars and a fresh output directory.
 The runner applies the diffs only to private copies. It compiles the hub policy
-with explicit API and standard library only, then runs fifteen isolated JVM checks.
+with explicit API and standard library only, then runs seventeen isolated JVM checks.
 Keep P49.04, P49.05 and P49.06 beside this pocket. The runner compiles Play.kt
 and RouteFinder.kt first so that Jump.kt has its own class output directory.
 
@@ -20,7 +20,10 @@ transport or storage ports. Keep JumpLink explicit to the launcher. Add no publi
 filter. Use local app-private storage belonging to the suffixed application ID.
 
 The release audit patch checks merged XML, surviving original names in the R8
-mapping and markers in all DEX entries. Resolve short and dot-prefixed component
+mapping and DEX markers in both the APK and the app bundle. Require a nonempty
+primary DEX and manifest in the APK root and in the bundle's base module. Check
+every DEX entry, including secondary files in additional modules. The packaged
+manifests are checked only for presence and size. Resolve short and dot-prefixed component
 names against the explicit merged manifest package. Reserve the complete
 package segment `rehearsal` (case insensitive) for the variant in the app ID,
 component names, original class names and DEX descriptors. A component such as
@@ -29,8 +32,9 @@ component names, original class names and DEX descriptors. A component such as
 links and other non-class attributes. The runner checks the six
 excluded outer names against Jump.kt output and probes every emitted class,
 including nested and compiler-generated names. Update the exclusions when
-declarations change. Use the same scan on beta with its own
-merged manifest and APK. Pass a null mapping only for an unshrunk build.
+declarations change. The pinned release audit selects the release build type.
+No beta caller is established here. For beta use its own merged manifest,
+APK and any distributed bundle. Pass a null mapping only for an unshrunk build.
 Tests use staged XML, mappings and ZIPs containing short marker strings. The raw
 DEX scan can flag path literals and miss a marker when unrelated bytes look like
 the start of a longer name. Verify the actual type table before relying on it.

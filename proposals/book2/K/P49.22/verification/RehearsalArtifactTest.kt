@@ -14,6 +14,22 @@ class RehearsalArtifactTest {
     private val manifest = work.resolve("merged.xml")
     private val mapping = work.resolve("mapping.txt")
     private val apk = work.resolve("fixture.apk")
+    private val bundle = work.resolve("fixture.aab")
+    private val app = mapOf("AndroidManifest.xml" to "<manifest/>", "classes.dex" to "Lstudio/app/Main;")
+    private val base = mapOf(
+        "base/manifest/AndroidManifest.xml" to "<manifest/>",
+        "base/dex/classes.dex" to "Lstudio/app/Main;",
+    )
+
+    private fun archive(file: File, entries: Map<String, String>) {
+        ZipOutputStream(file.outputStream()).use { zip ->
+            for ((path, text) in entries) {
+                zip.putNextEntry(ZipEntry(path))
+                zip.write(text.encodeToByteArray())
+                zip.closeEntry()
+            }
+        }
+    }
 
     private fun fixture(
         element: String = "",
@@ -24,13 +40,7 @@ class RehearsalArtifactTest {
         val namespace = "http://schemas.android.com/apk/res/android"
         manifest.writeText("""<manifest package="$pkg" xmlns:a="$namespace">$element</manifest>""")
         mapping.writeText("$source -> a.b:\n")
-        ZipOutputStream(apk.outputStream()).use { zip ->
-            for (entry in listOf("AndroidManifest.xml", "classes.dex", "classes2.dex")) {
-                zip.putNextEntry(ZipEntry(entry))
-                zip.write((if (entry == "classes2.dex") secondary else "Lstudio/app/Main;").encodeToByteArray())
-                zip.closeEntry()
-            }
-        }
+        archive(apk, app + ("classes2.dex" to secondary))
     }
 
     @Test fun checkIdentityAndSourceSelectionInPatchedInputs() {
@@ -44,8 +54,46 @@ class RehearsalArtifactTest {
         val overlay = work.resolve("app/src/rehearsal/AndroidManifest.xml").readText()
         assertTrue("android:allowBackup=\"false\"" in overlay && "ic_menu_edit" in overlay)
         assertTrue("uses-permission tools:node=\"removeAll\"" in overlay)
-        val audit = work.resolve("app/src/test/kotlin/studio/app/ReleaseAuditTest.kt")
-        assertTrue("RehearsalScan.inspect(manifest, mapping, apk)" in audit.readText())
+        val audit = work.resolve("app/src/test/kotlin/studio/app/ReleaseAuditTest.kt").readText()
+        val checks = audit.substringAfter("val payload = packaged(apk)").substringBefore("check(identity ==")
+        assertTrue("RehearsalScan.inspect(manifest, mapping, apk)" in checks)
+        assertTrue("RehearsalScan.inspectBundle(bundle)" in checks)
+    }
+
+    @Test fun refuseBundleOnlyMarkersInBaseAndAdditionalModules() {
+        fixture()
+        RehearsalScan.inspect(manifest, mapping, apk)
+        val clean = base + mapOf(
+            "base/dex/classes2.dex" to "Lstudio/device/Main;",
+            "feature/dex/classes.dex" to "Lfeature/Main;",
+            "feature/dex/classes2.dex" to "Lfeature/Other;",
+        )
+        archive(bundle, clean)
+        RehearsalScan.inspectBundle(bundle)
+        for (path in clean.keys.filter { it.endsWith(".dex") }) {
+            for (marker in listOf("Lfeature/dev/Panel;", "Lstudio/script/cli/Jump;", "studio://title/jump")) {
+                archive(bundle, clean + (path to marker))
+                assertFailsWith<IllegalStateException>("$path $marker") { RehearsalScan.inspectBundle(bundle) }
+            }
+        }
+    }
+
+    @Test fun requirePrimaryDexAndManifestInEachArchive() {
+        fixture()
+        for (path in base.keys) {
+            val entries = base + ("feature/dex/classes.dex" to "Lfeature/Main;")
+            for (bad in listOf(entries - path, entries + (path to ""))) {
+                archive(bundle, bad)
+                assertFailsWith<IllegalStateException>(path) { RehearsalScan.inspectBundle(bundle) }
+            }
+        }
+        for (path in app.keys) {
+            val entries = app + ("classes2.dex" to "Lstudio/app/Other;")
+            for (bad in listOf(entries - path, entries + (path to ""))) {
+                archive(apk, bad)
+                assertFailsWith<IllegalStateException>(path) { RehearsalScan.inspect(manifest, mapping, apk) }
+            }
+        }
     }
 
     @Test fun refuseSurvivingObfuscatedClassAndSecondaryDexOrJumpLiteral() {
