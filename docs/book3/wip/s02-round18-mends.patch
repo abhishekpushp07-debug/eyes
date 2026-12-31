@@ -1,13 +1,100 @@
-base 112ce77dd (book3/round18-trial). GREEN. The four reds of S02 in round eighteen: git apply this file on the trial. It is a patch because this crew may push only to book3/s02.
+base 112ce77dd (book3/round18-trial). GREEN. The reds of S02 in round eighteen: git apply this file on the trial. It is a patch because this crew may push only to book3/s02.
 1. TableWordsTest: Device.folders are ids, so @Words(false). (Phones.kt)
 2. StoryFormsTest: the id of a phone allows no hyphen, since the id of a conversation begins with its phone, up to the first hyphen. The message says so and names an example; the test still expected the general form. (StoryFormsTest.kt)
-3. MoveInTest was right and is unchanged. The warning is right too: phones that a move in has just written have no picture yet, so they look alike. But it wore STORY_PHONE_UNSURE, which asks the writer whose phone it is and holds the season back until that is answered. It is about phones.toml, so it is now a warning BIND_PHONE_INVALID, and the page lists it under what the studio wonders about. (PhoneLooks.kt, PhoneFaultsTest.kt)
-4. ktlint: six places of chain-method-continuation, layout only. (HandOverVoiceTest.kt)
-Ran on 112ce77dd with this patch: TableWordsTest, StoryFormsTest, PhoneFaultsTest, MoveInTest 22 tests, 0 failed; HandOverVoiceTest 8, 0 failed; :script:model:apiCheck; ktlint without repair on the five files, 0. Not run: any module whole, the task ktlintCheck, HostileChaptersTest, EngineApiTest, ToolsTwoShotsTest (not known whose).
+3. MoveInTest, HostileChaptersTest, IntakePageTest, one cause: two phones with the same lock screen were warned of as STORY_PHONE_UNSURE, which asks the writer whose phone it is and holds the evening back until that is answered. The warning has a code of its own now, BIND_PHONE_ALIKE: the message names the two phones and what to change, the advice is a sentence of its own, and no evening stops. MoveInTest and the golden page are unchanged: the phones that a move in has just written have no picture yet, so they are all alike, and the page leaves that to the compiler. (Problem.kt, kernel.api, PhoneLooks.kt, PhoneFaultsTest.kt, ChapterReport.kt, MoveIn.kt, TonightCodesTest.kt, docs/bindings.md)
+4. HostileChaptersTest, `hard-space`: goes on, since a pasted hard space is read like a space (PastedTextTest). (make_chapters.py)
+5. ktlint: six places of chain-method-continuation, layout only. (HandOverVoiceTest.kt)
+Ran on 112ce77dd with this patch: 64 tests in 12 classes, 0 failed (TableWords 2, StoryForms 1, PhoneFaults 10, BindingsReference 4, PastedText 10, MoveIn 9, HostileChapters 1, IntakePage 3, TonightCodes 3, Question 9, Refusal 3, ReportLeak 9); HandOverVoiceTest 8, 0 failed, before the new code was added, which it does not touch; apiCheck of :kernel and :script:model; ktlint without repair on the nine Kotlin files, 0. Not run: any module whole, the task ktlintCheck, EngineApiTest, ToolsTwoShotsTest.
 Not mended here: detekt FileLength in HandOverVoiceTest.kt, over 300 lines on the trial already.
 
+diff --git a/docs/bindings.md b/docs/bindings.md
+index b40f2d09d..421e605f8 100644
+--- a/docs/bindings.md
++++ b/docs/bindings.md
+@@ -372,6 +372,7 @@ Who reads along and who knows what have a file for the whole title: `bindings/wa
+ - `BIND_TABLE_INVALID` — check the keys and values of this table against its format.
+ - `BIND_TABLE_REFERENCE` — name a contact, thread, file, flag or line that exists in this title.
+ - `BIND_PHONE_INVALID` — name a phone that is in the file, and keep its look to the rules of `phone` in `title.toml`.
++- `BIND_PHONE_ALIKE` — give one of the two phones a `wallpaper` of its own under `[phone.profile]`. The story plays as it is, but the player cannot see whose phone he holds.
+ - `BIND_PHONE_THREAD_SHARED` — keep each conversation on one phone and mark the second copy of a message with SAME.
+ - `BIND_WATCH_INVALID` — check who reads through whom, over which conversations, and that the window opens before it shuts.
+ - `BIND_CLIP_INVALID` — check the clip, its frames and the marked moments.
+diff --git a/kernel/api/kernel.api b/kernel/api/kernel.api
+index d25445995..873587ec3 100644
+--- a/kernel/api/kernel.api
++++ b/kernel/api/kernel.api
+@@ -497,6 +497,7 @@ public final class studio/kernel/ProblemCode : java/lang/Enum {
+ 	public static final field BIND_OPTION_NOT_FOUND Lstudio/kernel/ProblemCode;
+ 	public static final field BIND_PAPER_INVALID Lstudio/kernel/ProblemCode;
+ 	public static final field BIND_PAPER_UNKNOWN Lstudio/kernel/ProblemCode;
++	public static final field BIND_PHONE_ALIKE Lstudio/kernel/ProblemCode;
+ 	public static final field BIND_PHONE_INVALID Lstudio/kernel/ProblemCode;
+ 	public static final field BIND_PHONE_THREAD_SHARED Lstudio/kernel/ProblemCode;
+ 	public static final field BIND_PIN_SOURCE_UNREACHABLE Lstudio/kernel/ProblemCode;
+diff --git a/kernel/src/main/kotlin/studio/kernel/Problem.kt b/kernel/src/main/kotlin/studio/kernel/Problem.kt
+index 61ff31c59..368e3e0ea 100644
+--- a/kernel/src/main/kotlin/studio/kernel/Problem.kt
++++ b/kernel/src/main/kotlin/studio/kernel/Problem.kt
+@@ -128,6 +128,7 @@ public enum class ProblemCode {
+     BIND_TABLE_INVALID,
+     BIND_TABLE_REFERENCE,
+     BIND_PHONE_INVALID,
++    BIND_PHONE_ALIKE,
+     BIND_PHONE_THREAD_SHARED,
+     BIND_WATCH_INVALID,
+     BIND_CLIP_INVALID,
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/ChapterReport.kt b/script/cli/src/main/kotlin/studio/script/cli/ChapterReport.kt
+index dd698e746..c340384e0 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/ChapterReport.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/ChapterReport.kt
+@@ -124,6 +124,9 @@ private val guidance by lazy {
+         mapOf(
+             "ID_INVALID" to "Use a valid identifier.",
+             "BIND_DUPLICATE_KEY" to "Give each entry a unique key.",
++            "BIND_PHONE_ALIKE" to
++                "Two phones have the same lock screen, so the player cannot see whose phone he holds. Give one of " +
++                "them a wallpaper of its own.",
+             "STORY_RULE_FAILED" to "Give the proof question at least two answers.",
+             "LOOSE_AWAY_UNCLOSED" to "Close this interval with # AWAY END.",
+             "LOOSE_AWAY_UNEXPECTED" to "Open an interval before closing it.",
+diff --git a/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt b/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt
+index e2339bb64..78f7aa215 100644
+--- a/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt
++++ b/script/cli/src/main/kotlin/studio/script/cli/story/MoveIn.kt
+@@ -268,8 +268,16 @@ internal class MoveIn(
+         const val FIRST = 1
+         val made = setOf(Lack.FILE, Lack.STAND_IN)
+ 
+-        /** The page has a table of its own for what is to be made and for what waits for a phase. */
++        /**
++         * The page has a table of its own for what is to be made and for what waits for a phase. And the phones that this
++         * very step writes have no picture yet, so they are all alike: the compiler tells it, by the names of the two.
++         */
+         val shown =
+-            setOf(ProblemCode.ASSET_MISSING, ProblemCode.STORY_NEED_OPEN, ProblemCode.STORY_NEED_PLANNED)
++            setOf(
++                ProblemCode.ASSET_MISSING,
++                ProblemCode.STORY_NEED_OPEN,
++                ProblemCode.STORY_NEED_PLANNED,
++                ProblemCode.BIND_PHONE_ALIKE,
++            )
+     }
+ }
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/TonightCodesTest.kt b/script/cli/src/test/kotlin/studio/script/cli/TonightCodesTest.kt
+index b6427f8d1..2c0b0609b 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/TonightCodesTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/TonightCodesTest.kt
+@@ -48,7 +48,7 @@ class TonightCodesTest {
+                 PIN_SOURCE_UNREACHABLE REGION_BOUNDS REGION_OVERLAP HOLD_TOO_LONG DOCUMENT_MISMATCH
+                 SEED_THREAD_UNKNOWN SEED_INVALID INFO_PIN_MISMATCH FILE_TARGET_MISSING TARGET_NOT_IN_ARTIFACT
+                 COMPARE_ASPECT COMPARE_WRONG_IMAGE SEQUENCE_SHADOWED CLAIM_NOT_IN_SCRIPT CUE_UNKNOWN
+-                TABLE_UNKNOWN TABLE_INVALID TABLE_REFERENCE PHONE_INVALID PHONE_THREAD_SHARED WATCH_INVALID
++                TABLE_UNKNOWN TABLE_INVALID TABLE_REFERENCE PHONE_INVALID PHONE_ALIKE PHONE_THREAD_SHARED WATCH_INVALID
+                 CLIP_INVALID WALL_INVALID ALBUM_INVALID PAPER_INVALID PAPER_UNKNOWN FACT_INVALID BENCH_INVALID
+                 SOCIAL_LINE SOCIAL_GONE STREAM_CUE EDIT_LINE LATER_LINE FIND_COUNT CALL_INVALID FIELD_INVALID
+                 TIMELINE_INVALID PLACE_INVALID SITTING_INVALID CLAUSE_INVALID CASE_INVALID ENDING_INVALID
 diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneLooks.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneLooks.kt
-index f20556e02..c8ff42806 100644
+index f20556e02..9a105ef4c 100644
 --- a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneLooks.kt
 +++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneLooks.kt
 @@ -55,7 +55,8 @@ internal object PhoneLooks {
@@ -16,12 +103,12 @@ index f20556e02..c8ff42806 100644
                      "he holds. Give it a 'wallpaper' of its own under [phone.profile]"
 -            Problem(ProblemCode.STORY_PHONE_UNSURE, Severity.WARNING, message, file.at("phone[$index]"))
 +            // Not STORY_PHONE_UNSURE: that one asks the writer whose phone it is, and until it is answered no season moves in.
-+            Problem(ProblemCode.BIND_PHONE_INVALID, Severity.WARNING, message, file.at("phone[$index]"))
++            Problem(ProblemCode.BIND_PHONE_ALIKE, Severity.WARNING, message, file.at("phone[$index]"))
                  .takeIf { first != device.id }
          }
      }
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt
-index d812779c5..f2429c915 100644
+index d812779c5..f7dbf7c0e 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt
 @@ -157,7 +157,7 @@ internal class PhoneFaultsTest {
@@ -29,7 +116,7 @@ index d812779c5..f2429c915 100644
                  .prepare(rig.source(PhoneRig.HOUR, phones), CompileOptions())
                  .compilation.problems
 -                .filter { it.ref?.file == "book/phones.toml" && it.code != ProblemCode.STORY_PHONE_UNSURE }
-+                .filter { it.ref?.file == "book/phones.toml" && !it.isAlike }
++                .filter { it.ref?.file == "book/phones.toml" && it.code != ProblemCode.BIND_PHONE_ALIKE }
                  .map { it.ref?.line to it.message }
          }
          assertEquals(emptyList(), told("case = \"#B8683C\"\ntokens = { accent = \"#8FD3FF\" }"))
@@ -38,25 +125,19 @@ index d812779c5..f2429c915 100644
          ) = rig
              .problems(PhoneRig.HOUR, phone("ash", ash) + phone("kit", kit))
 -            .filter { it.code == ProblemCode.STORY_PHONE_UNSURE }
-+            .filter { it.isAlike }
++            .filter { it.code == ProblemCode.BIND_PHONE_ALIKE }
          val plain = alike("", "carrier = 'Net'").single()
 -        assertEquals(Severity.WARNING, plain.severity)
-+        assertEquals(ProblemCode.BIND_PHONE_INVALID to Severity.WARNING, plain.code to plain.severity)
++        assertEquals(ProblemCode.BIND_PHONE_ALIKE to Severity.WARNING, plain.code to plain.severity)
          assertEquals("book/phones.toml" to 6, plain.ref?.file to plain.ref?.line)
          assertContains(plain.message, "'kit' has the same lock screen as 'ash'")
          assertContains(plain.message, "'wallpaper' of its own under [phone.profile]")
-@@ -216,11 +216,13 @@ internal class PhoneFaultsTest {
-         look: String,
-     ) = "[[phone]]\nid = '$id'\nowner = '$id'\n[phone.profile]\n$look\n"
- 
-+    private val Problem.isAlike get() = "same lock screen" in message
-+
-     /** But for phones that look alike, which have a test of their own. */
+@@ -220,7 +220,7 @@ internal class PhoneFaultsTest {
      private fun faults(phones: String): List<Pair<ProblemCode, Int?>> =
          rig
              .problems(PhoneRig.HOUR, phones)
 -            .filter { it.ref?.file == "book/phones.toml" && it.code != ProblemCode.STORY_PHONE_UNSURE }
-+            .filter { it.ref?.file == "book/phones.toml" && !it.isAlike }
++            .filter { it.ref?.file == "book/phones.toml" && it.code != ProblemCode.BIND_PHONE_ALIKE }
              .map { it.code to it.ref?.line }
  
      private fun assertClock(
@@ -88,6 +169,19 @@ index bd46eb3d1..029739866 100644
  )
  
  /** A keypad phone has no apps beside messages, calls and contacts, and its reader walks with keys. */
+diff --git a/tools/book3/make_chapters.py b/tools/book3/make_chapters.py
+index 2a9f28fe8..a22db4c4d 100644
+--- a/tools/book3/make_chapters.py
++++ b/tools/book3/make_chapters.py
+@@ -99,7 +99,7 @@ def cases():
+     yield "other-alphabet", look, f"STORY_NAME_ALIKE e3:{line_of(E3, '11:00')}", False
+     yield "accent-in-two-pieces", changed("e3.txt", "open.", "ope\u0301n."), f"PARSE_TEXT_NFC e3:{line_of(E3, '11:00')}", True
+     yield "tab", changed("e3.txt", "11:00 Mara: ", "11:00 Mara:\t"), f"PARSE_TEXT_TAB e3:{line_of(E3, '11:00')}", True
+-    yield "hard-space", changed("e3.txt", "11:00 Mara", f"11:00{HARD_SPACE}Mara"), f"PARSE_LINE e3:{line_of(E3, '11:00')}", True
++    yield "hard-space", changed("e3.txt", "11:00 Mara", f"11:00{HARD_SPACE}Mara"), "", False
+     yield "blanks-around", changed("e3.txt", "\n@ Mara\n", "\n  @ Mara  \n"), "", False
+     # A chapter that is not finished.
+     cut = chapter(4).split(" You can have")[0]
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/HandOverVoiceTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/HandOverVoiceTest.kt
 index a0257ac57..f424668ff 100644
 --- a/ui/phone/src/test/kotlin/studio/ui/phone/HandOverVoiceTest.kt
