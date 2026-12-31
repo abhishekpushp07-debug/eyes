@@ -199,9 +199,12 @@ internal class SizedDecodeTest {
         val colour = 0xff335577.toInt()
         val fresh = pngBytes(BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB).apply { setRGB(0, 0, colour) })
         val inputs = ArrayDeque(listOf(old, fresh))
-        val cache = SizedDecode<BufferedImage>(256, false, ::imageBytes, inspectRaster = ::imageRaster) { request, _ ->
-            readImage(inputs.removeFirst(), request)
-        }
+        val cache = SizedDecode(
+            256, false, ::imageBytes, inspectRaster = ::imageRaster,
+            decode = SizedDecode.verifiedDecode({ inputs.removeFirst() }) { bytes, request, _ ->
+                readImage(bytes, request)
+            },
+        )
         fun show(bytes: ByteArray): BufferedImage {
             val current = picture(uri, side, bytes)
             cache.viewport(mapOf(current.id to 0))
@@ -216,6 +219,49 @@ internal class SizedDecodeTest {
         assertTrue(inputs.isEmpty())
         assertEquals(256L, cache.peakBytes)
         assertEquals(256L, cache.accountedBytes)
+    }
+
+    @Test
+    fun packedReadChecksEveryByteBeforeDecodeAndRetainsOnlyTheVerifiedSnapshot() {
+        val side = Size(8, 8)
+        val colour = 0xff335577.toInt()
+        val stale = pngBytes(BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB))
+        val fresh = pngBytes(BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB).apply { setRGB(0, 0, colour) })
+        val current = picture("pack://mini/swatch", side, fresh)
+        val inputs = ArrayDeque(listOf(stale, fresh + 0.toByte(), fresh))
+        var decodes = 0
+        var broken = 0
+        var shown: BufferedImage? = null
+        val cache = SizedDecode(
+            256, false, ::imageBytes, inspectRaster = ::imageRaster,
+            decode = SizedDecode.verifiedDecode({ inputs.removeFirst() }) { bytes, request, _ ->
+                decodes++
+                // The source owner can reuse its buffer as soon as its bytes have been copied.
+                fresh.fill(0)
+                readImage(bytes, request)
+            },
+        )
+        val view = cache.Binding({ it.run() }, { it.run() }, onBroken = { broken++ }) { shown = it }
+        cache.viewport(mapOf(current.id to 0))
+        repeat(2) {
+            view.bind(current, side)
+            assertEquals(0, decodes)
+            assertEquals(it + 1, broken)
+            assertNull(shown)
+            assertEquals(0L, cache.accountedBytes)
+        }
+        cache.duringTyping(current, side)
+        view.bind(current, side)
+        assertTrue(inputs.isEmpty())
+        assertEquals(1, decodes)
+        assertEquals(2, broken)
+        assertEquals(colour, checkNotNull(shown).getRGB(0, 0))
+        assertEquals(256L, cache.accountedBytes)
+        assertEquals(256L, cache.peakBytes)
+        assertFalse(cache.tryOtherBytes(1))
+        view.clear()
+        assertTrue(cache.tryOtherBytes(256))
+        assertEquals(0L, cache.accountedBytes)
     }
 
     @Test

@@ -4,8 +4,14 @@ P36.17 is an isolated JVM proposal. Supply physical pixel bounds and viewport di
 visible picture. The viewer requests one source region above 2× zoom. Call `duringTyping` for the next
 picture on the decode worker.
 
-Use the resolved `PackedImage.uri` and its full `ContentHash` for each `Picture`. The decoder must
-verify the source against that same hash. Key viewport distances by `Picture.id`, including the hash,
+Use the resolved `PackedImage.uri` and its full `ContentHash` for each `Picture`. Pass
+`SizedDecode.verifiedDecode(read) { bytes, request, grow -> … }` as the decoder for packed sources.
+Read the encoded file once. The adapter copies the returned array, checks the full digest and
+passes that same copy to the codec. Decode only those bytes. The source owner must keep the
+array stable during the copy. A missing hash, missing bytes or mismatched digest returns null
+before the codec runs. The existing failure path refunds the reservation and notifies active views.
+The raw decoder callback remains available for trusted or opaque inputs and performs no source check.
+Key viewport distances by `Picture.id`, including the hash,
 so a new edition at the same URI and dimensions can replace old pixels at capacity. Retained and
 in-flight requests for different editions are distinct. A repeated bind with identical content still
 shares the decode. Recycle old bindings when changing editions.
@@ -62,7 +68,7 @@ when the decoder returns. Measurement and discard cannot extend or invalidate th
 Supply a reader for the backing allocation and discard rejected results. A late overrun can be
 refused for retention, but its transient peak has already occurred.
 
-Thirty-five tests use synthetic sources, JVM array lengths and controlled queues. They include
+Thirty-six tests use synthetic sources, JVM array lengths and controlled queues. They include
 a twelve-picture scroll, the 122,880-byte exact fit and excesses of 1, 2,304 and 6,400 bytes. The host
 tests reject a 321-byte backing on a 320-byte reservation and refund 32 bytes for a 288-byte backing.
 Even with a spare byte available, a late growth request during measurement cannot cover the
@@ -82,7 +88,10 @@ For a 150 × 75 request, step 14 gives 147 × 74 pixels. A step of 13 would have
 Each read returns 1,488 bytes of its 45,000-byte reservation. The peak including reservations is
 175,536 of 180,000 bytes, with 174,048 retained at the end. Eight pictures decode twice and four once.
 Two 8 × 8 PNGs with a shared URI and different hashes replace one another at a 256-byte limit.
-Each edition reuses its own decoded image. The measured peak counts the cache reservations.
+Each edition reuses its own decoded image. A stale PNG and a current PNG with an appended zero
+both fail before the codec runs. A typing retry decodes once from the verified copy even when
+the original buffer is cleared, then serves a bound view at 256 bytes. One extra byte is refused
+until release. The measured peak counts the cache reservations.
 A missing reader, truncated header and mismatched dimensions each report a broken image, release
 the reservation and allow the next bind to retry. The stride test covers a short axis that needs
 a larger step and a source with an Int.MAX_VALUE dimension.
@@ -90,7 +99,7 @@ For an 8 × 8 request, 9 × 7 and 7 × 9 buffers each fit in 256 bytes but excee
 are refused, along with a 7 × 7 result for an 8 × 8 tile. A hardware-state double exercises
 platform and shader refusals, the retained charge during discard and the software retry.
 
-Only the decoded pixel buffers count here. The fixture, compressed source and codec scratch space are
+Only the decoded pixel buffers count here. The fixture, compressed source, its snapshot and codec scratch space are
 outside this measurement. The JDK reader is test-only. Android bitmap allocationByteCount, hardware
 residency, device scheduling and production pool integration remain unverified.
 

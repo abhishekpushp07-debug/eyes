@@ -1,6 +1,7 @@
 package studio.media.image
 
 import studio.kernel.ContentHash
+import studio.kernel.Hash
 import java.io.IOException
 import java.util.concurrent.Executor
 import java.util.concurrent.RejectedExecutionException
@@ -23,6 +24,19 @@ internal class SizedDecode<I : Any>(
 ) {
     init {
         require(limit > 0 && aggregateLimit > 0)
+    }
+
+    companion object {
+        /** Supply as the decoder for packed images. Never reopen a URI after checking the bytes. */
+        fun <I : Any> verifiedDecode(
+            read: (Picture) -> ByteArray?,
+            decode: (ByteArray, Request, (Long) -> Boolean) -> I?,
+        ): (Request, (Long) -> Boolean) -> I? = verified@{ request, grow ->
+            val expected = request.picture.hash ?: return@verified null
+            val bytes = read(request.picture)?.copyOf() ?: return@verified null
+            if (Hash.sha256(bytes) != expected) return@verified null
+            decode(bytes, request, grow)
+        }
     }
 
     data class Size(
