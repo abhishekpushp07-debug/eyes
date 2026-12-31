@@ -135,6 +135,7 @@ internal class ChannelSheetRoomTest {
                             val node = nodes().single { it.label == text }
                             val room = minOf(node.size.height.toFloat(), LINE_DP)
                             assertTrue(room > 0f && node.boundsInRoot.height >= room, "$text has no room, $here")
+                            assertTrue(SemanticsActions.ScrollBy in node.config, "$text ends where its room ends")
                         }
                     }
                 }
