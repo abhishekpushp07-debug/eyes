@@ -1,0 +1,8 @@
+unbroken: AnswerRowsTest 13 tests
+unbroken: PhotoAnswerTest 6 tests
+unbroken: StandStillTest 5 tests
+RED | an alert begins a chat | aChatThatHasNotBegunIsNothingToTouch: java.lang.AssertionError: * 10:02 · Reminder · "The tablet" expected:<[(ERROR, STORY_ANSWER_WAITS)]> but was:<[]>
+RED | the bin keeps for ever | whatTheBinHasThrownOutIsNowhere: java.lang.AssertionError: 2 Jan 2031 [] expected:<false> but was:<true>
+RED | a late list is open | whereTheListLiesOpenHeTouchesTheOptionItself: java.lang.AssertionError: it names only what he could hand in without it expected:<1> but was:<0>
+RED | the list of a search for a message is open | whereTheListLiesOpenHeTouchesTheOptionItself: java.lang.AssertionError: looked up first expected:<1> but was:<0>
+RED | every tool takes everything | eachToolTakesItsOwnAnswersAndNoOthers: java.lang.AssertionError: contact(tove) to cross expected:<1> but was:<0>
