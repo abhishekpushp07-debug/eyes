@@ -21,3 +21,21 @@ a synthetic outcome, starts darkness at 90 ms and requires a fresh wake at
 1341 ms or later. Seconds use the parsed TOML number, subject to its floating
 point precision. This patch targets the reference alone. Combining reader
 extensions and resolving live stage anchors remain separate work.
+
+The linked suite also exercises LockStageBinding.resolve against the reference AST.
+Pass all items from one episode, its opt-in binding file, exact post-reveal
+boundaries by SourceRef and { grammar.classify(it).kind }. Use CLEAR only when
+the timeline proves a safe continuation on every applicable route. An absent
+boundary refuses the lock. Mark terminal routes even before the physical end.
+Use event("prefix") for a unique narration event. The proposed opt-in selector
+outcome("prefix") targets one option's outcome text across that episode.
+Selectors require nonblank prefixes without embedded quotes or newlines.
+For example, use at = 'outcome("rig")' with lock = true on an episode with
+two outcomes left and right. Only revealing right at its Option.ref starts
+sleep. Reusing the prompt ref or leaving out the option boundary is unsafe.
+The earlier draft lacks resolve and cannot compile ResolvedLocksTest.
+
+This is a lock-only pass. Keep ordinary stage validation separate. Do not
+send the new selector through the default choice fallback. Linking grammar,
+timeline facts, mixed stage fields, outcome dispatch and the real director
+still needs compiler and engine work. Tests supply synthetic facts.
