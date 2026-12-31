@@ -35,6 +35,14 @@ The draft checks alias consistency only. It cannot prove the observed phone, tie
   For the five P47.22 keys keep the detected tier and the 50-attempt denominator.
   Lite and Mid have no approved latency thresholds. A null target leaves a row unscored.
   A null value means exact display failed. Never substitute zero for either.
+  With either field absent, `withinTarget` is null. Only a measured value over its
+  maximum returns false. A missed seek still fails `wrongSeeksOf50` on every tier.
+
+For example, one unreadable seek on Floor withholds `seekMs` even with a 300 ms target.
+An exact 200,000,001 ns step in that run still fails at 201 ms. On Reference, 50 correct
+seeks with a slowest time of 150,000,001 ns fail at 151 ms even if an unreadable step
+withholds `stepBackMs`. Keep the missed prints in the trace for P47.22's per-run notes.
+P47.23 explains how to distinguish these notes from a phone without an attempt.
 
 The fixed sample order, timing aggregation, PSS method, units and temperature statistic
 are draft choices. Before integration agree on capture points, trace identity, sampling,

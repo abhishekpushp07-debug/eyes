@@ -137,11 +137,32 @@ class ClipBenchmarkTest {
         bad.clear()
         assertEquals(50, report.trace.seeks.size)
         assertEquals(2L, report.rows.getValue("wrongSeeksOf50").value)
-        for (key in listOf("wrongSeeksOf50", "seekMs", "stepBackMs")) {
-            assertEquals(false, report.rows.getValue(key).withinTarget)
+        assertEquals(false, report.rows.getValue("wrongSeeksOf50").withinTarget)
+        for (key in listOf("seekMs", "stepBackMs")) {
+            assertNull(report.rows.getValue(key).value)
+            assertNull(report.rows.getValue(key).withinTarget)
         }
-        assertNull(report.rows.getValue("seekMs").value)
-        assertNull(report.rows.getValue("stepBackMs").value)
+    }
+
+    @Test fun pairedRunsWithholdOnlyTheTimingThatMissedItsFrame() {
+        val floor = entry.copy(
+            seeks = entry.seeks.dropLast(1) + entry.seeks.last().copy(printed = null),
+            stepNs = 200_000_001,
+        )
+        val reference = ordinary.copy(
+            seeks = seeks.dropLast(1) + seeks.last().copy(elapsedNs = 150_000_001),
+            stepPrinted = null,
+        )
+        val reports = compare(500, 23L, 12, floor, reference, first, second)
+        val keys = listOf("seekMs", "stepBackMs", "wrongSeeksOf50")
+        val a = keys.map { reports.getValue("Entry").rows.getValue(it) }
+        val b = keys.map { reports.getValue("Everyday").rows.getValue(it) }
+        assertEquals(listOf(null, 201L, 1L), a.map { it.value })
+        assertEquals(listOf(151L, null, 0L), b.map { it.value })
+        assertEquals(listOf(300L, 200L, 0L), a.map { it.maximum })
+        assertEquals(listOf(150L, 100L, 0L), b.map { it.maximum })
+        assertEquals(listOf(null, false, false), a.map { it.withinTarget })
+        assertEquals(listOf(false, null, true), b.map { it.withinTarget })
     }
 
     @Test fun unsupportedTiersKeepUnscoredTimes() {

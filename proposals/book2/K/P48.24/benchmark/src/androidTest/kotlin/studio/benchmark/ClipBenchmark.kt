@@ -33,7 +33,7 @@ internal object ClipBenchmark {
     )
 
     data class Reading(val value: Long?, val maximum: Long? = null) {
-        val withinTarget: Boolean? get() = maximum?.let { value != null && value <= it }
+        val withinTarget: Boolean? get() = if (value == null || maximum == null) null else value <= maximum
     }
 
     data class Report(val trace: Run, val rows: Map<String, Reading>)
