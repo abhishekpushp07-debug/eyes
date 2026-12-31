@@ -1,11 +1,12 @@
 # P49.24 · Timing six tools
 
-From the checkpoint run `bash K/P49.24/run.sh lib build-timing` with a fresh output path.
+From the checkpoint run `bash K/P49.24/run.sh lib build-timing /path/to/reference` with a fresh output path.
 In a checkout use `proposals/book2/K` for `K`. Supply Bash 4+, sha256sum, awk, JDK 17+
 with java.desktop, existing Kotlin 2.5.0, JUnit 4.13.2 and supporting jars.
 
-The runner verifies seven adjacent draft sources, compiles a scratch module and runs four
-JVM checks. ToolTimingTest contains the timing and budget rules without cross-module imports.
+The runner verifies eight neighboring sources and P49.14's runner and comparison code.
+Use the P49.14 technical reference 5318a2bce38e7d2a08aaed51390d89613e977155.
+After the separate P49.14 tests, four timing tests run in a scratch JVM module. ToolTimingTest contains the timing and budget rules without cross-module imports.
 It checks both profiles at nanosecond boundaries, missing values, an invalid clock and an
 operation failure. A simulated 301 ms edit must fail the strict builder limit. CI uses a
 proposed 3× margin. See docs/budgets.md here for the addendum to reconcile with P47.01.
@@ -15,13 +16,16 @@ including local validation. It prints all six elapsed nanosecond readings with a
 label and compares them with the stricter limits. These inputs test the harness only.
 
 - P49.02 cold cache for six synthetic inputs, then edit and rebuild just the second input.
-  Start the incremental clock after the file save, as in P49.02. Lowering combines neutral bytes.
-  Both timings include verification of pack order and every output byte against the expected
-  edit, including the five reused packs. A stale result cannot earn a fast timing.
+  Start the incremental clock after a same-size save with its original timestamp.
+  Check the ordered packs and their script witnesses against independent expected bytes.
+  Both timed builds verify their plan against the files. After the edit the old plan
+  must fail and only episode two's generation may change. Lowering combines neutral bytes.
   No actual parser, compiler pipeline or title.
 - P49.05 route to the final reveal on a 64-state chain. P49.21 reaches all 64 sites.
-- P49.15 report assembly over synthetic successful producers and P49.12 pace. The fixture
-  supplies a campaign count without performing a campaign.
+- P49.15 revisionCheck with both captures, one P49.14 resolution and P49.12 pace.
+  Map the synthetic script witnesses to narration operations and require eight passes.
+  Recheck the current plan during preflight. These checks cannot detect a reverted edit.
+  The fixture supplies a campaign count without performing a campaign.
 - P49.20 page emission for six generated one-pixel frames in an ephemeral test directory.
   This exercises encoding and file replacement only. No actual playback or screenshots.
 

@@ -12,7 +12,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
+import studio.kernel.SeasonId
+import studio.kernel.StoryDate
+import studio.kernel.TitleId
 import studio.script.cli.CheckDraft
+import studio.script.cli.DiffSince
+import studio.script.cli.RevisionInputs
+import studio.script.cli.revisionCheck
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.PackHeader
 import studio.script.compiler.report.PaceReport
 import studio.sim.route.Arrival
 import studio.sim.route.ReachOnSave
@@ -29,23 +38,52 @@ class DraftTimingTest {
         val manifest = file("m")
         val cast = file("c")
         val episodes = (1..6).map { EpisodeSource("$it", file("s$it"), file("b$it")) }
+        val ids = episodes.map { it.id }
+        val summaries = ids.associateWith { EpisodeSummary() }
+        val cache = CompileCache(File(temp.root, "packs"), "test")
+        val builds = mutableListOf<Map<String, WitnessedPack>>()
+        fun matches(packs: Map<String, WitnessedPack>) = cache.matchesPlan(
+            manifest, cast, episodes, packs.map { (id, result) -> id to result.witness.generation }, summaries,
+        )
         fun compile(edited: Boolean) {
             val changed = mutableListOf<String>()
-            val packs = CompileCache(File(temp.root, "packs"), "test").build(
+            val packs = cache.buildWithWitness(
                 manifest, cast, episodes,
-                compile = {
-                    changed += it.id
-                    CompiledEpisode(it.script.bytes() + it.bindings.bytes(), EpisodeSummary())
+                compile = { source, generation ->
+                    changed += source.id
+                    val script = source.script.bytes()
+                    val bytes = script + source.bindings.bytes()
+                    val witness = OrderedWitness(generation, InputHashes.sha256(bytes).toHexString(), script)
+                    CompiledEpisode(bytes, EpisodeSummary(), witness)
                 },
-                checkSeason = { assertEquals(episodes.size, it.size) },
+                checkSeason = { assertEquals(summaries, it) },
             )
-            val ids = episodes.map { it.id }
             assertEquals(if (edited) listOf("2") else ids, changed)
             assertEquals(ids, packs.keys.toList())
-            for (id in ids) {
+            assertEquals(true, matches(packs))
+            if (edited) assertEquals(false, matches(builds.first()))
+            for ((id, result) in packs) {
                 val script = if (edited && id == "2") "r2" else "s$id"
-                assertContentEquals("${script}b$id".encodeToByteArray(), packs.getValue(id), "episode $id")
+                assertContentEquals("${script}b$id".encodeToByteArray(), result.pack, "episode $id")
+                assertContentEquals(script.encodeToByteArray(), result.witness.bytes(), "witness $id")
+                if (edited) {
+                    val old = builds.first().getValue(id).witness
+                    assertEquals(id == "2", old.generation != result.witness.generation)
+                }
             }
+            builds += packs
+        }
+
+        val baseline = Any()
+        val current = Any()
+        fun revision(index: Int, token: Any, tag: String? = null): DiffSince.Revision {
+            val rows = builds[index].map { (id, output) ->
+                val script = output.witness.bytes().decodeToString()
+                val header = PackHeader(TitleId("fixture"), SeasonId("s1"), id.toInt(), "", StoryDate(2026, 1, 1), "")
+                val ir = EpisodePack(header, listOf(Op.Narrate(listOf(script))), emptyList())
+                DiffSince.Episode(ir, emptyMap(), DiffSince.Script("e$id", script))
+            }
+            return DiffSince.Revision(rows, emptyMap(), emptyMap(), token, tag)
         }
 
         val lines = 1..64
@@ -54,7 +92,14 @@ class DraftTimingTest {
             listOf(1), emptyList(), { i -> Arrival(i, setOf(i)) }, ::moves, { _, i -> Arrival(i, setOf(i)) },
         )
         val sites = lines.map { ReachOnSave.Site(it, it, "open") }
-        val input = object : CheckDraft.Inputs {
+        var reads = 0
+        val input = object : RevisionInputs {
+            override val occurrence = current
+            override fun resolve(tag: String): Pair<DiffSince.Revision, DiffSince.Revision> {
+                assertEquals("r1", tag)
+                reads++
+                return revision(0, baseline, tag) to revision(1, current)
+            }
             override val episodes = (1..6).map { CheckDraft.Episode("s1", it, 1L..10L) }
             private val pass = listOf(CheckDraft.Finding(CheckDraft.Level.PASS, "ok"))
             override fun strictCompile() = pass
@@ -65,12 +110,19 @@ class DraftTimingTest {
             override fun text() = pass
             override fun normalRoutes(episode: CheckDraft.Episode) = listOf(PaceReport.Route(5, emptyList()))
             override fun skills() = pass
-            override fun current() = true
+            override fun current() = matches(builds.last())
         }
         val project = temp.root.toPath().toRealPath()
         val output = project.resolve("build/storyboard.html")
         val view = StoryboardView("en", "test", "test")
-        val ns = timeTools(prepare = { if (it == Tool.INCREMENTAL) episodes[1].script.writeText("r2") }) { tool ->
+        val ns = timeTools(prepare = { tool ->
+            if (tool == Tool.INCREMENTAL) {
+                val source = episodes[1].script
+                val time = source.lastModified()
+                source.writeText("r2")
+                check(source.setLastModified(time) && source.lastModified() == time)
+            }
+        }) { tool ->
             when (tool) {
                 Tool.CLEAN -> compile(edited = false)
                 Tool.INCREMENTAL -> compile(edited = true)
@@ -88,7 +140,10 @@ class DraftTimingTest {
                 }
                 Tool.CHECK -> {
                     val rows = mutableListOf<String>()
-                    assertEquals(0, CheckDraft({ input }).run(listOf("fixture"), rows::add))
+                    val check = revisionCheck("r1", baseline, current) { input }
+                    assertEquals(0, check.run(listOf("fixture"), rows::add))
+                    assertEquals(1, reads)
+                    assertEquals(8, rows.count { " | pass | " in it })
                     assertEquals(9, rows.size)
                 }
                 Tool.STORYBOARD -> {
