@@ -5,6 +5,7 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.text.Normalizer
+import java.util.IllformedLocaleException
 import java.util.Locale
 
 /**
@@ -46,6 +47,7 @@ internal class AltText(
     data class Error(val code: Code, val imageId: String, val regionId: String? = null)
     data class BriefEntry(val imageId: String, val description: String?, val required: Boolean)
     data class Result(val errors: List<Error>, val writingBrief: List<BriefEntry>)
+    data class CheckedUse(val episode: Int, val id: String, val ordinal: Int, val language: String, val result: Result)
 
     fun check(images: Iterable<Image>, release: Boolean): Result {
         val errors = mutableListOf<Error>()
@@ -120,12 +122,55 @@ internal class AltText(
             .trim()
             .lowercase(language)
 
-    private companion object {
+    companion object {
+        /** Null means incomplete evidence. Resolve missing words as an Image with null alt. */
+        fun checkVisible(
+            languages: Set<String>,
+            visibleIds: Map<Int, List<String>>,
+            policies: Map<String, AltText>,
+            resolve: (episode: Int, id: String, ordinal: Int, language: String) -> Image?,
+        ): List<CheckedUse>? {
+            if (languages.isEmpty() || policies.keys != languages || visibleIds.isEmpty()) return null
+            val rules = languages.associateWith { policies.getValue(it) }
+            val locales = mutableSetOf<Locale>()
+            for ((tag, policy) in rules) {
+                val locale = try {
+                    Locale.Builder().setLanguageTag(tag).build()
+                } catch (_: IllformedLocaleException) {
+                    return null
+                }
+                if (locale.language.isEmpty() || locale != policy.language || !locales.add(locale)) return null
+            }
+            val roster = visibleIds.mapValues { (_, ids) -> ids.toList() }
+            val checks = mutableListOf<CheckedUse>()
+            for ((episode, ids) in roster) {
+                if (episode < 1) return null
+                val counts = mutableMapOf<String, Int>()
+                for (id in ids) {
+                    if (id.isBlank()) return null
+                    val ordinal = counts[id] ?: 0
+                    counts[id] = ordinal + 1
+                    var role: Pair<Kind, Boolean>? = null
+                    for ((tag, policy) in rules) {
+                        val image = resolve(episode, id, ordinal, tag) ?: return null
+                        if (image.id != id) return null
+                        // Translations cannot turn a required photograph into a decorative use.
+                        val current = image.kind to image.decorative
+                        if (role != null && role != current) return null
+                        role = current
+                        val result = policy.check(listOf(image), release = true)
+                        checks += CheckedUse(episode, id, ordinal, tag, result)
+                    }
+                }
+            }
+            return checks
+        }
+
         // Drop invisible marks before composition. Keep visible Khmer vowel signs from U+17B6.
-        val invisible = Regex(
+        private val invisible = Regex(
             """[\p{Cf}\p{Cc}\u034f\u115f\u1160\u17b4\u17b5\u3164\uffa0\u180b-\u180d\u180f""" +
                 """\ufe00-\ufe0f\x{E0100}-\x{E01EF}&&[^\s\u0085]]""",
         )
-        val spaces = Regex("""[\p{Z}\s\u0085\u2800]+""")
+        private val spaces = Regex("""[\p{Z}\s\u0085\u2800]+""")
     }
 }

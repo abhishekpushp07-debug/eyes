@@ -19,6 +19,73 @@ class AltTextTest {
 
     private fun check(vararg images: Image) = validator.check(images.asList(), release = true)
 
+    private val french = AltText(Locale.FRENCH, "image de", "photo de")
+    private val policies = mapOf("en" to validator, "fr" to french)
+    private val roster = mapOf(1 to emptyList(), 2 to listOf("a", "b", "a"), 3 to listOf("a"))
+
+    @Test
+    fun recheckEachOccurrenceAfterRolesChangeEvenWhenTheFileAndIdStayTheSame() {
+        fun resolve(required: Int, translation: String?) =
+            requireNotNull(AltText.checkVisible(setOf("fr", "en"), roster, policies) { episode, id, ordinal, tag ->
+                if (episode == 2 && id == "a" && ordinal == required) {
+                    image.copy(kind = Kind.CHAT_PHOTOGRAPH, alt = if (tag == "fr") translation else "X")
+                } else {
+                    image.copy(id = id, kind = Kind.AVATAR, decorative = true)
+                }
+            })
+        assertTrue(resolve(1, "Y").all { it.result.errors.isEmpty() })
+        val rows = resolve(0, null)
+        assertEquals(8, rows.size)
+        val debt = rows.single { it.result.writingBrief.any { entry -> entry.required } }
+        assertEquals(AltText.CheckedUse(2, "a", 0, "fr", check(image)), debt)
+        assertTrue(rows.filter { it.episode == 3 }.all { it.ordinal == 0 })
+        assertEquals(Code.ASSET_ALT_PREFIX, resolve(1, "PHOTO DE X").flatMap { it.result.errors }.single().code)
+    }
+
+    @Test
+    fun incompleteResolutionIsDifferentFromMissingWordsOrVerifiedNoUses() {
+        val tags = setOf("en", "fr")
+        assertEquals(null, AltText.checkVisible(tags, roster, policies) { _, _, _, _ -> null })
+        assertEquals(null, AltText.checkVisible(tags, roster, policies) { _, _, _, _ -> image })
+        val empty = mapOf(1 to emptyList<String>())
+        for (rules in listOf(policies - "fr", policies + ("de" to french), policies + ("en" to french))) {
+            assertEquals(null, AltText.checkVisible(tags, empty, rules) { _, _, _, _ -> error("unexpected use") })
+        }
+        assertEquals(null, AltText.checkVisible(tags, emptyMap(), policies) { _, _, _, _ -> image })
+        assertEquals(emptyList<AltText.CheckedUse>(), AltText.checkVisible(tags, empty, policies) { _, _, _, _ ->
+            error("unexpected use")
+        })
+    }
+
+    @Test
+    fun translationsCannotChangeTheUseOrItsDecorativeMark() {
+        val avatar = image.copy(kind = Kind.AVATAR, decorative = true)
+        val required = listOf(image.copy(kind = Kind.CHAT_PHOTOGRAPH), avatar.copy(decorative = false))
+        for (use in required) {
+            val rows = AltText.checkVisible(policies.keys, mapOf(1 to listOf("a")), policies) { _, _, _, tag ->
+                if (tag == "fr") avatar else use.copy(alt = "X")
+            }
+            assertEquals(null, rows)
+        }
+    }
+
+    @Test
+    fun callbacksCannotShrinkTheCapturedSeasonOrLanguageRules() {
+        val tags = policies.keys.toMutableSet()
+        val rules = policies.toMutableMap()
+        val ids = mutableListOf("a", "a")
+        val episodes = mutableMapOf(1 to listOf("a"), 2 to ids)
+        val rows = AltText.checkVisible(tags, episodes, rules) { _, _, _, _ ->
+            ids.clear()
+            episodes.clear()
+            tags.clear()
+            rules.clear()
+            image
+        }
+        assertEquals(6, rows?.size)
+        assertEquals(1, rows?.last()?.ordinal)
+    }
+
     @Test
     fun privateBriefEscapesDescriptionsKeepsRepeatedUsesAndClearsStaleRowsPerLanguage() {
         val root = Files.createTempDirectory("brief")

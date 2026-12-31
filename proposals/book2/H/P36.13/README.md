@@ -1,14 +1,35 @@
 # Alternative text for visible image uses
 
-This isolated compiler draft reuses the earlier H validator and its ten tests.
+This isolated compiler draft checks each visible occurrence in every declared language.
 It removes controls, variation selectors and Hangul fillers before Unicode normalization
 so a hidden mark cannot split a letter from its accent during a label check.
 Blank Braille cells count as spaces.
 
-Run `AltText.check` once per language with both localized opening phrases and
-that language's word boundary policy. Resolve every visible use in script order,
-including repeated files, the place name and each region's answered option.
-Reject a compile on any returned error. Only missing words on an unmarked use
+For status, capture the current title languages and ordered visible IDs directly
+from the script. Include every episode, empty lists, repeated uses and fileless
+pictures. Keep this roster independent of the translations and check results.
+Pass it to `AltText.checkVisible(languages, visibleIds, policies, resolve)` with
+one policy per exact language tag. Each policy supplies the locale, both opening
+phrases and the language's word boundary rule.
+
+Resolve the current `Image` by episode, ID, zero-based occurrence within that
+episode and ID, and language. The kind and decorative flag must be the same
+across languages for an occurrence. Resolve the place name and each region's
+answered option in that language. A missing translation has null alt. A missing
+binding returns null from the resolver. Incomplete evidence returns null for the
+entire check and must stop reporting in both modes. A verified season with no
+visible uses returns an empty list. Otherwise each row carries its coordinates
+and the release result of one fresh `check`, including successes.
+
+Capture the P36.22 Script before resolving, retain that same instance, and join
+the rows to the current nullable source for each occurrence. Forward only the
+coordinates, source, diagnostic names and whether any brief entry is required.
+Recheck after every change. A stale resolver or a reduced original roster can
+still hide missing text. The compiler-internal helper does not implement the
+cross-module export, binding lookup or CLI registration.
+
+For a direct compile, use `check` with the compile mode and reject any error.
+Only missing words on an unmarked use
 are deferred in development. A rejected decorative mark has its own error and
 still requires text. Length counts original Unicode code points up to 240.
 
