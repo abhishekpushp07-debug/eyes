@@ -1,10 +1,10 @@
-base: e149aafa9 book3/s14 (P70.16). First step: apply, then take the complexity out of answered() in BenchWords.kt (detekt: 11), record TableTest alone (table-*-w412dp-h915dp-*-1.5: the room stands there now), run the eight classes, hand in.
+base: 2aa278a41 book3/s14 (P70.16). Lint clean, the complexity is gone. Not run since: Table.putBack(paper) and AwayInTheQuietTest.whatHeSaysIntoTheQuiet.. (break 12). First step: apply, git am wip/s14-r18/0003 to 0005 for the pictures of TableTest, run its classes, hand in.
 diff --git a/app/src/test/kotlin/studio/app/book3/AwayInTheQuietTest.kt b/app/src/test/kotlin/studio/app/book3/AwayInTheQuietTest.kt
 new file mode 100644
-index 000000000..e3ca628be
+index 000000000..71aecc5ec
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/AwayInTheQuietTest.kt
-@@ -0,0 +1,97 @@
+@@ -0,0 +1,105 @@
 +@file:Suppress("MagicNumber") // Nothing on the record, or one thing.
 +
 +package studio.app.book3
@@ -58,6 +58,13 @@ index 000000000..e3ca628be
 +    @Test
 +    fun anAppThatIsEndedGivesItBack() = once("The app is ended with the table open")
 +
++    /** The answers in words stand there all the while, and whoever listens to the screen reaches them. */
++    @Test
++    fun whatHeSaysIntoTheQuietDoesNotOvertakeHisPaper() =
++        once("An answer in words", heard = true) {
++            press(ANSWER, nodes().last { ANSWER in it.labels() && it.action() != null })
++        }
++
 +    /** [heard] by itself, or else laid down once more. */
 +    private fun once(
 +        road: String,
@@ -97,6 +104,7 @@ index 000000000..e3ca628be
 +
 +    private companion object {
 +        const val QUESTION = "What do you ask her?"
++        const val ANSWER = "Who else has a key to the shutter?"
 +        const val PAPER = "Counter receipt"
 +        const val HIS = "R-"
 +        const val FEW = 4
@@ -234,7 +242,7 @@ index bf4fc3f41..bca2f2d51 100644
          TitleSound(RuntimeEnvironment.getApplication()).use { sound ->
              sound.update(Settings())
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/hearing/BenchWords.kt b/surfaces/src/main/kotlin/studio/surfaces/hearing/BenchWords.kt
-index 3a4cbc3c7..709c4b123 100644
+index 3a4cbc3c7..2f55a852f 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/hearing/BenchWords.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/hearing/BenchWords.kt
 @@ -31,6 +31,8 @@ internal fun HearingState.answered(
@@ -251,7 +259,7 @@ index 3a4cbc3c7..709c4b123 100644
      if (twice != null) chain?.part(twice.first, twice.second)
      if (tender == Tender.Sent) release()
 -    table.putBack()
-+    if (table.reading?.id == laid) table.putBack()
++    table.putBack(laid)
  }
  
  /** Somebody is speaking. The paper goes back with its mark, and the bench says why. */
@@ -295,16 +303,21 @@ index 9f15c8a8f..80c7bc54b 100644
                  threeParts(
                      if (reading == null) Modifier else Modifier.clearAndSetSemantics {},
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/hearing/Table.kt b/surfaces/src/main/kotlin/studio/surfaces/hearing/Table.kt
-index d6ae951ba..47b5f754e 100644
+index d6ae951ba..961319ee7 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/hearing/Table.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/hearing/Table.kt
-@@ -122,6 +122,11 @@ internal class Table {
+@@ -122,6 +122,16 @@ internal class Table {
          open = null
      }
  
 +    /** What he gave lies among the others again. What he has taken up since then stays in his hand. */
 +    fun landed() {
 +        given = null
++    }
++
++    /** Only [paper] goes back, if he still holds it. */
++    fun putBack(paper: String?) {
++        if (reading?.id == paper) putBack()
 +    }
 +
      /** Back among the others, with its mark. */
