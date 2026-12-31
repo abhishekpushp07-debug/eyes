@@ -188,7 +188,8 @@ private fun pockets(index: File): Map<String, Pocket> {
         val fields = item as Map<*, *>
         fun list(key: String) = (fields[key] as? List<*>).orEmpty()
         fun strings(key: String) = list(key).map { it as String }
-        val kinds = list("checks").map { (it as Map<*, *>)["kind"] }.toSet()
+        // `## P66.20 [STORY] ...`: what the heading waits for is open, whatever kinds its checks are (decision 175).
+        val kinds = list("checks").map { (it as Map<*, *>)["kind"] }.toSet() + fields["tier"]
         val head = fields["module"] as String
         val modules = modules(head, strings("files"))
         fields["id"] as String to Pocket(head, modules, strings("deps"), strings("tests"), kinds)

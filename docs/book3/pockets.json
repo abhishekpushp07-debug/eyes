@@ -12441,15 +12441,27 @@
   ],
   "files": [
    "surfaces/src/main/kotlin/studio/surfaces/hearing/Hush.kt",
-   "surfaces/src/test/kotlin/studio/surfaces/HushTest.kt"
+   "surfaces/src/test/kotlin/studio/surfaces/HushTest.kt",
+   "app/src/test/kotlin/studio/app/book3/RoomSoundTest.kt",
+   "media/src/test/kotlin/studio/media/HushedPlaceTest.kt"
   ],
   "tests": [
-   "HushTest"
+   "HushTest",
+   "HushedPlaceTest",
+   "RoomSoundTest"
   ],
   "checks": [
    {
     "kind": "JVM",
     "text": "HushTest in virtual time: nothing is revealed or typed for the whole quiet; right and wrong are the same to the frame; reduced motion moves nothing"
+   },
+   {
+    "kind": "JVM",
+    "text": "`app/src/test/kotlin/studio/app/book3/RoomSoundTest.kt`: on the phone his paper knocks once, never when his sound is off, and the room answers all the same"
+   },
+   {
+    "kind": "JVM",
+    "text": "`media/src/test/kotlin/studio/media/HushedPlaceTest.kt`: the bed sinks to nothing in 120 ms, nothing brings it back in the quiet, and it is as loud as before afterwards"
    }
   ]
  },
@@ -12576,9 +12588,11 @@
   "files": [
    "app/src/main/kotlin/studio/app/book3/P70Wiring.kt",
    "script/model/src/main/kotlin/studio/script/model/words/P70Words.kt",
-   "script/model/src/test/kotlin/studio/script/model/words/P70WordsTest.kt"
+   "script/model/src/test/kotlin/studio/script/model/words/P70WordsTest.kt",
+   "surfaces/src/test/kotlin/studio/surfaces/FirstWordsTest.kt"
   ],
   "tests": [
+   "FirstWordsTest",
    "P70WordsTest"
   ],
   "checks": [
@@ -12593,6 +12607,26 @@
    {
     "kind": "JVM",
     "text": "P70WordsTest: every key has its three languages and no word is longer than its button at 360 dp, font 1.5"
+   },
+   {
+    "kind": "JVM",
+    "text": "first words, `surfaces/src/test/kotlin/studio/surfaces/FirstWordsTest.kt`: a message kept, then changed, then laid down: heard, with both texts on the page and in the record; the same for one taken down"
+   },
+   {
+    "kind": "JVM",
+    "text": "first words, `surfaces/src/test/kotlin/studio/surfaces/FirstWordsTest.kt`: never kept, it is refused as before; kept and unchanged it counts as before, and once in a chain"
+   },
+   {
+    "kind": "JVM",
+    "text": "first words, `surfaces/src/test/kotlin/studio/surfaces/FirstWordsTest.kt`: it is there again after settings, library, Back and a killed app; a reader hears \"first\" and \"now\" as two sentences"
+   },
+   {
+    "kind": "JVM",
+    "text": "first words, `surfaces/src/test/kotlin/studio/surfaces/FirstWordsTest.kt`: the compiler lets a writer ask for the first words and refuses it where nobody can have kept them"
+   },
+   {
+    "kind": "SHOT",
+    "text": "first words: 360 x 568 at letters 1.0 and 2.0"
    }
   ]
  },
@@ -12608,15 +12642,21 @@
   "files": [
    "engine/src/main/kotlin/studio/engine/paper/WrittenPapers.kt",
    "engine/src/test/kotlin/studio/engine/paper/WrittenPapersTest.kt",
-   "docs/book3/hand/s14-papers.patch"
+   "docs/book3/hand/s14-papers.patch",
+   "app/src/test/kotlin/studio/app/book3/RecordInFilesTest.kt"
   ],
   "tests": [
+   "RecordInFilesTest",
    "WrittenPapersTest"
   ],
   "checks": [
    {
     "kind": "JVM",
     "text": "WrittenPapersTest: the record two episodes later is equal line by line to the one he saw; an episode replayed from an old save without the new codes still gives a record, with the option's first paper in place of the exact one"
+   },
+   {
+    "kind": "JVM",
+    "text": "`app/src/test/kotlin/studio/app/book3/RecordInFilesTest.kt`: in the real app the record is opened from the files while the sitting runs, and two episodes later"
    }
   ]
  },
