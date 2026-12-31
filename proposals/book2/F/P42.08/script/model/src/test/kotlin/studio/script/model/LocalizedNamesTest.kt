@@ -1,5 +1,7 @@
 package studio.script.model
 
+import java.text.Collator
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -10,6 +12,7 @@ import studio.kernel.AppId
 import studio.kernel.ContactId
 import studio.kernel.ThreadId
 import studio.script.model.text.NameIndex
+import studio.script.model.text.sortedContacts
 import studio.script.model.text.textIndexHash
 
 class LocalizedNamesTest {
@@ -19,6 +22,26 @@ class LocalizedNamesTest {
     private val slots = linkedMapOf("shared/person/a" to first, "shared/person/b" to second, "shared/app/a" to app)
     private val hashes = mapOf("en" to "original", "hi" to "translation")
     private val approved = textIndexHash("en", slots, hashes)
+
+    @Test fun mixedLabelsUseTheSelectedLocaleAndKeepDistinctIdsOnTies() {
+        val labels = linkedMapOf(
+            ContactId("z") to "क", ContactId("b") to "Å", ContactId("y") to "क",
+            ContactId("a") to "A\u030a", ContactId("c") to "Z", ContactId("d") to "अ",
+        )
+        for (input in listOf(labels, labels.toList().reversed().toMap())) {
+            for (tag in listOf("hi", "hi-Latn", "en", "sv")) {
+                val ids = sortedContacts(Locale.forLanguageTag(tag), input).map { it.value }
+                val collator = Collator.getInstance(Locale.forLanguageTag(tag))
+                val keys = ids.map { collator.getCollationKey(input.getValue(ContactId(it))) }
+                assertEquals(keys.sorted(), keys)
+                assertEquals(labels.size, ids.size)
+                assertEquals(listOf("d", "y", "z"), ids.filter { it in setOf("d", "y", "z") })
+                // Swedish sorts Å after Z. Canonically equivalent spellings tie by id.
+                val latin = if (tag == "sv") listOf("c", "a", "b") else listOf("a", "b", "c")
+                assertEquals(latin, ids.filter { it in latin })
+            }
+        }
+    }
 
     @Test fun draftTablesCoverEveryEngineDefaultBeforeOverrides() {
         val defaults = Lexicons.defaults.snapshot()

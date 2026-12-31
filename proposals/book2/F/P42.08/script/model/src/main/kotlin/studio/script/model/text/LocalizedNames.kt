@@ -1,8 +1,16 @@
 package studio.script.model.text
 
+import java.text.Collator
+import java.util.Locale
 import studio.kernel.AppId
 import studio.kernel.ContactId
 import studio.kernel.ThreadId
+
+/** Equal labels never merge contact identities. Resolve each label before sorting. */
+internal fun sortedContacts(locale: Locale, labels: Map<ContactId, String>): List<ContactId> {
+    val collator = Collator.getInstance(locale)
+    return labels.keys.sortedWith(compareBy<ContactId, String>(collator) { labels.getValue(it) }.thenBy { it.value })
+}
 
 /** Verify once per mounted edition. Never let a rejected lookup consume a fallback warning. */
 internal class NameIndex private constructor(private val slots: Map<String, String>) {
