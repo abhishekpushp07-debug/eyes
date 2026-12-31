@@ -31,12 +31,16 @@ import studio.engine.phone.Examination
 import studio.engine.phone.custody
 import studio.engine.phone.endExamination
 import studio.engine.phone.examination
+import studio.engine.session.CallState
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.session.call
 import studio.kernel.ContactId
 import studio.kernel.Lexicon
+import studio.kernel.ThreadId
 import studio.script.model.Cast
+import studio.script.model.ThreadKind
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
@@ -77,7 +81,7 @@ public fun examinedPhone(
     val shown = visit
     if (gate != null && shown != null) {
         SideEffect { gate.over = shown.over }
-        openChat(session, gate, shown.locked)
+        openChat(session, gate) { !shown.locked && cast.isRead(it) }
         if (shown.over) phoneTaken(session, title, gate)
     }
 }
@@ -108,16 +112,19 @@ private fun tapedPhone(
 @Composable
 private fun top(): WindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Top)
 
+/** Nobody opens a call, and nothing of it is there to be read: it costs no minutes, and the page under it stays open. */
+private fun Cast.isRead(thread: ThreadId): Boolean = threads.any { it.id == thread && it.kind != ThreadKind.CALL }
+
 /** A conversation is on the screen when the phone has its focus there, whichever way led to it. */
 @Composable
 private fun openChat(
     session: TitleSession,
     gate: ExamGate,
-    locked: Boolean,
+    opens: (ThreadId) -> Boolean,
 ) {
     val places = remember(session) { session.state.map { it.director.focus }.distinctUntilChanged() }
     val place by places.collectAsState(session.state.value.director.focus)
-    val chat = (place as? OpContext.InThread)?.takeIf { !locked }?.let { Target.Thread(it.id) } ?: return
+    val chat = (place as? OpContext.InThread)?.takeIf { opens(it.id) }?.let { Target.Thread(it.id) } ?: return
     DisposableEffect(gate, chat) {
         gate.show(chat)
         onDispose { gate.leave(chat) }
@@ -140,9 +147,14 @@ private fun phoneTaken(
     }
 }
 
-/** The page is not drawn and he has not left it: he is away or in the settings, or the recap of a long absence lies over it. */
+/**
+ * The page is not drawn and he has not left it: he is away or in the settings, the recap of a long absence lies over it, or
+ * somebody rings and talks to him.
+ */
 private val SessionState.covered: Boolean
-    get() = director.mode == DirectorMode.PAUSED || restoredRecap != null || director.recap?.page == true
+    get() =
+        director.mode == DirectorMode.PAUSED || call != CallState.Idle || restoredRecap != null ||
+            director.recap?.page == true
 
 /** For the first frame, which must not draw a shut phone open. An overtaken state is no answer, so it asks again. */
 private fun TitleSession.examinationNow(title: TitlePack): Examination? {

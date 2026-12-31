@@ -1,0 +1,83 @@
+Base: the commit of the call on s06-w2 (P58.17). Two rows more for CalledAwayWalkTest, red: the hand does not find the words of the conversation, and after the change of hands Nell's ring is not seen; whether that is the test or the phone nobody knows yet.
+--- a/app/src/test/kotlin/studio/app/walk/CalledAwayWalkTest.kt
++++ b/app/src/test/kotlin/studio/app/walk/CalledAwayWalkTest.kt
+@@ -17,6 +17,7 @@
+ import studio.engine.session.Intent
+ import studio.engine.session.PackSource
+ import studio.engine.session.call
++import studio.kernel.ThreadId
+ import studio.kernel.TitleId
+ import studio.script.model.LexKeys
+ import studio.script.model.ir.DetailTarget
+@@ -41,6 +42,9 @@
+     @Test fun `the strange phone rings, and the app is ended during the call`() =
+         holding(paper) { it.takesTheCallOnTheStrangePhone(ended) }
+ 
++    @Test fun `a conversation is the last that he may read, and the strange phone rings`() =
++        holding(conversation) { it.takesTheCallOnTheStrangePhone {} }
++
+     /** He has not opened the call, it has come to him. */
+     @Test fun `a call costs none of his minutes`() =
+         holding(
+@@ -48,6 +52,12 @@
+             over = false,
+         ) { it.takesTheCallOnTheStrangePhone {} }
+ 
++    @Test fun `his own phone rings when the strange one is back, and the app is ended during the call`() =
++        holding(paper) { evening ->
++            evening.takesTheCallOnTheStrangePhone {}
++            evening.takesTheCallOnHisOwnPhone(ended)
++        }
++
+     /** The story knows nothing of this one. The app was asleep behind it and is ended there. */
+     @OptIn(ExperimentalCoroutinesApi::class)
+     @Test
+@@ -116,6 +126,19 @@
+             glass.confirm(asked)
+         }
+ 
++        fun takesTheCallOnHisOwnPhone(away: WalkStage.() -> Unit) {
++            // The phones change hands, and his own lies there locked.
++            repeat(TRIES) {
++                glass.pause(READS)
++                if (glass.button(HOME) == null) glass.swipeUp()
++            }
++            asked.goTo(ThreadId("mine-nell"))
++            talks(RungPacks.HERE, away)
++            glass.pause(READS)
++            assertTrue(glass.shown.any { it.tells("The bag goes back") }, "He is not in his own chat. ${seen()}")
++            assertNull(row(), "The paper of the other phone lies on his own. ${seen()}")
++        }
++
+         /** It rings until he takes it, and while they talk nothing else lies in front of him. */
+         private fun talks(
+             words: String,
+@@ -236,8 +259,10 @@
+ 
+     private companion object {
+         const val NOTHING = 0
++        const val HOME = "Home"
+         const val TOP = 0f
+         const val PAGES = 9
++        const val TRIES = 3
+         const val DOWN = 0.4f
+         const val UP = -0.4f
+         const val LARGEST = 2f
+@@ -263,5 +288,17 @@
+                 },
+                 answers = { it.marksTheRow() },
+             )
++
++        /** The answer stands somewhere else, so the story hears it without the glass. */
++        val conversation =
++            Page(
++                words = "The van is yours",
++                head = null,
++                opens = { _, asked -> asked.goTo(ThreadId("found-rosa")) },
++                answers = { evening ->
++                    val player = evening.stage.player
++                    player.session.intent(Intent.Play(evening.asked.input))
++                },
++            )
+     }
+ }
