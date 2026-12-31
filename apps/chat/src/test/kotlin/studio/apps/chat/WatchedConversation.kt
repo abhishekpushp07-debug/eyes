@@ -19,13 +19,15 @@ import studio.script.model.story.WatchWay
 import studio.ui.phone.plugin.AppRoute
 
 /** Five messages, and a laptop that had some of them before somebody's eyes. The row behind them gives it away. */
-@Suppress("MagicNumber") // Places in a story of ten ops.
+@Suppress("MagicNumber", "LongParameterList") // Places in a story of ten ops, and what a test wants otherwise.
 internal class WatchedConversation(
     from: Int = FIRST,
     until: Int? = HALF,
     line: String = LINE,
     rule: String = "desk",
     third: Body = Body.Text("My left shoe drinks the whole street."),
+    /** What else stands there before the row about the laptop. */
+    more: List<Op> = emptyList(),
 ) {
     private val me = ContactId("player")
     private val tove = ChannelFixture.TOVE
@@ -40,6 +42,7 @@ internal class WatchedConversation(
             Op.Say(tove, third),
             Op.Say(me, Body.Text("Where are your boots?")),
             Op.Say(tove, Body.Text("At his. With the lamp and the laptop.")),
+            *more.toTypedArray(),
             Op.Sys(SysEvent("watch.seen", fields)),
             Op.Say(me, Body.Text("Shut it.")),
             Op.Say(tove, Body.Text("He was there the whole time.")),

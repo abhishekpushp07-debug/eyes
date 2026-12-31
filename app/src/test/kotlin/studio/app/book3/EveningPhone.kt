@@ -75,11 +75,23 @@ internal class EveningPhone(
         owner.intent(Intent.SetPace(Pace.INSTANT))
     }
 
+    /** From now on she needs her time to write. */
+    fun asInLife() = owner.intent(Intent.SetPace(Pace.NORMAL))
+
     /** Answers quietly until the question with this number stands there. */
     fun until(number: Int) {
         if (!drawn) draw(dark = false)
         follow()
         while (question() != number) play(Input.Choose(question(), evening.quiet))
+    }
+
+    /** The same, until these [words] are his to send. */
+    fun untilHeSays(words: String) {
+        if (!drawn) draw(dark = false)
+        follow()
+        while (state.director.ready?.text != words) {
+            play(if (step.block == Block.NeedsSend) Input.Send else Input.Choose(question(), evening.quiet))
+        }
     }
 
     private fun question(): Int {

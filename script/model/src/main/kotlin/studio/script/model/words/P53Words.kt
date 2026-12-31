@@ -18,6 +18,9 @@ public object P53Words {
     public const val SEND_HERE: String = "watch.send.here"
     public const val SEND_ANOTHER: String = "watch.send.another"
 
+    /** The words in the composer while somebody reads along, spoken. */
+    public const val NOT_SENT: String = "watch.not.sent"
+
     /** The button that leads back to the words from anywhere else on the phone. */
     public const val WAYS: String = "watch.ways"
 
@@ -101,6 +104,12 @@ public object P53Words {
                     "Kisi aur tarah bhejein, {count} aur",
                     "किसी और तरह भेजें, {count} और",
                     "Send another way, {count} more",
+                ),
+            NOT_SENT to
+                Line(
+                    "Aapka message, abhi bheja nahi hai: {body}",
+                    "आपका मैसेज, अभी भेजा नहीं है: {body}",
+                    "Your message, not sent yet: {body}",
                 ),
             WAYS to Line("Kaise batayein", "कैसे बताएँ", "How to tell it"),
             IN_PERSON to Line("Aamne-saamne", "आमने-सामने", "In person"),

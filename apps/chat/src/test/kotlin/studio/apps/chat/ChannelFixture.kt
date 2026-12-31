@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.AppId
 import studio.kernel.ContactId
@@ -26,6 +27,9 @@ import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.ChannelWords
+import studio.script.model.story.WatchRule
+import studio.script.model.story.WatchTable
+import studio.script.model.story.WatchWay
 import studio.testkit.VirtualDirector
 import kotlin.coroutines.ContinuationInterceptor
 
@@ -35,6 +39,8 @@ internal class ChannelFixture(
     private val saidIn: ThreadId = TOVE_CHAT,
     ways: List<Target> = listOf(Target.Thread(TOVE_CHAT), Target.Thread(ONA_TEXTS), ContactTarget(TOVE)),
     private val words: String = WORDS,
+    /** Somebody has Tove's account open while she is here, and the player's last message stands in it. */
+    private val watched: Boolean = false,
 ) {
     private val base = ArtworkEpisode()
     private val player = Contact(ContactId("player"), "Player", kind = ContactKind.ME)
@@ -62,19 +68,31 @@ internal class ChannelFixture(
     private val question =
         InteractionDef(Presentation.TOOL, "channel", Resolution.COMMIT, "Tell her where it is.", null, options)
     private val before =
-        listOf(Op.Enter(OpContext.InThread(TOVE_CHAT)), Op.Say(TOVE, Body.Text("Where is the spare key?")))
+        listOfNotNull(
+            Op.Enter(OpContext.InThread(TOVE_CHAT)),
+            Op.Say(TOVE, Body.Text("Where is the spare key?")),
+            Op.Say(player.id, Body.Text(WAIT)).takeIf { watched },
+        )
+    private val watch =
+        WatchRule("desk", ContactId("ona"), TOVE, listOf(TOVE_CHAT), WatchWay.LINKED).takeIf { watched }
     val pack =
         EpisodePack(
             base.pack.header,
             before + Op.Ask(0) + Op.Enter(OpContext.InThread(saidIn)) +
                 Op.Say(player.id, Body.Text(words)) + Op.Say(player.id, Body.Text(NEXT)) + Op.Lock("Done", true),
             listOf(question),
-            direction = mapOf(ChannelWords.TABLE.run { name to encode(ChannelWords(mapOf(0 to words))) }),
+            direction =
+                mapOf(
+                    ChannelWords.TABLE.run { name to encode(ChannelWords(mapOf(0 to words))) },
+                    WatchTable.TABLE.run { name to encode(WatchTable(listOfNotNull(watch))) },
+                ),
         ).withAssets(false, emptyList()).withHashes()
 
     /** The question is on the screen and the player stands in Tove's chat. */
     fun asked(pace: Pace = Pace.INSTANT): MediaSession =
         started(title, pack, pace).also {
+            if (watched && it.director.state.value.interaction == null) it.director.intent(Intent.Play(Input.Send))
+            it.advanceUntilIdle()
             checkNotNull(it.director.state.value.interaction) { "The question is not on the screen" }
         }
 
@@ -83,6 +101,9 @@ internal class ChannelFixture(
         val TOVE_CHAT = ThreadId("tove-chat")
         val ONA_TEXTS = ThreadId("ona-texts")
         const val WORDS = "The spare key is under the third stone."
+
+        /** What he has said last while somebody else reads along. */
+        const val WAIT = "Wait."
 
         /** An ordinary message. Only the player sends it. */
         const val NEXT = "See you on Sunday."

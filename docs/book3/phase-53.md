@@ -308,6 +308,7 @@ Files:
 The words stand in the composer as every message does, with the send button where it always is. To its left, one small button with two arrows opens the other ways.
 No timer sends this message. Send means this conversation. After a tap elsewhere the words fly out of this composer and that conversation opens with them on their way,
 without a second tap. Reduced motion: the change is a cut. Screen reader: "Send here to <name>" and "Send another way, 2 more".
+Decision 155: while the sign of P53.17 stands, the words type themselves only to about a third and stop at the end of a word. The rest stands pale, Send is calm and is still one tap, and nothing is blocked.
 
 Done when:
 - [JVM] ChannelComposerTest: one tap here, two taps elsewhere, back keeps the words; no send while the sheet is open

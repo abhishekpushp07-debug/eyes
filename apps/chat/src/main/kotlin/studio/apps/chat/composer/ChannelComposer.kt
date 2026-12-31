@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,12 +18,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import studio.apps.chat.LocalChatSkin
 import studio.apps.chat.anonymousContacts
+import studio.apps.chat.thread.tellsOnline
 import studio.engine.query.Watch
 import studio.engine.session.SessionState
 import studio.kernel.ThreadId
 import studio.script.model.Cast
 import studio.script.model.LexKeys
+import studio.script.model.words.P53Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
 import studio.ui.kit.icons.Icons
@@ -47,17 +49,27 @@ internal fun channelComposer(
     val channel = remember(state, sender.thread) { state.channelField(sender.thread) } ?: return strip()
     val style = studioComposerStyle()
     val lexicon = host.lex
+    val signed = host.title.cast.tellsOnline(sender.thread) && Watch.sign(state, sender.thread) != null
     val words =
-        remember(channel, lexicon, sender.thread) {
+        remember(channel, lexicon, sender.thread, signed) {
             val send = channel.send(lexicon, host.title.cast.nameOf(sender.thread))
-            ComposerWords("", send, send) { lexicon.text(LexKeys.LIVE_MESSAGE, "body" to it) }
+            val message = if (signed) P53Words.NOT_SENT else LexKeys.LIVE_MESSAGE
+            ComposerWords("", send, send) { lexicon.text(message, "body" to it) }
         }
     val another = remember(channel, lexicon) { channel.another(lexicon) }
     val actions =
         TwoButtons({ sender.sendHere(state, channel) }, Studio.reduceMotion, another) {
             if (sender.canOpen(state)) host.openWays(state)
         }
-    composer(remember(channel) { mutableStateOf(ComposerState.Ready(channel.words)) }, words, style, actions)
+    val typed = typedUntilTheSign(channel.words, signed, host.title.letterMs(state.director.pace))
+    composer(typed, words, style, actions)
+}
+
+/** Only where the header shows the sign. A composer that stops without one would be a fault to him. */
+@Composable
+private fun Cast.tellsOnline(thread: ThreadId): Boolean {
+    val kind = threads.firstOrNull { it.id == thread }?.kind ?: return false
+    return LocalChatSkin.current.tellsOnline(kind)
 }
 
 internal class TwoButtons(

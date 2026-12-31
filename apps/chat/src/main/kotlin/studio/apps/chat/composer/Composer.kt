@@ -21,11 +21,14 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
@@ -38,8 +41,13 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -64,6 +72,7 @@ private const val TRAILING = 8
 private const val RADIUS = 24
 private const val ICON = 22
 private const val CARET = "▏"
+private const val CARET_DP = 2
 
 @Immutable
 internal data class ComposerStyle(
@@ -135,7 +144,8 @@ internal fun composer(
             }
         }
         actions.beside()
-        key(field.spoken, field.button, field.enabled) {
+        // A press belongs to the words it was made for, not to how they are said.
+        key(field.sends, field.button) {
             sendButton(field, state is ComposerState.Ready, style, actions)
         }
     }
@@ -155,14 +165,22 @@ private fun fieldText(
             contentDescription = field.spoken
             if (field.spoken.isNotEmpty()) liveRegion = LiveRegionMode.Polite
         }
+    val rest = field.caret?.rest
     Box(
         said
             .padding(vertical = VERTICAL.dp)
             .heightIn(max = height)
-            .verticalScroll(rememberScrollState(), enabled = false, reverseScrolling = true),
+            .verticalScroll(rememberScrollState(), enabled = rest != null, reverseScrolling = rest == null),
     ) {
+        val laid = remember { mutableStateOf<TextLayoutResult?>(null) }
+        val pale = Studio.colors.onSurfaceLow
         BasicText(
-            text = if (field.caret) field.visible + CARET else field.visible,
+            text = remember(field, pale) { field.written(pale) },
+            modifier =
+                Modifier.drawBehind {
+                    if (rest != null) laid.value?.let { caret(it, field.visible.length, style.accent) }
+                },
+            onTextLayout = { laid.value = it },
             style =
                 style.text.copy(
                     lineHeight = line,
@@ -171,6 +189,26 @@ private fun fieldText(
         )
     }
 }
+
+/** Drawn between two letters, where a caret that is a letter itself would push the others. */
+private fun DrawScope.caret(
+    words: TextLayoutResult,
+    at: Int,
+    color: Color,
+) {
+    if (at > words.layoutInput.text.length) return
+    val place = words.getCursorRect(at)
+    drawLine(color, place.topLeft, place.bottomLeft, CARET_DP.dp.toPx())
+}
+
+private fun ComposerField.written(pale: Color): AnnotatedString =
+    buildAnnotatedString {
+        append(visible)
+        when (val rest = caret?.rest) {
+            null -> if (caret != null) append(CARET)
+            else -> withStyle(SpanStyle(pale)) { append(rest) }
+        }
+    }
 
 /** A large font grows less the larger it is, and a line follows the letters in it, not its own number. */
 private fun Density.lineHeight(

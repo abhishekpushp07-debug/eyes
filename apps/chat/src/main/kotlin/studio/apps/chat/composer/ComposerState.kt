@@ -10,6 +10,8 @@ internal sealed interface ComposerState {
     data class Composing(
         val text: String,
         val typed: Int,
+        /** What is not typed yet stands there as well, pale, so nothing moves while the letters come. */
+        val whole: Boolean = false,
     ) : ComposerState
 
     data class Ready(
@@ -33,26 +35,37 @@ internal data class ComposerWords(
 internal data class ComposerField(
     val visible: String,
     val spoken: String,
-    val caret: Boolean,
     val button: String,
-    val enabled: Boolean,
+    /** What the button sends. Null while it sends nothing. */
+    val sends: String? = null,
+    val caret: Caret? = null,
+) {
+    val enabled: Boolean get() = sends != null
+}
+
+/** Behind it stand the pale words that are not typed yet. Null where none ever stand. */
+internal data class Caret(
+    val rest: String? = null,
 )
 
 internal fun ComposerState.field(words: ComposerWords): ComposerField =
     when (this) {
         ComposerState.Idle -> {
-            ComposerField(words.placeholder, words.placeholder, false, words.send, false)
+            ComposerField(words.placeholder, words.placeholder, words.send)
         }
 
         is ComposerState.Composing -> {
-            ComposerField(Graphemes.take(text, typed), words.message(text), true, words.finish, true)
+            val visible = Graphemes.take(text, typed)
+            val rest = if (whole) text.substring(visible.length) else null
+            ComposerField(visible, words.message(text), words.finish, text, Caret(rest))
         }
 
         is ComposerState.Ready -> {
-            ComposerField(text, words.message(text), false, words.send, true)
+            ComposerField(text, words.message(text), words.send, text)
         }
 
         is ComposerState.Ghost -> {
-            ComposerField(visible, announcement.orEmpty(), visible.isNotEmpty(), words.send, false)
+            val caret = Caret().takeIf { visible.isNotEmpty() }
+            ComposerField(visible, announcement.orEmpty(), words.send, caret = caret)
         }
     }
