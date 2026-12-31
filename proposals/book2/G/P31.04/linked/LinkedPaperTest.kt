@@ -21,6 +21,8 @@ class LinkedPaperTest {
         release: Boolean = true,
         event: String = "* ready",
         after: String = "",
+        source: String = "file(box)",
+        grant: String = "manual",
         description: String = "注‘amber’と「teal」",
     ): Outcome<Transcription.Table> {
         val script = """
@@ -74,8 +76,8 @@ class LinkedPaperTest {
 
             [[pin]]
             id = "P02"
-            source = "file(box)"
-            grant = "manual"
+            source = "$source"
+            grant = "$grant"
         """.trimIndent())
         val input = BindingFile.read(binding.toPath()).getOrNull()!!
         return input.transcribeGranted(
@@ -107,5 +109,26 @@ class LinkedPaperTest {
     @Test fun onlyRenderedPayloadsSupplyWords() {
         val table = paper("amber teal linen clear bright quartz hidden forwarded loop").getOrNull()!!
         assertEquals(listOf("hidden", "forwarded", "loop"), table.rows.single().additions)
+    }
+
+    @Test fun automaticGrantStillComparesTheDeclaredAlias() {
+        val table = paper("teal amber", grant = "auto").getOrNull()!!
+        assertTrue(table.failed)
+        with(table.rows.single()) {
+            assertEquals("box", file)
+            assertEquals(listOf("teal"), missing)
+            assertEquals(listOf("teal amber"), actualLines)
+        }
+        assertTrue(paper("teal amber", source = "scene", grant = "auto").getOrNull()!!.rows.isEmpty())
+    }
+
+    @Test fun malformedFileSelectorCannotSkipTheComparison() {
+        for (source in listOf("file (box)", " FILE(box)", "file  (box)", "file (absent)")) {
+            val result = paper("teal amber", source = source, grant = "auto")
+            assertNull(source, result.getOrNull())
+            val problem = result.problemsOrEmpty().single()
+            assertEquals(ProblemCode.BIND_INVALID, problem.code)
+            assertEquals(8, problem.ref?.line)
+        }
     }
 }

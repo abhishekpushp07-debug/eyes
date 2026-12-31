@@ -49,7 +49,8 @@ internal fun BindingFile.transcription(
         val key = entry["id"] ?: return fail()
         if (!declared.add(key) || "sources" in entry.data) return fail()
         val source = entry["source"] ?: continue
-        if (!source.trimStart().startsWith("file(")) continue
+        // A misspelled file call must not fall through as a non-paper source on automatic grants.
+        if (!source.substringBefore('(').trim().equals("file", ignoreCase = true)) continue
         if (!source.startsWith("file(") || !source.endsWith(')')) return fail()
         val id = AssetId.of(source.substring(5, source.lastIndex).trim()).getOrNull()?.value ?: return fail()
         val pin = pins[key]?.singleOrNull() ?: return fail()

@@ -118,3 +118,9 @@ late and sibling event grants against the resulting branch offsets.
 This uses SeasonAssembler.resolve, the pin and flag registries, media and note
 binding and the real parser. The in-memory manifest, directory model, file loader
 and context resolver are fixtures. No thread, speaker, clock or full title validation.
+
+With an automatic grant, change the linked source from `file(box)` to
+`file (box)` and reverse the quoted words. Previously the table lost its only
+row and release passed. The linked suite now requires a binding error at the
+pin declaration for malformed file calls. A valid alias still reports the
+missing quotation under the file ID. A scene source still has no paper row.
