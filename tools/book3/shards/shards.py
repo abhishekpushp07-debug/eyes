@@ -8,8 +8,10 @@
 Same class path, arguments and folder as Gradle gives. The computer has three slots for all crews' parts together (15 GB hold no more beside
 Gradle). Every class runs once, and a class that did not report turns the run red. Do not build the same tree meanwhile. Tests that measure
 time (tools/book3/quiet.sh) say nothing here: measure them alone. Pictures are compared and never recorded.
+A module that runs whole leaves its results where Gradle leaves them, so that ledgerCheck finds them in the same tree. A Gradle test of the
+same module takes them away again: run it before.
 """
-import fcntl, fnmatch, json, os, re, subprocess, sys, tempfile, time
+import fcntl, fnmatch, json, os, re, shutil, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 
@@ -53,6 +55,13 @@ def starter(how):
     folder = tempfile.mkdtemp(prefix='parts-')
     subprocess.run([how['java'] + 'c', '-cp', ':'.join(how['cp']), '-d', folder, f'{here}/Parts.java'], check=True, capture_output=True)
     return folder
+
+
+def results(how):
+    """The folder for the results of a whole module, empty: what an older run left there proves nothing any more."""
+    folder = f'{how["dir"]}/build/test-results/{how["task"]}'
+    shutil.rmtree(folder, ignore_errors=True)
+    return f'-Dparts.results={folder}'
 
 
 def run(how, classes, home, *more):
@@ -108,11 +117,12 @@ def main(out, modules, *words):
     parts = [(module, number, part) for module in modules for number, part in enumerate(split(names[module], seconds))]
     if not parts:
         sys.exit('No test class has such a name.')
+    kept = {module: () if words else (results(how),) for module, how in hows.items()}
     begun = time.time()
     # The longest first, so that nobody waits for one long part at the end.
     parts.sort(key=lambda one: -sum(seconds.get(name, 1) for name in one[2]))
     with ThreadPoolExecutor(SLOTS) as pool:
-        results = list(pool.map(lambda one: (one[0], *run(hows[one[0]], one[2], f'{out}/{one[0][1:].replace(":", ".")}-{one[1]}')), parts))
+        results = list(pool.map(lambda one: (one[0], *run(hows[one[0]], one[2], f'{out}/{one[0][1:].replace(":", ".")}-{one[1]}', *kept[one[0]])), parts))
     red = [f'{module} {line}' for module, _, failed in results for line in failed]
     for module in modules:
         count = sum(done for name, done, _ in results if name == module)
