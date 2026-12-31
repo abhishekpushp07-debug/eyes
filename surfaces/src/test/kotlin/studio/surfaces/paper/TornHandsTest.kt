@@ -110,7 +110,7 @@ internal class TornHandsTest {
             drag(piece().center, Offset(70f, 0f))
             turn(35f)
             val (top, foot) = ends()
-            assertTrue(foot < top - FINGER, "Top at $top, foot at $foot")
+            assertTrue(foot < top - 20f, "Top at $top, foot at $foot")
             drag(piece().center, Offset(-120f, 0f))
             assertTrue(says(USE))
             assertTrue("crooked" in state(), state())

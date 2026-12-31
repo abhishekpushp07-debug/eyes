@@ -58,18 +58,18 @@ internal class InkFitTest {
     }
 
     /**
-     * A hand that leans its letters the other way still draws its cross-strokes level. Laid over one another, two letters of one
-     * hand fall together with stem and stroke. Those of the other hand do not.
+     * A hand that leans its letters the other way still draws its cross-strokes level and in their place. Laid over one another,
+     * two letters of one hand fall together with stem and stroke. Of two hands a part of the ink stands out, wherever they lie.
      */
     @Test
     fun theCrossStrokesOfOneHandLieOnOneAnother() {
-        val seen = ALONE.mapValues { (other, places) -> places.map { together(other, it) } }
-        val (one, two) = listOf("note-c", "note-b").map(seen::getValue)
-        assertTrue(one.min() > two.max() + 0.1f, "One hand first: $seen")
+        val seen = ALONE.mapValues { (other, places) -> places.map { standsOut(other, it) } }
+        assertTrue(seen.getValue("note-c").all { it < 0.1f }, "One hand: $seen")
+        assertTrue(seen.getValue("note-b").all { it > 0.2f }, "Two hands: $seen")
     }
 
-    /** The part of the ink of both letters that lies on the other one, as the strip draws them. */
-    private fun together(
+    /** The part of the ink of both letters that lies away from all ink of the other one, as the strip draws them. */
+    private fun standsOut(
         other: String,
         index: Int,
     ): Float =
@@ -85,7 +85,7 @@ internal class InkFitTest {
                 runBlocking { lie(HandNotes.picture("note-a"), HandNotes.picture(other), boxes[0] to boxes[1]) {} }
             val (first, second) =
                 listOf(0, 1).map { shown ->
-                    var ink = emptySet<Int>()
+                    var ink = emptySet<Pair<Int, Int>>()
                     spokenScreen({
                         StudioTheme(dark = false, reduceMotion = true) {
                             Box(Modifier.padding(80.dp)) {
@@ -102,14 +102,19 @@ internal class InkFitTest {
                         ink =
                             drawn().run {
                                 (0 until width * height)
-                                    .filter { inked(getPixel(it % width, it / width)) }
+                                    .map { it % width to it / width }
+                                    .filter { (x, y) -> inked(getPixel(x, y)) }
                                     .toSet()
                             }
                     }
                     ink
                 }
-            (first intersect second).size.toFloat() / minOf(first.size, second.size)
+            (first.away(second) + second.away(first)).toFloat() / (first.size + second.size)
         }
+
+    /** How many of these points have none of the [others] within a few pixels. A pen is never set down twice on one line. */
+    private fun Set<Pair<Int, Int>>.away(others: Set<Pair<Int, Int>>): Int =
+        count { (x, y) -> (-NEAR..NEAR).none { down -> (-NEAR..NEAR).any { (x + it) to (y + down) in others } } }
 
     /** Where nothing is drawn there is no colour, and that is not black. */
     private fun inked(colour: Int) = Color.alpha(colour) == 255 && Color.green(colour) < 160
@@ -206,6 +211,7 @@ internal class InkFitTest {
 
         /** Letters t whose cut holds no part of the next letter: that ink would be measured too. */
         const val MINE = 1
+        const val NEAR = 5
         val ALONE = mapOf("note-c" to listOf(2, 3), "note-b" to listOf(0, 1))
     }
 }
