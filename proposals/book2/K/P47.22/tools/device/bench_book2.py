@@ -472,7 +472,7 @@ class StressRun:
 class _StressRecord:
     run: StressRun
     key: str
-    _origin: tuple[StressRun, str, int, tuple[int, ...] | None] | None = field(
+    _origin: tuple[StressRun, str, int, tuple[int, ...] | None, str | None] | None = field(
         default=None, kw_only=True, repr=False)
     _timing: tuple[int, int, int, int] | None = field(default=None, kw_only=True, repr=False, compare=False)
 
@@ -480,7 +480,7 @@ class _StressRecord:
         # Keep the original measurement on both records through dataclasses.replace.
         end = self.end if type(self) is StressSummary else self
         if self._origin is None and type(end) is StressEnd:
-            object.__setattr__(self, '_origin', (self.run, self.key, end.pss_bytes, end.charges))
+            object.__setattr__(self, '_origin', (self.run, self.key, end.pss_bytes, end.charges, end._block))
         if type(self) is StressSummary and type(end) is StressEnd:
             # Either record can be copied into a new pair. Keep the first timings on both.
             if self._timing is None:
@@ -494,6 +494,7 @@ class _StressRecord:
 class StressEnd(_StressRecord):
     pss_bytes: int
     charges: tuple[int, int, int, int] | None = None
+    _block: str | None = field(default=None, kw_only=True, repr=False)
 
 
 @dataclass(frozen=True)
@@ -528,9 +529,11 @@ def check_stress(summaries, by_phone, owners, runs):
             raise ValueError('Repeated or mixed stress run or route')
         end = row.end
         if (type(end) is not StressEnd or end.run is not run or end.key != row.key or end._origin != row._origin
-                or row._origin != (run, row.key, end.pss_bytes, end.charges)
+                or row._origin != (run, row.key, end.pss_bytes, end.charges, end._block)
                 or type(end.pss_bytes) is not int or end.pss_bytes != row.end_pss_bytes):
-            raise ValueError('Stress end sample disagrees with original run, route, PSS or charges')
+            raise ValueError('Stress end sample disagrees with original run, route, PSS, charges or block')
+        if end._block is not None and (type(end._block) is not str or not re.fullmatch('[0-9a-f]{64}', end._block)):
+            raise ValueError('Need the original stress block digest')
         if end.charges is not None:
             if (type(end.charges) is not tuple or len(end.charges) != 4
                     or any(type(n) is not int or not 0 <= n < 1 << 63 for n in end.charges)):
@@ -559,6 +562,8 @@ def check_stress(summaries, by_phone, owners, runs):
     for phone, (run, rows) in stress.items():
         if len(rows) != len(keys):
             raise ValueError('Need all six stress routes')
+        if len({row.end._block for row in rows.values()}) != 1:
+            raise ValueError('Need all six stress routes from one block')
         mode = 'lighter' if run.lighter else 'standard'
         lines = ['', f'Stress observations for run {run.run} ({mode}). Only chat with a target is scored above.',
                  '', '| Route | Run ID | Frames | P50 ns | P95 ns | P99 ns | End PSS bytes | '

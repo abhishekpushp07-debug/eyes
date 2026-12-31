@@ -9,7 +9,7 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The 66 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
+The 67 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
 A standalone preview labels its inventory unchecked. For the inventory check, use run.sh or
 set BOOK1_REF to the absolute reference root before invoking the same dry run.
 The checked plan reads literal driver names in order, scored row keys and host labels from
@@ -89,6 +89,14 @@ the verdict together once gave F1 a pass at 16.600000 ms. The summary and its
 attached end now both retain the original timings. Changing them on a copy
 rejects the batch even when the new score agrees with the new P95. Build a new
 observation from its own verified bytes for a different run.
+
+Keep the digest of the whole P47.16 block with every route. Two saved blocks
+can name the same phone and run while disagreeing on chat by one nanosecond.
+When the reader passes the verified digest to `StressEnd` as `_block`, the
+summary and end retain it through copies. All six routes on that phone must
+then carry the same digest, even if their values match. A separate report can
+replay either complete block. Hand-built rows without digests still work as
+a set, but cannot establish that the six routes came from one block.
 
 Copying an earlier build's passing chat row and relabelling
 both its run and end sample could hide a failure by one nanosecond. The whole report

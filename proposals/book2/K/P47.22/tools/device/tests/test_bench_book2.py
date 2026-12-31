@@ -138,6 +138,29 @@ class BenchPlanTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 numbers([FLOOR], [], stress_summaries=rest + [replace(row, end_pss_bytes=288)])
 
+    def test_stress_keeps_one_block_per_phone_even_when_values_match(self):
+        original = stress(delta=1)
+
+        def tagged(row, digest):
+            end = StressEnd(row.run, row.key, row.end_pss_bytes, row.end.charges, _block=digest)
+            return StressSummary(row.run, row.key, row.frame_count, row.p50_ns, row.p95_ns, row.p99_ns,
+                                 row.end_pss_bytes, row.within_budget, row.report_ms, end)
+
+        def report(rows):
+            return numbers([FLOOR], [], stress_summaries=rows)
+
+        pinned = [tagged(row, 'a' * 64) for row in original]
+        self.assertEqual(report(original), report(replace(row, end=replace(row.end)) for row in reversed(pinned)))
+        chat, *rest = pinned
+        other = tagged(chat, 'b' * 64)
+        for bad in (other, original[0], replace(chat, end=other.end), replace(other, end=chat.end),
+                    replace(other, end=replace(other.end, _block='a' * 64))):
+            with self.assertRaises(ValueError):
+                report([bad, *rest])
+        for digest in ('', 'A' * 64, 'a' * 63, ['b']):
+            with self.assertRaises(ValueError):
+                report(tagged(row, digest) for row in original)
+
     def test_stress_never_accepts_a_mismatched_score_or_impossible_sample(self):
         rows = stress(delta=1)
         chat, board, *rest = rows
