@@ -14,7 +14,6 @@ import studio.script.compiler.bind.invalid
 import studio.script.model.PacingProfile
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
-import studio.script.model.ir.OpContext
 import studio.script.model.ir.RealtimeSpan
 import studio.script.model.ir.Resolution
 
@@ -44,7 +43,6 @@ private class ClockLowering(
     val problems = mutableListOf<Problem>()
     private val ops = timeline.ops
     private val minutes = ops.minutes()
-    private val scenes = ops.scenes()
 
     private fun refuse(
         block: BindingBlock,
@@ -109,7 +107,7 @@ private class ClockLowering(
                 .filter { ops[it] !is Op.Enter }
                 .mapNotNull { pc -> table(pc)?.let { RealtimeSpan.read(it, pc) } }
                 .distinctBy { refs[it.fromIndex] }
-        for ((index, span) in spans.withIndex()) {
+        for (span in spans) {
             val block = data.stage.getValue(refs[span.fromIndex]).block
             val from = ops[span.fromIndex].at
             val until = from?.let(span::endAfter)
@@ -118,7 +116,7 @@ private class ClockLowering(
             } else if (until == null) {
                 refuse(block, ProblemCode.BIND_CALL_INVALID, "A stretch cannot end in the minute it begins")
             } else if (span.capMs != null) {
-                checkTimed(span, until, spans.getOrNull(index.inc())?.fromIndex ?: ops.size)
+                checkLength(span)
             }
         }
         for (span in spans.filter { it.capMs != null }.drop(pacing.timedStretches)) {
@@ -129,32 +127,11 @@ private class ClockLowering(
 
     private fun table(pc: Int): JsonObject? = timeline.direction["stage.$pc"]?.get(RealtimeSpan.FIELD) as? JsonObject
 
-    /** What is late in real time comes at once. So nothing in it may take the player away or hold him back. */
-    private fun checkTimed(
-        span: RealtimeSpan,
-        until: StoryInstant,
-        next: Int,
-    ) {
+    private fun checkLength(span: RealtimeSpan) {
+        if (span.capMs in pacing.minStretchSeconds * SECOND_MS..pacing.maxStretchSeconds * SECOND_MS) return
+        val range = "${pacing.minStretchSeconds} to ${pacing.maxStretchSeconds} seconds"
         val block = data.stage.getValue(refs[span.fromIndex]).block
-        val seconds = pacing.minStretchSeconds * SECOND_MS..pacing.maxStretchSeconds * SECOND_MS
-        if (span.capMs !in seconds) {
-            val range = "${pacing.minStretchSeconds} to ${pacing.maxStretchSeconds} seconds"
-            refuse(block, ProblemCode.BIND_CALL_INVALID, "A timed stretch lasts $range")
-        }
-        val inside = (span.fromIndex until next).takeWhile { pc -> ops[pc].at?.let { it < until } != false }
-        inside.firstOrNull(scenes::contains)?.let {
-            val message = "The scene at line ${refs[it].line} of the script takes him away from the phone"
-            refuse(block, ProblemCode.BIND_CALL_INVALID, message)
-        }
-        inside.firstOrNull(::holds)?.let {
-            val message = "The question at line ${refs[it].line} of the script waits for the right answer"
-            refuse(block, ProblemCode.BIND_CALL_INVALID, message)
-        }
-    }
-
-    private fun holds(pc: Int): Boolean {
-        val op = ops[pc]
-        return op is Op.Page || (op is Op.Ask && timeline.interactions[op.interaction].resolve == Resolution.RETRY)
+        refuse(block, ProblemCode.BIND_CALL_INVALID, "A timed stretch lasts $range")
     }
 
     private companion object {
@@ -176,15 +153,6 @@ private fun List<Op>.minutes(): List<StoryInstant?> {
         if (op is Op.JumpUnless) roads[op.to] = now
         now = op.at ?: now
         now
-    }
-}
-
-private fun List<Op>.scenes(): Set<Int> {
-    var scene = false
-    return indices.filterTo(mutableSetOf()) { pc ->
-        val op = this[pc]
-        if (op is Op.Enter) scene = op.context == OpContext.InScene
-        op is Op.Scene || (scene && op.at != null && op !is Op.Lock)
     }
 }
 

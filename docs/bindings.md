@@ -439,8 +439,8 @@ hand = "call"
 
 Put the choice right behind the ring: whatever is said in between ends it. Give every option of the choice one role, and no role
 twice. `message` needs an option that is sent as text. `ring` counts rings of three seconds. It is the deadline of the choice, so
-leave `deadline` and `onTimeout` out. When the phone falls silent the `ringout` option happens; without one the question closes and
-the story goes on. Leave `ring` out and the phone rings until the player decides. `hand` waits on a `Calling` line until the player
+leave `deadline` and `onTimeout` out. When the phone falls silent the `ringout` option happens, so with `ring` one option has that
+role. Leave `ring` out and the phone rings until the player decides. `hand` waits on a `Calling` line until the player
 calls. It needs a contact of the cast and an app of the kind `calls`.
 `role = "answer"` on an option is the same as `call = "answer"`, and beside it the choice may say `present = "call"` and
 `from = "Wim"`, who has to be the one who rings. Both spellings give the same pack, byte for byte. To answer and to hang up are no
