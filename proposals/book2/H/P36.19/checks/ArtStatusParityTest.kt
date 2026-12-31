@@ -1,7 +1,9 @@
 package studio.script.cli
 
+import java.util.Locale
 import org.junit.Test
 import studio.script.cli.ArtStatus.State
+import studio.script.compiler.check.AltText
 import studio.script.compiler.titles.ArtOwed
 
 /** Isolated sibling check only. The compiler must never depend on the CLI. */
@@ -18,11 +20,21 @@ internal class ArtStatusParityTest {
             val state = if (it.approved(approved)) State.APPROVED_PLACEHOLDER else State.PLACEHOLDER
             ArtStatus.Picture(it.key.id, state, emptySet(), null)
         }
+        val script = ArtStatus.Script(setOf("en"), keys.groupBy({ it.episode }, { it.id }))
+        val policy = AltText(Locale.ENGLISH, "image of", "picture of")
+        val uses = rows.map { ArtStatus.Use(it.key.episode, it.key.id, 0, null) }
+        val checks = uses.map { use ->
+            val photo = AltText.Image(use.id, AltText.Kind.CHAT_PHOTOGRAPH, null, alt = "X")
+            val result = policy.check(listOf(photo), release = true)
+            check(result.errors.isEmpty() && result.writingBrief.isEmpty())
+            ArtStatus.AltCheck(use, "en", result.errors.map { it.code.name })
+        }
+        val alt = ArtStatus.AltInventory(setOf("en"), uses.toSet(), checks, script)
         val output = StringBuilder()
         val args = arrayOf("art", "status")
         val code = ArtStatus.run(
             if (release) args + "--release" else args, pictures.mapValues { emptyList() },
-            pictures, output, StringBuilder(), emptyMap(), emptyMap(),
+            pictures, output, StringBuilder(), emptyMap(), emptyMap(), alt, script,
         )
         val reported = output.lines().filter { "Replace the placeholder" in it }.map {
             val (episode, id) = it.split('\t')
