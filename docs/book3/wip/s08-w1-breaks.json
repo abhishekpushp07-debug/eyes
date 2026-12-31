@@ -289,5 +289,37 @@
     "grant?.let"
    ]
   ]
+ ],
+ "lock": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "came(file, before) && locks(file).all { surely(before, it) }",
+   "came(file, before) && (locks(file).isEmpty() || locks(file).any { it.isNotEmpty() })"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "(it.before as? Door.Folder)?.id == folder",
+   "(it.before as? Door.Folder) != null && folder != null"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "options.indices.filter { options[it].result == ChoiceResult.RIGHT }",
+   "options.indices.filter { options[it].result != ChoiceResult.PARTIAL }"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "return right.map { Fact.Chose(EndingTable.Settled(number, question, it)) }",
+   "return right.map { Fact.Chose(EndingTable.Settled(number, question, it)) } + Fact.Passed(number, ask)"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "shut.filter { (it.before as? Door.Folder)?.id == folder }",
+   "shut.filter { (it.before as? Door.Folder)?.id == folder }.take(0)"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "locks(file).all { surely(before, it) }",
+   "locks(file).all { surely(pack.ops.size, it) }"
+  ]
  ]
 }
