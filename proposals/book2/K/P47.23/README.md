@@ -24,12 +24,30 @@ total number of misses is identical. Use `collect_clips` for complete pinned cap
 
 Use the Markdown returned by `check_clip_inputs(plan, entry, everyday)` for an accuracy-only
 report. For a wider report pass `readings=rows, playback_traces=traces` in the same call.
-Include step 24 with `stress_summaries=summaries` for Entry, Everyday or both. Build the
+Include step 24 with `stress_summaries=summaries` for any participating phone. Build the
 six P47.22 summaries per run using `StressRun`, `StressEnd` and `StressSummary` from
 `clip_inputs.bench`. Keep the same run object throughout those six rows. A partial set
 or a run ID shared with a clip invalidates the entire report. Omitting the argument
 leaves stress open. The separate pinned clip collector still covers clips only.
-Supply each phone's original accuracy Reading object exactly once, in either order, alongside
+Supply each clip phone's original accuracy Reading object exactly once, in either order, alongside
 any other readings for those phones. The check consumes the iterables once and renders that
 batch with the saved plan. Keep a failed count and omit its seek time. Use the returned report
 directly. A separate call to the P47.22 renderer cannot verify the raw accuracy records.
+
+## Include the third phone
+
+Pass the saved third `Phone` from `clip_inputs.bench` as `strict_phone`. Use a distinct
+label, the same build and the actual detected tier. Strict can supply stress and other
+non-clip rows. Only Entry and Everyday supply clips. Omit the argument for two phones.
+
+```python
+report = check_clip_inputs(plan, entry, everyday, strict_phone=strict,
+                           readings=[entry[0], everyday[0], standard, lighter],
+                           stress_summaries=summaries)
+```
+
+Here `standard` and `lighter` are the two P47.22 readings for one Floor phone. Build
+both with the same original battery pair using the types from `clip_inputs.bench`.
+Omit both if the pair is unavailable. A single call checks run IDs across all supplied
+phones and drivers. Separate calls have no shared history. The host must verify the
+phone identities, detected tiers and original observations.

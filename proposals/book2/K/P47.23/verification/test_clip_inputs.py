@@ -21,6 +21,15 @@ def accuracy(label, tier):
 
 ENTRY = accuracy('Entry', 'Lite'), 48, SEEKS
 EVERYDAY = accuracy('Everyday', 'Mid'), 48, SEEKS
+STRICT = replace(ENTRY[0].phone, label='Strict', tier='Floor')
+
+
+def battery(standard='A', lighter='B', phone=STRICT):
+    first = bench['BatterySample']('standard', phone, standard, 100, True, True, True, 2, 12000, 900000)
+    pair = first, replace(first, mode='lighter', run=lighter, screen_ms=1800000)
+    return [bench['Reading'](phone, bench['BATTERY_DRIVER'], s.run, s.mode + 'Drain', value,
+                             battery_pair=pair, screen_ms=s.screen_ms)
+            for s, value in zip(pair, ('24.000000', '12.000000'), strict=True)]
 
 
 def stress(record, run_id):
@@ -30,7 +39,7 @@ def stress(record, run_id):
     for key, driver in bench['claims']().items():
         if driver != bench['STRESS_DRIVER']:
             continue
-        scored = key == 'stressChatP95Ms' and phone.tier == 'Lite'
+        scored = key == 'stressChatP95Ms' and phone.tier in ('Lite', 'Floor')
         end = bench['StressEnd'](run, key, 1234, (0, 8, 1, 5))
         rows.append(bench['StressSummary'](run, key, 100, 1, 16_600_001, 17_000_000, 1234,
                                            False if scored else None, '16.600001' if scored else None, end))
@@ -38,6 +47,59 @@ def stress(record, run_id):
 
 
 class ClipInputsTest(unittest.TestCase):
+    def test_one_report_keeps_the_floor_pair_and_stress_on_strict_only(self):
+        pair = battery()
+        rows = [pair[1], EVERYDAY[0], pair[0], ENTRY[0]]
+        summaries = stress(pair, 'S3') + stress(EVERYDAY, 'S2') + stress(ENTRY, 'S1')
+        report = check_clip_inputs(PLAN, ENTRY, EVERYDAY, strict_phone=STRICT, readings=iter(rows),
+                                   stress_summaries=reversed(summaries))
+        entry, everyday, strict, _ = report.split('\n## ')[1:]
+        for section, label, run in ((entry, 'Entry', 'S1'), (everyday, 'Everyday', 'S2')):
+            self.assertIn(f'| wrongSeeksOf50 | 0 | 0 | {label} | pass |', section)
+            self.assertIn(f'Stress observations for run {run} ', section)
+            self.assertNotIn('Battery observations', section)
+            self.assertNotIn('| unscored |', section)
+        self.assertTrue(strict.startswith('Strict · Neutral · Floor'))
+        self.assertIn('| wrongSeeksOf50 | 0 | — | — | not yet measured |', strict)
+        self.assertIn('| stressChatP95Ms | 16.6 | 16.600001 | S3 | fail |', strict)
+        self.assertIn('| standardDrain | unsettled | 24.000000 | A | unscored |', strict)
+        self.assertIn('| lighterDrain | unsettled | 12.000000 | B | unscored |', strict)
+        self.assertIn('| standard | A | 100 | 12000 | 900000 |', strict)
+        self.assertIn('| lighter | B | 100 | 12000 | 1800000 |', strict)
+
+    def test_strict_battery_cannot_reuse_clip_or_stress_ids_or_change_phones(self):
+        summaries = stress(ENTRY, 'S1') + stress(battery(), 'S3')
+        for run in ('Entry', 'Everyday', 'S1', 'S3'):
+            for pair in (battery(standard=run), battery(lighter=run)):
+                with self.assertRaisesRegex(ValueError, 'reused run ID'):
+                    check_clip_inputs(PLAN, ENTRY, EVERYDAY, strict_phone=STRICT, stress_summaries=summaries,
+                                      readings=[*pair, ENTRY[0], EVERYDAY[0]])
+        for bad in (battery()[:1], battery(phone=replace(STRICT, label='Other')), [battery()[0], battery()[1]]):
+            with self.assertRaises(ValueError):
+                check_clip_inputs(PLAN, ENTRY, EVERYDAY, strict_phone=STRICT, readings=[ENTRY[0], EVERYDAY[0], *bad])
+
+    def test_strict_is_explicit_distinct_on_the_same_build_and_never_a_third_clip_phone(self):
+        rows = [ENTRY[0], EVERYDAY[0]]
+        with self.assertRaises(ValueError):
+            check_clip_inputs(PLAN, ENTRY, EVERYDAY, readings=rows + battery())
+        for phone in (False, ENTRY[0].phone, replace(STRICT, label='Everyday'), replace(STRICT, build='b' * 40)):
+            with self.assertRaises(ValueError):
+                check_clip_inputs(PLAN, ENTRY, EVERYDAY, strict_phone=phone)
+        drops = replace(ENTRY[0], phone=STRICT, run='T', key='droppedPerMin', attempts=None, playback_seconds=60)
+        playback = bench['PlaybackTrace'](STRICT, 'T', 1, 50, -1, 48, 1, 60, 0)
+        with self.assertRaises(ValueError):
+            check_clip_inputs(PLAN, ENTRY, EVERYDAY, strict_phone=STRICT, readings=rows + [drops],
+                              playback_traces=[playback])
+
+    def test_alarm_role_does_not_imply_floor(self):
+        phone = replace(STRICT, tier='Mid')
+        report = check_clip_inputs(PLAN, ENTRY, EVERYDAY, strict_phone=phone)
+        self.assertIn('## Strict · Neutral · Mid', report)
+        self.assertNotIn('Battery observations', report)
+        with self.assertRaises(ValueError):
+            check_clip_inputs(PLAN, ENTRY, EVERYDAY, strict_phone=phone,
+                              readings=[ENTRY[0], EVERYDAY[0], *battery(phone=phone)])
+
     def test_checked_report_preserves_failed_and_unscored_stress_with_clip_misses(self):
         rows = stress(ENTRY, 'S1') + stress(EVERYDAY, 'S2')
         missed = replace(ENTRY[0], value='1')

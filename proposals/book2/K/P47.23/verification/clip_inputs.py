@@ -1,4 +1,4 @@
-"""Offline consistency check for the inputs to step 26. No timing or device collection."""
+"""Check both step 26 records and optional non-clip evidence for a third phone offline."""
 from pathlib import Path
 import re
 import runpy
@@ -8,8 +8,9 @@ bench = runpy.run_path(str(root / 'P47.22/tools/device/bench_book2.py'))
 requests = runpy.run_path(str(root / 'P48.24/verification/clip_plan.py'))['requests']
 
 
-def check_clip_inputs(plan, entry, everyday, *, readings=None, playback_traces=(), stress_summaries=()):
-    """Check both traces and return the P47.22 report containing those same accuracy rows."""
+def check_clip_inputs(plan, entry, everyday, *, readings=None, playback_traces=(), stress_summaries=(),
+                      strict_phone=None):
+    """Check both traces and render all phones together so P47.22 can detect run ID reuse."""
     if not isinstance(plan, dict) or any(not isinstance(t, (list, tuple)) or len(t) != 3 for t in (entry, everyday)):
         raise ValueError('Need a saved plan and two phone records')
     entry, everyday = tuple(entry), tuple(everyday)
@@ -67,5 +68,12 @@ def check_clip_inputs(plan, entry, everyday, *, readings=None, playback_traces=(
             wrong += requested != printed
         if int(reported[1]) != wrong:
             raise ValueError('Raw misses disagree with the reported count')
-    return bench['numbers']([row.phone for row in rows], batch, clip_plan=plan,
+    phones = [row.phone for row in rows]
+    if strict_phone is not None:
+        if type(strict_phone) is not bench['Phone'] or strict_phone.build != plan['build']:
+            raise ValueError('Need the Strict phone on the saved build')
+        if any(r.driver == bench['CLIP_DRIVER'] and r.phone == strict_phone for r in batch):
+            raise ValueError('Only Entry and Everyday can supply clip readings')
+        phones.append(strict_phone)
+    return bench['numbers'](phones, batch, clip_plan=plan,
                             playback_traces=playback, stress_summaries=stress)

@@ -7,9 +7,9 @@ The times below reserve time for a session. They are estimates, with no phone me
 
 | Label | What to look for | What this tells us |
 | --- | --- | --- |
-| Entry | An entry-level chip and 3 GB of RAM, or 4 GB with the system low-memory flag | Whether the lighter design can play a full season and keep up with the Floor chat target on the cheapest phone. |
+| Entry | An entry-level chip and 3 GB of RAM, or 4 GB with the system low-memory flag | Many players will use a phone like this. Can the lighter design play a full season and meet the Floor chat target? |
 | Everyday | A recent mid-range phone with a fast display, ideally 90 or 120 Hz | Whether scrolling follows the display, quiet screens stop drawing, and the ordinary phone can step through clips accurately. |
-| Strict | A different maker known to delay alarms or stop background apps. Prefer a 4 GB, 60 Hz phone without the low-memory flag. | Whether a reminder survives idle and reboot with the maker's usual battery settings. A genuine Floor phone can also supply the paired battery run. |
+| Strict | A different maker known to delay alarms or stop background apps. Prefer 4 GB and 60 Hz without the low-memory flag if Floor coverage is missing. | Whether a Phase 39 reminder survives idle and reboot with the maker's usual battery settings. Record the detected tier separately. |
 
 Keep the maker's normal settings. Record the detected tier and actual refresh rate before testing.
 A 4 GB entry phone without the low-memory flag may be Floor. A fast display alone cannot establish
@@ -68,7 +68,20 @@ P50, P95 and P99 in nanoseconds, final process PSS in bytes and any recorded mem
 Only score chat P95 where a target exists. Keep a failure even by one nanosecond. Mid chat
 and the other five routes remain visible as observations. When combining steps 24 and 26,
 include the complete summaries for each participating phone with the two checked clip records.
-Keep Strict's stress report separately in P47.22. Strict needs no clip run.
+Keep Strict's six routes in its own section. Leave its clip rows open.
+
+## What to keep for step 25
+
+Use a phone detected as Floor. Any of the three phones can qualify. The Strict label
+describes the alarm check. If none qualifies, leave both battery rows open.
+Keep the standard and lighter readings together under the phone that supplied both.
+Record each mode's run ID, fixed brightness, app drain in µAh and screen time in ms.
+Keep both mAh per 30 minutes values unscored until a target is agreed.
+
+For one report, submit all three phone records on the same build together. Give the two
+battery intervals different IDs from each other and from every stress and clip run on
+any phone. Combining separately rendered reports skips this check. Keep the Phase 39
+delivery evidence separate.
 
 ## What to keep for step 26
 
