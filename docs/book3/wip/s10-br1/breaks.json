@@ -8,7 +8,7 @@
   [
    "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
    "if (span.capMs !in seconds) {",
-   "if (span.capMs !in seconds && span.capMs < SECOND_MS) {"
+   "if (span.capMs !in seconds && (span.capMs ?: SECOND_MS) < SECOND_MS) {"
   ],
   [
    "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
@@ -153,6 +153,33 @@
    "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
    "item.options.map { option ->\n            val mark = marks.firstOrNull { option.label.startsWith(it[\"at\"].orEmpty()) }\n",
    "item.options.mapIndexed { at, _ ->\n            val mark = marks.getOrNull(at)\n"
+  ]
+ ],
+ "B4": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+   "item.options.map { option ->\n            val mark = marks.firstOrNull { option.label.startsWith(it[\"at\"].orEmpty()) }\n",
+   "item.options.mapIndexed { at, _ ->\n            val mark = marks.getOrNull(at)\n"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+   "spans.filter { it.capMs != null }.drop(pacing.timedStretches)",
+   "spans.drop(pacing.timedStretches)"
+  ],
+  [
+   "script/model/src/main/kotlin/studio/script/model/ir/RealtimeSpan.kt",
+   "return if (minutes == SAME_MINUTE) null else start + minutes.toLong()",
+   "return if (minutes == SAME_MINUTE) start + DAY_MINUTES.toLong() else start + minutes.toLong()"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+   "source.cast.caller(who) == null ->",
+   "who.isBlank() ->"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+   "callers.isEmpty() ->",
+   "callers.isEmpty() && from != null ->"
   ]
  ]
 }
