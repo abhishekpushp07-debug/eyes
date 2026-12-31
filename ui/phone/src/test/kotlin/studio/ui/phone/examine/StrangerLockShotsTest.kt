@@ -25,6 +25,8 @@ class StrangerLockShotsTest {
         val looks = sizes.flatMap { listOf(it, it.copy(dark = true), it.copy(fontScale = ShotConfig.ACCESSIBLE_FONT)) }
         for (look in looks) for (count in listOf(0, 3, 14)) capture("stranger-$count", look, count)
         capture("stranger-closed", ShotConfig.PhoneSmall, 3, previews = false)
+        // The smallest glass and the largest letters.
+        for (count in listOf(0, 3, 14)) capture("stranger-$count", ShotConfig.Smallest, count)
     }
 
     /** The newest three of them came with three, two and one message. */

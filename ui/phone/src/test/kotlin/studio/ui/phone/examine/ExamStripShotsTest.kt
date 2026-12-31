@@ -36,6 +36,16 @@ class ExamStripShotsTest {
         }
     }
 
+    /** The smallest glass, the largest letters, and words twice as long as ours. */
+    @Test
+    fun small() {
+        val look = ShotConfig.Smallest
+        val face =
+            StripFace("$note, given back by nobody until Friday", 120, custodian = "Inspector Raghunandan Deshpande")
+        capture("strip-long", look, face, rows.map { CustodyRow(it.time, it.text?.let { said -> "$said, $said" }) })
+        capture("strip-long-over", look, face.copy(left = 0), emptyList())
+    }
+
     private fun capture(
         name: String,
         look: ShotConfig,
