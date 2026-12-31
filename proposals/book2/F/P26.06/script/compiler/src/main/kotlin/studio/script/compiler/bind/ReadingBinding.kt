@@ -36,6 +36,7 @@ internal class ReadingBinding(
     )
 
     companion object {
+        private val comparisonFields = setOf("compare", "form", "earlier", "later", "tapOn", "reference", "kinds")
         private val readingForms = setOf("phrase", "set", "nothing", "details", "event")
 
         /** Use the question's AST position even when the binding tables are out of order. */
@@ -95,7 +96,9 @@ internal class ReadingBinding(
                         }
                     }
                     val tool = block["tool"] ?: anchors.tree.vocab.toolFor(choice.item.prompt)
-                    if (tool == "compare" || block["artifact"] != null || block.children("claim").isNotEmpty()) {
+                    if (tool == "compare" || block.data.keys.any { it in comparisonFields } ||
+                        block["artifact"] != null || block.children("claim").isNotEmpty()
+                    ) {
                         return@flatMap Outcome.Err(listOf(invalid(block.ref, "Incompatible reading and tool bindings")))
                     }
                     val rows = decode(block, index, file.lines)

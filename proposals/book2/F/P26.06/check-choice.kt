@@ -94,6 +94,24 @@ class ReadingDispatchTest {
         assertTrue(resolveTable(row, "cross") is Outcome.Err)
     }
 
+    @Test fun readingRejectsComparisonFieldsEvenWithoutAnExplicitTool() {
+        val row = """
+            [[choice.option]]
+            at = "Blue."
+            targets = ["nothing()"]
+        """.trimIndent()
+        val fields = listOf(
+            "compare = ['before', 'after']", "form = 'overlay'", "earlier = 'before'",
+            "later = 'after'", "tapOn = 'after'", "reference = 'pin(tag)'", "kinds = ['pin']",
+        )
+        for (field in fields) {
+            val result = resolveTable("$field\n$row")
+            assertTrue(result is Outcome.Err, field)
+            assertEquals(ProblemCode.BIND_INVALID, result.problems.single().code)
+        }
+        assertEquals(listOf<Target>(EmptyAnswer), resolveTable(row).getOrNull()!!.targets[refs[0]])
+    }
+
     @Test fun ordinaryClockRetainsCheckedMetadataAndCompletedPicks() {
         val source = read("""
             [[choice]]
