@@ -21,7 +21,11 @@ before planning. Use the same immutable snapshot for every callback.
 
 ClipMoves returns the original witnesses followed by three distinct legal misses. It visits
 start frames in seeded cyclic order. At each stretch start it tries a seeded end and both
-extremes. This sample can miss an available stretch. A null result means coverage could
+extremes. If that sample falls short, it bisects the remaining end ranges in the same
+start order. For a fixed start each P48.13 stretch option accepts one interval of ends.
+When both ends resolve to the same option all intervening ends are hits too. This keeps
+the search at most 17 splits deep for 90,000 frames and preserves every complete seeded plan.
+An option index must never combine disjoint intervals. A null result means coverage could
 not be established, including invalid input, insufficient misses or over 21 options.
 Report that to the campaign. Never silently truncate or classify it as the end of play.
 

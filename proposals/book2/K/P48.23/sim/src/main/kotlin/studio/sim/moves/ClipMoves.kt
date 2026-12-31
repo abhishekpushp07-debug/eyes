@@ -58,6 +58,25 @@ internal object ClipMoves {
             }
             if (enough) return witnesses + wrong
         }
+        if (first is Stretch) {
+            // For a fixed start each option accepts one interval of ends. Equal hits cover the gap.
+            fun search(at: Int, lo: Int, hi: Int, left: Int?, right: Int?): Boolean {
+                if (hi - lo < 2 || (left != null && left == right)) return false
+                val mid = (lo + hi) / 2
+                val candidate = Stretch(first.clip, at, mid)
+                val hit = resolve(candidate)
+                if (hit == null) wrong += candidate
+                return wrong.size == MISSES || search(at, lo, mid, left, hit) || search(at, mid, hi, hit, right)
+            }
+            // Only a short sample needs repair. Preserve the move order of every complete seeded plan.
+            for (i in frames) {
+                val at = (offset + i) % frameCount
+                if (at + 1 >= frames.last) continue
+                val left = resolve(Stretch(first.clip, at, at))
+                val right = resolve(Stretch(first.clip, at, frames.last))
+                if (search(at, at, frames.last, left, right)) return witnesses + wrong
+            }
+        }
         return null
     }
 }

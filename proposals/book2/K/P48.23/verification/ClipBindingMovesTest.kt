@@ -12,6 +12,7 @@ import studio.script.compiler.bind.TimeOption
 import studio.script.compiler.bind.bindStripTimes
 import studio.script.model.ir.RegionAt
 import studio.script.model.ir.RegionId
+import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
 import studio.sim.moves.ClipMoves
 
@@ -26,6 +27,19 @@ class ClipBindingMovesTest {
         listOf("5", "6.1", "15").map { TimeForm.During("3", it, "0.5") },
         listOf(TimeForm.Region(a, "3", "5"), TimeForm.Region(a, "5.1", "8"), TimeForm.Region(b, "9", "14")),
     )
+
+    @Test fun threeLegalMissesIncludeAnInteriorEnd() {
+        val forms = listOf(TimeForm.During("2", "4", "2"))
+        val bound = bindStripTimes(id, 5, 1, forms) { _, _ -> false } as TimeBinding.Bound
+        val option = bound.options.single() as TimeOption.During
+        val misses = setOf(Stretch(id, 0, 0), Stretch(id, 0, 1), Stretch(id, 1, 1))
+        repeat(16) { seed ->
+            val moves = ClipMoves.plan(listOf(option.target), 5, seed) {
+                if (option.target.accepts(it, option.within, 5)) 0 else null
+            }
+            assertEquals(misses, checkNotNull(moves) { "Incomplete coverage at seed $seed" }.drop(1).toSet())
+        }
+    }
 
     @Test fun stripBindingsAndPredicatesAgreeForEverySyntheticTransition() {
         val fps = 25
