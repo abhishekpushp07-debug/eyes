@@ -25,6 +25,8 @@ internal class SceneTransitions(private val layer: PlaceSceneLayer) {
     var handle: Handle? = null
         private set
 
+    fun owns(candidate: PlaceSceneLayer) = candidate === layer
+
     /** Joined spans can change phone mode without publishing another start. */
     fun stage(phoneInHand: Boolean, heading: String?, time: StoryClock?): Heading? {
         if (ended || entered && phoneInHand == inHand) return null

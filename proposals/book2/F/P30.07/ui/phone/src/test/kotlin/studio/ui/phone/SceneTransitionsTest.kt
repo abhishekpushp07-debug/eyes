@@ -19,6 +19,8 @@ internal class SceneTransitionsTest {
 
     @Test fun handlesRevokeOlderInputAndKeepTheSameVisitAndTime() {
         val visit = SceneTransitions(layer)
+        assertTrue(visit.owns(layer))
+        assertFalse(visit.owns(PlaceSceneLayer(layer.backdrop)))
         assertNull(visit.handle)
         assertEquals(SceneTransitions.Heading("Hall", time), visit.stage(true, "Hall", time))
         val first = checkNotNull(visit.handle)
