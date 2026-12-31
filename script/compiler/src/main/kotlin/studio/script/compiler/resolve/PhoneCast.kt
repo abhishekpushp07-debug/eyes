@@ -49,7 +49,6 @@ internal class PhoneCast private constructor(
             .getOrNull()
             ?.files
             .orEmpty()
-            .associate { it.id to it.details.folder }
     }
     private val apps = source.manifest.apps.mapTo(mutableSetOf()) { it.label }
 
@@ -86,8 +85,13 @@ internal class PhoneCast private constructor(
     fun conversations(phone: PhoneId): Set<ThreadId> = threads[phone].orEmpty().mapTo(linkedSetOf()) { it.id }
 
     /** The phone on which this paper lies, in its folder. Null for what is no row of files.toml. */
-    fun holding(file: AssetId): Device? {
-        return lies(files[file] ?: return null)
+    fun holding(file: AssetId): Device? = files.find { it.id == file }?.let { lies(it.details.folder) }
+
+    /** The phones on which an old chat is read, for its file lies there. Null for a chat of now, and for one without a file. */
+    fun reading(chat: ThreadId): Set<PhoneId>? {
+        if (cast.threads.none { it.id == chat && it.kind == ThreadKind.ARCHIVE }) return null
+        val papers = files.filter { it.link.key == "thread" && it.link.value == chat.value }
+        return papers.map { lies(it.details.folder).id }.toSet().ifEmpty { null }
     }
 
     /** Every evening on which he holds a phone, in the order of the story. */
