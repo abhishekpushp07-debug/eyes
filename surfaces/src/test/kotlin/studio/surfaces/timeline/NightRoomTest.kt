@@ -58,8 +58,11 @@ internal class NightRoomTest {
     @Test
     fun theNightKeepsRoomForThreeFingers() =
         Glass(still = true, words = words).show({ tool() }) {
-            val reach = checkNotNull(book.view?.axis).reach
+            val view = checkNotNull(book.view)
+            val reach = checkNotNull(view.axis).reach
             assertTrue(reach.height > THREE * FINGER, "$reach of ${screen.height}")
+            view.resize(NO_PLACE)
+            assertEquals(reach, view.axis?.reach, "Without a place on the glass it stays as he left it")
         }
 
     @Composable
@@ -75,6 +78,7 @@ internal class NightRoomTest {
     private companion object {
         const val LARGE = 2f
         const val THREE = 3
+        const val NO_PLACE = 0.0
         const val ASKS = "For how long can nobody speak for Tarun?"
 
         fun twice(words: String) = "$words $words"
