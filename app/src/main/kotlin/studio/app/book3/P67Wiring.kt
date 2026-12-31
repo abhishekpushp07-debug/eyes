@@ -50,6 +50,7 @@ internal object P67Wiring : PhaseWiring {
                     }
                 }
             },
+            frame = { owner.state.value },
             draw = { open ->
                 at.night.Night { source, line ->
                     if (source is Target.Message) {

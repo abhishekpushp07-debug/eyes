@@ -1,5 +1,6 @@
 package studio.apps.evidence
 
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -58,6 +59,18 @@ internal class BoardLineTest {
             assertEquals(listOf(clue), asked)
             assertTrue(night.open)
             view.press(AS_KEPT)
+            assertTrue(!night.open)
+        }
+    }
+
+    /** Back leads from the line to the board, not out of the app. */
+    @Test
+    fun backOnTheLineBringsTheBoard() {
+        lies = true
+        night.open = true
+        withShell({ StudioTheme { boardLine(night) {} } }) { view ->
+            (view.context as ComponentActivity).onBackPressedDispatcher.onBackPressed()
+            view.settleShell()
             assertTrue(!night.open)
         }
     }

@@ -68,6 +68,7 @@ import studio.ui.phone.plugin.AppRoute
 import studio.ui.phone.plugin.NightBoard
 import studio.ui.phone.plugin.PhotoServices
 import studio.ui.phone.plugin.PhotoSlot
+import studio.ui.phone.shell.Steady
 
 /** Resolve labels only for the revealed inventory. An unbound title can still show a held identifier. */
 public fun evidenceApp(
@@ -108,7 +109,8 @@ internal class EvidencePlugin(
         route: AppRoute,
         host: AppPluginHost,
     ) {
-        key(host, route.app, episode, grant) {
+        // What he left on the board is found under these: an object has another number in every process.
+        key(Steady(host), route.app, episode, Steady(grant)) {
             val words = host.lex
             val stream =
                 remember(host, episode, grant, actions) {

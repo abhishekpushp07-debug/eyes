@@ -64,7 +64,8 @@ internal fun <R, Request, Services> sessionShell(
     slots: @Composable (PhoneMount<R, Request, Services>) -> ShellSlots<R>,
 ) {
     val owner = binding.owner
-    key(owner) {
+    // What lies on a page of an app is found under this too, also when the phone has ended the app since.
+    key(Steady(owner)) {
         val changes = remember { owner.state.map { it.visibleRun() }.distinctUntilChanged() }
         val playback by changes.collectAsState(owner.state.value.visibleRun())
         val run = playback
