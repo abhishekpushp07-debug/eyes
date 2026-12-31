@@ -1,6 +1,6 @@
 # The work, 30 December 2026, 21:25 UTC: everybody stands still for the limit
 
-The second window of the new team (19:42 to 21:25) is used. All are woken at 01:10 UTC, 31 December (6:40 AM Indian time, the word of the owner), and work for acceptance (decision 174). Each crew goes on from its own `resume/sNN.md` and its line below.
+The second window of the new team (19:42 to 21:25) is used. **All were woken at 01:12 UTC, 31 December, and work on the acceptance line (decision 174).** Each crew goes on from its own `resume/sNN.md` and its line below.
 During the rest the long runs go alone on every computer; their logs are read first after the waking.
 
 ## Where it stands
