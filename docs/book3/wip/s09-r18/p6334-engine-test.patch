@@ -1,0 +1,160 @@
+# base b05045d4e · P63.34 step 2, the engine's test for found("word", paper): FoundAnswerTest and the rig it needs. Never compiled, FoundTarget does not exist yet
+diff --git a/engine/src/test/kotlin/studio/engine/ToolOptionsRig.kt b/engine/src/test/kotlin/studio/engine/ToolOptionsRig.kt
+index c087ef476..ddd6dfa6d 100644
+--- a/engine/src/test/kotlin/studio/engine/ToolOptionsRig.kt
++++ b/engine/src/test/kotlin/studio/engine/ToolOptionsRig.kt
+@@ -54,10 +54,19 @@ internal abstract class ToolOptionsRig {
+             val register = FileDef(AssetId("gate"), FileDetails("box", "Gate", date), log, FileVisibility.Always)
+             FileDirectory(listOf(FileFolder("box", "Box")), rows + register)
+         }
+-    protected val papers =
+-        List(LIMIT) { "paper$it" }.associate { name ->
+-            "doc.$name" to buildJsonObject { putJsonArray("pages") { add(JsonPrimitive("One line")) } }
+-        } + ("log.gate" to register("08:00", "09:00"))
++
++    /** What stands on both sheets. Null: the evening does not have their pages. */
++    protected var pages: String? = "One line"
++    protected val papers: Map<String, JsonObject>
++        get() =
++            List(LIMIT) { "paper$it" }.mapNotNull { name -> pages?.let { "doc.$name" to sheet(it) } }.toMap() +
++                ("log.gate" to register("08:00", "09:00"))
++
++    /** Tables of the whole title, by their names. */
++    protected open val tables: Map<String, JsonObject> = emptyMap()
++    protected val title get() = fixture.first.copy(files = files, tables = tables)
++
++    private fun sheet(text: String) = buildJsonObject { putJsonArray("pages") { add(JsonPrimitive(text)) } }
+ 
+     private fun register(vararg hours: String): JsonObject =
+         buildJsonObject {
+@@ -83,7 +92,7 @@ internal abstract class ToolOptionsRig {
+         fields: JsonObject,
+         lines: List<Body> = listOf(Body.Text("Platform ticket")),
+     ): SessionClock {
+-        val title = fixture.first.copy(files = files)
++        val title = title
+         val me =
+             title.cast.contacts
+                 .first { it.kind == ContactKind.ME }
+diff --git a/engine/src/test/kotlin/studio/engine/find/FoundAnswerTest.kt b/engine/src/test/kotlin/studio/engine/find/FoundAnswerTest.kt
+new file mode 100644
+index 000000000..6802b61c8
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/find/FoundAnswerTest.kt
+@@ -0,0 +1,116 @@
++package studio.engine.find
++
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.buildJsonObject
++import kotlinx.serialization.json.put
++import studio.engine.ToolOptionsRig
++import studio.engine.query.fileAnswers
++import studio.engine.query.searchOptions
++import studio.engine.query.submitAnswer
++import studio.engine.vm.Input
++import studio.engine.vm.Vm
++import studio.engine.world.World
++import studio.kernel.AssetId
++import studio.script.model.ir.FoundTarget
++import studio.script.model.ir.Target
++import studio.script.model.story.Excerpt
++import studio.script.model.story.Excerpts
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** He looks for a word in a paper, and that it stands nowhere is his answer. The engine looks again itself. */
++@Suppress("MagicNumber")
++internal class FoundAnswerTest : ToolOptionsRig() {
++    private val paper = files.files.first().id
++    private val closed = files.files[1].id
++    private val asked = FoundTarget(paper, "Insulin")
++
++    /** What the title knows of the whole paper when the phone holds only its one line. */
++    private var counts: Map<String, Int>? = null
++
++    override val tables: Map<String, JsonObject>
++        get() {
++            val part = counts?.let { Excerpt(paper, pages = 90, it) } ?: return emptyMap()
++            return mapOf(Excerpts.TABLE.name to Excerpts.TABLE.encode(Excerpts(listOf(part))))
++        }
++
++    /** What becomes of [target] when he hands it in: taken, a miss that he is told of, or refused. */
++    private fun handed(
++        target: Target,
++        answer: Target = asked,
++    ): String {
++        var told = "taken"
++        open("search", listOf(option("Nowhere", answer)), JsonObject(emptyMap())).use { time ->
++            val session = time.director
++            val frame = session.state.value
++            val pack = assertNotNull(frame.view.pack)
++            val robot = Vm.hand(title, pack, World.start(title, pack)).holds(target)
++            if (!session.submitAnswer(frame, Input.Submit(0, target)) { told = "miss" }) told = "refused"
++            time.advanceUntilIdle()
++            assertEquals(told == "taken", session.journal.inputs.isNotEmpty(), "$target")
++            // The robot sees no screen. Of whatever is asked for it must believe the same as the phone.
++            if (answer is FoundTarget) assertEquals(told != "refused", robot, "$target")
++        }
++        return told
++    }
++
++    @Test
++    fun whatStandsNowhereIsHandedInHoweverHeWritesIt() {
++        for (words in listOf("Insulin", "INSULIN ", "insulín")) {
++            assertEquals("taken", handed(FoundTarget(paper, words)), words)
++        }
++        assertEquals("miss", handed(FoundTarget(paper, "zebra")), "It is true, and nobody asked for it")
++        assertEquals("refused", handed(asked, answer = Target.Line(paper, 1)), "He was asked for a line")
++    }
++
++    @Test
++    fun whatStandsOnThePageIsNoAbsence() {
++        for (words in listOf("line", "One line", "lin")) {
++            assertEquals("refused", handed(FoundTarget(paper, words), answer = FoundTarget(paper, words)), words)
++        }
++    }
++
++    @Test
++    fun ofAPartOnlyWhatIsStatedCanBeSaid() {
++        counts = mapOf("gate" to 9)
++        assertEquals("refused", handed(asked), "It may stand on a page that is not here")
++        counts = mapOf("insulin" to 0)
++        assertEquals("taken", handed(asked), "The writer says that it stands nowhere")
++        counts = mapOf("insulin" to 3)
++        assertEquals("taken", handed(asked), "It stands three times, and not here")
++    }
++
++    @Test
++    fun onlyAnOpenPaperWithPagesSaysAnything() {
++        assertEquals("refused", handed(FoundTarget(closed, "insulin")), "He cannot open it yet")
++        val gate = files.files.last().id
++        for (other in listOf(gate, AssetId("nowhere"))) {
++            assertEquals("refused", handed(FoundTarget(other, "insulin")), "$other has no pages")
++        }
++        pages = null
++        assertEquals("refused", handed(asked), "Its pages are not in this evening, so nothing stands in it")
++    }
++
++    @Test
++    fun theListNamesItOnlyWhileItIsTrueAndThePageKnowsThatItIsAsked() {
++        val fields = buildJsonObject { put("missLimit", 2) }
++
++        fun listed(target: Target) =
++            open("search", listOf(option("Nowhere", target)), fields).use { time ->
++                val session = time.director
++                val frame = session.state.value
++                assertTrue(assertNotNull(session.fileAnswers(frame)).found)
++                session.searchOptions(frame, 2, 0L).map { it.label }
++            }
++        assertEquals(listOf("Nowhere"), listed(asked))
++        for (other in listOf(FoundTarget(paper, "line"), FoundTarget(closed, "insulin"))) {
++            assertEquals(emptyList(), listed(other), "$other")
++        }
++        open("search", listOf(option("Line", Target.Line(paper, 1))), fields).use { time ->
++            assertFalse(assertNotNull(time.director.fileAnswers(time.director.state.value)).found)
++        }
++    }
++}
