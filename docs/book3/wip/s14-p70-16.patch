@@ -1,0 +1,681 @@
+base: e149aafa9 book3/s14 (P70.16). First step: apply, then take the complexity out of answered() in BenchWords.kt (detekt: 11), record TableTest alone (table-*-w412dp-h915dp-*-1.5: the room stands there now), run the eight classes, hand in.
+diff --git a/app/src/test/kotlin/studio/app/book3/AwayInTheQuietTest.kt b/app/src/test/kotlin/studio/app/book3/AwayInTheQuietTest.kt
+new file mode 100644
+index 000000000..e3ca628be
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/AwayInTheQuietTest.kt
+@@ -0,0 +1,97 @@
++@file:Suppress("MagicNumber") // Nothing on the record, or one thing.
++
++package studio.app.book3
++
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.app.ActivityFrames
++import studio.app.SlicePlayer
++import studio.app.action
++import studio.app.labels
++import studio.engine.sitting.SittingReader
++import kotlin.test.assertEquals
++
++/**
++ * He has laid his paper down, and in the middle of the quiet something takes the room away from him. When he is back it is heard, or it
++ * lies on his table and he can lay it down again. It is on the record once.
++ */
++@RunWith(RobolectricTestRunner::class)
++@Config(
++    sdk = [Config.NEWEST_SDK],
++    application = HearingApp::class,
++    qualifiers = "w360dp-h568dp-mdpi",
++    shadows = [RoomEar::class, RoomAir::class],
++    instrumentedPackages = ["studio.media.audio"],
++)
++internal class AwayInTheQuietTest {
++    @get:Rule val frames = ActivityFrames()
++
++    @Test
++    fun backDoesNothing() = once("Back, to look something up", heard = true)
++
++    @Test
++    fun aTurnedPhoneKeepsItBeforeTheBench() = once("The phone is turned", heard = true)
++
++    @Test
++    fun whoIsAnHourAwayHasLaidItDown() = once("An hour away", heard = true)
++
++    @Test
++    fun theSettingsGiveItBack() = once("The settings")
++
++    @Test
++    fun theLibraryGivesItBack() =
++        once("The library") {
++            leave()
++            openParcel("The Last Word")
++        }
++
++    @Test
++    fun anAppThatIsEndedGivesItBack() = once("The app is ended with the table open")
++
++    /** [heard] by itself, or else laid down once more. */
++    private fun once(
++        road: String,
++        heard: Boolean = false,
++        go: SlicePlayer.() -> Unit = toolRoads.getValue(road),
++    ) = inTheHearing(frames) {
++        repeat(WHOLE) { if (state.interaction?.prompt != QUESTION) answerWithWords(null) }
++        rest()
++        layDown()
++        advanceUntil("the quiet") { RoomAir.now().hushed }
++        assertEquals(0, onTheRecord(), "$road: the quiet has only begun")
++        go()
++        advanceUntil("$road: the room") { TABLE in seen() }
++        repeat(FEW) { rest() }
++        if (heard) assertEquals(1, onTheRecord(), "$road: he has laid it down")
++        if (onTheRecord() == 0) {
++            layDown()
++            advanceUntil("$road: the room answers") { onTheRecord() > 0 }
++            repeat(FEW) { rest() }
++        }
++        assertEquals(1, onTheRecord(), road)
++    }
++
++    private fun SlicePlayer.layDown() {
++        for (words in listOf(PAPER, "Lay it down")) {
++            press(words, nodes().last { node -> node.labels().any { words in it } && node.action() != null })
++            settle(FEW)
++        }
++    }
++
++    private fun SlicePlayer.onTheRecord() =
++        SittingReader(session)
++            .view(state)
++            ?.exhibits
++            .orEmpty()
++            .count { it.mark.startsWith(HIS) }
++
++    private companion object {
++        const val QUESTION = "What do you ask her?"
++        const val PAPER = "Counter receipt"
++        const val HIS = "R-"
++        const val FEW = 4
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/RoomSoundTest.kt b/app/src/test/kotlin/studio/app/book3/RoomSoundTest.kt
+index fdf061933..4a7014036 100644
+--- a/app/src/test/kotlin/studio/app/book3/RoomSoundTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/RoomSoundTest.kt
+@@ -48,6 +48,19 @@ internal class RoomSoundTest {
+     @Test
+     fun hisPaperKnocksOnTheWoodOnce() = inTheHearing(frames) { assertEquals(1, knocks()) }
+ 
++    /** One knock, and then nothing at all until the room answers. */
++    @Test
++    fun theKnockIsAllHeHearsInTheQuiet() =
++        inTheHearing(frames) {
++            toTheTable()
++            press(PAPER)
++            val before = RoomEar.heard.size
++            press("Lay it down")
++            advanceUntil("the quiet") { RoomAir.now().hushed }
++            while (RoomAir.now().hushed) settle(1)
++            assertEquals(listOf(wood()), RoomEar.heard.drop(before))
++        }
++
+     @Test
+     fun whoHasTheSoundOffHearsNothingAndIsAnsweredAllTheSame() =
+         inTheHearing(frames) {
+@@ -111,13 +124,20 @@ internal class RoomSoundTest {
+         }
+ 
+     private fun SlicePlayer.layDown() {
++        toTheTable()
++        press(PAPER)
++        press("Lay it down")
++    }
++
++    private fun SlicePlayer.toTheTable() {
+         repeat(WHOLE) { if (state.interaction?.prompt != QUESTION) answerWithWords(null) }
+         assertEquals(QUESTION, state.interaction?.prompt)
+         rest()
+-        for (words in listOf(PAPER, "Lay it down")) {
+-            press(words, nodes().last { node -> node.labels().any { words in it } && node.action() != null })
+-            settle(FEW)
+-        }
++    }
++
++    private fun SlicePlayer.press(words: String) {
++        press(words, nodes().last { node -> node.labels().any { words in it } && node.action() != null })
++        settle(FEW)
+     }
+ 
+     /** How often paper falls on wood while he lays one down and the room answers. */
+@@ -126,10 +146,12 @@ internal class RoomSoundTest {
+         layDown()
+         advanceUntil("the room answers") { SittingReader(session).view(state)?.exhibits?.isNotEmpty() == true }
+         rest()
+-        val wood = activity.assets.openFd("cues/ui.paper.ogg").use { it.length }
++        val wood = wood()
+         return RoomEar.heard.drop(before).count { it == wood }
+     }
+ 
++    private fun SlicePlayer.wood() = activity.assets.openFd("cues/ui.paper.ogg").use { it.length }
++
+     private fun pass(ms: Int) = ShadowSystemClock.advanceBy(Duration.ofMillis(ms.toLong()))
+ 
+     private companion object {
+diff --git a/media/src/test/kotlin/studio/media/HushedPlaceTest.kt b/media/src/test/kotlin/studio/media/HushedPlaceTest.kt
+index bf4fc3f41..bca2f2d51 100644
+--- a/media/src/test/kotlin/studio/media/HushedPlaceTest.kt
++++ b/media/src/test/kotlin/studio/media/HushedPlaceTest.kt
+@@ -5,6 +5,7 @@ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.RuntimeEnvironment
+ import org.robolectric.annotation.Config
+ import org.robolectric.shadows.ShadowSystemClock
++import studio.media.audio.MediaBeds
+ import studio.media.audio.TitleSound
+ import studio.platform.Settings
+ import java.time.Duration
+@@ -64,6 +65,41 @@ internal class HushedPlaceTest {
+             assertEquals(before, bedLevel)
+         }
+ 
++    /** The wind of a dangerous hour is a sound of the place like any other, and the second that counts is such an hour. */
++    @Test
++    fun theWindSinksWithTheRoom() =
++        inARoom {
++            tension(HALF)
++            listen(LONG_MS)
++            listen(LONG_MS)
++            assertTrue(wind > SILENT)
++            hush(true, SINK_MS)
++            listen(SINK_MS)
++            assertEquals(SILENT, wind)
++            tension(HALF + HALF)
++            listen(LONG_MS)
++            assertEquals(SILENT, wind, "The hour grows more dangerous in the quiet")
++            hush(false, SINK_MS)
++            listen(SINK_MS)
++            assertTrue(wind > SILENT)
++        }
++
++    /** What begins to play in the middle of the quiet is not heard before it is over. */
++    @Test
++    fun aBedThatBeginsInTheQuietWaitsForItsEnd() =
++        inARoom {
++            val before = bedLevel
++            hush(true, SINK_MS)
++            listen(SINK_MS)
++            bed("crowd", SINK_MS)
++            assertEquals(SILENT, bedLevel)
++            listen(LONG_MS)
++            assertEquals(SILENT, bedLevel)
++            hush(false, SINK_MS)
++            listen(SINK_MS)
++            assertEquals(before, bedLevel)
++        }
++
+     /** Two papers, one right after the other: the second quiet begins while the first still sinks. */
+     @Test
+     fun aSecondQuietInTheMiddleOfTheFirstLeavesNoSilenceBehind() =
+@@ -94,6 +130,13 @@ internal class HushedPlaceTest {
+             assertEquals(before, bedLevel)
+         }
+ 
++    /** How loud the wind is under everything that lies over it. */
++    private val TitleSound.wind: Float
++        get() {
++            val air = TitleSound::class.java.getDeclaredField("atmosphere").apply { isAccessible = true }
++            return (air.get(this) as MediaBeds).level
++        }
++
+     private fun inARoom(play: TitleSound.() -> Unit) =
+         TitleSound(RuntimeEnvironment.getApplication()).use { sound ->
+             sound.update(Settings())
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/hearing/BenchWords.kt b/surfaces/src/main/kotlin/studio/surfaces/hearing/BenchWords.kt
+index 3a4cbc3c7..709c4b123 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/hearing/BenchWords.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/hearing/BenchWords.kt
+@@ -31,6 +31,8 @@ internal fun HearingState.answered(
+     tender: Tender,
+     lexicon: Lexicon,
+     called: Map<ContactId, String>,
++    /** What he has laid down. In the quiet he may have taken up another paper, and that one stays in his hand. */
++    laid: String? = table.reading?.id,
+     person: (String) -> Boolean = { true },
+ ) {
+     word =
+@@ -58,7 +60,7 @@ internal fun HearingState.answered(
+     val twice = (tender as? Tender.Refused)?.verdict as? ChainVerdict.SameVoice
+     if (twice != null) chain?.part(twice.first, twice.second)
+     if (tender == Tender.Sent) release()
+-    table.putBack()
++    if (table.reading?.id == laid) table.putBack()
+ }
+ 
+ /** Somebody is speaking. The paper goes back with its mark, and the bench says why. */
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlace.kt b/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlace.kt
+index 255f64e57..b0ac2c7c6 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlace.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlace.kt
+@@ -204,7 +204,7 @@ internal class HearingPlace(
+             state.hush.fall(paper, around.still, around.senses, back)
+         } finally {
+             before = null
+-            state.table.putBack()
++            state.table.landed()
+         }
+     }
+ 
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlugin.kt b/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlugin.kt
+index e733d6d7b..86236c927 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlugin.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingPlugin.kt
+@@ -271,6 +271,7 @@ public class HearingPlugin(
+                 tender,
+                 turn.around.lexicon,
+                 turn.view.called,
++                paper.paper.id,
+             ) { name -> cast.contacts.any { it.name == name } }
+             if (tender == Tender.Unmoved) turn.around.missed(session.state.value)
+             // Last, so that a word about a question that passed in the quiet is not wiped away.
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingScreen.kt b/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingScreen.kt
+index 9f15c8a8f..80c7bc54b 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingScreen.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/hearing/HearingScreen.kt
+@@ -117,7 +117,8 @@ internal fun hearing(
+             Box(
+                 Modifier.onSizeChanged { rail = it.height },
+             ) { room(plan, folded, wall = wall, still = still) }
+-            Box(Modifier.weight(END).onlyMeant(reading?.id to asked)) {
++            // A finger still taps where the paper lay when the quiet is over. What stands there now is not meant.
++            Box(Modifier.weight(END).onlyMeant(Triple(reading?.id, asked, state.hush.paper?.id))) {
+                 // A screen reader does not wander into what the paper covers.
+                 threeParts(
+                     if (reading == null) Modifier else Modifier.clearAndSetSemantics {},
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/hearing/Table.kt b/surfaces/src/main/kotlin/studio/surfaces/hearing/Table.kt
+index d6ae951ba..47b5f754e 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/hearing/Table.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/hearing/Table.kt
+@@ -122,6 +122,11 @@ internal class Table {
+         open = null
+     }
+ 
++    /** What he gave lies among the others again. What he has taken up since then stays in his hand. */
++    fun landed() {
++        given = null
++    }
++
+     /** Back among the others, with its mark. */
+     fun putBack() {
+         given = null
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/AfterTheQuietTest.kt b/surfaces/src/test/kotlin/studio/surfaces/AfterTheQuietTest.kt
+new file mode 100644
+index 000000000..3e93434e6
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/AfterTheQuietTest.kt
+@@ -0,0 +1,131 @@
++@file:Suppress("MagicNumber") // Where his thumb is, and how patient he is.
++
++package studio.surfaces
++
++import android.accessibilityservice.AccessibilityServiceInfo
++import android.view.accessibility.AccessibilityEvent
++import android.view.accessibility.AccessibilityManager
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.annotation.Config
++import org.robolectric.shadow.api.Shadow
++import org.robolectric.shadows.ShadowAccessibilityRecord
++import studio.script.model.ir.Target
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
++
++/** What a player meets in the quiet or right behind it. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class AfterTheQuietTest {
++    private val van = paperQuestion(vanLine)
++
++    /** Nothing answers for more than a second, so he taps again and again where "Lay it down" was. The last tap comes as the room answers. */
++    @Test
++    fun anImpatientFingerDoesNotCarryHimOutOfTheRoom() = impatient(TICKET, null)
++
++    @Test
++    fun anImpatientFingerDoesNotCoverTheAnswer() = impatient(GATE_BOOK, VAN)
++
++    private fun impatient(
++        paper: String,
++        line: String?,
++    ) {
++        val found = mutableListOf<String>()
++        for (letters in everyLetters) {
++            for (side in listOf(-60f, 0f, 60f)) {
++                sit(van, van, letters = letters) {
++                    pull(paper)
++                    line?.let(::pick)
++                    screen.advance(OVER)
++                    val at = checkNotNull(nodes().find(LAY)).sight().center + Offset(side, 0f)
++                    screen.touch(at)
++                    var taps = 0
++                    while (laid.isEmpty() && misses.isEmpty()) {
++                        check(++taps < 50) { "The room never answered" }
++                        screen.advance(BETWEEN)
++                        screen.touch(at)
++                    }
++                    screen.advance(FEW)
++                    if (attach != null) found += "Letters $letters, $side: he is out of the room, on his phone"
++                    val covered = nodes().find(LAY) != null
++                    if (covered) found += "Letters $letters, $side: another paper lies over the answer"
++                }
++            }
++        }
++        assertEquals(emptyList(), found)
++    }
++
++    /** For him the voice of the reader is the sound of the room. It says the last line again as soon as the paper has left his hand. */
++    @Test
++    fun aBlindPlayerHasTheQuietToo() {
++        shadowOf(manager()).run {
++            setEnabledAccessibilityServiceList(
++                listOf(AccessibilityServiceInfo().apply { feedbackType = AccessibilityServiceInfo.FEEDBACK_SPOKEN }),
++            )
++            setEnabled(true)
++            setTouchExplorationEnabled(true)
++        }
++        sit(van, van) {
++            pull(GATE_BOOK)
++            pick(VAN)
++            screen.advance(OVER)
++            val before = shadowOf(manager()).sentAccessibilityEvents.size
++            pick(LAY)
++            screen.advance(MOST_OF_IT)
++            val live = nodes().filter { SemanticsProperties.LiveRegion in it.config }.associateBy { it.id }
++            assertEquals(emptyList(), laid, "The room has answered already")
++            val said =
++                shadowOf(manager())
++                    .sentAccessibilityEvents
++                    .drop(before)
++                    .filter { it.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED }
++                    .mapNotNull { live[Shadow.extract<ShadowAccessibilityRecord>(it).virtualDescendantId] }
++                    .map { it.config.getOrNull(SemanticsProperties.ContentDescription).toString() }
++            assertEquals(emptyList(), said)
++        }
++    }
++
++    /** With a screen reader or a switch he can take the next paper up at once. It is put away again under his fingers, without a word. */
++    @Test
++    fun aPaperHeTakesUpInTheQuietStaysInHisHand() =
++        sit(van, van) {
++            pull(GATE_BOOK)
++            pick(VAN)
++            pick(LAY)
++            pull(TICKET)
++            if (nodes().find(LAY) == null) return@sit
++            screen.advance(OVER)
++            assertNotNull(nodes().find(LAY), "It was taken out of his hand")
++        }
++
++    @Test
++    fun nobodyIsThrownOutWhoTapsOnce() =
++        sit(van, van, letters = 1f) {
++            pull(TICKET)
++            screen.advance(OVER)
++            screen.touch(checkNotNull(nodes().find(LAY)).sight().center)
++            screen.advance(OVER)
++            assertNull(attach)
++            assertEquals(emptyList<Target>(), laid)
++            assertEquals(1, misses.size)
++        }
++
++    private fun manager(): AccessibilityManager =
++        checkNotNull(RuntimeEnvironment.getApplication().getSystemService(AccessibilityManager::class.java))
++
++    private companion object {
++        const val VAN = "21:12, in, one van"
++        const val OVER = 1_500L
++        const val BETWEEN = 150L
++        const val FEW = 64L
++        const val MOST_OF_IT = 400L
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/CompleteQuietTest.kt b/surfaces/src/test/kotlin/studio/surfaces/CompleteQuietTest.kt
+new file mode 100644
+index 000000000..d9bb7ae0c
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/CompleteQuietTest.kt
+@@ -0,0 +1,188 @@
++@file:Suppress("MagicNumber") // Dots of a picture and lines of a paper.
++
++package studio.surfaces
++
++import androidx.compose.runtime.CompositionLocalProvider
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.Target
++import studio.script.model.story.Sitting
++import studio.surfaces.hearing.HearingPlugin
++import studio.surfaces.hearing.RoomSound
++import studio.ui.kit.StudioTheme
++import studio.ui.kit.components.LocalHapticPlayer
++import studio.ui.kit.tokens.Haptics
++import studio.ui.phone.plugin.SurfaceRequest
++import studio.ui.phone.shell.LocalAnswerMiss
++import kotlin.test.assertEquals
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++/** The quiet as the player has it: every picture, every sound and every touch of it, and what his finger can do meanwhile. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class CompleteQuietTest {
++    private val van = paperQuestion(vanLine)
++    private val byTheBook = listOf(GATE_BOOK to VAN)
++
++    @Test
++    fun noPictureTellsWhatHisPaperIsWorth() {
++        val right = quiet(van, byTheBook)
++        alike(right, quiet(paperQuestion(vanLine, result = ChoiceResult.WRONG), byTheBook), "the wrong one")
++        alike(right, quiet(paperQuestion(Target.File(ticket)), byTheBook), "one that nobody has asked for")
++    }
++
++    /** Two proofs that carry it, and two that are one voice. The bench says so, the quiet before it does not. */
++    @Test
++    fun noPictureTellsWhetherTwoProofsHold() {
++        val slip = Target.Line(ticket, 1)
++        val both = listOf(TICKET to WEIGHT, GATE_BOOK to VAN)
++        val held = quiet(chainQuestion(setOf(vanLine, slip)), both)
++        val oneVoice =
++            quiet(chainQuestion(setOf(vanLine, slip)), both) { sitting ->
++                sitting.copy(voices = mapOf(gateBook.value to nell.value, ticket.value to nell.value))
++            }
++        alike(held, oneVoice, "one voice")
++    }
++
++    @Test
++    fun oneKnockAndOneTouchAndThenNothing() =
++        assertEquals("[knock, touch, sink]", quiet(van, byTheBook).last().substringAfter(' '))
++
++    /** Taps on what lies there fall on the paper before the bench, wherever the table is under it. */
++    @Test
++    fun aFingerPullsNothingUpInTheQuiet() {
++        for (letters in everyLetters) {
++            sit(van, van, letters = letters) {
++                pull(GATE_BOOK)
++                pick(VAN)
++                pick(LAY)
++                val other = checkNotNull(nodes().find(TICKET)) { "Letters $letters: no other paper" }
++                screen.touch(other.sight().center)
++                assertNull(nodes().find(LAY), "Letters $letters: another paper is in his hand")
++                screen.advance(OVER)
++                assertNull(nodes().find(LAY), "Letters $letters: another paper is in his hand afterwards")
++                assertEquals(listOf<Target>(Target.Against(atHome, vanLine)), laid, "Letters $letters")
++            }
++        }
++    }
++
++    /** It has left his hand: a screen reader finds nothing on it to read or to mark. */
++    @Test
++    fun hisPaperIsNotHeldAnyMore() =
++        sit(van, van) {
++            pull(GATE_BOOK)
++            pick(VAN)
++            pick(LAY)
++            assertEquals(emptyList(), nodes().filter { it.label == VAN || it.label == GATE_BOOK })
++        }
++
++    private class Senses : RoomSound {
++        val heard = mutableListOf<String>()
++
++        override fun knock() = note("knock")
++
++        override fun sink(ms: Int) = note("sink")
++
++        override fun rise() = note(RISE)
++
++        fun note(what: String) {
++            heard += what
++        }
++    }
++
++    private fun room(
++        hearing: HearingSession,
++        senses: Senses,
++        play: SpokenScreen.() -> Unit,
++    ) {
++        val plugin = HearingPlugin(hearing.session, hearing.cast, emptyList(), NoSitting, { senses })
++        val request = SurfaceRequest(plugin.kind, checkNotNull(hearing.state.interaction))
++        spokenScreen({
++            StudioTheme(dark = false, reduceMotion = false) {
++                hearingDesk {
++                    CompositionLocalProvider(
++                        LocalAnswerMiss provides { senses.note("miss") },
++                        LocalHapticPlayer provides { senses.note(if (it == Haptics.tick) "touch" else "$it") },
++                    ) { plugin.Surface(request, Desk(hearing).host) }
++                }
++            }
++        }, play)
++    }
++
++    /** Every picture from the moment he lets the last of [papers] go until the quiet is over, with all he has heard and felt. */
++    private fun quiet(
++        question: HearingQuestion,
++        papers: List<Pair<String, String>>,
++        sitting: (Sitting) -> Sitting = { it },
++    ): List<String> =
++        HearingSession(
++            testimony,
++            listOf(question, HearingQuestion(plainQuestion())),
++            sitting = sitting,
++        ).use { hearing ->
++            val senses = Senses()
++            val frames = mutableListOf<String>()
++            room(hearing, senses) {
++                for (paper in papers) {
++                    hold(listOf(paper))
++                    if (paper != papers.last()) {
++                        press(LAY)
++                        advance(OVER)
++                    }
++                }
++                senses.heard.clear()
++                press(LAY)
++                while (RISE !in senses.heard) {
++                    check(frames.size < LONGEST) { "The room never answered" }
++                    frames += "${look()} ${senses.heard}"
++                    advance(FRAME)
++                }
++            }
++            frames
++        }
++
++    private fun SpokenScreen.hold(papers: List<Pair<String, String>>) {
++        for ((paper, line) in papers) {
++            press(paper)
++            press(line)
++            advance(OVER)
++        }
++    }
++
++    private fun SpokenScreen.press(label: String) = nodes().first { it.clickable && it.label == label }.activate()
++
++    private fun SpokenScreen.look(): Int {
++        val seen = picture()
++        val dots = IntArray(seen.width * seen.height)
++        seen.getPixels(dots, 0, seen.width, 0, 0, seen.width, seen.height)
++        seen.recycle()
++        return dots.contentHashCode()
++    }
++
++    private fun alike(
++        one: List<String>,
++        other: List<String>,
++        paper: String,
++    ) {
++        val apart = one.indices.firstOrNull { one[it] != other.getOrNull(it) }
++        assertNull(apart, "$paper: another picture after ${apart?.times(FRAME)} ms")
++        assertEquals(one.size, other.size, "$paper: another length")
++        assertTrue(one.toSet().size > MOVES, "Nothing was seen to move")
++    }
++
++    private companion object {
++        const val VAN = "21:12, in, one van"
++        const val WEIGHT = "One van, 21:12, gross 2,140 kg."
++        const val RISE = "rise"
++        const val OVER = 1_000L
++        const val FRAME = 16L
++        const val LONGEST = 200
++
++        /** So many different pictures has the way over the rail at the least. */
++        const val MOVES = 5
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/HushTest.kt b/surfaces/src/test/kotlin/studio/surfaces/HushTest.kt
+index 46f285f20..7013755a0 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/HushTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/HushTest.kt
+@@ -32,6 +32,8 @@ import studio.ui.phone.plugin.SurfaceHost
+ import studio.ui.phone.plugin.SurfaceRequest
+ import studio.ui.phone.shell.LocalAnswerMiss
+ import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertNull
+ import kotlin.test.assertTrue
+ 
+ /** The quiet in virtual time, one frame after another. */
+@@ -93,6 +95,16 @@ internal class HushTest {
+         assertTrue("sink $SINK_MS" in sounds, "$sounds")
+         assertLasted(FRAME, sounds.indexOf("rise") - gone)
+         assertEquals("rise", sounds.last())
++        assertFalse(page.state.pen.stopped, "When he is back nobody writes any more")
++        assertNull(page.state.hush.paper, "When he is back it lies there for ever")
++    }
++
++    /** The clerk has stopped, too: what was not written in the quiet does not stand there all at once behind it. */
++    @Test
++    fun thePenDoesNotMakeUpForTheQuiet() {
++        val frames = Page(still = false).fall()
++        val over = frames.indexOfFirst { it.fallen && !it.lying }
++        assertTrue(frames[over + FEW].letters - frames[over - FIRST].letters <= FEW, "The line leapt")
+     }
+ 
+     @Test
+@@ -239,6 +251,7 @@ internal class HushTest {
+     private companion object {
+         const val FRAME = 16L
+         const val FRAMES = 120
++        const val FEW = 4
+         const val SLIDE_MS = 180L
+         const val QUIET_MS = 1_200L
+         const val SHORT_MS = 600L

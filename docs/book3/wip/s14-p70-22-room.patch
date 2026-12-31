@@ -1,0 +1,35 @@
+base: e149aafa9 book3/s14 (P70.22, the CTO's question). RED: all lines of the record are read in the room, but the walk begins at line 19 and not at line 1. First step: find out whether pull(-FAR) reaches the top of the record there, or sort the lines by number.
+diff --git a/app/src/test/kotlin/studio/app/book3/RecordInFilesTest.kt b/app/src/test/kotlin/studio/app/book3/RecordInFilesTest.kt
+index f1c92ec92..50382ff7b 100644
+--- a/app/src/test/kotlin/studio/app/book3/RecordInFilesTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/RecordInFilesTest.kt
+@@ -76,6 +76,21 @@ internal class RecordInFilesTest {
+             assertTrue("Record" !in seen(), "each has its day beside it: ${seen()}")
+         }
+ 
++    /** At a question in words nobody lets him out to his files. He needs none: every line can be read in the room, and the question waits. */
++    @Test
++    @Config(qualifiers = "w360dp-h568dp-mdpi")
++    fun atAQuestionInWordsTheWholeRecordLiesBeforeHim() =
++        inTheHearing(frames) {
++            answersUntil { state.interaction?.prompt == PLEA }
++            settle(STILL)
++            val read = readsAll()
++            photo("record-in-the-room")
++            assertEquals(said().size, read.size, "$read")
++            for ((line, words) in read.zip(said())) assertTrue(words in line, "$words: $line")
++            assertEquals(PLEA, state.interaction?.prompt)
++            assertNotNull(offers("Strike the whole charge"), "he is still asked: ${seen()}")
++        }
++
+     /** He knows who said it or what was said, and not where. */
+     @Test
+     @Config(application = HearingApp::class)
+@@ -236,6 +251,7 @@ internal class RecordInFilesTest {
+ 
+     private companion object {
+         const val QUESTION = "What do you ask her?"
++        const val PLEA = "Which paper do you sign?"
+         const val STATION = "I. Odell, Quay Street station"
+         const val EVERY_ANSWER = 40
+         const val FAR = 100_000f
