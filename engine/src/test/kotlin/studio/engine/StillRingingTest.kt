@@ -44,6 +44,16 @@ internal class StillRingingTest {
         }
     }
 
+    /** Nobody asks him anything: she rings, and a minute later she has given up. It has still rung twice. */
+    @Test
+    fun aRingInVainRingsTwiceAlsoWhenTheEveningIsInAHurry() {
+        val rows = opening + event("missed") + maa.says("Well?", "21:01") + after
+        CallLoop(evening(rows)).use { v ->
+            v.until { call is CallState.Ringing }
+            assertEquals(TWO_RINGS, v.until { call == CallState.Idle })
+        }
+    }
+
     /** Whoever takes the call a second before the evening is over has no less time than somebody a second later. */
     @Test
     fun whoeverTakesTheCallInTheLastSecondHasTheWholeTimeToAnswer() {
@@ -83,6 +93,43 @@ internal class StillRingingTest {
         }
     }
 
+    /** What was due while it rang comes at once when it is over, and what is due later is not late. */
+    @Test
+    fun aRingInVainMovesOnlyWhatWasDueWhileItRang() {
+        val rows = opening + event("missed") + maa.says("Well?", "21:01") + maa.says("So?", "21:10") + after
+        CallLoop(evening(rows)).use { v ->
+            v.untilRow(OPENS)
+            val start = v.nowMs
+            v.until { call is CallState.Ringing }
+            v.until { call == CallState.Idle }
+            assertEquals(NOTHING, v.untilRow(WELL))
+            v.untilRow(WELL + 1)
+            assertEquals(END / 2, v.nowMs - start)
+            v.untilRow(WELL + 2)
+            assertEquals(END, v.nowMs - start)
+        }
+    }
+
+    /** The evening ends while it rings, and he looks elsewhere. Its last message comes by itself all the same. */
+    @Test
+    fun aRingThatOutlivesTheEveningLeavesItsLastMessageOnTime() {
+        val rows = opening.dropLast(1) + maa.says("Now!", "21:19") + event("incoming") + event("missed") + after
+        val (point, step) =
+            CallLoop(evening(rows)).use { v ->
+                v.untilRow(OPENS)
+                v.now { focus(CallLoop.chat) }
+                v.until { call is CallState.Ringing }
+                v.pass(SECOND + SECOND)
+                assertIs<CallState.Ringing>(v.call)
+                v.loop.snapshot() to v.step
+            }
+        CallLoop(evening(rows), point, step).use { v ->
+            assertEquals(TWO_RINGS - SECOND - SECOND, v.until { call == CallState.Idle })
+            assertEquals(NOTHING, v.until { mode == DirectorMode.HOLDING || mode == DirectorMode.ENDED })
+            assertEquals(rows.count { it !is Op.Enter }, v.screen.revealed)
+        }
+    }
+
     private fun evening(
         rows: List<Op>,
         vararg more: Pair<String, kotlinx.serialization.json.JsonObject>,
@@ -99,9 +146,12 @@ internal class StillRingingTest {
     private companion object {
         const val ASKED = 0
         const val OPENS = 1
+        const val WELL = 4
+        const val NOTHING = 0L
         const val SECOND = 1_000L
         const val EIGHT_S = 8
         const val EIGHT = 8_000L
+        const val TWO_RINGS = 6_000L
         const val END = 20_000L
         const val END_S = 20.0
     }

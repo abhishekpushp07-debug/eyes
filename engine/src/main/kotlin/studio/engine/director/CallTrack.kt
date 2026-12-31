@@ -46,6 +46,9 @@ internal class CallTrack(
     /** The phone has rung long enough to be believed. */
     var rung = false
 
+    /** It rings to its end now, whatever is due. */
+    var ringsOut = false
+
     /** The last thing on the screen was a call. It has taken its time already. */
     var freed = false
         private set

@@ -184,7 +184,8 @@ internal fun Playback.runClocks(live: Boolean) {
     if (current.mode == DirectorMode.ENDED) clocks.span = null
     val seen = live && !clocks.covered
     if (seen && clocks.overdue) endClocks()
-    clocks.closeSpent()
+    // What was due while it rang still comes as a row of that evening: at once, and without waiting for his eyes.
+    if (!calls.ringsOut) clocks.closeSpent()
     val asked = if (current.mode == DirectorMode.IDLE) queue.isEmpty() && !hidden else awaitsReturn()
     clocks.run(seen && inHand, asked)
     showClocks()

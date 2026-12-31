@@ -59,13 +59,14 @@ private fun Playback.enqueueWords(lasts: () -> Long) {
     queue.add { calls.speech.heard() }
 }
 
-/** Two whole rings at least. A tap or a faster pace does not hurry them, only a robot does. */
+/** Two whole rings at least. A tap, a faster pace or a row that is due does not hurry them, only a robot does. */
 private fun Playback.enqueueRing(due: () -> Boolean) {
     var rings = false
     queue.add {
         rings = calls.waits && !calls.rung && due()
         if (!rings) return@add
         calls.rung = true
+        calls.ringsOut = true
         current = current.copy(mode = DirectorMode.HOLDING)
         fixedWait(TWO_RINGS_MS, if (rhythm == Pace.INSTANT) Pace.INSTANT else Pace.NORMAL)
     }

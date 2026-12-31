@@ -63,8 +63,8 @@ internal fun Playback.comeAnyway() {
     current = current.copy(mode = DirectorMode.REVEALING, nudge = null)
 }
 
-/** Typing, gaps and holds are cut to fit: no wait may push the next moment. */
-internal fun Playback.fitted(ms: Long): Long = minOf(ms, momentMs() ?: ms)
+/** Typing, gaps and holds are cut to fit: no wait may push the next moment. Only a ring that has begun rings on. */
+internal fun Playback.fitted(ms: Long): Long = if (calls.ringsOut) ms else minOf(ms, momentMs() ?: ms)
 
 internal fun Playback.passed(
     ctx: Ctx,
