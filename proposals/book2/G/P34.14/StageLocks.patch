@@ -1,0 +1,46 @@
+--- a/BindingFile.kt
++++ b/BindingFile.kt
+@@ -125,12 +125,15 @@
+ 
+         public fun read(path: Path): Outcome<BindingFile> = read(path, false)
+ 
++        internal fun readWithStageLocks(path: Path): Outcome<BindingFile> = read(path, false, stageLocks = true)
++
+         /** The standalone page reader accepts files that contain unrelated tables. */
+         internal fun infoBlocks(path: Path): Outcome<List<BindingBlock>> = read(path, true).map { it.blocks("info") }
+ 
+         private fun read(
+             path: Path,
+             infoOnly: Boolean,
++            stageLocks: Boolean = false,
+         ): Outcome<BindingFile> =
+             TomlSource.read(path).flatMap { source ->
+                 val name = path.fileName.toString()
+@@ -144,7 +147,7 @@
+                         }
+                         (value as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapIndexed { i, data ->
+                             val block = BindingBlock(data, SourceRef(name, source.line("$kind[$i]")))
+-                            validate(kind, block, problems)
++                            validate(kind, block, problems, stageLocks)
+                             block
+                         }
+                     }
+@@ -155,11 +158,18 @@
+             kind: String,
+             block: BindingBlock,
+             problems: MutableList<Problem>,
++            stageLocks: Boolean = false,
+         ) {
+             if (kind == "choice" && rules.count(block.data::containsKey) > ONE_RULE) {
+                 problems.add(invalid(block.ref, "Choose just one list rule per question"))
+             }
+             for (key in block.data.keys) {
++                if (stageLocks && kind == "stage" && (key == "lock" || key == "settle")) {
++                    val raw = block.data.getValue(key)
++                    val valid = if (key == "lock") boolean(raw) else number(raw)
++                    if (!valid) problems.add(invalid(block.ref, "Check the TOML value type for stage.$key"))
++                    continue
++                }
+                 if (key !in keys[kind].orEmpty()) problems.add(invalid(block.ref, "Unknown key $kind.$key"))
+                 val child = "$kind.$key"
+                 if (child in keys) {
