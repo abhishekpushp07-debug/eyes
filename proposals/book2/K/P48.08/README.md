@@ -16,7 +16,7 @@ The third argument is the unchanged J30 P43.08 policy. The runner verifies SHA-2
 `27617042ed0c674054c94db457feee43c1571b5a0331c09eb78c337212e00fe6`.
 The optional fourth argument points to K containing P48.07. The runner verifies both
 synthetic header sources. Eleven compiler tests use a temporary kernel AssetId.
-Eight service tests exercise the J policy and K extension in the same package. When reconciling
+Ten service tests exercise the J policy and K extension in the same package. When reconciling
 the two PrefetchPolicy.kt files, append the extension to the existing policy and retain J’s code.
 
 ## Budget and cut the same accepted files
@@ -54,8 +54,11 @@ Neither verifies file identity. P48.20 still uses the separate film limit direct
   drain a stale or ineligible one before starting anything else. Route active required transfers
   to J. A transfer in the reserved video namespace marked current is inconsistent.
   Cancel that optional key even if a new edition uses the same unit name. Resume with a fresh
-  snapshot after the slot drains. File versions belong to the coordinator and its opened
-  sources. This policy cannot authorize playback or invalidate a viewer.
+  snapshot after the slot drains. Supply one title and edition across the required catalogue.
+  Even a verified next episode and its matching companion can both be stale after replacement.
+  A conflicting row blocks the optional fetch and retires an active companion. If no row exposes
+  the change, only the coordinator can detect it. The coordinator must pin the version of each
+  opened source. This policy cannot authorize playback or invalidate a viewer.
   With the slot empty, J's ordinary demand wins. Consider video only after J is idle and
   every required file of N+1 is verified. Never promote a companion to a required transfer.
   Reclaim verified companions before required files. These decisions perform no I/O.

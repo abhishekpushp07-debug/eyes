@@ -68,6 +68,28 @@ class VideoPrefetchTest {
         }
     }
 
+    private val current = Asset(FileKey("sample", 1, "episode", "v2"), Status.Verified)
+    private val mixed = facts.copy(trigger = Trigger.Entered, catalogue = mapOf(1 to listOf(current), 2 to listOf(base)))
+
+    @Test fun aVerifiedPreviousEditionCannotStartACompanionAfterReplacement() {
+        val next = base.copy(key = base.key.copy(version = "v2"))
+        val aligned = mixed.copy(catalogue = mixed.catalogue + (2 to listOf(next)))
+        val offer = optional.copy(key = optional.key.copy(version = "v2"))
+        assertEquals(Decision.Fetch(offer.key, false), policy.videoDecision(aligned, offer, true, false))
+        assertEquals(Decision.Idle, policy.videoDecision(mixed, optional, true, false))
+    }
+
+    @Test fun retireTheOldCompanionEvenWhenItsMatchingRequiredFileRemainsInstalled() {
+        val pending = current.copy(status = Status.Missing)
+        val demand = mixed.copy(trigger = Trigger.CurrentRequested, catalogue = mixed.catalogue + (1 to listOf(pending)))
+        val transfer = Transfer(pending.key, current = true)
+        assertEquals(Decision.Fetch(pending.key, true), policy.decide(demand))
+        assertEquals(Decision.Idle, policy.decide(demand, transfer))
+        assertEquals(Decision.Idle, policy.videoDecision(demand, optional, true, false, transfer))
+        val retired = Transfer(optional.key, current = false)
+        assertEquals(Decision.CancelPartial(retired.file), policy.videoDecision(mixed, optional, true, false, retired))
+    }
+
     @Test fun aCurrentFlagCannotKeepARetiredCompanionAlive() {
         val next = optional.copy(key = optional.key.copy(version = "v2"))
         val replacement = base.copy(key = base.key.copy(version = "v2"))

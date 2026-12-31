@@ -36,9 +36,10 @@ fun PrefetchPolicy.videoDecision(
     val required = catalogue[key.chapter].orEmpty()
     val eligible = event && chapter in 1 until Int.MAX_VALUE && key.chapter == chapter + 1 &&
         key.title == title && (chapter == 1 || completed.any { it.first == title && it.second == chapter - 1 }) &&
+        catalogue.values.all { files -> files.all { it.key.title == title && it.key.version == key.version } } &&
         required.isNotEmpty() && required.distinctBy { it.key.name }.size == required.size && required.all {
-            it.status == Status.Verified && it.key.title == title && it.key.chapter == key.chapter &&
-                it.key.version == key.version && it.key.name.isNotBlank() && !it.key.name.startsWith("video_")
+            it.status == Status.Verified && it.key.chapter == key.chapter &&
+                it.key.name.isNotBlank() && !it.key.name.startsWith("video_")
         } && !lite && wifi && network == Network.Unmetered && companion.fits && active?.fits != false
     return when {
         active != null && (!eligible || companion.status !in listOf(Status.Missing, Status.Staged)) ->
