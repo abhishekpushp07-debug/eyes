@@ -81,17 +81,37 @@ internal class P70RoadsTest {
     @Test
     fun afterThreeMissesEveryWordCanBeReached() =
         largest {
-            repeat(MANY) { if (state.interaction?.prompt != CLAIM) answerWithWords(null) }
-            layDown("Label, carbon copy")
-            for (paper in listOf("Counter receipt", "Night register", "Counter receipt")) {
-                if ("Proof 2 of 2: still empty." !in seen()) pressOn("Proof 2 of 2")
-                layDown(paper)
-                settle(QUIET)
-            }
+            missesThreeTimes()
             val words = goesOn("in words", "One of hers, and Bea's message", "House rules", pull = -FAR)
             activity.tapAt(words.boundsInWindow.center, "one of hers") { settle(1) }
             advanceUntil("it goes on") { state.interaction?.prompt != CLAIM }
         }
+
+    /** The row under his finger is the answer that is heard, wherever it stands in the list. */
+    @Test
+    fun theLastRowIsNotTheAnswerOfAnotherOne() =
+        largest {
+            missesThreeTimes()
+            pressOn("I have nothing more")
+            advanceUntil("it goes on") { state.interaction?.prompt != CLAIM }
+            advanceUntil("the bench answers") { recorded().any { "I have what I have" in it } }
+            assertEquals(emptyList(), recorded().filter { "one voice" in it })
+        }
+
+    private fun SlicePlayer.recorded(): List<String> =
+        assertNotNull(SittingReader(session).view(state))
+            .record.lines
+            .map { it.text }
+
+    private fun SlicePlayer.missesThreeTimes() {
+        repeat(MANY) { if (state.interaction?.prompt != CLAIM) answerWithWords(null) }
+        layDown("Label, carbon copy")
+        for (paper in listOf("Counter receipt", "Night register", "Counter receipt")) {
+            if ("Proof 2 of 2: still empty." !in seen()) pressOn("Proof 2 of 2")
+            layDown(paper)
+            settle(QUIET)
+        }
+    }
 
     /** Along the edge there is room for one or two papers in these letters. He pulls until he sees the one he wants. */
     private fun SlicePlayer.layDown(paper: String) {

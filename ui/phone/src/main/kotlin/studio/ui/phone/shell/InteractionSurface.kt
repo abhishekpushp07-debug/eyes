@@ -152,7 +152,7 @@ private fun TitleSession.submitInput(
 private fun ToolChoices.forHiddenOptions(
     frame: SessionState,
     prompt: InteractionView,
-): List<OptionView>? = if (prompt.options.isEmpty()) options(frame) else null
+): List<OptionView>? = options(frame).takeIf { prompt.options.isEmpty() || it.size > prompt.options.size }
 
 private fun ToolChoices?.submitExtra(
     current: SessionState,
