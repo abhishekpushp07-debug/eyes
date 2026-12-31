@@ -317,6 +317,20 @@ class BenchPlanTest(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         numbers([FLOOR], rows, playback_traces=traces)
 
+    def test_clip_rows_cannot_hide_two_failures_by_splitting_one_phone_across_runs(self):
+        late = replace(CLIP, value='601')
+        fast = replace(CLIP, run='B', value='600')
+        slow = with_step(replace(STEP, run='B', value='201'), 200_000_001)
+        one, two = playback(late, 600_000_001), playback(fast, 600_000_000)
+        for first, step, trace in ((late, STEP, one), (fast, slow, two)):
+            report = numbers([FLOOR], [first, step], clip_plan=PLAN, playback_traces=[trace])
+            self.assertEqual(1, report.count(' | fail |'))
+        for rows, traces in (([fast, STEP], [two]), ([fast, PROOF], [two]),
+                             ([slow, TIMING, PROOF], []), ([slow, PROOF], [])):
+            for order in (rows, rows[::-1]):
+                with self.subTest(keys=[r.key for r in order]), self.assertRaises(ValueError):
+                    numbers([FLOOR], order, clip_plan=PLAN, playback_traces=traces)
+
     def test_raw_playback_identity_and_plan_must_agree_for_either_metric(self):
         saved = playback(CLIP)
         drops = replace(CLIP, key='droppedPerMin', playback_seconds=60, value='3')
@@ -434,7 +448,7 @@ class BenchPlanTest(unittest.TestCase):
     def test_clip_fixture_and_seed_must_match_within_run_and_across_phones(self):
         proof = replace(CLIP, key='wrongSeeksOf50', value='0', attempts=50)
         phone = replace(FLOOR, label='other', tier='Reference')
-        for row in (TIMING, replace(CLIP, run='B'), replace(CLIP, phone=phone, run='C')):
+        for row in (TIMING, CLIP, replace(CLIP, phone=phone, run='C')):
             for other in (replace(row, fixture=2), replace(row, seed=1), replace(row, seed=1 << 48)):
                 traces = [playback(other)] if row.key == 'firstFrameMs' else []
                 for pair in ([proof, other], [other, proof]):

@@ -277,6 +277,7 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=()):
             raise ValueError('Need a nonnegative Int drop count')
         playback[trace.phone] = trace, millis(trace.first_moving_ns)
     runs = {}
+    clip_runs = {}
     clip_fixture = None
     clip_key = None
     for sample in readings:
@@ -309,6 +310,8 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=()):
             raise ValueError('Unexpected denominator')
         # P48.24 draws 50 distinct seeks from one fixture shared by both phones.
         if sample.driver == CLIP_DRIVER:
+            if clip_runs.setdefault(phone, sample.run) != sample.run:
+                raise ValueError('All clip readings for one phone must come from one run')
             if type(sample.frame_count) is not int or not 50 <= sample.frame_count <= 90_000:
                 raise ValueError('Need the measured clip frame count')
             if type(sample.fixture) is not int or not 1 <= sample.fixture <= 2_147_483_647:
@@ -371,7 +374,7 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=()):
             raise ValueError('Unused playback trace')
         if 'seekMs' in values:
             proof = values.get('wrongSeeksOf50')
-            if not proof or proof[1] != values['seekMs'][1] or proof[2] != 'pass':
+            if not proof or proof[2] != 'pass':
                 raise ValueError('Seek time needs 50 correct seeks on this phone and run')
     lines = ['# P47.22 · Benchmarks by phone', '', 'Isolated draft. Each phone is reported separately.',
              'The dry plan lists the phone rows and their proposed sources. No device adapter is connected.',

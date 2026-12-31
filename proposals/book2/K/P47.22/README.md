@@ -9,7 +9,7 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The 29 tests read its `tools/device/bench_all.py` declarations and the Floor and Reference
+The 30 tests read its `tools/device/bench_all.py` declarations and the Floor and Reference
 budgets in `docs/book1/slice.toml`. The runner checks shell syntax, saves a dry plan and compares
 the blank report against `--template`. This projection never invokes the inherited collector.
 Keep that collector, its observations, regression baselines and reports intact at integration.
@@ -49,7 +49,9 @@ A phone without the eligible route contributes no scored timing for that route.
 Every P48.24 reading needs integer `frame_count` from 50 to 90,000 inclusive, `fixture`
 and `seed`. Use a provisional positive Int fixture alias (1 through 2,147,483,647)
 and the exact signed Long seed supplied to P48.24, including zero or negative values.
-Reserve these three fields for clips. All clip readings across runs and phones must
+Reserve these three fields for clips. P48.24 returns one run per phone. Keep that run ID
+for every clip metric from the phone, even when reporting only some of the metrics. Keep
+retries in separate reports and use distinct IDs for different phones. All clip readings must
 agree on the build ID, fixture alias, frame count and seed. Playback, step and seek timing traces must
 also name the same key frame. P48.24 assumes fixture identity upstream. Keep the verified
 alias mapping and all 50 ordered requests with the raw trace.
