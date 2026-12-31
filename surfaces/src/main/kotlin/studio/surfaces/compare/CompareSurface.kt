@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import studio.ui.kit.Studio
+import studio.ui.phone.shell.writtenList
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -90,10 +92,30 @@ internal class Wipe(
     private val selection = CompareState()
     var fraction by mutableFloatStateOf(selection.divider)
         private set
-    var held by mutableStateOf(initialHold)
+
+    /** The switch of a screen reader. It stays as it was left, also behind a closed screen. */
+    private var switched by mutableStateOf(initialHold)
+
+    /** A finger or a key, and only as long as it is down. */
+    private var pressed by mutableStateOf(false)
+    val held: Boolean get() = switched || pressed
 
     init {
         set(start)
+    }
+
+    fun switch() {
+        switched = !held
+        pressed = false
+    }
+
+    fun press() {
+        pressed = true
+    }
+
+    fun release() {
+        pressed = false
+        switched = false
     }
 
     fun set(value: Float): Boolean {
@@ -101,6 +123,15 @@ internal class Wipe(
         val changed = selection.divider != fraction
         fraction = selection.divider
         return changed
+    }
+
+    companion object {
+        /** A finger that was down is not saved: nobody would lift it again. */
+        val Saver =
+            writtenList<Wipe>({ listOf(it.fraction, it.switched) }) { kept ->
+                val start = kept.firstOrNull() as? Float
+                start?.takeIf(Float::isFinite)?.let { Wipe(it, true in kept) }
+            }
     }
 }
 
@@ -111,7 +142,7 @@ internal fun CompareImages.compareSurface(
     style: TextStyle,
     onTap: (ImagePoint) -> Unit,
     frame: Modifier = Modifier,
-    wipe: Wipe = remember(earlier, later) { Wipe() },
+    wipe: Wipe = rememberSaveable(earlier, later, saver = Wipe.Saver) { Wipe() },
 ) {
     val images = this
     val halo = Studio.colors.surface0
@@ -215,18 +246,18 @@ private fun holdEarlier(
                     role = Role.Button
                     stateDescription = if (wipe.held) labels.showingEarlier else labels.showingBoth
                     onClick {
-                        wipe.held = !wipe.held
+                        wipe.switch()
                         true
                     }
                 }.onKeyEvent { key ->
                     if (key.key != Key.Spacebar && key.key != Key.Enter) return@onKeyEvent false
                     keyHeld = key.type == KeyEventType.KeyDown
-                    wipe.held = keyHeld
+                    if (keyHeld) wipe.press() else wipe.release()
                     true
                 }.onFocusChanged {
                     if (!it.isFocused && keyHeld) {
                         keyHeld = false
-                        wipe.held = false
+                        wipe.release()
                     }
                 }.focusable()
                 .holdWhilePressed(wipe),
@@ -237,11 +268,11 @@ private fun Modifier.holdWhilePressed(wipe: Wipe): Modifier =
     pointerInput(wipe) {
         detectTapGestures(
             onPress = {
-                wipe.held = true
+                wipe.press()
                 try {
                     tryAwaitRelease()
                 } finally {
-                    wipe.held = false
+                    wipe.release()
                 }
             },
         )
