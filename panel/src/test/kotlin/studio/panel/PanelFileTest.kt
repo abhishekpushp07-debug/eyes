@@ -98,6 +98,32 @@ class PanelFileTest {
         assertEquals(listOf(given), assertNotNull(PanelFile.read(text)).words)
     }
 
+    /** Whoever writes by hand that the hardest thing was "yes" stands in no count. */
+    @Test
+    fun anAnswerToAnotherQuestionIsNone() {
+        val right = PanelRecord.Answer(at, day, AfterQuestion.HARDEST, AfterAnswer.PEOPLE)
+        val wrong = file.lineFor(right).orEmpty().replace("who is who", "yes")
+        val read = assertNotNull(PanelFile.read(file.text() + wrong))
+        assertEquals(everyKind, read.records)
+        assertEquals(ONCE, read.skipped)
+    }
+
+    /** The same for what stands around them: the first line, his yes and his own words, sign for sign. */
+    @Test
+    fun noTimeAndNoNameStandsAroundTheRecords() {
+        val words = PanelWords(at, day, "For you", ticked = true)
+        val bare = PanelFile(mark, PanelYes(ONCE, ONCE, ONCE, day), words = listOf(words))
+        val place = """{"season":1,"episode":2,"line":41,"edition":20000}"""
+        assertEquals(
+            """
+            {"kind":"panel","format":1,"mark":"${mark.value}","handed":"2024-10-04"}
+            {"kind":"yes","promise":1,"counts":1,"road":1,"day":"2024-10-04"}
+            {"kind":"words","at":$place,"day":"2024-10-04","text":"For you","ticked":true}
+            """.trimIndent(),
+            bare.text(day),
+        )
+    }
+
     /** A new field has to be added here by hand, by somebody who has asked himself what it could give away. */
     @Test
     fun noFieldCanHoldATimeANameOrAWordOfTheStory() {

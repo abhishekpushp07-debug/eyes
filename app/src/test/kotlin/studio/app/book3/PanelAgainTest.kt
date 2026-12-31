@@ -22,6 +22,7 @@ import studio.app.tap
 import studio.panel.PanelDay
 import studio.panel.PanelFile
 import studio.panel.PanelLine
+import studio.panel.PanelPaper
 import studio.panel.PanelRecord
 import studio.script.model.words.P57AfterWords
 import studio.script.model.words.P57PageWords
@@ -180,7 +181,9 @@ internal class PanelAgainTest : PanelScreens() {
                 Intent().setData(place),
             )
             await { file.toString().isNotEmpty() }
-            assertEquals(PanelFile.read(pages), assertNotNull(PanelFile.read(file.toString())))
+            val handed = assertNotNull(PanelFile.read(file.toString()))
+            assertNotNull(handed.paper.handed)
+            assertEquals(PanelFile.read(pages), handed.copy(paper = PanelPaper()))
         }
 
     private fun finishesAnEpisode() {

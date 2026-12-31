@@ -196,6 +196,20 @@ class PanelDeskTest {
         assertEquals(emptyList(), nextStart().replies(build))
     }
 
+    /** A file without its day calls nobody silent, and what he deleted since the last one would still be counted. */
+    @Test
+    fun whatHeHandsInSaysOnWhichDay() {
+        val desk = nextStart().apply { agree(yes) }
+        desk.lost(at(ONE), null)
+        val first = assertNotNull(PanelFile.read(desk.handOver()))
+        assertEquals(desk.page.value.copy(paper = PanelPaper(clock.day)), first)
+        assertNull(onDisk()?.paper?.handed)
+        desk.erase()
+        tomorrow()
+        val second = assertNotNull(PanelFile.read(desk.handOver()))
+        assertEquals(emptySet(), PanelReport.of(listOf(first, second)).lines.keys)
+    }
+
     @Test
     fun whatHeTakesBackIsGone() {
         val desk = nextStart()
