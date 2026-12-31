@@ -1,5 +1,6 @@
 package studio.apps.chat
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
@@ -47,6 +48,7 @@ internal class ChannelComposerTest {
         pace: Pace = Pace.INSTANT,
         still: Boolean = false,
         settle: Boolean = true,
+        skin: ChatKind = ChatKind.CHAT,
         check: ComposeView.(MediaSession) -> Unit,
     ) = asked(pace).use { time ->
         val owner = time.director
@@ -59,7 +61,9 @@ internal class ChannelComposerTest {
             }
         val host = SessionPhoneHost(owner, title, routes, graph.services) {}
         withConversation(content = {
-            StudioTheme(reduceMotion = still) { key(shown.value) { liveConversation(host, shown.value) {} } }
+            CompositionLocalProvider(LocalChatSkin provides Skin.forKind(skin)) {
+                StudioTheme(reduceMotion = still) { key(shown.value) { liveConversation(host, shown.value) {} } }
+            }
         }) { view ->
             if (settle) view.run(time)
             view.check(time)
@@ -248,6 +252,16 @@ internal class ChannelComposerTest {
             assertEquals(before, written(WORDS).black(), "back from the sheet it is the same picture")
             assertTrue(HERE in labels() && ELSEWHERE in labels())
             assertEquals(listOf(WAIT), time.said(TOVE_CHAT))
+        }
+    }
+
+    /** The pages of the text messages never say who is online, so nothing there would tell him why the words stop. */
+    @Test
+    fun whereTheHeaderCannotShowTheSignTheWordsDoNotStop() {
+        ChannelFixture(watched = true).play(Pace.NORMAL, settle = false, skin = ChatKind.MESSAGES) { time ->
+            assertTrue(Watch.sign(time.director.state.value, TOVE_CHAT) != null, "the story has one")
+            assertEquals(WORDS, written(WORDS).black())
+            assertTrue("Your message, $WORDS" in labels(), "${labels()}")
         }
     }
 

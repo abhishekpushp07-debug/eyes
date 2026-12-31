@@ -1,7 +1,9 @@
 package studio.apps.chat
 
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -86,6 +88,8 @@ internal class WatchedRoadTest {
         phone.host.close()
     }
 
+    private fun SemanticsNode.lines() = config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+
     /** What the header says from the moment he sends, one after the other. */
     private fun headings(vararg before: Op): List<String> {
         val pack = hers(*before)
@@ -100,6 +104,8 @@ internal class WatchedRoadTest {
                     view.settleChat(1)
                     found += heading().orEmpty()
                 }
+                val line = Words.of("en").text(P53Words.ONLINE_ELSEWHERE, "online" to "online")
+                assertTrue(view.chatNodes().none { line in it.lines() }, "the heading says it, so the line does not")
             }
         }
         return found.toList()

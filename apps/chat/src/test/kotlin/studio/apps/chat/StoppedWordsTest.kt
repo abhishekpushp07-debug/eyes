@@ -2,6 +2,9 @@ package studio.apps.chat
 
 import android.os.SystemClock
 import android.view.MotionEvent
+import android.view.MotionEvent.ACTION_DOWN
+import android.view.MotionEvent.ACTION_MOVE
+import android.view.MotionEvent.ACTION_UP
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.ComposeView
@@ -78,8 +81,8 @@ internal class StoppedWordsTest {
     }) { it.check(signed) }
 
     /** Both buttons and the words: where they stand and how large they are. */
-    private fun ComposeView.places() =
-        chatNodes().filter { it.chatLabel() != null }.map { it.boundsInRoot } to written(ChannelFixture.WORDS).size
+    private fun ComposeView.places(words: String = ChannelFixture.WORDS) =
+        chatNodes().filter { it.chatLabel() != null }.map { it.boundsInRoot } to written(words).size
 
     @Test
     fun whenTheSignComesTheWordsHeHasReadStayAndSendGrowsCalm() {
@@ -183,6 +186,42 @@ internal class StoppedWordsTest {
                 assertTrue(button.size.width >= 48 && button.size.height >= 48)
                 assertEquals(button.size.width, button.boundsInRoot.width.toInt())
             }
+        }
+    }
+
+    /** More words than the smallest phone has room for. They begin at the first, and his finger brings him to the last. */
+    @Test
+    fun wordsThatAreTooLongBeginAtTheFirstAndCanAllBeRead() {
+        signed.value = true
+        val once = "The spare key is under the third pot on the jetty. The dead lemon tree."
+        val words = "$once $once"
+        page(still = true, words, ChatViewport(height = 568, scale = 2f)) {
+            fun text() = mediaNodes().single { SemanticsActions.GetTextLayoutResult in it.config }
+            val shown = text().boundsInRoot
+            val all = written(words).size.height
+            val buttons = places(words).first
+            assertTrue(all > shown.height, "all of it is there at once: $shown")
+            assertEquals(shown.top, text().positionInRoot.y, "the first line")
+            val down = SystemClock.uptimeMillis()
+            val way =
+                listOf(
+                    ACTION_DOWN to 0f,
+                    ACTION_MOVE to 60f,
+                    ACTION_MOVE to 200f,
+                    ACTION_MOVE to 900f,
+                    ACTION_UP to 900f,
+                )
+            for ((action, up) in way) {
+                val y = shown.bottom - 1f - up
+                val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, shown.center.x, y, 0)
+                dispatchTouchEvent(event)
+                event.recycle()
+                settleChat(1)
+            }
+            settleChat(LONG)
+            assertEquals(shown.bottom, text().positionInRoot.y + all, 1f, "the last line")
+            assertEquals(buttons, places(words).first, "both buttons stay")
+            assertTrue(sent.isEmpty(), "reading sends nothing")
         }
     }
 }
