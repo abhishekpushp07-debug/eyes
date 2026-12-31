@@ -57,11 +57,40 @@ class RehearsalArtifactTest {
         }
     }
 
+    private val jumpTypes = listOf(
+        "JumpSelection", "Jump", "LocalSlot\$Rehearsal", "LocalSlot", "Effect", "Past", "Step", "Jump\$Changed",
+    )
+
+    @Test fun refuseSurvivingJumpTypesByOriginalName() {
+        for (name in jumpTypes) {
+            fixture(source = "studio.script.cli.$name")
+            assertFailsWith<IllegalStateException>(name) { RehearsalScan.inspect(manifest, mapping, apk) }
+        }
+    }
+
+    @Test fun refuseJumpDescriptorsEvenInUnshrunkSecondaryDex() {
+        for (name in jumpTypes.reversed()) {
+            fixture(secondary = "Lstudio/app/Main;Lstudio/script/cli/$name;")
+            assertFailsWith<IllegalStateException>(name) { RehearsalScan.inspect(manifest, null, apk) }
+        }
+    }
+
+    @Test fun permitOtherCliTypesAndSimilarNamesInOtherPackages() {
+        for (name in listOf(
+            "studio.script.cli.JumpTable", "studio.script.cli.JumpSelectionState", "studio.script.cli.Stepper",
+            "studio.script.cli.PlayDraft\$Revision", "studio.script.other.Jump", "studio.app.Effect",
+        )) {
+            fixture(source = name, secondary = "L${name.replace('.', '/')};")
+            RehearsalScan.inspect(manifest, mapping, apk)
+        }
+    }
+
     @Test fun refuseMergedJumpFilterAndToolPermission() {
         for (entry in listOf(
             """<data a:scheme="stud&#105;o" a:host="title"/>""",
             """<uses-permission a:name="studio.app.dev.TEST"/>""",
             """<activity a:name="studio.app.dev.JumpLink"/>""",
+            """<activity a:name="studio.script.cli.JumpSelection"/>""",
         )) {
             fixture(element = entry)
             assertFailsWith<IllegalStateException> { RehearsalScan.inspect(manifest, mapping, apk) }
