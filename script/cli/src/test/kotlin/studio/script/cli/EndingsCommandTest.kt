@@ -15,6 +15,7 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /** In a folder of its own: the report belongs to one build, and no other test may build beside it. */
 internal class EndingsCommandTest {
@@ -70,9 +71,18 @@ internal class EndingsCommandTest {
         assertContains(judged(), "endings: not written yet")
     }
 
-    private fun prepare() {
+    /** The same words make another file for a release. The report is about the build that lies there, whichever it is. */
+    @Test
+    fun aReleasedBuildIsVouchedForToo() {
+        prepare("p68")
+        run("compile", "p68", "--release")
+        run("endings", "p68", "--json")
+        assertTrue(Files.exists(page), "nothing has changed since it was built")
+    }
+
+    private fun prepare(title: String = "p73") {
         val home = Fixtures.repoRoot()
-        home.resolve("titles/_fixtures/p73").toFile().copyRecursively(root.resolve("titles/p73").toFile())
+        home.resolve("titles/_fixtures/$title").toFile().copyRecursively(root.resolve("titles/$title").toFile())
         val script = "tools/book3/season_reports.py"
         home.resolve(script).toFile().copyTo(root.resolve(script).toFile())
         for (file in listOf("kernel/src/main/a.txt", "engine/src/main/c.txt", "script/model/src/main/d.txt")) {
