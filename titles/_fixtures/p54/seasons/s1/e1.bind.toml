@@ -234,7 +234,7 @@ id = "complete"
 from = 'message(brae, "not one minute is missing")'
 [[choice.option]]
 at = "The minutes"
-targets = ['against(complete, span("07 Oct 2031, 17.10", "07 Oct 2031, 17.14", depot-wall))']
+targets = ['against(complete, message(brae, "Here are all four"))']
 [[choice.option]]
 at = "The van"
-targets = ["against(complete, stretch(street, 6, 7.8))"]
+targets = ['against(complete, message(brae, "Ten seconds of the street"))']
