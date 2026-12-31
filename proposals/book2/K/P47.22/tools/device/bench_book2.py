@@ -474,12 +474,20 @@ class _StressRecord:
     key: str
     _origin: tuple[StressRun, str, int, tuple[int, ...] | None] | None = field(
         default=None, kw_only=True, repr=False)
+    _timing: tuple[int, int, int, int] | None = field(default=None, kw_only=True, repr=False, compare=False)
 
     def __post_init__(self):
         # Keep the original measurement on both records through dataclasses.replace.
         end = self.end if type(self) is StressSummary else self
         if self._origin is None and type(end) is StressEnd:
             object.__setattr__(self, '_origin', (self.run, self.key, end.pss_bytes, end.charges))
+        if type(self) is StressSummary and type(end) is StressEnd:
+            # Either record can be copied into a new pair. Keep the first timings on both.
+            if self._timing is None:
+                observed = self.frame_count, self.p50_ns, self.p95_ns, self.p99_ns
+                object.__setattr__(self, '_timing', observed if end._timing is None else end._timing)
+            if end._timing is None:
+                object.__setattr__(self, 'end', replace(end, _timing=self._timing))
 
 
 @dataclass(frozen=True)
@@ -531,6 +539,8 @@ def check_stress(summaries, by_phone, owners, runs):
             if picture > pool or picture > picture_peak or pool > pool_peak:
                 raise ValueError('Inconsistent stress charges')
         times = row.p50_ns, row.p95_ns, row.p99_ns
+        if row._timing != end._timing or row._timing != (row.frame_count, *times):
+            raise ValueError('Stress frame count or percentiles differ from the original sample')
         if (type(row.frame_count) is not int or not 0 < row.frame_count < 1 << 31
                 or any(type(n) is not int or not 0 < n < 1 << 63 for n in (*times, row.end_pss_bytes))):
             raise ValueError('Need positive frame count, durations and process PSS')

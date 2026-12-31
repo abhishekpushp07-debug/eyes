@@ -2,6 +2,8 @@
 from dataclasses import replace
 from hashlib import sha256
 import json
+from pathlib import Path
+import runpy
 import unittest
 
 from collect_clips import Binding, Phone, bench, collect_clips
@@ -278,23 +280,50 @@ def battery(phone=STRICT, standard='A', lighter='B'):
             for s, value in zip(pair, ('24.000000', '12.000000'), strict=True)]
 
 
-def stress(phone, run_id):
+def stress(phone, run_id, *, passing_chat=False):
     source = bench['StressRun'](phone, run_id, phone.tier == 'Lite')
     rows = []
     for key, driver in bench['claims']().items():
         if driver == bench['STRESS_DRIVER']:
             scored = key == 'stressChatP95Ms' and phone.tier != 'Mid'
             end = bench['StressEnd'](source, key, 1234)
-            rows.append(bench['StressSummary'](source, key, 100, 1, 16_600_001, 17_000_000, 1234,
-                                               False if scored else None, '16.600001' if scored else None, end))
+            ns, ms = (16_599_999, '16.599999') if scored and passing_chat else (16_600_001, '16.600001')
+            rows.append(bench['StressSummary'](source, key, 100, 1, ns, 17_000_000, 1234,
+                                               passing_chat if scored else None, ms if scored else None, end))
     return rows
 
 
 class CombinedCaptureTest(unittest.TestCase):
+    def test_pinned_stress_timings_survive_a_coordinated_score_change(self):
+        reader = Path(__file__).resolve().parents[4] / 'P47.16/verification/stress_inputs.py'
+        raw = (b'Entry\tNeutral\t14\taaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\t2026-12-31\tFloor\tF1\tfalse\n'
+               b'stressAudioMs 20 300 16600006 9223372036854775807 305 null null stressAudioMs 305 6,80,7,18\n'
+               b'stressSceneMs 20 300 16600005 9223372036854775807 304 null null stressSceneMs 304 6,80,7,18\n'
+               b'stressPapersMs 20 300 16600004 9223372036854775807 303 null null stressPapersMs 303 '
+               b'256,288,256,125829121\n'
+               b'stressSearchMs 20 300 16600003 9223372036854775807 302 null null stressSearchMs 302 null\n'
+               b'stressBoardMs 20 300 16600002 9223372036854775807 301 null null stressBoardMs 301 0,0,0,0\n'
+               b'stressChatP95Ms 20 300 16600001 9223372036854775807 300 false 16.600001 stressChatP95Ms 300 6,80,7,18')
+        pin = '69c9ee2d2b4647c276e7f004db82acf7d3430e37f4031f113ece3c86b207b984'
+        source = bench['StressRun'](ENTRY, 'F1', False)
+        *rest, chat = runpy.run_path(str(reader))['read_stress'](source, pin, raw)
+
+        def report(row):
+            return collect_clips(PLAN, 3, FIXTURE, ONE, TWO, stress_summaries=(*rest, row))
+
+        text = report(replace(chat, end=replace(chat.end)))
+        self.assertIn('| stressChatP95Ms | 16.6 | 16.600001 | F1 | fail |', text)
+        self.assertIn('| 303 | 256 | 288 | 256 | 125829121 |', text)
+        passed = replace(chat, p95_ns=16_600_000, within_budget=True, report_ms='16.600000')
+        rebuilt = type(chat)(source, chat.key, 20, 300, 16_600_000, chat.p99_ns, 300, True, '16.600000', chat.end)
+        fresh = type(chat.end)(source, chat.key, 300, chat.end.charges)
+        for bad in (passed, rebuilt, replace(passed, end=fresh), replace(chat, frame_count=21),
+                    replace(chat, p50_ns=301), replace(chat, p99_ns=chat.p99_ns - 1)):
+            with self.subTest(row=bad), self.assertRaises(ValueError):
+                report(bad)
+
     def test_a_copied_stress_route_keeps_its_original_run_across_builds_and_days(self):
-        old = stress(ENTRY, 'F1')
-        chat = next(i for i, row in enumerate(old) if row.key == 'stressChatP95Ms')
-        old[chat] = replace(old[chat], p95_ns=16_599_999, within_budget=True, report_ms='16.599999')
+        old = stress(ENTRY, 'F1', passing_chat=True)
         previous = collect_clips(PLAN, 3, FIXTURE, ONE, capture(replace(ENTRY, label='Everyday'), 2, 22),
                                  stress_summaries=old)
         self.assertIn('| stressChatP95Ms | 16.6 | 16.599999 | F1 | pass |', previous)

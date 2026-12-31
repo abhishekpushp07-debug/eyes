@@ -9,7 +9,7 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The 65 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
+The 66 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
 A standalone preview labels its inventory unchecked. For the inventory check, use run.sh or
 set BOOK1_REF to the absolute reference root before invoking the same dry run.
 The checked plan reads literal driver names in order, scored row keys and host labels from
@@ -82,6 +82,13 @@ route, PSS and charges through `dataclasses.replace`. With a visible 256-byte pi
 and an eight-byte page on Floor, an interrupted close can leave a peak of 125,829,121
 bytes before the retry releases the page. Replacing that peak with 125,829,113 bytes
 would hide the crossing. Submit both original records, even if the PSS is unchanged.
+
+Keep the frame count and all three percentiles from that same observation. The
+synthetic Floor run F1 failed at 16.600001 ms. Changing P95, the display and
+the verdict together once gave F1 a pass at 16.600000 ms. The summary and its
+attached end now both retain the original timings. Changing them on a copy
+rejects the batch even when the new score agrees with the new P95. Build a new
+observation from its own verified bytes for a different run.
 
 Copying an earlier build's passing chat row and relabelling
 both its run and end sample could hide a failure by one nanosecond. The whole report
