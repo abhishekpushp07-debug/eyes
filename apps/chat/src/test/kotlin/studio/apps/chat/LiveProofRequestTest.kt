@@ -22,13 +22,19 @@ import studio.apps.chat.composer.rememberLiveProof
 import studio.apps.chat.composer.rememberSessionControls
 import studio.apps.chat.proof.ConversationProof
 import studio.apps.chat.proof.ProofPresentation
+import studio.engine.director.RevealedWorld
 import studio.engine.query.Pins
 import studio.engine.query.Selectors.ProofChoice
 import studio.engine.query.selectors
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
+import studio.engine.vm.Input
+import studio.engine.world.World
 import studio.kernel.ThreadId
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.testkit.VirtualDirector
 import kotlin.concurrent.thread
 import kotlin.test.Test
@@ -49,7 +55,19 @@ internal class LiveProofRequestTest :
     private var wanted by mutableStateOf<ProofChoice?>(null)
     private val told = mutableListOf<ThreadId>()
     private var picking = false
+    private var picker: ConversationProof? = null
+
+    /** What the page draws when it is not what the story says now. */
+    private var drawn by mutableStateOf<SessionState?>(null)
+    private var chat = context.id
     private var behind = false
+
+    /** The same chat asks for a paper twice. */
+    override val program =
+        super.program.run {
+            val again = listOf(ops.first { it is Op.Say }, Op.Ask(1), ops.last())
+            EpisodePack(header, ops.dropLast(1) + again, interactions + interactions, pins = pins)
+        }
 
     override fun requestedProof(thread: ThreadId): ProofChoice? = wanted
 
@@ -64,7 +82,10 @@ internal class LiveProofRequestTest :
         unrelated: () -> Unit,
         quote: @Composable () -> Unit,
         content: @Composable () -> Unit,
-    ) = content()
+    ) {
+        picker = proof
+        content()
+    }
 
     @Composable
     override fun Pin(
@@ -82,7 +103,7 @@ internal class LiveProofRequestTest :
         val inventory = mutableStateOf<Pins?>(Pins(persistentSetOf(pin), persistentSetOf(), persistentSetOf()))
         withConversation(content = {
             // As the page does it: every frame of the evening draws what stands under the chat again.
-            val state by session.state.collectAsState()
+            val live by session.state.collectAsState()
             if (behind) {
                 behind = false
                 doesBehindThePage(time, Intent.Pause)
@@ -91,9 +112,11 @@ internal class LiveProofRequestTest :
             CompositionLocalProvider(LocalInventory provides inventory) {
                 val playback = remember { checkNotNull(host.chatPlayback()) }
                 val controls = rememberSessionControls(playback)
-                val sender = remember(controls) { LiveSending(playback, context.id, controls, host.services) { true } }
-                val bottom = rememberUpdatedState(BottomRequest(context.id))
-                picking = rememberLiveProof(host, state, rememberUpdatedState(sender), bottom) {} != null
+                val sender = remember(controls) { LiveSending(playback, chat, controls, host.services) { true } }
+                val bottom = rememberUpdatedState(BottomRequest(chat))
+                val proof = rememberLiveProof(host, drawn ?: live, rememberUpdatedState(sender), bottom) {}
+                picking = proof != null
+                proof?.Conversation(host, false, rememberUpdatedState(live), bottom) {}
             }
         }) { time.check(it) }
     }
@@ -111,11 +134,7 @@ internal class LiveProofRequestTest :
     fun aRequestThatComesWhileTheChatStandsThereOpensThePicker() =
         mounted { view ->
             assertFalse(picking)
-            wanted =
-                director.selectors
-                    .proofChoices(pin.value)
-                    .first()
-            view.layoutChat()
+            asksForIt(view)
             assertTrue(picking)
             // The picker has taken it over, so there is no request any more, and the picker stays.
             wanted = null
@@ -135,6 +154,79 @@ internal class LiveProofRequestTest :
             view.layoutChat()
             assertEquals(listOf(context.id), told)
         }
+
+    /** The page draws the open chat, and the story stands still just then. It is told as soon as the story hears it. */
+    @Test
+    fun readyIsToldOnceTheStoryCanHearIt() {
+        mounted({
+            drawn = director.state.value
+            director.intent(Intent.Pause)
+            advanceUntilIdle()
+        }) { view ->
+            assertEquals(emptyList(), told, "the story would not hear it")
+            director.intent(Intent.Resume)
+            advanceUntilIdle()
+            view.layoutChat()
+            assertEquals(listOf(context.id), told)
+        }
+    }
+
+    private fun VirtualDirector<TitleSession, SessionState>.asksForIt(view: ComposeView) {
+        wanted =
+            director.selectors
+                .proofChoices(pin.value)
+                .first()
+        view.layoutChat()
+    }
+
+    /** The picker belongs to the moment he asked for it, to an open chat and to the chat of the message. */
+    @Test
+    fun thePickerGoesWithTheMomentItWasAskedFor() =
+        mounted { view ->
+            asksForIt(view)
+            assertTrue(picking)
+            wanted = null
+            val open = director.state.value
+            drawn = open.copy(director = open.director.copy(locked = true))
+            view.layoutChat()
+            assertFalse(picking, "the phone is locked")
+            drawn = open
+            view.layoutChat()
+            assertTrue(picking)
+            drawn = open.copy(view = RevealedWorld(World.start(title(), program), 0))
+            view.layoutChat()
+            assertFalse(picking, "the story has moved on")
+        }
+
+    /** What he took for the first question is used up. Kept any longer, it would stand before the second one for good. */
+    @Test
+    fun theNextQuestionOfTheChatHasItsOwnRequest() =
+        mounted { view ->
+            asksForIt(view)
+            director.intent(Intent.Play(Input.Present(0, pin)))
+            advanceUntilIdle()
+            assertEquals(
+                1,
+                director.state.value.interaction
+                    ?.index,
+            )
+            asksForIt(view)
+            val picker = checkNotNull(picker)
+            assertTrue(picker.useFromDetail(pin.value))
+            assertEquals(director.anchorLine(), picker.quote, "the paper lies on the question that is open")
+        }
+
+    @Test
+    fun aMessageOfAnotherChatIsNotPickedHere() {
+        chat = ThreadId("elsewhere")
+        mounted({
+            val open = director.state.value
+            drawn = open.copy(director = open.director.copy(focus = OpContext.InThread(chat)))
+        }) { view ->
+            asksForIt(view)
+            assertFalse(picking)
+        }
+    }
 
     /** Paused and going on again gives back an equal state. No other frame comes, so the drawn one has to be enough. */
     @Test
