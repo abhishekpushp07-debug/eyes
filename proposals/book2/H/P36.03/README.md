@@ -206,7 +206,7 @@ remain in the scan. A missing directory needs no special handling.
 Derive the expected set with episodeRoster(source.manifest.seasons.flatMap { season ->
 season.episodes.map { season.id.value to it.number } }). Never use the script filename.
 Supply boundFiles from independently resolved pin bindings indexed by emitted episode
-path, then operation index, then target file ID. Do not derive proof from the decoded
+path, then operation index, then FileGrant(file ID, pin ID, mode.name). Do not derive proof from the decoded
 direction. Only the corresponding direct pin record may contain an exact file(id)
 source for a declared file. Other spellings, including whitespace inside file( ),
 and model keys remain blocked. Keep the spoiler scan independent.
@@ -214,7 +214,7 @@ and model keys remain blocked. Keep the spoiler scan independent.
 Reproduce with FileFieldsTest. A populated two-file directory and matching pin used
 to fail in both packs. The same trees now pass, while changing the target, hiding
 another source in a list, or omitting an episode fails. These are synthetic tree
-tests. Actual emitter bytes, binding producer, checked original-tree decoder and
+tests. Production binding producer, checked original-tree decoder and
 release wiring remain open.
 
 From the checkout with the existing LIB above, run the following.
@@ -228,5 +228,14 @@ trap 'rm -rf "$out"' EXIT
 cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
 java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect -jvm-target 17 \
   -classpath "$cp" -d "$out" "$p/src" "$p/scan" "$k/Problem.kt" "$k/SourceRef.kt" "$k/Outcome.kt" "$k/StoryTime.kt" "$k/Ids.kt"
-java -cp "$out:$cp" org.junit.runner.JUnitCore studio.script.compiler.ProvenanceTest studio.script.compiler.report.PackFieldsTest studio.script.compiler.report.FileFieldsTest
+java -cp "$out:$cp" org.junit.runner.JUnitCore studio.script.compiler.ProvenanceTest studio.script.compiler.report.PackFieldsTest studio.script.compiler.report.FileFieldsTest studio.script.compiler.report.EpisodeFieldsTest
 ```
+
+For EpisodeFieldsTest supply EpisodeEvidence by episode path from lowering.
+Use InteractionDef.tool in order, including explicit nulls. For each Op.Sys
+with a date record its PC and the entire (kind, fields) pair. For each bound
+choice tool use the Op.Ask PC, interaction index and resolved override value.
+The clean case previously failed on reserved tool and date keys. A changed
+index, missing null or nested tool must still fail. A stale Grant cannot
+authorize a pin even if the file ID matches. Check the complete original
+tree independently of these projections. Keep the source inputs immutable.

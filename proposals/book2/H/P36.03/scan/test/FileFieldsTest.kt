@@ -21,15 +21,16 @@ class FileFieldsTest {
         "visibleFrom" to mapOf("type" to "pin", "season" to "demo", "pin" to "p"),
     )
     private val pin = mapOf("id" to "p", "source" to "file(paper)", "grant" to "manual")
-    private val expected = mapOf(path to mapOf(0 to "paper"))
+    private val expected = mapOf(path to mapOf(0 to FileGrant("paper", "p", "MANUAL")))
 
     private fun scan(
         row: Map<String, *> = paper,
         record: Map<String, *> = pin,
-        bindings: Map<String, Map<Int, String>> = expected,
+        bindings: Map<String, Map<Int, FileGrant>> = expected,
     ) = AssetsLedger.scanPackFields(files, roster, bindings) { name, _ ->
         if (name == path) {
-            mapOf("header" to header, "ops" to listOf(mapOf("type" to "grant")), "direction" to mapOf("pin.0" to record))
+            val grant = mapOf("type" to "grant", "pin" to "p", "mode" to "MANUAL")
+            mapOf("header" to header, "ops" to listOf(grant), "direction" to mapOf("pin.0" to record))
         } else {
             val folders = listOf(mapOf("id" to "a", "name" to "Folder"))
             mapOf("files" to mapOf("folders" to folders, "files" to listOf(row, sheet)))
@@ -53,7 +54,7 @@ class FileFieldsTest {
 
     @Test fun onlyTheIndependentlyBoundPinQualifies() {
         check(scan(bindings = emptyMap()).isNotEmpty())
-        check(scan(bindings = mapOf(path to mapOf(1 to "paper"))).isNotEmpty())
+        check(scan(bindings = mapOf(path to mapOf(1 to FileGrant("paper", "p", "MANUAL")))).isNotEmpty())
         check(scan(record = pin + ("source" to "file(sheet)")).isNotEmpty())
         check(scan(record = pin + ("other" to listOf(mapOf("source" to "file(paper)")))).isNotEmpty())
         check(scan(record = pin + ("maker" to "private")).single().message == "Private asset field in episode pack")

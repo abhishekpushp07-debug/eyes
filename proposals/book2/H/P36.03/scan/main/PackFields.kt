@@ -40,7 +40,8 @@ private fun episodeKeys(name: String, root: Map<String, *>): Sequence<String>? {
 internal fun AssetsLedger.scanPackFields(
     files: Map<String, ByteArray>,
     expectedEpisodes: Set<String>,
-    boundFiles: Map<String, Map<Int, String>> = emptyMap(),
+    boundFiles: Map<String, Map<Int, FileGrant>> = emptyMap(),
+    evidence: Map<String, EpisodeEvidence> = emptyMap(),
     decode: (String, ByteArray) -> Map<String, *>?,
 ): List<Problem> {
     fun error(message: String) = Problem(ProblemCode.PACK_PRIVATE_TEXT, Severity.ERROR, message)
@@ -48,6 +49,7 @@ internal fun AssetsLedger.scanPackFields(
         return listOf(error("Cannot verify pack roster"))
     }
     if (!expectedEpisodes.containsAll(boundFiles.keys)) return listOf(error("Cannot verify file bindings"))
+    if (!expectedEpisodes.containsAll(evidence.keys)) return listOf(error("Cannot verify episode evidence"))
     val ids = mutableSetOf<String>()
     return (listOf("title.pack") + expectedEpisodes).mapNotNull { name ->
         val bytes = files.getValue(name)
@@ -57,7 +59,10 @@ internal fun AssetsLedger.scanPackFields(
             val keys = when {
                 root.isNullOrEmpty() -> null
                 name == "title.pack" -> titleKeys(root, expectedEpisodes, ids)
-                else -> episodeKeys(name, checkedDirection(root, boundFiles[name].orEmpty(), ids))
+                else -> {
+                    val bound = checkedDirection(root, boundFiles[name].orEmpty(), ids)
+                    episodeKeys(name, evidence[name]?.let { checkedEpisode(bound, it) } ?: bound)
+                }
             }
             when {
                 keys == null -> error("Cannot verify $label")

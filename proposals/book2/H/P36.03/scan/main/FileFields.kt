@@ -70,14 +70,19 @@ internal fun titleKeys(root: Map<String, *>, roster: Set<String>, ids: MutableSe
     return AssetsLedger.decodedKeys(sequenceOf(root + ("files" to listOf(directory - "files", rows))))
 }
 
-internal fun checkedDirection(root: Map<String, *>, bindings: Map<Int, String>, ids: Set<String>): Map<String, *> {
+internal fun checkedDirection(root: Map<String, *>, bindings: Map<Int, FileGrant>, ids: Set<String>): Map<String, *> {
     if (bindings.isEmpty()) return root
     val ops = root["ops"] as List<*>
     val direction = (root["direction"] as Map<*, *>).toMutableMap()
-    for ((pc, id) in bindings) {
+    for ((pc, expected) in bindings) {
+        val (id, pinId, mode) = expected
         require(pc in ops.indices && id in ids)
         val key = "pin.$pc"
         val pin = direction[key] as Map<*, *>
+        val op = ops[pc] as Map<*, *>
+        require(PinId.of(pinId).getOrNull() != null && (mode == "MANUAL" || mode == "AUTO"))
+        require(op["type"] == "grant" && op["pin"] == pinId && op["mode"] == mode)
+        require(pin["id"] == pinId && pin["grant"] == mode.lowercase())
         require(pin["source"] == "file($id)")
         direction[key] = pin - "source"
     }
