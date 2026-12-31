@@ -45,6 +45,17 @@ because the pinned ProblemCode lacks that member. Single sources keep their old 
 The runner uses reference Anchors, Ast and BranchBlocks with reduced declarations,
 season registries, grant enum and option types in grant/. It verifies the grant
 decision, not parser or registry construction. The returned block retains the
-array. Its scalar source stays null. Call paperSources for season review as above
-before exporting anything. Wiring the opt-in reader and collecting all accepted
-papers in the production compiler remain open.
+array. Its scalar source stays null. To reproduce the loss, run binding.sh with
+the jar directory and reference checkout. BoundSeasonTest accepts a stack and
+a single pin in separate episodes. Only one scalar is present. Both rows must
+report BIND_PIN_SOURCE_SHARED even in development.
+
+Call reviewBoundPapers once with all resolved episodes in order and every
+accepted PinBinding from those same AST instances, including non-paper pins.
+Do this before any filtering or export. A null result means the resolution
+is incomplete or inconsistent. Stop on null or any failed table. The function
+assumes successful grant checks and stable inputs. It cannot detect episodes
+omitted together with their bindings. Production invocation, full registry,
+real parser and export enforcement still need integration.
+The scalar reader only checks file grants at offset zero. A leading space before
+file(b) must stop the review, even when b exists in the documents map.

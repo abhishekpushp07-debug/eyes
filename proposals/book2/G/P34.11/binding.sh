@@ -28,4 +28,4 @@ java -Xmx320m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -cp "$lib/*" \
     "$out/BindingFile.kt" "$out/Document.kt" ../P31.03/src/main/kotlin ../P31.03/binding/src/main/kotlin \
     ../P31.03/fixture/{TomlSource,Json}.kt ../P31.04/src/main/kotlin src binding/src -d "$out/tests.jar"
 java -cp "$out/tests.jar:$cp" org.junit.runner.JUnitCore \
-    studio.script.compiler.PinSourcesBindingTest studio.script.compiler.bind.PaperSourcesTest studio.script.compiler.bind.GrantTest
+    studio.script.compiler.PinSourcesBindingTest studio.script.compiler.bind.PaperSourcesTest studio.script.compiler.bind.GrantTest studio.script.compiler.bind.BoundSeasonTest
