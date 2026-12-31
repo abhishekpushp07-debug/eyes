@@ -101,6 +101,14 @@ Replay and handoff retire old requests. A refused request leaves the menu and an
 pending exit untouched. If blocked, schedule a fresh request after both interruptions
 clear. Navigate only on a non-null result. An ordinary save keeps the request valid.
 
+For a delayed sample, read `val report = route.position` at registration and pass
+that callback to the queue. Reading the property inside the delayed action would
+target the next visit. Each read binds one sample to the current gate and stretch
+of uninterrupted playback. Even a refused sample spends its callback. Skip, Replay,
+restore, handoff and interruptions retire pending samples. After Resume register
+fresh callbacks. A save or redraw keeps them valid. Immediate `route.position(ms)`
+calls still use P48.21's playing, range and forward-progress checks.
+
 This is a serialized in-memory verification host. Production must enforce one live owner,
 supply current interruptions on restart and persist the latest title record and delivery.
 Stale records, crashes, durable navigation and Android lifecycle wiring remain open.

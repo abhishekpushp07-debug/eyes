@@ -34,9 +34,20 @@ private class FilmRoute private constructor(
     val view get() = film.view
     val wordsOn get() = film.wordsOn
 
-    fun position(ms: Long) {
-        if (!retired) film.position(ms)
-    }
+    private var playback = Any()
+
+    // Read once per sample. Even a rejected sample consumes its callback.
+    val position: (Long) -> Unit
+        get() {
+            if (retired || phase != FilmPhase.PLAYING) return {}
+            val interval = playback
+            var pending: FilmGate? = film
+            return { ms ->
+                val gate = pending
+                pending = null
+                if (!retired && gate === film && interval === playback) gate.position(ms)
+            }
+        }
 
     fun save() = if (retired) null else owner.save(film)
 
@@ -58,7 +69,9 @@ private class FilmRoute private constructor(
     fun interrupt(reason: FilmInterruption, active: Boolean) {
         if (retired) return
         actions.invalidate()
-        if (active) blockers.add(reason) else blockers.remove(reason)
+        if (active) {
+            if (blockers.add(reason)) playback = Any()
+        } else blockers.remove(reason)
         film.interrupt(reason, active)
     }
 
@@ -374,5 +387,85 @@ class FilmActionsTest {
         assertNull(stillBlocked())
         assertEquals(FilmExit.RETURN_TO_TITLE, takeExit())
         assertNull(takeExit())
+    }
+
+    @Test fun delayedPositionCannotAdvanceTheNextReplay() = with(FilmRoute()) {
+        var previous = position
+        button("Skip").activate()
+        assertEquals(FilmExit.BEGIN_EPISODE, takeExit())
+        repeat(2) {
+            button("Replay").activate()
+            position(100)
+            val fresh = position
+            previous(9_000)
+            previous(9_001)
+            assertEquals(FilmView.InProgress(100, true), checkNotNull(save()).visit.view)
+            fresh(200)
+            fresh(9_002)
+            assertEquals(FilmView.InProgress(200, true), view)
+            previous = position
+            button("Skip").activate()
+            assertEquals(FilmExit.RETURN_TO_TITLE, takeExit())
+            assertNull(takeExit())
+        }
+    }
+
+    @Test fun restoringOrHandingOffTheSameSaveRetiresItsPositions() {
+        for (transfer in listOf(false, true)) with(FilmRoute()) {
+            position(100)
+            val old = position
+            val receiver = if (transfer) handoff() else apply { restore() }
+            with(receiver) {
+                val offered = position
+                button("Resume").activate()
+                val fresh = position
+                old(9_000)
+                offered(9_001)
+                assertEquals(FilmView.InProgress(100, false), checkNotNull(save()).visit.view)
+                fresh(200)
+                assertEquals(FilmView.InProgress(200, false), view)
+            }
+            if (transfer) {
+                assertNull(save())
+                assertEquals(FilmView.InProgress(100, false), view)
+            }
+        }
+    }
+
+    @Test fun positionsCannotCrossAnInterruptionEvenAfterResume() {
+        for (first in FilmInterruption.entries) with(FilmRoute()) {
+            val second = FilmInterruption.entries.single { it != first }
+            val before = position
+            interrupt(first, true)
+            interrupt(second, true)
+            val blocked = position
+            interrupt(first, false)
+            val remaining = position
+            interrupt(second, false)
+            button("Resume").activate()
+            position(100)
+            before(9_000)
+            blocked(9_001)
+            remaining(9_002)
+            assertEquals(FilmView.InProgress(100, false), checkNotNull(save()).visit.view)
+        }
+    }
+
+    @Test fun aSampleSurvivesSaveAndRedrawButIsSpentEvenWhenRefused() = with(FilmRoute()) {
+        val older = position
+        val newer = position
+        val skip = button("Skip")
+        assertEquals(view, checkNotNull(save()).visit.view)
+        newer(300)
+        older(200)
+        assertEquals(FilmView.InProgress(300, false), view)
+        older(400)
+        newer(500)
+        assertEquals(FilmView.InProgress(300, false), view)
+        position(600)
+        position(700)
+        assertEquals(FilmView.InProgress(700, false), view)
+        skip.activate()
+        assertEquals(FilmExit.BEGIN_EPISODE, takeExit())
     }
 }
