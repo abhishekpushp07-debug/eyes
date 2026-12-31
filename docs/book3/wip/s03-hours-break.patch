@@ -1,0 +1,306 @@
+Base 33ff2a78c. First step: apply the test alone and run AnswerBarRoomTest.noHourBreaksAndTheEntriesStandUnderEachOther, it must be red at letters 2.0; then the rest. Neither part was compiled, run or linted.
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/log/LogScreen.kt b/apps/files/src/main/kotlin/studio/apps/files/log/LogScreen.kt
+index 08a19c6bc..627139ce5 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/log/LogScreen.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/log/LogScreen.kt
+@@ -4,11 +4,9 @@ import androidx.compose.foundation.background
+ import androidx.compose.foundation.border
+ import androidx.compose.foundation.clickable
+ import androidx.compose.foundation.horizontalScroll
+-import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.BoxWithConstraints
+ import androidx.compose.foundation.layout.Column
+-import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
+@@ -138,6 +136,7 @@ private fun registerList(
+     val gapLabel = Studio.lexicon.text(LexKeys.FILES_GAP)
+     val selected = choice.selection
+     val hours = page.hours
++    val hour = rememberHour(Studio.type.mono)
+     LazyColumn(state = list) {
+         if (hours != null) {
+             item {
+@@ -149,12 +148,12 @@ private fun registerList(
+                 }
+             }
+         }
+-        stickyHeader(RegisterPage.HEADINGS) { logLine(headers, Modifier.background(Studio.colors.surface2)) }
++        stickyHeader(RegisterPage.HEADINGS) { logLine(headers, hour, Modifier.background(Studio.colors.surface2)) }
+         itemsIndexed(page.rows) { index, row ->
+             val number = index.inc()
+             val chosen = number == selected.first || number == selected.second
+             val label = gapLabel.takeIf { number < page.rows.size }
+-            registerRow(row, chosen, row.matched && selected.first == null, label) { choice.row(number, it) }
++            registerRow(row, hour, chosen, row.matched && selected.first == null, label) { choice.row(number, it) }
+         }
+     }
+ }
+@@ -191,6 +190,7 @@ internal fun List<LogEntry>.withMatch(line: Int?): ImmutableList<LogEntry> {
+ @Composable
+ private fun registerRow(
+     row: LogEntry,
++    hour: Int,
+     chosen: Boolean,
+     matched: Boolean,
+     gapLabel: String?,
+@@ -212,7 +212,7 @@ private fun registerRow(
+                             )
+                     }
+                 }.clickable { if (!press()) return@clickable }
+-        logLine(row.fields(), style)
++        logLine(row.fields(), hour, style)
+     }
+ }
+ 
+@@ -251,16 +251,12 @@ private fun selectionBar(
+ @Composable
+ private fun logLine(
+     cells: ImmutableList<String>,
++    hour: Int,
+     modifier: Modifier,
+ ) {
+     Column(modifier.fillMaxWidth()) {
+-        Row(
+-            Modifier.fillMaxWidth().padding(Studio.dimens.space12),
+-            horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
+-        ) {
+-            cells.forEachIndexed { index, value ->
+-                Text(value, Modifier.weight(if (index == MAIN) DESCRIPTION else FILL), Studio.type.mono)
+-            }
++        registerColumns(cells.size, hour, Modifier.fillMaxWidth().padding(Studio.dimens.space12)) { index, column ->
++            Text(cells[index], column, Studio.type.mono)
+         }
+         Spacer(Modifier.fillMaxWidth().height(Studio.dimens.space2).background(Studio.colors.outline))
+     }
+@@ -268,8 +264,5 @@ private fun logLine(
+ 
+ private const val DAY = 1_440
+ private const val NONE = 0
+-private const val MAIN = 1
+-private const val FILL = 1f
+-private const val DESCRIPTION = 2f
+ private const val BASE_COLUMNS = 2
+ private const val MINIMUM_EM = 5
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/log/NightBook.kt b/apps/files/src/main/kotlin/studio/apps/files/log/NightBook.kt
+index 5a53813c2..d53a29817 100644
+--- a/apps/files/src/main/kotlin/studio/apps/files/log/NightBook.kt
++++ b/apps/files/src/main/kotlin/studio/apps/files/log/NightBook.kt
+@@ -2,9 +2,7 @@ package studio.apps.files.log
+ 
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.clickable
+-import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Column
+-import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
+@@ -68,6 +66,7 @@ internal fun nightBook(
+     if (answers.gap != null && answers.row != null) return logScreen(file, rows, LogFace(headers), answers)
+     val marks = remember(file, rows) { BookMarks(rows) }
+     val pages = remember(rows) { rows.pages() }
++    val hour = rememberHour(writing(bold = true))
+     val lexicon = Studio.lexicon
+     val between = { at: Int ->
+         rows.between(at)?.let { lexicon.text(P61Words.PAPER_BETWEEN, "start" to "${it.from}", "end" to "${it.to}") }
+@@ -78,14 +77,14 @@ internal fun nightBook(
+             rows.size,
+             gaps,
+             Modifier.weight(WHOLE).verticalScroll(rememberScrollState()),
+-            above = { if (it in pages) pageHead(headers, turned = it > FIRST) },
++            above = { if (it in pages) pageHead(headers, hour, turned = it > FIRST) },
+         ) { index ->
+             if (gaps == null) {
+                 val press = Modifier.semantics { selected = index == marks.line }.clickable { marks.line = index }
+-                bookLine(rows[index], index == marks.line, index == marks.found, press)
++                bookLine(rows[index], hour, index == marks.line, index == marks.found, press)
+             } else {
+                 val held = marks.space.let { index == it || index == it?.inc() }
+-                bookLine(rows[index], held, index == marks.found, Modifier.semantics(mergeDescendants = true) {})
++                bookLine(rows[index], hour, held, index == marks.found, Modifier.semantics(mergeDescendants = true) {})
+             }
+         }
+         if (gaps == null) lineBar(file, marks, answers.row) else spaceBar(marks, answers.gap)
+@@ -137,44 +136,45 @@ private fun StoryClock.sinceNoon(): Int = (minuteOfDay - NOON).mod(DAY)
+ @Composable
+ private fun pageHead(
+     headers: ImmutableList<String>,
++    hour: Int,
+     turned: Boolean,
+ ) {
+     Column {
+         if (turned) {
+             Spacer(Modifier.fillMaxWidth().height(Studio.dimens.space12).background(Studio.colors.surface0))
+         }
+-        cells(headers, Studio.type.label.copy(color = Studio.colors.onPaper), Modifier.padding(start = PaperMargin))
++        cells(headers, hour, Studio.type.label.copy(color = Studio.colors.onPaper), Modifier.padding(start = PaperMargin))
+     }
+ }
+ 
+ @Composable
+ private fun bookLine(
+     row: LogEntry,
++    hour: Int,
+     held: Boolean,
+     found: Boolean,
+     modifier: Modifier = Modifier,
+ ) {
+     val view = remember { BringIntoViewRequester() }
+     if (found) LaunchedEffect(view) { view.bringIntoView() }
++    cells(row.fields(), hour, writing(held), modifier.bringIntoViewRequester(view))
++}
++
++@Composable
++private fun writing(bold: Boolean): TextStyle {
+     val hand = Studio.type.narration.copy(color = Studio.colors.onPaper, fontFamily = FontFamily.Cursive)
+-    val style = if (held) hand.copy(fontWeight = FontWeight.Bold) else hand
+-    cells(row.fields(), style, modifier.bringIntoViewRequester(view))
++    return if (bold) hand.copy(fontWeight = FontWeight.Bold) else hand
+ }
+ 
+ @Composable
+ private fun cells(
+     cells: ImmutableList<String>,
++    hour: Int,
+     style: TextStyle,
+     modifier: Modifier,
+ ) {
+-    Row(
+-        modifier.fillMaxWidth().padding(top = Studio.dimens.space8, end = Studio.dimens.space12),
+-        horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
+-    ) {
+-        cells.forEachIndexed { index, value ->
+-            BasicText(value, Modifier.weight(if (index == ROUND) WIDE else WHOLE), style)
+-        }
+-    }
++    val line = modifier.fillMaxWidth().padding(top = Studio.dimens.space8, end = Studio.dimens.space12)
++    registerColumns(cells.size, hour, line) { index, column -> BasicText(cells[index], column, style) }
+ }
+ 
+ @Composable
+@@ -192,8 +192,6 @@ private fun takenBar(
+ }
+ 
+ private const val FIRST = 0
+-private const val ROUND = 1
+ private const val WHOLE = 1f
+-private const val WIDE = 2f
+ private const val NOON = 720
+ private const val DAY = 1_440
+diff --git a/apps/files/src/main/kotlin/studio/apps/files/log/RegisterColumns.kt b/apps/files/src/main/kotlin/studio/apps/files/log/RegisterColumns.kt
+new file mode 100644
+index 000000000..6bd632917
+--- /dev/null
++++ b/apps/files/src/main/kotlin/studio/apps/files/log/RegisterColumns.kt
+@@ -0,0 +1,51 @@
++package studio.apps.files.log
++
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Row
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.remember
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.layout.layout
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.text.TextStyle
++import androidx.compose.ui.text.rememberTextMeasurer
++import androidx.compose.ui.unit.Constraints
++import studio.ui.kit.Studio
++import kotlin.math.roundToInt
++
++/** The width of the widest hour. Measured once for a page, so that its columns stand under each other. */
++@Composable
++internal fun rememberHour(style: TextStyle): Int {
++    val measurer = rememberTextMeasurer(cacheSize = NONE)
++    val density = LocalDensity.current
++    return remember(measurer, density, style) {
++        ('0'..'9').maxOf { measurer.measure("$it$it:$it$it", style, density = density).size.width }
++    }
++}
++
++/** The hour, the entry with two shares, and the rest. An hour is one word: its column is never narrower than [hour]. */
++@Composable
++internal fun registerColumns(
++    count: Int,
++    hour: Int,
++    modifier: Modifier,
++    cell: @Composable (index: Int, Modifier) -> Unit,
++) {
++    val gap = Studio.dimens.space12
++    Row(modifier, horizontalArrangement = Arrangement.spacedBy(gap)) {
++        val first =
++            Modifier.layout { text, limits ->
++                val share = (limits.maxWidth - gap.toPx() * count.dec()) / count.inc()
++                val placed = text.measure(Constraints.fixedWidth(maxOf(share.roundToInt(), hour)))
++                layout(placed.width, placed.height) { placed.place(NONE, NONE) }
++            }
++        repeat(count) { index ->
++            cell(index, if (index == NONE) first else Modifier.weight(if (index == ENTRY) WIDE else ONE))
++        }
++    }
++}
++
++private const val NONE = 0
++private const val ENTRY = 1
++private const val ONE = 1f
++private const val WIDE = 2f
+diff --git a/apps/files/src/test/kotlin/studio/apps/files/AnswerBarRoomTest.kt b/apps/files/src/test/kotlin/studio/apps/files/AnswerBarRoomTest.kt
+index c4906da71..628e70889 100644
+--- a/apps/files/src/test/kotlin/studio/apps/files/AnswerBarRoomTest.kt
++++ b/apps/files/src/test/kotlin/studio/apps/files/AnswerBarRoomTest.kt
+@@ -111,18 +111,42 @@ internal class AnswerBarRoomTest {
+             assertTrue(finger.y.toInt() in stroke.first()..stroke.last(), "$finger, and the bracket at $stroke")
+         }
+ 
+-    private fun ComposeView.bold(): Set<String> {
+-        val all = (getChildAt(0) as RootForTest).semanticsOwner.getAllSemanticsNodes(false)
+-        val hours = all.filter { it.spoken().length == "23:00".length }
+-        return hours.filter { it.weight() == FontWeight.Bold }.map { it.spoken() }.toSet()
++"    /** An hour is one word. The columns stand under each other all the same. */
++    @Test
++    fun noHourBreaksAndTheEntriesStandUnderEachOther() {
++        val pages =
++            listOf<@Composable () -> Unit>(
++                { nightBook(BOOK, rows, heads) },
++                { logScreen(BOOK, rows, LogFace(heads)) },
++                { logScreen(BOOK, rows, LogFace(heads.removingAt(2))) },
++            )
++        for (large in listOf(false, true)) {
++            for (page in pages) {
++                show(large, page) {
++                    nodes()
++                    val hours = words().filterKeys { it.spoken().length == "23:00".length }
++                    assertTrue(hours.size > 1 && hours.values.all { it.lineCount == 1 && !it.hasVisualOverflow })
++                    val entries = words().keys.filter { "Quiet" in it.spoken() || it.spoken() == "Entry" }
++                    assertEquals(1, entries.map { it.boundsInRoot.left }.distinct().size, "large $large")
++                }
++            }
++        }
+     }
+ 
+-    private fun SemanticsNode.weight(): FontWeight? {
+-        val laid = mutableListOf<TextLayoutResult>()
+-        assertTrue(checkNotNull(config[SemanticsActions.GetTextLayoutResult].action).invoke(laid))
+-        return laid
+-            .single()
+-            .layoutInput.style.fontWeight
++    private fun ComposeView.bold(): Set<String> =
++        words()
++            .filterValues { it.layoutInput.style.fontWeight == FontWeight.Bold }
++            .map { it.key.spoken() }
++            .filterTo(mutableSetOf()) { it.length == "23:00".length }
++
++    /** Every text on the phone, as it is laid out. */
++    private fun ComposeView.words(): Map<SemanticsNode, TextLayoutResult> {
++        val all = (getChildAt(0) as RootForTest).semanticsOwner.getAllSemanticsNodes(false)
++        return all.filter { SemanticsActions.GetTextLayoutResult in it.config }.associateWith { node ->
++            val laid = mutableListOf<TextLayoutResult>()
++            assertTrue(checkNotNull(node.config[SemanticsActions.GetTextLayoutResult].action).invoke(laid))
++            laid.single()
++        }
+     }
+ 
+     private fun handsIn(
