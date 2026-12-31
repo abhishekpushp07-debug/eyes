@@ -12,7 +12,7 @@ model=$root/script/model/src/main/kotlin/studio/script/model
 sha256sum -c - <<CHECK
 919e47b54ee2cb934d3adead1c24ec99682d3c186c9c78d50e2471145748fe4b  $ref/Ids.kt
 895d9856146832db7a67514d3fc5ffdc1b95ffdb3ff81919a89aac56fc946f42  $ref/TitleManifest.kt
-2ce3836834c52bb289ee3cf7b5f94635214bca25e9d3f70a94bb51ce96f13489  $assets/ClipFacts.kt
+cdc7642f2662514ce6bdda6d36351e3c4aec57bb1fb7fd404c96560b1d2f47a9  $assets/ClipFacts.kt
 418b3efacebd7c6c8c9d667b55e4d5c9eb275f1df2039f91e004c0ee6c710025  $assets/ClipProvenance.kt
 5bee4e507b2ecd3e8e11b72fb61b5d2ba73204ea6ceb31fcadc132f88c1bb35d  $compiler/report/VideoBudget.kt
 3818f58f0aa1d871e6775d6860190afd0a504ffbb57b5ea20442a5a785bfb8f0  $compiler/delivery/VideoUnits.kt
