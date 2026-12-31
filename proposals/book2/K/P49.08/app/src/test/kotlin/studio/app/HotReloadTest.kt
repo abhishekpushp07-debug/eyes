@@ -75,6 +75,52 @@ class HotReloadTest {
         assertEquals(journal, redraw.active.journal)
     }
 
+    @Test fun readerCanReuseItsRowsBetweenEditsWhileTheRendererDrains() {
+        val buffer = frame(3, "y").rows.toMutableList()
+        fun replay(n: Int, trial: Accepted<Int>) = if (n < 3) trial
+            else trial.copy(frame = trial.frame.copy(rows = buffer))
+        val visible = checkNotNull(apply(pack(text, ::replay)))
+        val pin = Pin(3)
+        selected = pin
+        buffer[3] = Row("a3", 41, "z")
+        val pending = checkNotNull(HotReload.changed(pin, { selected }, visible.active) {
+            pack(text.copy(contentHash = "c"), ::replay) { "h3" }
+        })
+        buffer.clear()
+        assertEquals(frame(3, "y").copy(shown = 4), visible.active.frame)
+        assertEquals("h2", visible.history)
+        assertEquals(Row("a3", 41, "z"), pending.active.frame.rows[3])
+        assertEquals(4, pending.active.frame.shown)
+        assertEquals(5, pending.active.frame.rows.size)
+        assertEquals("h3", pending.history)
+        assertEquals("Updated wording at line 41.", pending.notice)
+    }
+
+    @Test fun lostRowReadChecksSelectionOnceBeforePropagating() {
+        val failure = IOException("rows unavailable")
+        val rows = object : AbstractList<Row>() {
+            override val size = 1
+            override fun get(index: Int): Row {
+                selected = null
+                throw failure
+            }
+        }
+        var withdrawals = 0
+        val caught = assertThrows(IOException::class.java) {
+            HotReload.changed(accepted, {
+                if (selected == null) withdrawals++
+                selected
+            }, old) {
+                pack(text, { n, trial ->
+                    if (n < 3) trial else trial.copy(frame = trial.frame.copy(rows = rows))
+                })
+            }
+        }
+        assertSame(failure, caught)
+        assertEquals(1, withdrawals)
+        assertEquals(0, histories)
+    }
+
     @Test fun changedResultOnStillLegalOptionStopsBeforeThatInputAndDiscardsItsEffects() {
         val redraw = checkNotNull(apply(pack(replay = { n, trial ->
             if (n == 2) trial.copy(result = "x") else trial

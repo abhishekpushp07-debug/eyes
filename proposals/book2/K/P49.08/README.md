@@ -23,7 +23,13 @@ is live. Apply a returned redraw immediately under that same selection. On null 
 the last good display.
 A marker grants no save or dispatch authority. Keep independent recovery and receiver decisions separate.
 
-Keep nested inputs, journal entries, worlds and rows immutable throughout the call.
+Keep the reader's row lists stable throughout the call. The final frame copies its rows
+before mapping the cursor so the reader can reuse its buffer after return. This includes
+hidden rows and a restart or partial replay. A lost row read follows the same selection
+check as a lost replay reply. Keep returned lists read-only. Generic worlds, journal
+inputs and finished history must stay immutable for the lifetime of each redraw.
+If output is draining, retain the last good display and the complete pending redraw
+separately. Recheck the exact installation after terminal and drain before applying it.
 Supply the full title, season and episode key.
 Start from the saved carry and seed. Each trial is pure, returning null for an input rejection.
 Check the exact prompt occurrence and outcome including attempts. Provide a mapped frame

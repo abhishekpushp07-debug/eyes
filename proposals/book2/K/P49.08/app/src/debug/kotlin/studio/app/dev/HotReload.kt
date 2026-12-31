@@ -69,6 +69,9 @@ internal object HotReload {
             kept++
         }
         if (compatible && kept < old.journal.size) return null
+        // The reader may recycle its list while the outgoing renderer is still draining.
+        frame = frame.copy(rows = read(selected) { frame.rows.toList() })
+        if (selected() !== accepted) return null
         val reason = when {
             kept == 0 && old.journal.isNotEmpty() -> "Restarted from carry"
             kept < old.journal.size -> "Stopped before input ${kept + 1}"
