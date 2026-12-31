@@ -85,6 +85,6 @@ internal class CameraShutter private constructor(
     companion object {
         /** Null is the ordinary, unperformed grant. Never intercept another scene's pin. */
         fun open(layer: PlaceSceneLayer, visit: SceneTransitions, boundScene: PlaceId?, pin: PinId): CameraShutter? =
-            if (boundScene == layer.backdrop.id) CameraShutter(layer, visit, pin) else null
+            if (boundScene == layer.backdrop.id && visit.owns(layer)) CameraShutter(layer, visit, pin) else null
     }
 }

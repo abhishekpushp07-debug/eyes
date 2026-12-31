@@ -154,6 +154,25 @@ internal class ShutterTest {
         assertNull(shutter.grant(pin, card, false, false))
     }
 
+    @Test fun aNewVisitCannotArmThePreviousLayerEvenAtTheSamePlace() {
+        visit.leave()
+        val current = PlaceSceneLayer(layer.backdrop)
+        val next = SceneTransitions(current).apply { stage(true, null, null) }
+        var requests = 0
+        val stale = CameraShutter.open(layer, next, room.id, pin)
+        stale?.bind { requests++ }
+        stale?.button?.press()
+        assertEquals(0, requests)
+        assertNull(stale)
+
+        val fresh = assertNotNull(CameraShutter.open(current, next, room.id, pin))
+        fresh.bind { requests++ }
+        val button = assertNotNull(fresh.button)
+        assertTrue(button.press())
+        assertFalse(button.press())
+        assertEquals(1, requests)
+    }
+
     @Test fun leavingTheVisitRevokesTheShutterWithoutAnotherProjection() {
         shutter.bind { error("ended") }
         val press = assertNotNull(shutter.button)
