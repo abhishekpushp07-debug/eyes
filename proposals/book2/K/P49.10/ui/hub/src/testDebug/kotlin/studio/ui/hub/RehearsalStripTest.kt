@@ -167,20 +167,43 @@ class RehearsalStripTest {
         }
     }
 
-    @Test fun observationFaultIsNeverRetriedAndDoesNotHideCancellation() {
-        fun verify(read: Throwable?, observation: Throwable, expected: Throwable) {
+    @Test fun observationFaultIsNeverRetriedAndDoesNotHideCancellation() = observationFailure(onCommand = false)
+
+    @Test fun lostSelectionAfterCommandNeverRepeatsTheCheckOrHidesTheFirstFailure() =
+        observationFailure(onCommand = true)
+
+    private fun observationFailure(onCommand: Boolean) {
+        fun verify(first: Throwable?, observation: Throwable, expected: Throwable) {
+            var calls = 0
             var checks = 0
+            fun respond() {
+                calls++
+                if (first != null) throw first
+            }
             val overlay = RehearsalStrip({
-                if (++checks == 1) original else throw observation
+                if (calls > 0) {
+                    checks++
+                    throw observation
+                }
+                original
             }, {
-                if (read != null) throw read
+                if (!onCommand) respond()
                 view
-            }, { _, _ -> error("unexpected map") }, { false }, { _, _ -> false })
-            val caught = assertThrows(Throwable::class.java) { overlay.panel(true, false) }
+            }, { _, _ -> if (onCommand) 37 else error("unexpected map") }, { error("retired") }, { _, _ ->
+                respond()
+                true
+            })
+            val panel = if (onCommand) checkNotNull(overlay.panel(true, false)) else null
+            val caught = assertThrows(Throwable::class.java) {
+                if (panel == null) overlay.panel(true, false) else overlay.request(panel, Request.Reload)
+            }
             assertSame(expected, caught)
-            assertEquals(2, checks)
-            if (read == null || read === observation) assertTrue(caught.suppressed.isEmpty())
-            else assertSame(if (expected === read) observation else read, caught.suppressed.single())
+            if (first == null || first === observation) assertTrue(caught.suppressed.isEmpty())
+            else assertSame(if (expected === first) observation else first, caught.suppressed.single())
+            assertSame(panel, overlay.displayed)
+            if (panel != null) assertFalse(overlay.hurry(panel))
+            assertEquals(1, calls)
+            assertEquals(1, checks)
         }
         val io = IOException()
         verify(null, io, io)
@@ -264,6 +287,27 @@ class RehearsalStripTest {
         assertEquals(before, worldHash())
         assertFalse(restarted)
         assertFalse(overlay.hurry(panel))
+    }
+
+    @Test fun completedCommandKeepsItsResultButCannotRearmAfterAChangeDuringTheCall() {
+        for (accepted in listOf(true, false)) {
+            for (next in listOf(original, original.copy(), null)) {
+                var restarts = 0
+                val overlay = RehearsalStrip({ selected }, { view }, { _, _ -> 37 }, {
+                    selected = next
+                    accepted
+                }, { _, _ ->
+                    restarts++
+                    true
+                })
+                val panel = checkNotNull(overlay.panel(true, false))
+                assertEquals(accepted, overlay.hurry(panel))
+                assertSame(panel, overlay.displayed)
+                selected = original
+                assertEquals(next === original, overlay.request(panel, Request.Restart))
+                assertEquals(if (next === original) 1 else 0, restarts)
+            }
+        }
     }
 
     @Test fun hurryShortensOnlySkippableDirectorTimeAndDoesNotChangeTheWorldHash() {

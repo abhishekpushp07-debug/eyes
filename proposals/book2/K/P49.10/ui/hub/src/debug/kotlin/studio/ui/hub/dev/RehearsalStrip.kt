@@ -42,8 +42,8 @@ public class RehearsalStrip<P : Any>(
         private set
     private var pin: P? = null
 
-    // Observe a change even when the read throws, before the host can restore its previous selection.
-    private inline fun <T> read(block: () -> T): T = try {
+    // Observe a change even when the callback throws, before the host can restore its previous selection.
+    private inline fun <T> observeOnFailure(block: () -> T): T = try {
         block()
     } catch (failure: Throwable) {
         try {
@@ -67,10 +67,11 @@ public class RehearsalStrip<P : Any>(
 
     private fun refresh(): Panel? {
         val current = selected() ?: return null
-        val view = read { frame(current) }
+        val view = observeOnFailure { frame(current) }
         if (selected() !== current || view == null || view.contentHash.isBlank()) return null
         val instruction = view.instruction
-        val line = if (instruction == null || instruction < 0) null else read { lookup(current, instruction) }
+        val line = if (instruction == null || instruction < 0) null
+            else observeOnFailure { lookup(current, instruction) }
         if (selected() !== current) return null
         pin = current
         return Panel(view, line?.takeIf { it > 0 })
@@ -82,8 +83,8 @@ public class RehearsalStrip<P : Any>(
         // The host may have acted before losing its reply. Never authorize a repeat on that panel.
         pin = null
         if (selected() !== current) return false
-        val accepted = action(current)
-        pin = current
+        val accepted = observeOnFailure { action(current) }
+        if (selected() === current) pin = current
         return accepted
     }
 

@@ -9,6 +9,60 @@ import studio.script.compiler.emit.DevSourceMap
 import studio.ui.hub.dev.RehearsalStrip
 
 class StripBridgeTest {
+    @Test fun lostCommandCannotRestoreAWithdrawnReaderForTheNextRedraw() {
+        val old = Any()
+        var live: Any? = old
+        var withdrawn = false
+        var retirements = 0
+        fun selected(): Any? {
+            if (withdrawn) {
+                retirements++
+                live = null
+            }
+            return live
+        }
+        val edition = HotReload.Edition("sample/s1/e1", "a", "s")
+        val row = HotReload.Row("x", 7, "a")
+        val frame = HotReload.Frame(4, 714L, listOf(row))
+        val initial = HotReload.Active<Int, Int>(edition, emptyList(), frame)
+        var loads = 0
+        fun reload(pin: Any, hash: String) = HotReload.changed(pin, ::selected, initial) {
+            loads++
+            HotReload.Pack<Int, Int, String>(edition.copy(contentHash = hash), {
+                frame.copy(rows = listOf(row.copy(words = hash)))
+            }, { _, _ -> null }, { hash })
+        }
+        var visible = checkNotNull(reload(old, "b"))
+        val lost = IOException()
+        val strip = RehearsalStrip(::selected, {
+            RehearsalStrip.Frame(1, visible.active.edition.contentHash, 17L, 1, listOf(0))
+        }, { _, _ -> 7 }, { true }, { _, _ ->
+            withdrawn = true
+            throw lost
+        })
+        val panel = checkNotNull(strip.panel(true, false))
+        assertSame(lost, assertThrows(IOException::class.java) {
+            strip.request(panel, RehearsalStrip.Request.Reload)
+        })
+        withdrawn = false
+        assertNull(reload(old, "b"))
+        assertEquals(1, loads)
+        assertEquals(1, retirements)
+        assertSame(panel, strip.displayed)
+        assertEquals("b", panel.contentHash)
+        assertFalse(strip.hurry(panel))
+        val fresh = Any()
+        live = fresh
+        visible = checkNotNull(reload(fresh, "c"))
+        assertEquals("c", visible.active.frame.rows.single().words)
+        assertEquals("c", visible.history)
+        val current = checkNotNull(strip.panel(true, false))
+        assertEquals("c", current.contentHash)
+        assertFalse(strip.hurry(panel))
+        assertTrue(strip.hurry(current))
+        assertEquals(2, loads)
+    }
+
     @Test fun mountedDisplayStaysReadOnlyAcrossALostReplyAndAFailedRefreshUntilClosedOrReplaced() {
         val occurrence = Any()
         var failMap = false

@@ -14,8 +14,12 @@ getting a null panel clears it. On a thrown frame or map read, selection is
 observed once before the exception escapes.
 A lost selection reply does not establish a generation change. Do not retry it in
 the same call. During a tap, a lost or changed selection also retires that panel.
-Hurry and requests can take effect before the callback throws. The exception
-propagates and the old panel cannot act again. Do not replay that command.
+Check selection once after hurry or a request, even on a decline or throw. A changed
+selection leaves the old panel visible but inert. Preserve a returned command result
+when that check succeeds. A command can take effect before either reply is lost.
+On a throw, leave the panel inert and propagate the failure. If both calls throw,
+keep the command failure primary unless it is an IOException and the selection
+failure is not. Suppress the other failure unless identical. Do not replay the command.
 Refresh from the live session and require a new gesture on a fresh panel.
 
 Pass the same live occurrence object selected before any reads. Retire it permanently
