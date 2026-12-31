@@ -22,9 +22,10 @@ class PhotoBindingTest {
         rows: String,
         phones: String? = PHONES,
         top: String = "",
+        script: String = SCRIPT,
     ): CheckedSeason {
         val files = mapOf("seasons/s1/e1.bind.toml" to top + ART + rows.trimIndent())
-        return smallTitle(listOf(SCRIPT), files + listOfNotNull(phones?.let { "book/phones.toml" to it }))
+        return smallTitle(listOf(script), files + listOfNotNull(phones?.let { "book/phones.toml" to it }))
     }
 
     private fun table(
@@ -141,6 +142,35 @@ class PhotoBindingTest {
         )
         val later = quiet.replace("EP 1", "EP 2").replace("8 May", "10 May")
         assertEquals(emptyList(), errors(SCRIPT to ART, later to row))
+    }
+
+    /** A picture can go twice, and lie in a set. The first message brings it, whichever the binding file names first. */
+    @Test
+    fun `every message that sends the picture is looked at`() {
+        fun told(
+            row: String,
+            taken: String = "10:00",
+        ) = compile(
+            "[[photo]]\n$row\nphone = \"mine\"",
+            top = "[[art]]\nat = 'message(mine-nell, \"Both\")'\nassets = [\"hall\", \"wall\"]\ntaken = \"$taken\"\n",
+            script = SCRIPT.replace("# PHONE: Kit", "12:07 Nell: Both. [2 photos]\n# PHONE: Kit"),
+        ).errors.map { it.message.removePrefix("[[photo]] ") }
+        val early = "would lie there before e1.story line"
+        assertEquals(listOf("wall $early 6 brings it, write at = that message"), told("asset = \"wall\""))
+        assertEquals(listOf("hall $early 8 brings it, write at = that message"), told("asset = \"hall\""))
+        val made = "asset = \"wall\"\nat = 'message(mine-nell, \"Just\")'\nmade = \"9 May 2031, 10.00\""
+        assertEquals(emptyList(), told(made))
+        val two = "made says 10:00, but [[art]] for e1.story line 8 says taken = 09:00, say it once"
+        assertEquals(listOf(two), told(made, taken = "09:00"))
+    }
+
+    /** What he pins is no message. The picture on the card can lie in the gallery from the beginning. */
+    @Test
+    fun `the picture of a pin is sent by nobody`() {
+        val card = "[[art]]\nat = 'pin(P01)'\nassets = [\"yard\"]\n"
+        val script = SCRIPT.replace("! 12:10", "+ P01 | The yard | It is empty.\n! 12:10")
+        val season = compile("[[photo]]\nasset = \"yard\"\nphone = \"found\"", top = card, script = script)
+        assertEquals(emptyList(), season.errors)
     }
 
     @Test
