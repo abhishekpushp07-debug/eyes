@@ -19,7 +19,7 @@ import studio.script.model.story.WatchWay
 import studio.ui.phone.plugin.AppRoute
 
 /** Five messages, and a laptop that had some of them before somebody's eyes. The row behind them gives it away. */
-@Suppress("MagicNumber") // Places in a story of ten ops.
+@Suppress("MagicNumber", "LongParameterList") // Places in a story of ten ops, and what a test wants otherwise.
 internal class WatchedConversation(
     from: Int = FIRST,
     until: Int? = HALF,

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import studio.apps.chat.timeline.MessageRow
 import studio.apps.chat.timeline.RevealedRows
 import studio.engine.edit.editedAt
+import studio.engine.edit.worded
 import studio.engine.query.Timeline
 import studio.engine.query.Watch
 import studio.engine.session.SessionState
@@ -56,6 +57,6 @@ internal fun SessionState.watched(
 ): WatchedPage? {
     val seen = Watch.seen(this, pill) ?: return null
     val here = OpContext.InThread(seen.thread)
-    val rows = RevealedRows(Timeline(view.items(here), null, null, null, null), edits = view.editedAt(here))
+    val rows = RevealedRows(Timeline(view.worded(here), null, null, null, null), edits = view.editedAt(here))
     return WatchedPage(line, rows, seen)
 }

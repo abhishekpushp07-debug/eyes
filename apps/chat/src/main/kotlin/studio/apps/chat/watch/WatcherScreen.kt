@@ -122,8 +122,7 @@ private class WatcherRows(
         ) {
             graphics.unknownStrip(host, row.index)
             row.date?.let {
-                val marker = Modifier.align(Alignment.CenterHorizontally).padding(vertical = Studio.dimens.space8)
-                Pill(words.dateLabel(it, today), modifier = marker)
+                Pill(words.dateLabel(it, today), modifier = Modifier.padding(vertical = Studio.dimens.space8))
             }
             Box(Modifier.dimmed(sight == Sight.DIMMED).semantics(mergeDescendants = true) {}) {
                 draw(row)

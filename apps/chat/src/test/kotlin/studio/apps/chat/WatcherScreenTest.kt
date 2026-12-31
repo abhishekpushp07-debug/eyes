@@ -124,6 +124,7 @@ internal class WatcherScreenTest {
             assertTrue("Forwarded" in labels())
             press(LINE)
             assertEquals(asInTheChat, listOf("Today", "Bring both lamps.").map { heard(it) })
+            assertTrue(chatNodes().none { "Bring the lamp." in it.spoken() }, "the old words are gone here too")
             assertEquals("${passedOn.first} Forwarded" to passedOn.second, heard("Look at this."))
         }
     }
