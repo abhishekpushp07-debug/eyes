@@ -1,0 +1,60 @@
+RED on whole code, NOT applied. The test of this patch is a FAULT of TitleSound.kt; its mend ran green (all 116 tests of sound, note and bench in
+:media, one at a time, without Gradle; :app has not run), but TitleSound.kt has 300 lines already and would need 11 more: whoever takes it cuts it first.
+--- a/media/src/main/kotlin/studio/media/audio/TitleSound.kt
++++ b/media/src/main/kotlin/studio/media/audio/TitleSound.kt
+@@ -92,9 +92,19 @@
+         applyPolicy()
+     }
+ 
+-    internal fun prepareVoice(owner: AudioSlot): Boolean =
++    internal fun prepareVoice(owner: AudioSlot): Boolean {
++        if (!foreground || !voiceOn || released) return false
++        takeBack()
+         // An explicit selection cancels the interrupted note even while the mixer is paused.
+-        foreground && voiceOn && !released && voice.prepare(owner) && mixer.prepareClip()
++        return voice.prepare(owner) && mixer.prepareClip()
++    }
++
++    /** Another app took the sound for good, such as music from the shade. Whoever presses Play here wants to hear this instead. */
++    private fun takeBack() {
++        if (policy.plan(Bus.AMBIENT).transport != Transport.STOP || !requestFocus()) return
++        policy.foreground(true)
++        applyPolicy()
++    }
+ 
+     /**
+      * The one speech slot for what is no voice note, such as a film. Taking it silences a note or an older lease. A note
+@@ -110,6 +120,7 @@
+         call: Boolean = false,
+     ): AutoCloseable? {
+         if (!foreground || !voiceOn || released) return null
++        takeBack()
+         if (!mixer.prepareClip()) return null.also { voice.cancel() }
+         return voice.lease(silence, volume, alone, call) { speaking(false) }?.also { speaking(true) }
+     }
+--- a/media/src/test/kotlin/studio/media/bench/OneVoiceTest.kt
++++ b/media/src/test/kotlin/studio/media/bench/OneVoiceTest.kt
+@@ -173,4 +173,23 @@
+             bench.drop()
+         }
+     }
++
++    /** He started music in the shade above the game. The game never left the glass: whoever presses Play in it wants it back. */
++    @Test
++    fun whoeverPressesPlayAfterAnotherAppTookTheSoundForGoodIsHeard() {
++        val system = shadowOf(sound.app.getSystemService(AudioManager::class.java))
++        for ((who, press) in listOf("bench" to bench::play, "note" to ::noteAgain)) {
++            bench.play()
++            focus(AudioManager.AUDIOFOCUS_LOSS)
++            sound.speaking(false)
++            assertEquals(emptyList(), heard(), "nothing of ours comes back by itself")
++            press()
++            assertEquals(listOf(who), heard())
++        }
++        focus(AudioManager.AUDIOFOCUS_LOSS)
++        system.setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_FAILED)
++        bench.play()
++        assertEquals(emptyList(), heard(), "the phone is asked, and it may say no")
++        assertTrue(bench.state.value.mute)
++    }
+ }

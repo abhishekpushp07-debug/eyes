@@ -15,6 +15,9 @@ import java.util.concurrent.atomic.AtomicInteger
 @Suppress("MagicNumber")
 @Implements(AudioTrack::class)
 class PatientTrack : ShadowAudioTrack() {
+    @Volatile
+    private var gone = false
+
     @Implementation
     override fun native_write_native_bytes(
         sound: ByteBuffer,
@@ -40,6 +43,7 @@ class PatientTrack : ShadowAudioTrack() {
     @Implementation
     fun release() {
         back.incrementAndGet()
+        gone = true
     }
 
     @Implementation
@@ -51,6 +55,7 @@ class PatientTrack : ShadowAudioTrack() {
 
     @Implementation
     fun setVolume(gain: Float): Int {
+        check(!gone) { "A phone throws when a track that it has back is asked for anything" }
         volume = gain
         return AudioTrack.SUCCESS
     }
