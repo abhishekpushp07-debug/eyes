@@ -2,6 +2,7 @@ package studio.script.model.text
 
 import studio.kernel.AppId
 import studio.kernel.ContactId
+import studio.kernel.ThreadId
 
 /** Verify once per mounted edition. Never let a rejected lookup consume a fallback warning. */
 internal class NameIndex private constructor(private val slots: Map<String, String>) {
@@ -12,6 +13,10 @@ internal class NameIndex private constructor(private val slots: Map<String, Stri
     fun accepts(id: AppId, key: String): Boolean =
         AppId.of(id.value).getOrNull() != null &&
             key.startsWith("APP.v1.") && slots["shared/app/${id.value}"] == key
+
+    fun accepts(id: ThreadId, key: String): Boolean =
+        ThreadId.of(id.value).getOrNull() != null &&
+            key.startsWith("GROUP.v1.") && slots["shared/group/${id.value}"] == key
 
     companion object {
         /** expectedIndexHash must come from the trusted outer manifest, independently of the section. */

@@ -7,6 +7,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import studio.kernel.AppId
 import studio.kernel.ContactId
+import studio.kernel.ThreadId
 import studio.script.model.text.NameIndex
 import studio.script.model.text.textIndexHash
 
@@ -17,6 +18,25 @@ class LocalizedNamesTest {
     private val slots = linkedMapOf("shared/person/a" to first, "shared/person/b" to second, "shared/app/a" to app)
     private val hashes = mapOf("en" to "original", "hi" to "translation")
     private val approved = textIndexHash("en", slots, hashes)
+
+    @Test fun groupKeysBelongToOneThreadEvenWhenTitlesMatch() {
+        val one = first.replace("PERSON", "GROUP")
+        val two = second.replace("PERSON", "GROUP")
+        slots["shared/group/a"] = one
+        slots["shared/group/b"] = two
+        val pin = textIndexHash("en", slots, hashes)
+        val index = assertNotNull(NameIndex.verified("en", slots, hashes, pin))
+        assertTrue(index.accepts(ThreadId("a"), one))
+        assertTrue(index.accepts(ThreadId("b"), two))
+        assertFalse(index.accepts(ThreadId("a"), two))
+        assertFalse(index.accepts(ThreadId("b"), one))
+        assertFalse(index.accepts(ThreadId("a"), first))
+        assertFalse(index.accepts(ContactId("a"), one))
+        assertFalse(index.accepts(ThreadId("absent"), one))
+        slots["shared/group/a"] = two
+        slots["shared/group/b"] = one
+        assertNull(NameIndex.verified("en", slots, hashes, pin))
+    }
 
     @Test fun equalNamesDoNotMakeTwoContactKeysInterchangeable() {
         val index = assertNotNull(NameIndex.verified("en", slots.toList().reversed().toMap(), hashes, approved))
