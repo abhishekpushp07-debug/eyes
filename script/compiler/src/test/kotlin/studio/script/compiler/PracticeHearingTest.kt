@@ -91,6 +91,28 @@ internal class PracticeHearingTest {
         assertEquals(hers.flatMap { one -> driver.map { "$one and $it" } }, ways)
     }
 
+    /** The one paper that kills the sentence. On any other the evening could still be played, and be about nothing. */
+    @Test
+    fun theRightPaperIsTheOneTheStoryIsAbout() {
+        fun right(
+            number: Int,
+            asked: String,
+        ) = sitting(number)
+            .first.pack.interactions
+            .single { it.prompt == asked }
+            .options
+            .flatMap { option -> option.targets.filterIsInstance<Target.Against>().map { option.label to it } }
+            .map { (label, laid) -> listOf(label, laid.claim.value, laid.target.written()) }
+        assertEquals(
+            listOf(listOf("The receipt, stamped 21.12", "stamp", "pin(P01)")),
+            right(FIRST, "What do you show Miss Odell now?"),
+        )
+        assertEquals(
+            listOf(listOf("The custody sheet", "friday", "pin(P06)")),
+            right(SECOND, "What do you show the inspector?"),
+        )
+    }
+
     private companion object {
         const val FIRST = 1
         const val SECOND = 2
