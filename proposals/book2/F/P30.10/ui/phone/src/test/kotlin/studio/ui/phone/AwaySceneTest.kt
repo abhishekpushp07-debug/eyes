@@ -29,6 +29,34 @@ internal class AwaySceneTest {
     private val visit = SceneTransitions(layer)
     private val shell = AwayScene()
 
+    @Test fun retiredVisitCannotClaimTheNextDeparture() {
+        assertEquals(Haptic.SET_DOWN, shell.enter(1, visit, "first"))
+        assertTrue(shell.resume(assertNotNull(shell.leave(1, joinedInHand = false))))
+        assertFalse(visit.showPlace)
+
+        val current = SceneTransitions(layer)
+        current.stage(true, null, null)
+        val handle = assertNotNull(current.handle)
+        val prior = shell.frame
+        assertNull(shell.enter(2, visit, "stale"))
+        assertNull(shell.memory)
+        assertTrue(shell.dispatch(prior, Action.SEARCH) {})
+        assertTrue(handle.press())
+        assertFalse(current.showPlace)
+
+        assertEquals(Haptic.SET_DOWN, shell.enter(2, current, "second"))
+        assertTrue(current.showPlace)
+        assertNull(current.handle)
+        assertEquals("second", assertNotNull(shell.memory).smallTopMark)
+        assertFalse(shell.dispatch(prior, Action.SEARCH) { error("stale gesture") })
+        assertTrue(shell.reveal(2, 0, Beat.narration("next")))
+        val exit = assertNotNull(shell.leave(2, joinedInHand = true))
+        assertEquals(listOf("next"), exit.searchNarration)
+        assertTrue(shell.resume(exit))
+        assertNotNull(current.handle)
+        assertNull(visit.handle)
+    }
+
     @Test fun noNodesOrGesturesUntilTheRightReturnAndOnlyFreshGesturesAfterIt() {
         visit.stage(true, null, null)
         val handle = assertNotNull(visit.handle)

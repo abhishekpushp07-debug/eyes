@@ -50,9 +50,10 @@ internal class AwayScene {
 
     fun enter(departure: Long, transitions: SceneTransitions, lexiconMark: String): Haptic? {
         if (!frame.phoneVisible || latest?.let { departure <= it } == true) return null
+        transitions.stage(false, null, null)
+        if (!transitions.showPlace) return null // A retired visit cannot stage the departure.
         latest = departure
         visit = transitions
-        transitions.stage(false, null, null)
         frame = Frame(false)
         memory = Memory(lexiconMark.takeIf { it.isNotBlank() }, emptyList())
         return Haptic.SET_DOWN
