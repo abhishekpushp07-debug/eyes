@@ -2,6 +2,7 @@ package studio.engine.sitting
 
 import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toPersistentList
 import studio.engine.paper.WrittenPaper
 import studio.engine.paper.papers
 import studio.engine.session.SessionState
@@ -26,10 +27,11 @@ public class SittingReader(
     public fun laid(
         frame: SessionState,
         question: Int,
-    ): List<Target> =
-        frame.laid(question).map { thing ->
-            thing.messageRow()?.let { (chat, row) -> Target.Message(chat, "", row) } ?: thing
-        }
+    ): PersistentList<Target> =
+        frame
+            .laid(question)
+            .map { thing -> thing.messageRow()?.let { (chat, row) -> Target.Message(chat, "", row) } ?: thing }
+            .toPersistentList()
 
     internal fun read(frame: SessionState): SittingReading? = shown(frame)?.sitting
 

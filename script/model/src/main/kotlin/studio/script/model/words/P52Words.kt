@@ -18,9 +18,11 @@ public object P52Words {
     /** He answers with a tool in his hand, and the story has asked something else in the meantime. */
     public const val ASKS_ELSE: String = "phone.asks.else"
 
-    /** Today and tomorrow as a writer types them in a note to a phone. */
-    public const val NOTE_TODAY: String = "aaj"
-    public const val NOTE_TOMORROW: String = "kal"
+    /** What a writer types in a note to a phone. No page of the game says it, so it has no line below. */
+    public object Note {
+        public const val TODAY: String = "aaj"
+        public const val TOMORROW: String = "kal"
+    }
 
     internal val words =
         PhaseWords(
