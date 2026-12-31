@@ -94,11 +94,17 @@ internal class NightPlan(
 
     fun of(quiet: Quiet): Quiet? = between(of(quiet.after), of(quiet.before))
 
-    /** The silence that lies between these two. */
+    /** The silence that lies between these two. It is the same one when another thing of the same minute names its end. */
     fun between(
         after: Thing?,
         before: Thing?,
-    ): Quiet? = lanes.flatMap(PlannedLane::silences).firstOrNull { it.after === after && it.before === before }
+    ): Quiet? {
+        if (after == null || before == null) return null
+        return lanes
+            .firstOrNull { after in it.things && before in it.things }
+            ?.silences
+            ?.firstOrNull { it.after.to == after.to && it.before.from == before.from }
+    }
 
     /** Whether these are the two sides of a split, the first strand first. */
     fun parts(things: List<Thing>): Boolean =

@@ -35,6 +35,13 @@ class CallRecordTest {
         assertEquals("Keep these 4", words.text(keep))
     }
 
+    /** Every paper counts its rows from one. What he has kept on another one is no mark on this. */
+    @Test
+    fun aRowThatWasKeptOnAnotherPaperIsNotMarkedHere() {
+        val other = LogRowTarget(AssetId("other"), FIRST)
+        assertEquals(setOf(LAST), paper.kept(listOf(other, paper.target(LAST))))
+    }
+
     @Test
     fun aSecondTouchNarrowsAndTheSameColumnLetsGo() {
         val shop = paper.touch(persistentListOf(), Cell(FIRST, NUMBER_CELL))

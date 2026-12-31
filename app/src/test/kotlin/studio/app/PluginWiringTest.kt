@@ -3,6 +3,7 @@ package studio.app
 import androidx.compose.runtime.Composable
 import kotlinx.coroutines.CoroutineDispatcher
 import org.junit.Test
+import studio.app.book3.P67Wiring
 import studio.app.book3.PhaseWiring
 import studio.app.book3.PlayingTitle
 import studio.app.book3.phaseWirings
@@ -173,6 +174,18 @@ internal class PluginWiringTest {
             val catalog = assertFailsWith<IllegalArgumentException> { PluginWiring.build(at.title, twice) }
             for (failure in listOf(phone, catalog)) assertTrue("same" in failure.message.orEmpty())
             assertFailsWith<IllegalArgumentException> { PluginWiring.install(at, listOf(SamplePhase("search"))) }
+        }
+    }
+
+    /** His tool is there once in every title. The way from his board to the line is there only where a night can be laid. */
+    @Test
+    fun theLineIsRegisteredOnceAndLiesBehindTheBoardOnlyWhereTheTitleHasATable() {
+        for ((id, table) in listOf(TitleId("p67") to true, MINI_ID to false)) {
+            playing(folder(id)) { at ->
+                val lines = phaseWirings.flatMap { it.tools(at) }.map { it.kind }.filter("timeline"::equals)
+                assertEquals(listOf("timeline"), lines, id.value)
+                assertEquals(table, P67Wiring.board(at) != null, id.value)
+            }
         }
     }
 

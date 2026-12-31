@@ -1,0 +1,171 @@
+P67.18 and P67.20, broken by Two on 121feb764 (96 breaks), then again those that stayed green
+== comp
+0 SURVIVED 84 0 11409ms | none | [] null
+1 caught 52 1 2971ms | book: ME has no holder | [AskedPhonesTest.whoeverHoldsThePhoneStandsOnTheLineOfMe] . Expected the char sequence to contain the substring. CharSequence <"Then" asks for the silence from 09
+2 SURVIVED 52 0 3154ms | book: anybody may be held | [] null
+3 SURVIVED 52 0 4034ms | book: holder asked of another evening | [] null
+4 caught 52 1 3205ms | words of yesterday hide the same words of tonight | [AskedPapersTest.onlyClocksAndCluesComeOverFromTheEveningBefore] expected:<[]> but was:<["Nineteen minutes" asks for the silence from 2
+5 caught 52 1 3209ms | ME on her phone is nobody else | [AskedPhonesTest.whoeverHoldsThePhoneStandsOnTheLineOfMe] Expected the char sequence to contain the substring. CharSequence <"Then" asks for the silence f
+6 caught 52 1 3303ms | a number is not explained | [TimelineAnswerCheckTest.aNumberWithoutANameEndsNobodysSilence] Expected the char sequence to contain the substring. CharSequence <"Nineteen minutes" asks for 
+7 caught 52 4 2424ms | a reply has the minute of its question | [LineThingsTest.onlyTheLastLineBeforeAReplySetsItsMinute, LineThingsTest.aRefusedProofIsAnsweredToo, LineThingsTest.aReplyHasTheMinuteOfTheRoadHeC
+8 caught 52 1 2246ms | a clock read of yesterday is forgotten | [AskedPapersTest.onlyClocksAndCluesComeOverFromTheEveningBefore] expected:<[]> but was:<["Nineteen minutes" asks for the silence from 21:20 to 21:
+9 caught 52 1 2461ms | a clue about a clock is always his | [AskedPapersTest.aClueThatTellsOfAClockIsNotInEveryHand] Index 0 out of bounds for length 0
+10 caught 52 1 2465ms | an archive without its file is open | [AskedPapersTest.anArchiveIsReadWhenItsFileOpens] List is empty.
+11 caught 52 1 2092ms | a new chat was always there | [AskedPapersTest.anArchiveIsReadWhenItsFileOpens] List is empty.
+12 caught 52 1 2327ms | he is a stranger in a nameless chat | [AskedPapersTest.whatHeWritesToANumberIsHisOwn] List is empty.
+13 caught 52 2 2160ms | nobody says on whose line it stands | [TimelineAnswerCheckTest.aNumberWithoutANameEndsNobodysSilence, AskedPhonesTest.whoeverHoldsThePhoneStandsOnTheLineOfMe] Collection contains no elem
+14 caught 52 1 2265ms | ME is called a number | [AskedPhonesTest.whoeverHoldsThePhoneStandsOnTheLineOfMe] . Expected the char sequence to contain the substring. CharSequence <"Then" asks for the silence from 09
+15 caught 52 2 2282ms | a line after a miss is called missing | [AskedRoadsTest.whatAWrongAnswerBringsHoldsNothingUp, LineThingsTest.aRefusedProofIsAnsweredToo] Collection contains no element matching the predi
+16 caught 52 1 2282ms | a clock is not blamed | [TimelineAnswerCheckTest.aClockLearnedAfterTheQuestionIsNotTurned] Expected the char sequence to contain the substring. CharSequence <"Nineteen minutes" asks for 
+17 caught 52 22 1733ms | the ends fill their own silence | [TimelineAnswerCheckTest.aMessageThatFillsTheSilenceIsNamed, TimelineAnswerCheckTest.aClockLearnedAfterTheQuestionIsNotTurned, TimelineAnswerCheckTest.
+18 caught 52 3 2478ms | what fills it is told by the wrong clock | [TimelineAnswerCheckTest.aWrongAnswerHasToBePossibleOnce, AskedRoadsTest.aClockMayBeToldOnOneRoad, AskedRoadsTest.aClueOfOneRoadFillsTheSilence
+19 caught 52 2 964ms | a vague time is not named | [TimelineAnswerCheckTest.aSilenceWithoutItsEndIsNone, AskedRoadsTest.aVagueClueOfOneRoadReachesIntoTheSilence] Expected the char sequence to contain the substr
+20 SURVIVED 52 0 1573ms | a clock he has read of is called unread | [] null
+21 SURVIVED 52 0 2371ms | two agree by the wrong clock | [] null
+22 SURVIVED 52 0 2292ms | another clock is blamed | [] null
+23 caught 52 1 1538ms | a call has no end | [AskedRoadsTest.nothingButTheReasonIsNamed] Expected the char sequence to contain the substring. CharSequence <"Nineteen minutes" asks for the silence from 21:10 to 2
+24 caught 52 1 1613ms | what nobody brings comes in this episode | [AskedPapersTest.anArchiveIsReadWhenItsFileOpens] Expected the char sequence to contain the substring. CharSequence <"Nineteen minutes" asks fo
+25 caught 52 1 1717ms | yesterday is called tomorrow | [AskedPapersTest.onlyClocksAndCluesComeOverFromTheEveningBefore] Expected the char sequence to contain the substring. CharSequence <"Nineteen minutes" asks
+26 caught 52 1 2582ms | that it hangs on one answer is not said | [AskedRoadsTest.whatSheSaysToOneAnswerIsHeardByWhoGaveIt] Expected the char sequence to contain the substring. CharSequence <"Nineteen minutes" 
+27 caught 52 1 3574ms | that it hangs on a road is not said | [TimelineAnswerCheckTest.everyRoadIsLookedAt] Expected the char sequence to contain the substring. CharSequence <"Nineteen minutes" asks for pin(P01
+28 caught 52 1 2912ms | that an offer can pass is not said | [TimelineAnswerCheckTest.aThingThatIsGrantedLaterIsNotThereYet] Expected the char sequence to contain the substring. CharSequence <"Nineteen minutes"
+29 caught 52 3 2091ms | that it comes too late is not said | [TimelineAnswerCheckTest.aClockLearnedAfterTheQuestionIsNotTurned, TimelineAnswerCheckTest.aThingThatIsGrantedLaterIsNotThereYet, AskedPapersTest.anA
+30 caught 52 1 2398ms | an example where nobody can | [AskedRoadsTest.theExampleIsTheShortestRoad] "Nineteen minutes" asks for the silence from 21:10 to 21:29 on the line of Nell, and nobody can find that: a me
+31 caught 52 2 1315ms | the one behind the number is not looked at | [TimelineAnswerCheckTest.aNumberWithoutANameEndsNobodysSilence, AskedPhonesTest.whoeverHoldsThePhoneStandsOnTheLineOfMe] Expected the char se
+32 caught 52 1 1798ms | the minute of a wrong clock is not explained | [PracticeNightAnswerTest.hisSilenceIsThereAndSoAreTheTwoThatTheGateClockShows] Expected the char sequence to contain the substring. CharSeq
+33 caught 52 1 2222ms | a phone of the book has no name | [AskedRoadsTest.withoutANameTheNearestLineIsMeant] Expected the char sequence to contain the substring. CharSequence <"Nineteen minutes" asks for the si
+34 caught 52 1 1839ms | an offer that can pass is certain | [TimelineAnswerCheckTest.aThingThatIsGrantedLaterIsNotThereYet] List is empty.
+35 caught 52 1 2160ms | everybody gives this answer | [AskedRoadsTest.whatSheSaysToOneAnswerIsHeardByWhoGaveIt] Expected the char sequence to contain the substring. CharSequence <"Nineteen minutes" asks for the
+36 caught 52 1 2010ms | a branch after the question sets the minute | [LineThingsTest.whatIsPutOffIsNotSaidAtAnyMinute] expected:<[]> but was:<["Nineteen minutes" asks for the silence from 21:29 to 21:45 on the
+37 caught 52 2 1993ms | half a pair can be marked | [TimelineAnswerCheckTest.aWrongAnswerHasToBePossibleOnce, AskedRoadsTest.aPairIsTwoThings] Index 0 out of bounds for length 0
+38 caught 52 1 1805ms | a wrong answer turns no clock | [AskedRoadsTest.aWrongAnswerNeedsOneRoadAndAClockThatIsKnownThere] expected:<[]> but was:<["Ten minutes" asks for the silence from 21:10 to 21:20 on the l
+39 caught 52 1 1810ms | a wrong answer never has what a miss brings | [AskedRoadsTest.whatAWrongAnswerBringsHoldsNothingUp] expected:<[]> but was:<["Ten minutes" asks for the silence from 21:20 to 21:29 on the 
+40 caught 52 1 1734ms | a wrong answer always has what a miss brings | [AskedRoadsTest.whatAWrongAnswerBringsHoldsNothingUp] expected:<[]> but was:<["Ten minutes" asks for the silence from 21:10 to 21:29 on the
+41 SURVIVED 52 0 1995ms | every pair is asked of the line | [] null
+42 SURVIVED 52 0 1914ms | too many roads stop the build | [] null
+43 SURVIVED 52 0 1991ms | nobody hears where the roads are too many | [] null
+44 caught 52 1 2332ms | a broken book is told twice | [TimelineAnswerCheckTest.theCompilerSaysItAtTheQuestion] expected:<[]> but was:<[Problem(code=BIND_TIMELINE_NO_ANSWER, severity=ERROR, message=Episode 1 has
+45 caught 52 4 2099ms | the roads of after the question | [TimelineAnswerCheckTest.everyRoadIsLookedAt, AskedRoadsTest.bothEndsMayStandInTwoBranchesOfOneRoad, LineThingsTest.onlyTheLastLineBeforeAReplySetsItsMi
+46 caught 32 1 1609ms | too many roads: the clash is swallowed | [OnePlayTest.moreRoadsThanCanBeCountedAreTakenAsPossible] Expected value to be true.
+47 caught 32 4 1011ms | a branch is on every road | [SilencesTest.theExampleIsTheShortestRoadThatHasIt, SilencesTest.aVagueTimeOfOneRoadShortensTheSilenceOfThatRoad, SilencesTest.aSilenceOfOneRoadIsToldWithThat
+48 caught 32 1 1390ms | what a miss hears everybody hears | [SilencesTest.whatIsHeardToOneAnswerEndsNoSilenceOfTheOther] expected:<[- **19:40 to 21:20 · nobody speaks for these 1 h 40 min** · not on every roa
+49 caught 32 2 993ms | every answer is a miss | [DaysReportTest.aNightOnThreePhonesHasTheSilencesOfEachPerson, SilencesTest.whatIsHeardToOneAnswerEndsNoSilenceOfTheOther] expected:<[## Ash, ## Kit, ## Nell, - *
+50 caught 32 3 995ms | a miss is the answer | [SilencesTest.whatIsHeardToOneAnswerEndsNoSilenceOfTheOther, OnePlayTest.aMissLeavesItsFlagsOnlyWhereTheGameSetsThem, OnePlayTest.theKindOfAQuestionSaysWhichAnswers
+51 caught 32 1 1155ms | a refused proof leaves its flags | [OnePlayTest.aMissLeavesItsFlagsOnlyWhereTheGameSetsThem] PATIENCE expected:<true> but was:<false>
+52 caught 32 1 1139ms | a miss leaves no flag | [OnePlayTest.aMissLeavesItsFlagsOnlyWhereTheGameSetsThem] RETRY expected:<false> but was:<true>
+53 caught 32 1 1368ms | a last answer is asked again | [OnePlayTest.aProofThatIsAskedOnceCanBeLost] Expected value to be false.
+54 caught 32 2 939ms | nobody is asked again | [SilencesTest.whatIsHeardToOneAnswerEndsNoSilenceOfTheOther, OnePlayTest.theKindOfAQuestionSaysWhichAnswersOnePlayCanGive] expected:<[- **19:40 to 21:20 · nobody 
+55 caught 32 1 955ms | a wrong proof is taken | [OnePlayTest.aMissLeavesItsFlagsOnlyWhereTheGameSetsThem] PATIENCE expected:<true> but was:<false>
+56 caught 32 2 1065ms | he stands there at every line | [DaysReportTest.theWriterSeesWhereEverybodyIsAndForHowLongNobodyKnows, DaysReportTest.aPhoneInAnotherHandTellsOfWhoeverHoldsIt] expected:<[# Everybody's d
+57 caught 32 2 1186ms | a scene without a clock counts | [SceneWalkTest.aSceneWithoutAClockPutsNobodyAnywhere, SceneWalkTest.aClockThatOnlyOneWayReadsTellsNobodyTheTime] expected:<0> but was:<1>
+58 caught 32 1 1183ms | a call inside a branch is forgotten | [SceneWalkTest.aCallOnOneWayMakesTheVoiceAfterItUnsure] expected:<0> but was:<1>
+59 caught 32 1 1213ms | the clock of a branch is for everybody | [SceneWalkTest.aClockThatOnlyOneWayReadsTellsNobodyTheTime] expected:<0> but was:<1>
+60 caught 32 2 1205ms | a call is never over | [SceneWalkTest.aSceneWithoutAClockPutsNobodyAnywhere, SceneWalkTest.aClockThatOnlyOneWayReadsTellsNobodyTheTime] expected:<0> but was:<1>
+61 caught 32 1 1226ms | a memory is a whereabout | [TwoPlacesCheckTest.whatIsNoPresenceIsNotHeard] expected:<0> but was:<1>
+62 SURVIVED 32 0 975ms | a message of long ago is of tonight | [] null
+63 caught 32 2 964ms | what one answer hears everybody hears | [SilencesTest.whatIsHeardToOneAnswerEndsNoSilenceOfTheOther, SceneWalkTest.aVoiceThatFollowsOneAnswerIsHeardByNobodyElse] expected:<[- **19:40 to 2
+64 caught 32 2 967ms | a voice on the phone is in the room | [TwoPlacesCheckTest.whatIsNoPresenceIsNotHeard, SceneWalkTest.aCallOnOneWayMakesTheVoiceAfterItUnsure] expected:<0> but was:<1>
+65 caught 32 1 863ms | a nickname is nobody | [SceneWalkTest.everyNameOfAPersonIsTheSameVoice] expected:<1> but was:<0>
+66 caught 32 1 936ms | a phone of the book has its id for a name | [DaysReportTest.theWriterSeesWhereEverybodyIsAndForHowLongNobodyKnows] expected:<[# Everybody's day · episode 1 · A quiet evening 28 Feb 2028
+67 SURVIVED 32 0 1015ms | what the book says stands on the first page | [] null
+68 caught 32 1 880ms | the page has the printed minute | [SceneWalkTest.aWrongClockIsPutRightFirst] 21:12 expected:<1> but was:<0>
+69 SURVIVED 32 0 688ms | the same words at another hour vanish | [] null
+70 caught 32 1 1003ms | a clash stands on the page before | [DaysReportTest.theWriterSeesWhereEverybodyIsAndForHowLongNobodyKnows] expected:<[# Everybody's day · episode 1 · A quiet evening 28 Feb 2028 · for
+71 SURVIVED 32 0 880ms | he is not the first | [] null
+72 caught 32 1 550ms | a phone of the book has no day | [DaysReportTest.theWriterSeesWhereEverybodyIsAndForHowLongNobodyKnows] expected:<[# Everybody's day · episode 1 · A quiet evening 28 Feb 2028 · for the
+73 caught 32 1 585ms | the day is in the order of the script | [DaysReportTest.aPhoneInAnotherHandTellsOfWhoeverHoldsIt] expected:<....story line 4 · and [2 more - 09:21 to 09:22 · Hall · I am here. · timel
+74 SURVIVED 32 0 642ms | a stay is measured from its beginning | [] null
+75 caught 32 1 567ms | two roads are one stay | [DaysReportTest.theWriterSeesWhereEverybodyIsAndForHowLongNobodyKnows] expected:<[# Everybody's day · episode 1 · A quiet evening 28 Feb 2028 · for the writer 
+76 caught 32 1 721ms | a stay covers its silence | [DaysReportTest.theWriterSeesWhereEverybodyIsAndForHowLongNobodyKnows] expected:<[# Everybody's day · episode 1 · A quiet evening 28 Feb 2028 · for the writ
+77 caught 32 2 561ms | the silences stand at the end | [DaysReportTest.theWriterSeesWhereEverybodyIsAndForHowLongNobodyKnows, SilencesTest.aSilenceOfOneRoadIsToldWithThatRoad] expected:<[# Everybody's day · ep
+78 SURVIVED 32 0 471ms | a long call ends with the last short word | [] null
+79 SURVIVED 32 0 354ms | a vague time inside a stay is not said | [] null
+80 SURVIVED 32 0 635ms | a clash that is meant looks like a fault | [] null
+81 SURVIVED 32 0 612ms | a clash that is meant is not on the page | [] null
+82 caught 32 1 704ms | the phone takes her words from her | [DaysReportTest.theWriterSeesWhereEverybodyIsAndForHowLongNobodyKnows] expected:<[# Everybody's day · episode 1 · A quiet evening 28 Feb 2028 · for
+83 SURVIVED 32 0 533ms | a whole letter stands in one row | [] null
+84 SURVIVED 32 0 609ms | a place of the book has its id for a name | [] null
+85 caught 32 1 467ms | a line after a miss ends every silence | [SilencesTest.whatIsHeardToOneAnswerEndsNoSilenceOfTheOther] expected:<[- **19:40 to 21:20 · nobody speaks for these 1 h 40 min** · not on every
+86 caught 32 1 538ms | nobody is asked before the first certain word | [SilencesTest.theExampleIsTheShortestRoadThatHasIt] expected:<[- **19:40 to 21:20 · nobody speaks for these 1 h 40 min** · not on every r
+87 caught 32 1 577ms | a miss is always made | [SilencesTest.whatIsHeardToOneAnswerEndsNoSilenceOfTheOther] expected:<[- **19:40 to 21:20 · nobody speaks for these 1 h 40 min** · not on every road.]> but was:
+88 caught 32 1 662ms | a miss is never made | [SilencesTest.whatIsHeardToOneAnswerEndsNoSilenceOfTheOther] expected:<[- **19:40 to 21:20 · nobody speaks for these 1 h 40 min** · not on every road.]> but was:<
+89 caught 32 1 571ms | half of what it needs is enough | [SilencesTest.whatIsHeardToOneAnswerEndsNoSilenceOfTheOther] expected:<[- **19:40 to 21:20 · nobody speaks for these 1 h 40 min** · not on every road.]
+90 caught 32 1 497ms | outside is only before | [SilencesTest.theExampleIsTheShortestRoadThatHasIt] expected:<[- **19:40 to 21:20 · nobody speaks for these 1 h 40 min** · not on every road. For example: e1 li
+91 SURVIVED 32 0 407ms | outside is only after | [] null
+92 caught 32 5 493ms | every silence hangs on a road | [DaysReportTest.theWriterSeesWhereEverybodyIsAndForHowLongNobodyKnows, DaysReportTest.aNightOnThreePhonesHasTheSilencesOfEachPerson, SilencesTest.aVagueTim
+== cli
+0 SURVIVED 4 0 5728ms | none | [] null
+46 SURVIVED 4 0 857ms | too many roads: the clash is swallowed | [] null
+47 SURVIVED 4 0 903ms | a branch is on every road | [] null
+48 SURVIVED 4 0 767ms | what a miss hears everybody hears | [] null
+49 SURVIVED 4 0 673ms | every answer is a miss | [] null
+50 SURVIVED 4 0 606ms | a miss is the answer | [] null
+51 SURVIVED 4 0 433ms | a refused proof leaves its flags | [] null
+52 SURVIVED 4 0 711ms | a miss leaves no flag | [] null
+53 SURVIVED 4 0 386ms | a last answer is asked again | [] null
+54 SURVIVED 4 0 396ms | nobody is asked again | [] null
+55 SURVIVED 4 0 475ms | a wrong proof is taken | [] null
+56 SURVIVED 4 0 321ms | he stands there at every line | [] null
+57 SURVIVED 4 0 238ms | a scene without a clock counts | [] null
+58 SURVIVED 4 0 318ms | a call inside a branch is forgotten | [] null
+59 SURVIVED 4 0 463ms | the clock of a branch is for everybody | [] null
+60 SURVIVED 4 0 381ms | a call is never over | [] null
+61 SURVIVED 4 0 329ms | a memory is a whereabout | [] null
+62 SURVIVED 4 0 310ms | a message of long ago is of tonight | [] null
+63 SURVIVED 4 0 375ms | what one answer hears everybody hears | [] null
+64 SURVIVED 4 0 345ms | a voice on the phone is in the room | [] null
+65 SURVIVED 4 0 312ms | a nickname is nobody | [] null
+66 SURVIVED 4 0 418ms | a phone of the book has its id for a name | [] null
+67 SURVIVED 4 0 287ms | what the book says stands on the first page | [] null
+68 caught 4 1 335ms | the page has the printed minute | [PrivatePagesTest.everybodysDayIsAPageForTheWriterAlone] Expected the char sequence to contain the substring. CharSequence <>, substring <- Tarun cannot b
+69 SURVIVED 4 0 376ms | the same words at another hour vanish | [] null
+70 SURVIVED 4 0 374ms | a clash stands on the page before | [] null
+71 SURVIVED 4 0 344ms | he is not the first | [] null
+72 SURVIVED 4 0 236ms | a phone of the book has no day | [] null
+73 SURVIVED 4 0 284ms | the day is in the order of the script | [] null
+74 SURVIVED 4 0 278ms | a stay is measured from its beginning | [] null
+75 SURVIVED 4 0 549ms | two roads are one stay | [] null
+76 SURVIVED 4 0 283ms | a stay covers its silence | [] null
+77 SURVIVED 4 0 326ms | the silences stand at the end | [] null
+78 SURVIVED 4 0 392ms | a long call ends with the last short word | [] null
+79 SURVIVED 4 0 373ms | a vague time inside a stay is not said | [] null
+80 caught 4 1 281ms | a clash that is meant looks like a fault | [PrivatePagesTest.everybodysDayIsAPageForTheWriterAlone] Expected the char sequence to contain the substring. CharSequence <- Tarun cannot be at 
+81 caught 4 1 299ms | a clash that is meant is not on the page | [PrivatePagesTest.everybodysDayIsAPageForTheWriterAlone] Expected the char sequence to contain the substring. CharSequence <>, substring <- Tarun
+82 SURVIVED 4 0 331ms | the phone takes her words from her | [] null
+83 SURVIVED 4 0 332ms | a whole letter stands in one row | [] null
+84 SURVIVED 4 0 238ms | a place of the book has its id for a name | [] null
+85 SURVIVED 4 0 362ms | a line after a miss ends every silence | [] null
+86 SURVIVED 4 0 288ms | nobody is asked before the first certain word | [] null
+87 SURVIVED 4 0 278ms | a miss is always made | [] null
+88 SURVIVED 4 0 242ms | a miss is never made | [] null
+89 SURVIVED 4 0 322ms | half of what it needs is enough | [] null
+90 SURVIVED 4 0 366ms | outside is only before | [] null
+91 SURVIVED 4 0 299ms | outside is only after | [] null
+92 SURVIVED 4 0 346ms | every silence hangs on a road | [] null
+93 SURVIVED 4 0 315ms | a broken season has pages | [] null
+94 caught 4 1 399ms | the scan does not know the page by its name | [PrivatePagesTest.everybodysDayIsAPageForTheWriterAlone] /tmp/junit8390551529393424281/build/reports/titles/p67/days-s1-e1.md
+95 caught 4 1 306ms | the scan leaves the page out | [PrivatePagesTest.everybodysDayIsAPageForTheWriterAlone] the scan does not know the page expected:<[]> but was:<[# Everybody's day · episode 1 · Quiet Hour
+96 caught 4 2 287ms | the scan does not look among the reports | [PrivatePagesTest.theLedgerOfASeasonIsAPageForTheWriterAlone, PrivatePagesTest.everybodysDayIsAPageForTheWriterAlone] the scan does not know the 
+== comp2
+0 SURVIVED 753 0 128697ms | none | [] null
+2 caught 753 1 73473ms | book: anybody may be held | [AskedPhonesTest.aMessageWithANameIsNotOfWhoeverHoldsThePhone] Expected the char sequence to contain the substring. CharSequence <"Then" asks for the silence
+3 caught 753 1 39279ms | book: holder asked of another evening | [AskedPhonesTest.aLineOfAnotherChapterIsNotLookedUpInThisOne] Expected the char sequence to contain the substring. CharSequence <"Then" asks for 
+20 caught 753 1 34189ms | a clock he has read of is called unread | [AskedClocksTest.ofTwoClocksTheUnreadOneIsNamed] set(pin(P01), pin(P02)). Expected the char sequence to contain the substring. CharSequence <"
+21 caught 753 1 32288ms | two agree by the wrong clock | [AskedClocksTest.twoThatDoNotDisagreeHaveTheirTrueMinutes] Expected the char sequence to contain the substring. CharSequence <"Nineteen minutes" asks for
+22 caught 753 1 30622ms | another clock is blamed | [AskedClocksTest.ofTwoClocksTheUnreadOneIsNamed] set(pin(P01), pin(P02)). Expected the char sequence to contain the substring. CharSequence <"Nineteen minutes
+41 caught 753 7 35305ms | every pair is asked of the line | [HostileTargetsTest.theFixturePacksAreTheOnesWeKnow, MediaReleaseTest.aRoomThatNobodyShowsHoldsTheReleaseAndNoDraft, MediaReleaseTest.oneKilobyteOverT
+42 caught 753 1 33845ms | too many roads stop the build | [AskedClocksTest.aQuestionThatIsNotProvenIsAWarningAtItsPlace] expected:<WARNING> but was:<ERROR>
+43 caught 753 1 30058ms | nobody hears where the roads are too many | [AskedClocksTest.aQuestionThatIsNotProvenIsAWarningAtItsPlace] expected:<e1.bind.toml line 1> but was:<null>
+62 caught 753 1 28430ms | a message of long ago is of tonight | [DaysRowsTest.aMessageWithoutAMinuteIsInNobodysDay] expected:<[19:40 · writes · One. · e1.story line 5]> but was:<[27 Feb 2028, 00:00 · writes
+67 caught 753 1 27317ms | what the book says stands on the first page | [DaysRowsTest.anotherSeasonHasItsOwnPages] expected:<[[19:40 · writes · One. · e1.story line 4], [21:10 · Boat House · Much later. ·
+69 caught 753 1 25055ms | the same words at another hour vanish | [DaysRowsTest.theSameWordsAtAnotherHourKeepTheirRow] expected:<[19:40 · West Library · Good night. · timeline.toml line 1, 20:10 · writes ·
+71 caught 753 1 26605ms | he is not the first | [DaysRowsTest.whoeverPlaysStandsFirst] expected:<[## ME, ## Kit]> but was:<[## Kit, ## ME]>
+74 caught 753 1 30839ms | a stay is measured from its beginning | [DaysRowsTest.aStayGoesOnAsLongAsNoHourIsSilent] expected:<[19:40 to 21:20 · writes · One. · e1.story line 4 · and 2 more]> but was:<[19:40 
+78 caught 753 1 27660ms | a long call ends with the last short word | [DaysRowsTest.aStayEndsWithItsLastMinuteAndIsAsVagueAsItsVaguestThing] expected:<[19:40 · writes · One. · e1.story line 4, about 20:00 to
+79 caught 753 1 24034ms | a vague time inside a stay is not said | [DaysRowsTest.aStayEndsWithItsLastMinuteAndIsAsVagueAsItsVaguestThing] expected:<[19:40 · writes · One. · e1.story line 4, about 20:00 to 20
+83 caught 753 1 22856ms | a whole letter stands in one row | [DaysRowsTest.aLongMessageIsCut] expected:<[19:40 · writes · The lamps are out, and nobody here can tell me who it was that p… · e1.story line 4
+84 SURVIVED 753 0 26483ms | a place of the book has its id for a name | [] null
+91 caught 753 1 28739ms | outside is only after | [SilencesTest.aSilenceBeforeTheFirstWordOfAllIsTold] expected:<[- **18:20 to 19:40 · nobody speaks for these 1 h 20 min** · not on every road. For example: e1
+== cli2
+0 SURVIVED 5 0 5157ms | none | [] null
+93 caught 5 1 1081ms | a broken season has pages | [PrivatePagesTest.aSeasonWithAMistakeHasNoDays] Expected value to be false.

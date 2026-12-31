@@ -1,0 +1,71 @@
+P59.11 and P59.12, broken by One on f55f2dd31, plain JUnit. GREEN = no test noticed it in that run. The tests for some of them came afterwards (c09d8b32f), so read the last run of a break. Not judged by the lead.
+== rL
+GREEN | none | no break, plain JUnit | 5 ran, 0 red | 0 s 
+red   | L1 | the finger takes the lamp where it was before the tilt | 5 ran, 1 red | 1 s 
+red   | L2 | past the rim the finger has to come all the way back | 5 ran, 1 red | 0 s 
+red   | L3 | the tilt pulls against the finger | 5 ran, 1 red | 0 s 
+red   | L4 | let go, the lamp leaps by the tilt it has | 5 ran, 1 red | 0 s 
+red   | L5 | with stills the lamp stays between the stops | 5 ran, 1 red | 0 s 
+red   | L6 | after a button the tilt takes the lamp away | 5 ran, 1 red | 0 s 
+red   | L7 | after a pause the lamp is where it hung without the tilt | 5 ran, 1 red | 1 s 
+red   | L8 | after a pause the old level pulls the lamp away | 5 ran, 1 red | 0 s 
+GREEN | L9 | let go, nothing is said | 5 ran, 0 red | 0 s 
+GREEN | L10 | after a pause the light it stands in is not said | 5 ran, 0 red | 0 s 
+GREEN | L11 | a turned screen or a return loses the lamp | 5 ran, 0 red | 0 s 
+red   | L12 | with stills the tilt stays dead after a finger | 5 ran, 1 red | 0 s 
+red   | L13 | a finger does not stop the lamp on its way | 5 ran, 1 red | 1 s 
+== rH
+GREEN | none | no break, plain JUnit | 14 ran, 0 red | 13 s 
+red   | H1 | the rim lies at 40 degrees and not at 25 | 14 ran, 6 red | 13 s 
+red   | H2 | the light follows five times as slowly | 14 ran, 4 red | 17 s 
+red   | H3 | trembling moves the light | 14 ran, 5 red | 17 s 
+red   | H4 | measured from the ground and not from the pose it was lifted in | 14 ran, 4 red | 17 s 
+red   | H5 | a page that faces away lets the light jump to the other side | 14 ran, 1 red | 17 s 
+red   | H6 | it listens under reduced motion | 14 ran, 2 red | 18 s 
+red   | H7 | it listens behind another app | 14 ran, 2 red | 18 s 
+red   | H8 | the sensor stays on after the sheet is put down | 14 ran, 1 red | 17 s 
+red   | H9 | put down, the light stays where it was | 14 ran, 3 red | 17 s 
+red   | H10 | on its side, light and shadow are swapped | 14 ran, 1 red | 18 s 
+red   | H11 | no gyroscope, no tilt | 14 ran, 4 red | 18 s 
+red   | H12 | a phone with only an accelerometer has no tilt | 14 ran, 4 red | 16 s 
+red   | H13 | the pull is weighed half as long: a bus moves the light | 14 ran, 1 red | 16 s 
+red   | H14 | the pull is weighed once and not twice | 14 ran, 1 red | 20 s 
+red   | H15 | taken up anew, the pull of the last time still counts | 14 ran, 2 red | 20 s 
+red   | H16 | the next sheet starts from the pose of the last one | 14 ran, 2 red | 20 s 
+GREEN | H17 | a phone on its edge: the side counts fully | 14 ran, 0 red | 20 s 
+GREEN | H18 | a sensor that tells 200 times a second is weighed over 80 ms | 14 ran, 0 red | 21 s 
+red   | H20 | the first pull is taken before it was weighed | 14 ran, 1 red | 19 s 
+GREEN | H21 | the coarser sensor is asked first | 14 ran, 0 red | 19 s 
+GREEN | H24 | the screen turned by half in the hand: the light comes from the wrong side | 14 ran, 0 red | 21 s 
+GREEN | H25 | put down, nobody is told | 14 ran, 0 red | 14 s 
+== rS
+GREEN | L9 | let go, nothing is said | 30 ran, 0 red | 117 s 
+red   | L10 | after a pause the light it stands in is not said | 30 ran, 1 red | 118 s 
+red   | L11 | a turned screen or a return loses the lamp | 30 ran, 1 red | 55 s 
+red   | W3 | a screen reader has no actions for the four lamps | 30 ran, 1 red | 55 s 
+red   | W4 | a button of the lamp is 32 dp | 30 ran, 1 red | 44 s 
+red   | W8 | what the lamp shows is not spoken by itself | 30 ran, 5 red | 44 s 
+red   | W9 | the button lights up only when the lamp rests | 30 ran, 1 red | 41 s 
+GREEN | W10 | the lamp slides under reduced motion | 30 ran, 0 red | 44 s 
+red   | K1 | from overhead to the rim it takes 0.8 of the width | 30 ran, 1 red | 61 s 
+GREEN | K2 | a tap already moves the lamp | 30 ran, 0 red | 62 s 
+GREEN | K3 | two fingers move the lamp as well | 30 ran, 0 red | 45 s 
+GREEN | K4 | let go, the lamp is not let go: no stop, no tilt | 30 ran, 0 red | 45 s 
+GREEN | K5 | the last of two fingers takes the lamp | 30 ran, 0 red | 38 s 
+GREEN | K6 | two fingers throw a whole sheet away | 30 ran, 0 red | 38 s 
+red   | K7 | the way of the finger is not used up: the page behind scrolls | 30 ran, 2 red | 36 s 
+red   | W2 | the tilt goes on under reduced motion | 30 ran, 1 red | 37 s 
+GREEN | W5 | when the stills take over, the lamp stays between the stops | 30 ran, 0 red | 47 s 
+red   | W6 | after a pause the new pose moves the lamp | 30 ran, 2 red | 54 s 
+red   | W7 | the sensor goes on behind another app | 30 ran, 3 red | 42 s 
+== r13
+GREEN | none | no break, plain JUnit | 12 ran, 0 red | 49 s 
+GREEN | W4 | a button of the lamp is 32 dp | 12 ran, 0 red | 51 s 
+red   | W9 | the button lights up only when the lamp rests | 12 ran, 2 red | 48 s 
+red   | W10 | the lamp slides under reduced motion | 12 ran, 1 red | 64 s 
+red   | K2 | a tap already moves the lamp | 12 ran, 1 red | 61 s 
+red   | K3 | two fingers move the lamp as well | 12 ran, 1 red | 61 s 
+red   | K4 | let go, the lamp is not let go: no stop, no tilt | 12 ran, 1 red | 63 s 
+GREEN | K5 | the last of two fingers takes the lamp | 12 ran, 0 red | 64 s 
+red   | K6 | two fingers throw a whole sheet away | 12 ran, 1 red | 63 s 
+red   | W5 | when the stills take over, the lamp stays between the stops | 12 ran, 1 red | 27 s 

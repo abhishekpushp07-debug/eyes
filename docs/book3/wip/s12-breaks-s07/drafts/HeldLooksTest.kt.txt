@@ -1,0 +1,122 @@
+package studio.surfaces.paper
+
+import android.graphics.Bitmap
+import android.graphics.Color
+import android.view.View
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.unit.IntSize
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import studio.script.model.Words
+import studio.script.model.story.PaperLayer
+import studio.script.model.story.PaperLayers
+import studio.surfaces.SpokenScreen
+import studio.surfaces.clickable
+import studio.surfaces.description
+import studio.surfaces.spokenScreen
+import studio.ui.kit.LocalStudioLexicon
+import studio.ui.phone.paper.BackLamp
+import studio.ui.phone.paper.HeldSheet
+
+/** The page before a light, for the eye and for a finger: what comes through, when, and in which kind of light. */
+@Suppress("MagicNumber") // The lamp in per cent, and points of a small picture.
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class HeldLooksTest {
+    private val layers = checkNotNull(PaperSample.lit.held.layers).layers
+    private lateinit var view: View
+
+    /** A thin place lets the light through and ink holds it back: so a mark of the mill is told from a second pen. */
+    @Test
+    fun aThinPlaceIsBrighterThanItsPaperAndInkIsDarker() {
+        val bare = seen(100, emptyList())
+        for (layer in layers) {
+            val change = seen(100, listOf(layer)).change(bare, layer)
+            val brighter = layer.kind == PaperLayer.Kind.WATERMARK || layer.kind == PaperLayer.Kind.RUBBED_OUT
+            assertTrue("${layer.id}: $change", if (brighter) change > SEEN else change < -SEEN)
+        }
+    }
+
+    /** The strength at which something comes tells what it is. It is not there before its time, and then it is. */
+    @Test
+    fun nothingIsSeenInThePaperBeforeItsTime() {
+        for (layer in layers.filter { it.from > 0 }) {
+            for ((strength, there) in listOf(layer.from to false, layer.clear to true)) {
+                val change = seen(strength, listOf(layer)).change(seen(strength, emptyList()), layer)
+                assertEquals("${layer.id} at $strength: $change", there, change !in -SEEN..SEEN)
+            }
+        }
+    }
+
+    /** One stroke from end to end. What a slider says about itself does not prove that a finger moves it. */
+    @Test
+    fun aFingerPullsTheLightUpAndDownAgain() =
+        spokenScreen({
+            view = LocalView.current
+            CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
+                PaperSample.desk(PaperSample.lit).paperTool()
+            }
+        }) {
+            val rail = rail()
+            val (dark, bright) = listOf(rail.left + 12f, rail.right - 12f).map { Offset(it, rail.center.y) }
+            val hand = PaperHand(view)
+            hand.down(listOf(dark))
+            hand.move(listOf(bright))
+            assertEquals(layers.size, places())
+            hand.move(listOf(dark))
+            assertEquals(0, places())
+            hand.up()
+        }
+
+    private fun SpokenScreen.rail(): Rect =
+        nodes().single { it.config.getOrNull(SemanticsActions.SetProgress) != null }.boundsInRoot
+
+    private fun SpokenScreen.places(): Int =
+        nodes().count { node -> node.clickable && layers.any { it.text in node.description } }
+
+    private fun seen(
+        strength: Int,
+        inside: List<PaperLayer>,
+    ): Bitmap =
+        pixels(IntSize(WIDE, HIGH)) {
+            CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
+                val desk = PaperSample.desk(PaperSample.lit)
+                val page = desk.drawn(desk.question.held)
+                Box(Modifier.fillMaxSize()) {
+                    HeldSheet(BackLamp(PaperLayers(inside), strength), desk.image) { page.Face(desk.image, it) }
+                }
+            }
+        }
+
+    /** By how much of 255 the place of this layer is brighter here than on the other picture. */
+    private fun Bitmap.change(
+        other: Bitmap,
+        layer: PaperLayer,
+    ): Double {
+        val across = (layer.place.x * WIDE).toInt() until ((layer.place.x + layer.place.width) * WIDE).toInt()
+        val down = (layer.place.y * HIGH).toInt() until ((layer.place.y + layer.place.height) * HIGH).toInt()
+        return down
+            .flatMap { y ->
+                across.map { Color.green(getPixel(it, y)) - Color.green(other.getPixel(it, y)) }
+            }.average()
+    }
+
+    private companion object {
+        const val WIDE = 240
+        const val HIGH = 300
+        const val SEEN = 1.0
+    }
+}

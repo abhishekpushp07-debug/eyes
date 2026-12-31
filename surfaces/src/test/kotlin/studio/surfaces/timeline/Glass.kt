@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
+import studio.kernel.Lexicon
 import studio.script.model.Words
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.Studio
@@ -31,9 +32,9 @@ import studio.ui.testkit.ViewFrames
 internal class Glass(
     private val still: Boolean = false,
     language: String = "en",
+    private val words: Lexicon = Words.of(language),
 ) {
     private val frames = ViewFrames()
-    private val words = Words.of(language)
     private var host: ComposeView? = null
     val screen get() = checkNotNull(host)
     var ticks = NONE

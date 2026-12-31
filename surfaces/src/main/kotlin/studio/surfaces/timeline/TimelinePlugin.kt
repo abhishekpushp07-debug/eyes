@@ -6,6 +6,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.filterNotNull
@@ -104,8 +106,9 @@ internal class TimelinePlugin(
     private fun saved(book: NightBook) {
         val leave = { night: Timelines.Hand -> session.intent(Intent.LeaveNight(book.playback, night)) }
         LaunchedEffect(book) { snapshotFlow(book::hand).filterNotNull().collect(leave) }
-        // Where he looked last goes with him too.
+        // Where he looked last goes with him too. A phone in his pocket may be ended there, and then nothing takes the tool down.
         DisposableEffect(book) { onDispose { book.hand()?.let(leave) } }
+        LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { book.hand()?.let(leave) }
     }
 
     /** The book of a story that was begun again is another one, and nothing lies in it. */

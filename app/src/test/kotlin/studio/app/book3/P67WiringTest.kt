@@ -129,6 +129,25 @@ internal class P67WiringTest {
             assertTrue(offers(CHIP) == null && NAFISA in seen(), "${seen()}")
         }
 
+    /** He had turned his board into the line. Wherever he was since, and when the phone has ended the app, it is the line. */
+    @Test
+    fun hisBoardIsStillTheLineWhenHeComesBack() =
+        asked {
+            keepRows()
+            listOf("Home", "Kept", LAY_OUT).forEach { go(it) }
+            // Back leads from the line to the tiles, and so he finds them.
+            for ((road, away) in roads - BACK) {
+                away(this)
+                settle(STILL)
+                toTheBoard()
+                assertTrue(offers(AS_KEPT) != null, "$road: ${seen()}")
+            }
+            go(AS_KEPT)
+            disturb(Disturbance.RECREATE) {}
+            toTheBoard()
+            assertTrue(offers(LAY_OUT) != null, "${seen()}")
+        }
+
     /** A message is found again in its chat, and a call in its record. */
     @Test
     fun aMessageAndACallOpenWhereTheyStand() =
@@ -213,6 +232,16 @@ internal class P67WiringTest {
         go("Save as Evidence")
     }
 
+    /** The question may stand over his phone when he comes back. */
+    private fun SlicePlayer.toTheBoard() {
+        if (offers(AS_KEPT) != null) return
+        if (offers("Home") == null) {
+            activity.onBackPressedDispatcher.onBackPressed()
+            settle(STILL)
+        }
+        listOf("Home", "Kept").forEach { go(it) }
+    }
+
     /** The bar opens first, and then it shows the tool. */
     private fun SlicePlayer.onTheLine() {
         if (offers(CHIP) != null) return
@@ -225,6 +254,8 @@ internal class P67WiringTest {
         const val SILENCE = "For how long can nobody speak for Tarun?"
         const val PAIR = "Which two papers put him in two places?"
         const val LAY_OUT = "Lay out by time"
+        const val AS_KEPT = "As I had it"
+        const val BACK = "Back, to look something up"
         const val LIST = "List"
         const val SHOW = "Show this"
         const val CHIP = "Gate register, 7 minutes fast"
@@ -241,7 +272,7 @@ internal class P67WiringTest {
         const val PHOTOS = "phase-67"
         val roads: Map<String, SlicePlayer.() -> Unit> =
             mapOf(
-                "Back, to look something up" to { activity.onBackPressedDispatcher.onBackPressed() },
+                BACK to { activity.onBackPressedDispatcher.onBackPressed() },
                 "The settings" to {
                     host.openPlayerSettings()
                     settle(STILL)

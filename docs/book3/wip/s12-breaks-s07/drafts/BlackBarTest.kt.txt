@@ -1,0 +1,64 @@
+package studio.ui.phone.paper
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.os.Looper
+import android.view.View.MeasureSpec
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.persistentListOf
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import studio.script.model.story.PaperBar
+import studio.script.model.story.PaperSize
+import studio.script.model.story.TypeHabits
+import studio.ui.kit.StudioTheme
+import kotlin.test.assertTrue
+
+/** A covered word is black. A blank in its place would look like room that somebody left, and nobody would ask. */
+@Suppress("MagicNumber") // Letters under a bar, and the points they take.
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [Config.NEWEST_SDK])
+internal class BlackBarTest {
+    @Test
+    fun aBlackBarIsDrawnInEveryRowItRunsThrough() {
+        for (letters in listOf(6, 70)) {
+            val covered = drawn("Paid to ${PaperBar.BLOCK.toString().repeat(letters)} at ten.")
+            val bare = drawn("Paid to  at ten.")
+            // Every letter of a typed page is 0.6 of its size wide, and a bar nearly as high as the letters.
+            val size = WIDE * TYPE
+            val least = letters * size * 0.6f * size * 0.85f
+            assertTrue(covered - bare > least, "$letters letters: ${covered - bare} black points of $least")
+        }
+    }
+
+    /** How many black points the page has. */
+    private fun drawn(line: String): Int =
+        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
+            val view = ComposeView(owner.get())
+            owner.get().setContentView(view)
+            view.setContent {
+                StudioTheme(dark = false, reduceMotion = true) {
+                    TypedSheet(TypedPaper(persistentListOf(line), PaperSize(), TypeHabits()), Modifier.width(WIDE.dp))
+                }
+            }
+            shadowOf(Looper.getMainLooper()).idle()
+            val side = MeasureSpec.makeMeasureSpec(WIDE, MeasureSpec.EXACTLY)
+            view.measure(side, side)
+            view.layout(0, 0, WIDE, WIDE)
+            val page = Bitmap.createBitmap(WIDE, WIDE, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
+            (0 until WIDE).sumOf { y -> (0 until WIDE).count { Color.green(page.getPixel(it, y)) < 100 } }
+        }
+
+    private companion object {
+        const val WIDE = 360
+    }
+}

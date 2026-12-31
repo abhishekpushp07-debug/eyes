@@ -121,19 +121,35 @@ internal class FactPeek {
     }
 }
 
-/** At most [tallest] high; longer papers scroll under his finger. */
+/** A word of the phone to him, laid with this modifier. */
+internal typealias Said = @Composable (Modifier) -> Unit
+
+/** What lies over the foot of the night: what he holds, and above it, so that all of it can be read, what is [said] to him. */
 @Composable
-internal fun factPeek(
+internal fun nightSays(
     view: NightView,
     tallest: Dp,
-    modifier: Modifier = Modifier,
+    modifier: Modifier,
+    said: Said,
+) {
+    Column(modifier) {
+        said(Modifier.weight(LIES, fill = false))
+        factPeek(view, tallest)
+    }
+}
+
+/** At most [tallest] high; longer papers scroll under his finger. */
+@Composable
+private fun factPeek(
+    view: NightView,
+    tallest: Dp,
 ) {
     val peek = view.peek
     val holding = peek.shown
     if (holding.isEmpty) return
     val density = LocalDensity.current.density
     val rises =
-        modifier
+        Modifier
             .fillMaxWidth()
             .then(if (holding.several.isEmpty()) Modifier else Modifier.pile(holding.several.size))
             .onSizeChanged { peek.height = it.height.toDouble() / density }

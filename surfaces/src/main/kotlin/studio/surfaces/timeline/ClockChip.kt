@@ -31,6 +31,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -125,9 +126,15 @@ internal class ClockHand(
     }
 }
 
-/** Every clock whose error he has read stands over the threads. Nothing here says that it still has to be turned. */
+/**
+ * Every clock whose error he has read stands over the threads. Nothing here says that it still has to be turned. If they
+ * would be higher than [most], they scroll.
+ */
 @Composable
-internal fun clockChips(view: NightView) {
+internal fun clockChips(
+    view: NightView,
+    most: Dp = Dp.Unspecified,
+) {
     val dials = view.night.dials
     if (dials.isEmpty()) return
     val still = Studio.reduceMotion
@@ -135,7 +142,7 @@ internal fun clockChips(view: NightView) {
     val bite by rememberUpdatedState(nightTick())
     val hand = remember(view, scope, still) { ClockHand(view, scope, still) { bite() } }
     DisposableEffect(hand) { onDispose(hand::drop) }
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().atMost(most)) {
         for (dial in dials) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 step(view, hand, dial, later = false)

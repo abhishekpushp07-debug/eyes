@@ -1,0 +1,58 @@
+# base: d9c53aaca (s12-two, inside s12-three.patch). A test of Two for P67.20, never judged. First step: apply after s12-three.patch, run :script:cli PrivatePagesTest.
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/PrivatePagesTest.kt b/script/cli/src/test/kotlin/studio/script/cli/PrivatePagesTest.kt
+index f962176a5..7078ed17c 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/PrivatePagesTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/PrivatePagesTest.kt
+@@ -3,10 +3,13 @@ package studio.script.cli
+ import org.junit.Rule
+ import org.junit.Test
+ import org.junit.rules.TemporaryFolder
++import studio.script.model.pack.TitlePack
+ import studio.testkit.Fixtures
+ import java.io.ByteArrayOutputStream
+ import java.io.PrintStream
+ import java.nio.file.Path
++import java.util.zip.ZipEntry
++import java.util.zip.ZipOutputStream
+ import kotlin.io.path.exists
+ import kotlin.io.path.readLines
+ import kotlin.io.path.readText
+@@ -76,6 +79,38 @@ internal class PrivatePagesTest {
+         )
+     }
+ 
++    /** The packs that go to a phone hold no line of the page. One line of it in the title pack would be found. */
++    @Test
++    fun noLineOfTheDaysIsInAPack() {
++        title("p67")
++        assertEquals(SUCCESS, run("days", "p67").first)
++        val (code, told) = run("compile", "p67")
++        assertEquals(SUCCESS, code, told)
++        val packs =
++            root
++                .resolve("build/titles")
++                .toFile()
++                .walk()
++                .filter { it.isFile }
++                .associate { it.name to it.readBytes() }
++        assertTrue("title.pack" in packs && "e01.pack" in packs, "${packs.keys}")
++        val scan = { more: Map<String, ByteArray> ->
++            ZipOutputStream(root.resolve("phone.zip").toFile().outputStream()).use { zip ->
++                for ((name, bytes) in packs + more) zip.apply { putNextEntry(ZipEntry(name)) }.write(bytes)
++            }
++            run("scan-bundle", "phone.zip")
++        }
++        assertEquals(SUCCESS to "Bundle passed private text and option checks\n", scan(emptyMap()))
++        val title = checkNotNull(TitlePack.decode(packs.getValue("title.pack")).getOrNull())
++        val rows = root.resolve("build/reports/titles/p67/days-s1-e1.md").readLines()
++        val row = rows.first { it.startsWith("- ") && " · " in it }
++        val leak = title.copy(lexicon = title.lexicon + ("day" to row)).encode()
++        val (found, place) = scan(mapOf("title.pack" to leak))
++        assertEquals(CONTENT_ERROR, found)
++        assertContains(place, "title.pack")
++        assertFalse(row in place)
++    }
++
+     /** Half a season would put people where nobody is, so there is no page until the mistake is gone. */
+     @Test
+     fun aSeasonWithAMistakeHasNoDays() {

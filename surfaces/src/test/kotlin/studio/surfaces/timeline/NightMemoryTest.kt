@@ -1,5 +1,6 @@
 package studio.surfaces.timeline
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -7,6 +8,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -37,6 +42,8 @@ internal class NightMemoryTest {
 
             override fun dismiss() = Unit
         }
+
+    private val pocket = Pocket()
 
     @AfterTest
     fun close() = story.close()
@@ -82,6 +89,24 @@ internal class NightMemoryTest {
             assertEquals(near, times())
             press(FURTHER)
             assertTrue(near != times())
+        }
+
+    /**
+     * The night glides on when his finger has left it. The phone goes into his pocket then and is ended there: nothing takes
+     * the tool down before.
+     */
+    @Test
+    fun whereTheNightCameToRestIsSavedWhenThePhoneIsPutAway() =
+        laid(still = false) {
+            press(CLOSER)
+            story.settle()
+            val lifted = story.frame.viewState.player.night
+            pocket.registry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+            story.settle()
+            val rests = story.frame.viewState.player.night
+            assertTrue(rests != null && rests != lifted, "$rests, and when his finger left it $lifted")
+            rebuilt()
+            assertEquals(rests, story.frame.viewState.player.night, "What a tool that is taken down leaves behind")
         }
 
     /** The board of his evidence and the question are one night, also when the tool was built anew between them. */
@@ -164,19 +189,24 @@ internal class NightMemoryTest {
             assertTrue(says(RIGHT) && !says(FAST) && !says(SHOW))
         }
 
-    private fun laid(test: Glass.() -> Unit) {
+    private fun laid(
+        still: Boolean = true,
+        test: Glass.() -> Unit,
+    ) {
         tool = timelineSurface(story.session, story.pack)
-        Glass(still = true).show({
+        Glass(still).show({
             val now = tool
-            key(now) {
-                val question =
-                    story.session.state
-                        .collectAsState()
-                        .value.interaction
-                if (now != null && asked && question != null) {
-                    now.Surface(SurfaceRequest(now.kind, question), host)
-                } else {
-                    now?.Night { _, _ -> }
+            CompositionLocalProvider(LocalLifecycleOwner provides pocket) {
+                key(now) {
+                    val question =
+                        story.session.state
+                            .collectAsState()
+                            .value.interaction
+                    if (now != null && asked && question != null) {
+                        now.Surface(SurfaceRequest(now.kind, question), host)
+                    } else {
+                        now?.Night { _, _ -> }
+                    }
                 }
             }
         }, test)
@@ -203,6 +233,12 @@ internal class NightMemoryTest {
         press(spot.x, spot.y)
         pass()
         assertTrue(says(SHOW))
+    }
+
+    /** The phone as Android sees it: in his hand, and then in his pocket. */
+    private class Pocket : LifecycleOwner {
+        val registry = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
+        override val lifecycle: Lifecycle get() = registry
     }
 
     private companion object {

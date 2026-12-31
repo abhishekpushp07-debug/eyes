@@ -51,6 +51,7 @@ internal fun boardPage(
     tiles: @Composable (NightBoard?) -> Unit,
 ) {
     val night = papers?.night
+    night?.Remembers()
     if (night?.open != true || !night.lies()) return tiles(night)
     boardLine(night) { id -> board[id.value]?.let(card) }
 }

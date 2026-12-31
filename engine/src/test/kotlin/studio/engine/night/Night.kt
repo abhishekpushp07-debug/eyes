@@ -97,10 +97,12 @@ internal class Night(
         for (chat in listOf(NEIGHBOUR, HIDDEN, NEIGHBOUR)) focus(OpContext.InThread(chat))
     }
 
-    fun focus(context: OpContext) {
-        session.intent(Intent.Focus(context))
+    fun tell(intent: Intent) {
+        session.intent(intent)
         run.advanceUntilIdle()
     }
+
+    fun focus(context: OpContext) = tell(Intent.Focus(context))
 
     fun board() = timelines.board(session, session.state.value)
 
@@ -172,10 +174,7 @@ internal class Night(
         return result
     }
 
-    fun play(input: Input) {
-        session.intent(Intent.Play(input))
-        run.advanceUntilIdle()
-    }
+    fun play(input: Input) = tell(Intent.Play(input))
 
     override fun close() = run.close()
 }

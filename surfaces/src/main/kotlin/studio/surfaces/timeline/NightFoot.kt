@@ -1,8 +1,9 @@
 package studio.surfaces.timeline
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -34,16 +35,20 @@ internal fun nightFoot(
     deeds: NightDeeds,
 ) {
     val words = Studio.lexicon
-    Row(
+    // Long words or large letters put what he hands in under the rest, and nothing is pushed off the screen.
+    FlowRow(
         Modifier.fillMaxWidth().padding(Studio.dimens.space8).heightIn(min = HIGH.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        QuietButton(words.text(if (asList) P67Words.AS_LINE else P67Words.AS_LIST), change)
-        if (!asList) {
-            step(view, glide, nearer = false)
-            step(view, glide, nearer = true)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val name = words.text(if (asList) P67Words.AS_LINE else P67Words.AS_LIST)
+            QuietButton(name, change, Modifier.weight(REST, fill = false))
+            if (!asList) {
+                step(view, glide, nearer = false)
+                step(view, glide, nearer = true)
+            }
         }
-        Spacer(Modifier.weight(REST))
         deeds.of(view.marks.handed, view.marks.holding.things)?.let {
             PrimaryButton(words.text(it.word), it.act, enabled = view.turns.turning == null)
         }

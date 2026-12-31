@@ -50,16 +50,23 @@ internal fun NightView.restore(left: Timelines.Hand) {
     }
 }
 
-/** Something stands now between these two, where he had marked that nothing does. It falls there and lies in his hand. */
+/**
+ * Something stands now between these two, where he had marked that nothing does: in the middle of it, over one end, or over
+ * all of it. It falls there and lies in his hand. What may only have been there is named when nothing else is.
+ */
 internal fun NightView.fill(
     after: Thing,
     before: Thing,
 ) {
-    val came =
+    val others =
         plan.lanes
             .first { after in it.things }
             .things
-            .filter { it.from > after.to && it.to < before.from }
+            .filter { it !== after && it !== before }
+    val came =
+        others
+            .filter { it.from < before.from && it.to > after.to }
+            .ifEmpty { others.filter { it.from - it.fact.about < before.from && it.to + it.fact.about > after.to } }
     if (came.isEmpty()) return
     marks.restore(null to (came.singleOrNull()?.let { Holding(listOf(it)) } ?: Holding(several = came)))
     filled = Math.rint(before.from - after.to).toInt() to marks.holding

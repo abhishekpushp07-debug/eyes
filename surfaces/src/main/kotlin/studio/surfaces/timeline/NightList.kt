@@ -42,6 +42,7 @@ internal fun nightList(
     view: NightView,
     modifier: Modifier = Modifier,
     deeds: NightDeeds = NightDeeds(),
+    said: Said = {},
 ) {
     // A row says all of its paper. Only a clock, and what fell into a silence he had marked, need a slip here.
     LaunchedEffect(view) {
@@ -65,16 +66,16 @@ internal fun nightList(
     val peek = view.peek
     val foot = if (peek.shown.isEmpty) PaddingValues() else PaddingValues(bottom = peek.height.dp)
     BoxWithConstraints(modifier.fillMaxSize().clipToBounds()) {
-        val tallest = maxHeight * LOW
+        val (tallest, clocks) = maxHeight * LOW to maxHeight * CLOCKS
         Column(Modifier.fillMaxWidth()) {
-            clockChips(view)
+            clockChips(view, clocks)
             LazyColumn(Modifier.fillMaxWidth(), view.place, foot) {
                 itemsIndexed(rows, { index, _ -> keys[index] }) { _, row ->
                     if (row is NightRow.Name) name(row) else entry(view, row, deeds)
                 }
             }
         }
-        factPeek(view, tallest, Modifier.align(Alignment.BottomCenter))
+        nightSays(view, tallest, Modifier.align(Alignment.BottomCenter), said)
     }
 }
 

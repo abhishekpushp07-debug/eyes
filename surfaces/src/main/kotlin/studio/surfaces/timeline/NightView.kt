@@ -31,9 +31,13 @@ internal class NightView(
     val turns = NightTurns(night, turned)
     val plan: NightPlan get() = turns.plan
 
-    /** Called when the screen is measured. What he saw whole stays whole, else the minute in the middle stays there. */
+    /**
+     * Called when the screen is measured. What he saw whole stays whole, else the minute in the middle stays there.
+     * Without any height nothing of it is seen, and it stays as it was.
+     */
     fun resize(height: Double) {
         val (first, last) = night.ends ?: return
+        if (height <= START) return
         val reach = NightReach(first, last, height, axis?.reach?.foot ?: START)
         axis = axis?.within(reach) ?: LaneAxis.whole(reach)
     }
