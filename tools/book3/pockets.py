@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """The index of Book 3: reads docs/book3/phase-NN.md, checks the orders, writes docs/book3/pockets.json.
+What was promised to a phase after its 25 is numbered on, P63.26, on a page of its own: phase-63-forms.md.
 
     pockets.py           the keeper of the join, on book3/joined: check, and write the phases without an error
     pockets.py --check   everybody: write nothing, exit 1 when an order is wrong or the index is stale
@@ -25,6 +26,15 @@ KIND = rf"\[(?:{'|'.join(KINDS)})\] "
 HEAD = re.compile(rf"## ({ID}) (?:\[([A-Z]+)\] )?(?:([:a-z][\w:/.,-]*(?: [:a-z][\w:/.,-]*)*): )?(\S.*)")
 
 
+def part_of(key):
+    """The phase, and whether this stands above its 25. A fault in one of the two leaves the other in the index."""
+    return int(key[1:3]), int(key[4:]) > WHOLE
+
+
+def called(part):
+    return f"{part[0]} above {WHOLE}" if part[1] else str(part[0])
+
+
 def written(text):
     """(number, line). What some crews write on one line comes out as the lines that the others write."""
     for number, line in enumerate(text.splitlines(), 1):
@@ -38,7 +48,7 @@ def written(text):
 def parse(path, name):
     """The pockets of one phase file, and what is malformed in it as `file:line: message`."""
     pockets, wrong, seen = [], [], set()
-    phase, pocket, part, code, before = int(re.search(r"\d\d", path.name)[0]), None, None, False, ""
+    phase, pocket, part, code, before = int(path.stem[6:8]), None, None, False, ""
     for number, line in written(path.read_text(encoding="utf-8")):
         def bad(text):
             wrong.append(f"{name}:{number}: {text}")
@@ -52,11 +62,12 @@ def parse(path, name):
             head = HEAD.fullmatch(line)
             if head:
                 key, tier, module, title = head.groups()
-                if int(key[1:3]) != phase or not 1 <= int(key[4:]) <= WHOLE or key in seen:
-                    bad(f"{key} is here twice, or is no number of phase {phase}")
-                seen.add(key)
                 pocket = {"id": key, "phase": phase, "title": title, "tier": tier or "S", "module": module or "",
                           "deps": [], "files": [], "tests": [], "checks": []}
+                if int(key[1:3]) != phase or key.endswith("00") or key in seen:
+                    bad(f"{key} is here twice, or is no number of phase {phase}")
+                    continue
+                seen.add(key)
                 pockets.append(pocket)
             elif re.match(r"## P?\d", line):
                 bad("a pocket begins `## P52.07 [U] :module: Title`")
@@ -107,14 +118,14 @@ def ancestors(pockets):
 
 
 def review(pockets, older, base):
-    """({error: its phases}, warnings) between pockets. A phase only warns until it has 25 pockets."""
+    """({error: its parts}, warnings) between pockets. A phase only warns until it has 25 pockets."""
     errors, warnings = {}, []
-    count = Counter(p["phase"] for p in pockets)
+    count = Counter(p["phase"] for p in pockets if not part_of(p["id"])[1])
     ids = {p["id"] for p in pockets} | set(older)
 
-    def say(text, *phases):
-        if all(count[n] == WHOLE for n in phases):
-            errors[text] = phases
+    def say(text, *parts):
+        if all(later or count[phase] == WHOLE for phase, later in parts):
+            errors[text] = parts
         else:
             warnings.append(text)
 
@@ -122,7 +133,10 @@ def review(pockets, older, base):
         if size != WHOLE:
             warnings.append(f"phase {phase} has {size} of {WHOLE} pockets")
     for p in pockets:
-        key, phase = p["id"], p["phase"]
+        key, phase = p["id"], part_of(p["id"])
+        before = f"{key[:4]}{int(key[4:]) - 1:02d}"
+        if phase[1] and int(key[4:]) > WHOLE + 1 and before not in ids:
+            say(f"phase {phase[0]} goes on after {WHOLE} with {key}, but {before} is missing", phase)
         for dep in p["deps"]:
             target, part = int(dep[1:3]), int(dep[4:])
             if dep in ids:
@@ -149,9 +163,9 @@ def review(pockets, older, base):
         try:
             under = ancestors(pockets)
         except CycleError as cycle:
-            ring = {int(key[1:3]) for key in cycle.args[1]}
+            ring = {part_of(key) for key in cycle.args[1]}
             errors["a circle of pockets: " + " -> ".join(cycle.args[1])] = ring
-            pockets = [p for p in pockets if p["phase"] not in ring]
+            pockets = [p for p in pockets if part_of(p["id"]) not in ring]
     makers = {}
     for p in pockets:
         for file in dict.fromkeys(p["files"]):
@@ -161,7 +175,7 @@ def review(pockets, older, base):
         for a, b in combinations(claims, 2):
             if a["id"] not in under[b["id"]] and b["id"] not in under[a["id"]]:
                 say(f"{a['id']} and {b['id']} both make {file}: let one depend on the other, or cut the file",
-                    a["phase"], b["phase"])
+                    part_of(a["id"]), part_of(b["id"]))
     return errors, warnings
 
 
@@ -173,18 +187,23 @@ def base_files(root):
 def run(root, check):
     folder = root / "docs/book3"
     pockets, errors = [], {}
-    for path in sorted(folder.glob("phase-[0-9][0-9].md")):
+    for path in sorted(folder.glob("phase-[0-9][0-9]*.md"), key=lambda path: path.stem):
         found, wrong = parse(path, path.relative_to(root).as_posix())
-        pockets += found
-        errors.update(dict.fromkeys(wrong, (int(path.stem[-2:]),)))
+        later = len(path.stem) > len("phase-NN")
+        if later and not found:
+            continue  # a report or a walk, no page of orders
+        known = {p["id"] for p in pockets}
+        wrong += [f"{path.name}: {p['id']} stands on an earlier page too" for p in found if p["id"] in known]
+        pockets += [p for p in found if p["id"] not in known]
+        errors.update(dict.fromkeys(wrong, ((int(path.stem[6:8]), later),)))
     pockets.sort(key=lambda p: p["id"])
     older = [p["id"] for index in sorted(root.glob("docs/book[12]/pockets.json"))
              for p in json.loads(index.read_text(encoding="utf-8"))]
     base = base_files(root)
     more, warnings = review(pockets, older, base)
     errors.update(more)
-    left = {phase for phases in errors.values() for phase in phases}
-    clean = [p for p in pockets if p["phase"] not in left]
+    left = {part for parts in errors.values() for part in parts}
+    clean = [p for p in pockets if not left & {part_of(p["id"]), (p["phase"], False)}]
     if base is None:
         warnings.append(f"commit {BASE} is not in this clone: files made twice were not looked for")
     index = folder / "pockets.json"
@@ -197,7 +216,7 @@ def run(root, check):
         for line in lines:
             print(f"{level}: {line}")
     if left:
-        print("not in the index until their orders are right: phase " + ", ".join(map(str, sorted(left))))
+        print("not in the index until their orders are right: phase " + ", ".join(map(called, sorted(left))))
     print(f"{len(pockets)} pockets, {len(warnings)} warnings, {len(errors)} errors")
     return int(bool(errors))
 

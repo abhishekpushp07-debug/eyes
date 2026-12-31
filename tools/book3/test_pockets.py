@@ -208,6 +208,35 @@ Depends on P52.02. Files: `engine/.../ThreeTest.kt`, `FourTest.kt`, `engine/src/
         errors, _ = self.found((52, phase(52, p02=order("P52.02", "P53.26"))), (53, phase(53)))
         self.assertEqual(["P52.02 needs P53.26, which does not exist"], errors)
 
+    def test_what_was_promised_later_is_numbered_on_and_stands_on_its_own_page(self):
+        """P63.26 and on. A fault in one of them does not take the 25 of its phase out of the index."""
+        numbers = lambda: [p["id"][4:] for p in json.loads((self.book / "pockets.json").read_text())][25:]
+        later = self.book / "phase-52-forms.md"
+        self.write(52, phase(52))
+        later.write_text("## Decisions\n\n" + order("P52.26", "P52.03") + order("P52.27", "P52.26"))
+        self.assertEqual(0, self.run_it()[0], self.run_it()[1])
+        self.assertEqual(["26", "27"], numbers())
+        (self.book / "phase-52-report.md").write_text("## 52 numbers\n\n## 1. What was measured\n")
+        self.assertEqual(0, self.run_it(check=True)[0], "a page without an order is no page of orders")
+        for text, fault in {
+            order("P52.26") + order("P52.28"): "phase 52 goes on after 25 with P52.28, but P52.27 is missing",
+            order("P52.26", checks=""): "P52.26 has no check",
+            order("P52.26", "P52.27"): "P52.26 needs P52.27, which does not exist",
+            order("P52.26") + order("P52.07"): "phase-52-forms.md: P52.07 stands on an earlier page too",
+            order("P52.26", "P52.27") + order("P52.27", "P52.26"): "a circle of pockets: P52.2",
+        }.items():
+            later.write_text(text)
+            code, out = self.run_it()
+            self.assertEqual(1, code, fault)
+            self.assertIn(f"ERROR: {fault}", out)
+            self.assertEqual([], numbers(), fault)
+            self.assertIn("not in the index until their orders are right: phase 52 above 25\n", out)
+        # Without its 25 the phase has no ground for what came later.
+        later.write_text(order("P52.26"))
+        self.write(52, phase(52, p02=order("P52.02", checks="")))
+        self.assertIn("ERROR: P52.02 has no check", self.run_it()[1])
+        self.assertEqual([], json.loads((self.book / "pockets.json").read_text()))
+
     def test_a_circle_is_always_an_error(self):
         errors, _ = self.found((52, order("P52.01", "P52.02") + order("P52.02", "P52.01")))
         self.assertEqual(1, len(errors))
