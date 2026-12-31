@@ -92,6 +92,65 @@ class QuestionTest {
         assertEquals(listOf(how(2)), questions.of(listOf(how(2)), setOf(first.id)).map { it.doubt })
     }
 
+    /** Even the line behind them reads the same. An answer still belongs to one of the three, and when one goes nobody inherits. */
+    @Test
+    fun ofThreeLinesAlikeOneIsAnswered() {
+        text.clear()
+        for (way in listOf("whistles", "sings")) repeat(3) { text.addAll(listOf("# HOW: she $way", "Rue: Hello")) }
+        assertEquals(
+            6,
+            questions
+                .of((1..11 step 2).map(::how))
+                .map { it.id }
+                .toSet()
+                .size,
+        )
+        val three = listOf(how(1), how(3), how(5))
+        val second = setOf(questions.of(three)[1].id)
+        assertEquals(listOf(how(1), how(5)), questions.of(three, second).map { it.doubt })
+        repeat(2) { text.removeAt(0) }
+        assertEquals(listOf(how(1), how(3)), questions.of(listOf(how(1), how(3)), second).map { it.doubt })
+    }
+
+    /** What she writes around two lines alike changes neither of them: an empty line, or one more like them before other words. */
+    @Test
+    fun twoLinesAlikeKeepTheirAnswersWhateverComesBetween() {
+        val both = questions.of(listOf(how(1), how(3))).map { it.id }
+        text.add(1, "")
+        assertEquals(both, questions.of(listOf(how(1), how(4))).map { it.id })
+        text.addAll(0, listOf("# HOW: she whistles", "Rue: Early"))
+        assertEquals(both, questions.of(listOf(how(3), how(6))).map { it.id })
+    }
+
+    /**
+     * It stands once in its chapter, so it may move or be indented, and others may write behind it. The same words in another
+     * chapter are a question of their own.
+     */
+    @Test
+    fun aLineThatStandsOnceIsKnownByItsWordsAndItsChapter() {
+        fun locked(
+            line: Int,
+            chapter: String = "e1.txt",
+        ) = questions.of(listOf(Doubt(LOCK_OPEN, SourceRef(chapter, line)))).single().id
+        val before = locked(4)
+        assertNotEquals(before, locked(4, "e2.txt"))
+        text.addAll(0, listOf("", "Rue: Early"))
+        text[5] = "  ${text[5]} "
+        text.add("Rue: Bye")
+        assertEquals(before, locked(6))
+        val twin = questions.of(listOf(how(3))).single().id
+        assertNotEquals(twin, questions.of(listOf(Doubt(WAY_OPEN, SourceRef("e2.txt", 3)))).single().id)
+    }
+
+    /** It is the only doubt on its line, so the line alone says which one it is. */
+    @Test
+    fun whatIsWrittenAnewElsewhereAsksNothingAgain() {
+        val doubt = Doubt(LOCK_OPEN, SourceRef("e1.txt", 4), also = SourceRef("e1.txt", 2))
+        val before = questions.of(listOf(doubt)).single().id
+        text[1] = "Rue: Good evening"
+        assertEquals(before, questions.of(listOf(doubt)).single().id)
+    }
+
     /** Two names in one line are each a letter away from another one. She has answered the first, and mends it later. */
     @Test
     fun twoDoubtsOnOneLineAreTwoQuestions() {
