@@ -100,3 +100,40 @@ class ClipInputsTest(unittest.TestCase):
         for key in (False, -1, 47, 49):
             with self.assertRaises(ValueError):
                 check_clip_inputs(PLAN, ENTRY, (EVERYDAY[0], key, SEEKS))
+
+    def test_issue_the_checked_pair_even_when_the_last_seek_is_unreadable(self):
+        last = SEEKS[:-1] + ((ORDER[-1], None),)
+        missed = replace(ENTRY[0], value='1')
+        entry = missed, 48, last
+        report = check_clip_inputs(PLAN, entry, EVERYDAY)
+        self.assertIn('| wrongSeeksOf50 | 0 | 1 | Entry | fail |', report)
+        self.assertIn('| wrongSeeksOf50 | 0 | 0 | Everyday | pass |', report)
+        self.assertEqual(2, report.count('| seekMs | unsettled | — | — | not yet measured |'))
+        other = EVERYDAY[0]
+        for rows in ([], [missed], [other], [missed, missed, other], [ENTRY[0], other],
+                     [replace(missed), other], [missed, replace(other, run='new')]):
+            with self.subTest(rows=len(rows)), self.assertRaises(ValueError):
+                check_clip_inputs(PLAN, entry, EVERYDAY, readings=rows)
+
+    def test_render_one_snapshot_with_the_saved_plan_and_run(self):
+        row = replace(ENTRY[0], phone=replace(ENTRY[0].phone, tier='Floor'))
+        entry = row, 48, SEEKS
+        common = row.phone, row.run, 1, 50, -1, 48
+        play = bench['PlaybackTrace'](*common, 600_000_001, 60, 3)
+        first = replace(row, key='firstFrameMs', attempts=None, value='601')
+        step = replace(first, key='stepBackMs', value='200', key_frame=48, step_from=49, step_printed=48,
+                       step_trace=bench['StepTrace'](*common, 49, 48, 200_000_000))
+        events = tuple((n, n, 300_000_000) for n in ORDER)
+        seek = replace(first, key='seekMs', value='300', seek_trace=bench['SeekTrace'](*common, events))
+        pair = [EVERYDAY[0], row]
+        report = check_clip_inputs(PLAN, entry, EVERYDAY, readings=iter([first, step, *pair, seek]),
+                                   playback_traces=iter([play]))
+        self.assertIn('| firstFrameMs | 600 | 601 | Entry | fail |', report)
+        self.assertIn('| stepBackMs | 200 | 200 | Entry | pass |', report)
+        self.assertIn('| seekMs | 300 | 300 | Entry | pass |', report)
+        for bad in (replace(step, run='new', step_trace=replace(step.step_trace, run='new')),
+                    replace(step, key_frame=47, step_from=48, step_printed=47,
+                            step_trace=replace(step.step_trace, key_frame=47, step_from=48, step_printed=47)),
+                    replace(seek, seek_trace=replace(seek.seek_trace, seeks=events[::-1]))):
+            with self.assertRaises(ValueError):
+                check_clip_inputs(PLAN, entry, EVERYDAY, readings=[*pair, bad])

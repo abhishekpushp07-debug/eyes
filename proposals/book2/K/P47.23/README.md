@@ -17,3 +17,10 @@ The check recomputes the order with P48.24 and verifies both traces, the full si
 and each reported miss count before calling P47.22. It cannot establish whether the plan,
 physical phones, fixture mapping or observations are genuine. The P48.24 fixture and key frame
 checks remain separate.
+
+Use the Markdown returned by `check_clip_inputs(plan, entry, everyday)` for an accuracy-only
+report. For a wider report pass `readings=rows, playback_traces=traces` in the same call.
+Supply each phone's original accuracy Reading object exactly once, in either order, alongside
+any other readings for those phones. The check consumes the iterables once and renders that
+batch with the saved plan. Keep a failed count and omit its seek time. Use the returned report
+directly. A separate call to the P47.22 renderer cannot verify the raw accuracy records.
