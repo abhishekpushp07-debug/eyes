@@ -44,6 +44,9 @@ public class FilmMemory {
         return listOf(list.chosen, open?.thread?.value, open?.seq, places.save(), laid)
     }
 
+    /** Null as long as he has touched nothing: most evenings have no film, and nothing is written for them. */
+    internal fun saved(): List<Any?>? = save().takeIf { it != untouched }
+
     /** What save() wrote, perhaps in an older build of the app: what has another shape by now is laid aside. */
     internal fun load(saved: List<*>) {
         list.chosen = saved.at(CHOSEN)
@@ -54,6 +57,7 @@ public class FilmMemory {
     }
 
     private companion object {
+        val untouched = FilmMemory().save()
         const val CHOSEN = 0
         const val OPEN = 1
         const val FILMS = 3

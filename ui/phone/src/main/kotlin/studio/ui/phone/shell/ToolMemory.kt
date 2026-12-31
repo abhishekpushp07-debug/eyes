@@ -53,7 +53,8 @@ public class ToolMemory {
         }
     }
 
-    private fun all() = left + shown.mapValues { it.value.performSave().toMap() }
+    /** A page on which nothing lies is not written down. */
+    private fun all() = (left + shown.mapValues { it.value.performSave().toMap() }).filterValues { it.isNotEmpty() }
 
     /** He begins this story again, or throws it away. A tool that is still on the screen then has nothing to leave behind. */
     public fun forget(title: TitleId) {
