@@ -37,6 +37,36 @@ def repin(raw, binding=ONE[0]):
 
 
 class CaptureTest(unittest.TestCase):
+    def test_same_miss_count_retains_which_seek_failed_on_each_run(self):
+        a, b = (json.loads(raw)['seeks'] for _, raw in (ONE, TWO))
+        a[0] = [13, 0, 912_345_678]
+        a[-1][1] = None
+        b[0][1] = None
+        b[-1][1] = -(1 << 31)
+        first = capture(seeks=a)
+        second = capture(replace(EVERYDAY, tier='Mid'), 2, 22, seeks=b, stepPrinted=None)
+        report = collect_clips(PLAN, 3, FIXTURE, first, second)
+        entry, everyday, _ = report.split('\n## ')[1:]
+        for section, run, budget, start, end in (
+                (entry, 11, '300', 'printed 0', 'unreadable print'),
+                (everyday, 22, 'unsettled', 'unreadable print', 'printed -2147483648')):
+            self.assertIn(f'| wrongSeeksOf50 | 0 | 2 | {run} | fail |', section)
+            self.assertIn(f'| seekMs | {budget} | — | — | not yet measured |', section)
+            self.assertEqual([f'- Seek 1 of 50 in run {run} requested 13, {start}. Timing withheld.',
+                              f'- Seek 50 of 50 in run {run} requested 46, {end}. Timing withheld.'],
+                             [s for s in section.splitlines() if s.startswith('- Seek ')])
+        self.assertNotIn('Step back', entry)
+        self.assertIn('Step back in run 22 from frame 49 expected 48, unreadable print.', everyday)
+        self.assertNotIn('913', report)
+        self.assertNotIn('912345678', report)
+        a[0][1] = None
+        changed = capture(seeks=a)
+        self.assertNotEqual(report, collect_clips(PLAN, 3, FIXTURE, changed, second))
+        with self.assertRaisesRegex(ValueError, 'digest'):
+            collect_clips(PLAN, 3, FIXTURE, (first[0], changed[1]), second)
+        with self.assertRaisesRegex(ValueError, '50 raw'):
+            collect_clips(PLAN, 3, FIXTURE, capture(seeks=a[:-1]), second)
+
     def test_failed_steps_preserve_prints_without_a_time_or_score_on_any_tier(self):
         for tier, budget in (('Lite', 'unsettled'), ('Floor', '200'), ('Mid', 'unsettled'), ('Reference', '100')):
             for end in (None, 0, 47, 49, -(1 << 31), (1 << 31) - 1):

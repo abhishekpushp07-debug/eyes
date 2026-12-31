@@ -215,6 +215,30 @@ class BenchPlanTest(unittest.TestCase):
                 row = replace(TIMING, value='1', seek_trace=trace)
                 numbers([FLOOR], [PROOF, row], clip_plan=dict(PLAN, requests=order))
 
+    def test_failed_seek_evidence_is_optional_but_must_match_the_run_plan_and_count(self):
+        events = ((7, None, 1),) + SEEKS[1:]
+        trace = replace(TRACE, seeks=events)
+        miss = replace(PROOF, value='1')
+        self.assertNotIn('- Seek ', numbers([FLOOR], [CLIP, miss], playback_traces=[playback(CLIP)]))
+        proof = replace(miss, seek_trace=trace)
+        report = numbers([FLOOR], [proof], clip_plan=PLAN)
+        self.assertIn('- Seek 1 of 50 in run A requested 7, unreadable print. Timing withheld.', report)
+        self.assertNotIn('Step back', report)
+        for changes in (dict(phone=replace(FLOOR, label='other')), dict(run='B'), dict(fixture=True),
+                        dict(seed=1), dict(key_frame=47), dict(frame_count=51), dict(seeks=SEEKS),
+                        dict(seeks=events[:-1]), dict(seeks=events[::-1])):
+            with self.assertRaises(ValueError):
+                numbers([FLOOR], [replace(proof, seek_trace=replace(trace, **changes))], clip_plan=PLAN)
+        for event in ((7, 1 << 31, 1), (7, False, 1), (7, 0.0, 1), (7, None, 0), (7, 1, 1 << 63)):
+            with self.assertRaises(ValueError):
+                bad = replace(trace, seeks=(event,) + SEEKS[1:])
+                numbers([FLOOR], [replace(proof, seek_trace=bad)], clip_plan=PLAN)
+        for batch in ([proof, TIMING], [TIMING, proof], [replace(proof, value='2')]):
+            with self.assertRaises(ValueError):
+                numbers([FLOOR], batch, clip_plan=PLAN)
+        with self.assertRaises(ValueError):
+            numbers([FLOOR], [proof])
+
     def test_slowest_seek_rounded_up_in_integer_nanoseconds(self):
         for ns, value, status in [(1, '1', 'pass'), (300_000_001, '301', 'fail'),
                                   ((1 << 63) - 1, '9223372036855', 'fail')]:

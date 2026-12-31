@@ -258,7 +258,7 @@ def check_clip_trace(sample, trace, plan):
             raise ValueError(f'Clip trace or saved plan disagrees on {name}')
 
 
-def check_seek_time(sample, plan, value):
+def check_seeks(sample, plan, value):
     trace = sample.seek_trace
     if not isinstance(plan, dict) or not isinstance(trace, SeekTrace):
         raise ValueError('Need the saved clip plan and a seek trace')
@@ -269,16 +269,23 @@ def check_seek_time(sample, plan, value):
             or len(set(order)) != 50 or not isinstance(trace.seeks, (list, tuple)) or len(trace.seeks) != 50):
         raise ValueError('Need 50 distinct planned requests and 50 raw seeks')
     slowest = 0
-    for target, event in zip(order, trace.seeks, strict=True):
+    misses = []
+    for index, (target, event) in enumerate(zip(order, trace.seeks, strict=True), 1):
         if not isinstance(event, (list, tuple)) or len(event) != 3:
             raise ValueError('Need requested frame, printed frame and elapsed nanoseconds')
         requested, printed, ns = event
-        if type(requested) is not int or requested != target or type(printed) is not int or printed != target:
-            raise ValueError('Cannot score a missing, incorrect or out-of-order seek')
+        if (type(requested) is not int or requested != target
+                or printed is not None and (type(printed) is not int or not -(1 << 31) <= printed < 1 << 31)):
+            raise ValueError('Need an ordered request and a printed Int or unreadable result')
+        if printed != target:
+            misses.append((index, target, printed))
         slowest = max(slowest, millis(ns))
-    if value != slowest:
-        raise ValueError('Seek time must match the slowest seek rounded up to whole milliseconds')
-    return trace.key_frame
+    if sample.key == 'seekMs':
+        if misses or value != slowest:
+            raise ValueError('Need the slowest time rounded up to whole milliseconds from 50 correct seeks')
+    elif not misses or value != len(misses):
+        raise ValueError('Need the exact nonzero count of missed seeks')
+    return trace.key_frame, misses
 
 
 def numbers(phones, readings, *, clip_plan=None, playback_traces=()):
@@ -301,6 +308,7 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=()):
     playback = {}
     diagnostics = {}
     missed_steps = {}
+    missed_seeks = {}
     for trace in playback_traces:
         if (not isinstance(trace, PlaybackTrace) or not isinstance(trace.phone, Phone)
                 or trace.phone not in by_phone or trace.phone in playback):
@@ -365,8 +373,10 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=()):
         elif sample.frame_count is not None or sample.fixture is not None or sample.seed is not None:
             raise ValueError('Unexpected clip metadata')
         key_frame = None
-        if key == 'seekMs':
-            key_frame = check_seek_time(sample, clip_plan, value)
+        if key == 'seekMs' or (key == 'wrongSeeksOf50' and sample.seek_trace is not None):
+            key_frame, misses = check_seeks(sample, clip_plan, value)
+            if misses:
+                missed_seeks[phone] = misses
         elif sample.seek_trace is not None:
             raise ValueError('Unexpected seek trace')
         frames = sample.key_frame, sample.step_from, sample.step_printed
@@ -455,6 +465,12 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=()):
             result = 'unreadable print' if miss.step_printed is None else f'printed {miss.step_printed}'
             lines.extend(['', f'Step back in run {miss.run} from frame {miss.step_from} expected {miss.key_frame}, '
                               f'{result}. Timing withheld.'])
+        if phone in missed_seeks:
+            lines.append('')
+            for index, target, printed in missed_seeks[phone]:
+                result = 'unreadable print' if printed is None else f'printed {printed}'
+                lines.append(f'- Seek {index} of 50 in run {clip_runs[phone]} requested {target}, '
+                             f'{result}. Timing withheld.')
     lines.extend(['', '## Separate evidence', '', '| Source | Metric | Budget | Status |', '| --- | --- | --- | --- |'])
     for source, label, limit in OTHER:
         lines.append(f'| {source} | {label} | {limit} | not yet measured |')

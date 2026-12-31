@@ -9,7 +9,7 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The 41 tests need sibling drafts P47.23, P48.24 and P48.06. The plan checks read the reference's
+The 43 tests need sibling drafts P47.23, P48.24 and P48.06. The plan checks read the reference's
 `tools/device/bench_all.py` declarations and the Floor and Reference
 budgets in `docs/book1/slice.toml`. The runner checks shell syntax, saves a dry plan and compares
 the blank report against `--template`. This projection never invokes the inherited collector.
@@ -60,11 +60,12 @@ The lower bound permits 50 distinct seeks. Floor and Reference have positive tim
 Lite and Mid have only the drop and seek-error limits. Only submit seekMs with a
 wrongSeeksOf50 reading of zero for 50 trials on that same phone in that same run. Keep any
 failed frame counts. Do not submit their seek time for scoring. Input order is immaterial.
-For seekMs only, attach `seek_trace=SeekTrace(phone, run, fixture, frame_count, seed, key_frame, seeks)`
-to the timing row and pass the independent saved P48.24 plan to `numbers(..., clip_plan=plan)`.
+Attach `seek_trace=SeekTrace(phone, run, fixture, frame_count, seed, key_frame, seeks)` to
+seekMs on success or wrongSeeksOf50 on a miss. Pass the independent saved P48.24 plan to
+`numbers(..., clip_plan=plan)`.
 Use the six named inputs in P47.23, including the original 50 requests. Keep ordered triples
 of requested frame, printed frame and positive signed Long elapsed nanoseconds. All prints
-must match. Submit the slowest elapsed time rounded up to whole milliseconds, even when over
+must match for timing. Submit the slowest elapsed time rounded up to whole milliseconds, even when over
 budget. For example, 300,000,001 ns gives 301 ms and fails Floor. No timing can be released
 from the aggregate alone. Retain and report accuracy without timing on any miss. P47.23
 checks the two accuracy records separately. These checks trust the plan and raw inputs.
@@ -149,6 +150,14 @@ print or unreadable result. The note carries no elapsed time or score. An empty 
 without a note means no step evidence was supplied. Never infer an attempt from that cell.
 For staged input, attach the failed `StepTrace` as `PlaybackTrace.missed_step` on that
 same phone and run. Supplying a timing alongside it invalidates the batch.
+
+For every missed seek, the collector lists the attempt number (1–50), run ID, requested
+frame and actual print or unreadable result under that phone. Frame numbers start at zero.
+A null print counts as an attempt. An incomplete capture is rejected, so a missing attempt
+cannot turn into an unreadable frame. Any miss withholds the whole run's seek time while
+preserving the accuracy count. Step evidence remains independent. A staged accuracy count
+without a trace gives no per-attempt details. Use the collector for a single pinned source
+of both the checked frame pairs and the full trace.
 
 Six additional unscored rows retain each phone's run ID. Both memory deltas use the original
 baseline and can be negative. Charge drop and peak temperature rise use the ten-minute

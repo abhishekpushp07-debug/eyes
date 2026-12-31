@@ -90,12 +90,13 @@ def collect_clips(plan, build_id, fixture_sha256, entry, everyday):
             return bench['Reading'](phone, bench['CLIP_DRIVER'], run, name, str(value), fixture=fixture[0],
                                     frame_count=fixture[1], seed=fixture[2], **evidence)
 
-        misses = row('wrongSeeksOf50', wrong, attempts=50)
+        seek_trace = bench['SeekTrace'](*context, seeks)
+        misses = row('wrongSeeksOf50', wrong, attempts=50, seek_trace=seek_trace if wrong else None)
         accuracy.append((misses, key, pairs))
         rows.extend((misses, row('droppedPerMin', drops, playback_seconds=seconds)))
         rows.append(row('firstFrameMs', first))
         if not wrong:
-            rows.append(row('seekMs', slowest, seek_trace=bench['SeekTrace'](*context, seeks)))
+            rows.append(row('seekMs', slowest, seek_trace=seek_trace))
         if end == key:
             rows.append(row('stepBackMs', millis(trace.step_ns), step_trace=trace, key_frame=key,
                             step_from=start, step_printed=end))
