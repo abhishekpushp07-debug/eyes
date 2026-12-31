@@ -6,6 +6,12 @@ import java.util.HexFormat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import studio.kernel.Problem
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
+import studio.script.compiler.emit.AssetFacts
+import studio.script.compiler.emit.AssetFile
+import studio.script.compiler.emit.AssetManifest
 import studio.script.compiler.report.AssetsLedger.Image
 
 class PreviewIndexTest {
@@ -175,7 +181,11 @@ class PreviewIndexTest {
         val otherSha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(otherBytes))
         Files.write(stage.resolve(other), otherBytes)
         Files.writeString(sidecar.resolveSibling("b.asset.toml"), Files.readString(sidecar).replace(sha, otherSha))
-        val manifest = mutableListOf(path to sha, other to otherSha)
+        val files = mutableListOf(
+            AssetFile(path, "image", 1L, sha, AssetFacts(1, 2)),
+            AssetFile(other, "image", 1L, otherSha, AssetFacts(2, 1)),
+        )
+        val manifest = AssetManifest(files, emptySet(), emptyList())
         val rows = mutableListOf(
             second.copy(path = other, size = 1, sha256 = otherSha),
             first.copy(path = path, size = 1, sha256 = sha),
@@ -183,7 +193,7 @@ class PreviewIndexTest {
         val assets = mutableMapOf("a" to sha, "b" to otherSha)
         val decoded = sequence {
             rows.clear()
-            manifest.reverse()
+            files.reverse()
             assets.clear()
             yield(mapOf("path" to path))
             yield(mapOf("path" to other))
@@ -204,11 +214,64 @@ class PreviewIndexTest {
 
     @Test fun repeatedManifestPathFailsBeforePackTraversal() {
         val stage = temp.root.toPath()
-        val row = "assets/mix.ogg" to first.sha256
+        val row = AssetFile("assets/mix.ogg", "voice", 1L, first.sha256, AssetFacts())
+        val manifest = AssetManifest(listOf(row, row), emptySet(), emptyList())
         val result = runCatching {
-            PreviewIndex.compileRelease(stage, stage, emptyList(), listOf(row, row), mapOf("mix" to row.second),
+            PreviewIndex.compileRelease(stage, stage, emptyList(), manifest, mapOf("mix" to row.sha256),
                 sequence<Map<String, *>> { error("unexpected traversal") }, null) { error("unexpected decode") }
         }
         check(result.exceptionOrNull() is IllegalArgumentException)
+    }
+
+    @Test fun anOmittedAssetErrorStopsEvenAnEmptyPreviewBeforeTraversal() {
+        val stage = temp.root.toPath()
+        val error = Problem(ProblemCode.ASSET_INVALID, Severity.ERROR, "Invalid header")
+        val manifest = AssetManifest(emptyList(), emptySet(), listOf(error))
+        val result = runCatching {
+            PreviewIndex.compileRelease(stage, stage, emptyList(), manifest, emptyMap(),
+                sequence<Map<String, *>> { error("unexpected traversal") }, null) { error("unexpected decode") }
+        }
+        check(result.exceptionOrNull() is IllegalArgumentException)
+    }
+
+    @Test fun verifiedDepthContributesNoExtraPreviewAndCannotSupplyColourPixels() {
+        val stage = temp.root.toPath()
+        fun file(name: String, kind: String, side: Int): AssetFile {
+            val path = "assets/img/e1/$name.webp"
+            Files.createDirectories(stage.resolve(path).parent)
+            val bytes = byteArrayOf(side.toByte())
+            Files.write(stage.resolve(path), bytes)
+            val digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
+            return AssetFile(path, kind, 1L, digest, AssetFacts(side, side))
+        }
+        val photo = file("a", "image", 2)
+        val depth = file("a.depth", "depth", 1)
+        val credit = stage.resolve("provenance/img/e1/a.asset.toml")
+        Files.createDirectories(credit.parent)
+        Files.writeString(credit, """
+            source = "stock"
+            maker = "test"
+            licence = "fixture"
+            date = "2026-01-01"
+            input_sha256 = "${photo.sha256}"
+            output_sha256 = "${photo.sha256}"
+        """.trimIndent())
+        val image = first.copy(path = photo.path, size = 1, width = 2, sha256 = photo.sha256, depth = true)
+        var calls = 0
+        fun build(side: AssetFile): ByteArray {
+            val manifest = AssetManifest(listOf(side, photo), emptySet(), emptyList())
+            val assets = manifest.files.associate { it.id to it.sha256 }
+            return PreviewIndex.compileRelease(stage, stage, listOf(image), manifest, assets,
+                sequenceOf(mapOf("path" to photo.path)), null) {
+                calls++
+                check(it.contentEquals(byteArrayOf(2)))
+                PreviewIndex.Pixels(2, 2, IntArray(4) { -1 })
+            }
+        }
+        check(runCatching { build(depth.copy(facts = AssetFacts(2, 1))) }.exceptionOrNull() is IllegalArgumentException)
+        check(calls == 0)
+        val bytes = build(depth)
+        check(bytes.size == 32 && calls == 1)
+        check(PreviewIndex.read(bytes, 1, 0)?.width == 2)
     }
 }

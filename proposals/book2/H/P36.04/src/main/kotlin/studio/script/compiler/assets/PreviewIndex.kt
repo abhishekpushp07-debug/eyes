@@ -6,7 +6,9 @@ import java.nio.file.Path
 import studio.script.compiler.report.AssetsLedger
 import java.security.MessageDigest
 import java.util.HexFormat
+import studio.script.compiler.emit.AssetManifest
 import studio.script.compiler.report.AssetsLedger.Image
+import studio.script.compiler.report.verifyManifestRelease
 
 /** Fixed-width image column. The parent asset index owns paths, order and block integrity. */
 internal object PreviewIndex {
@@ -21,19 +23,18 @@ internal object PreviewIndex {
         buildDir: Path,
         stage: Path,
         images: List<Image>,
-        manifest: List<Pair<String, String>>,
+        manifest: AssetManifest,
         assets: Map<String, String>,
         decodedImages: Sequence<Map<String, *>>,
         expectedLock: String?,
         decode: (ByteArray) -> Pixels,
     ): ByteArray {
         val rows = images.toList()
-        val entries = manifest.toList()
-        val byPath = entries.toMap()
-        require(byPath.size == entries.size) { "Repeated release path" }
-        require(AssetsLedger.verifyRelease(buildDir, stage, rows, byPath, assets.toMap(), decodedImages, expectedLock)) {
-            "Invalid release image ledger"
-        }
+        val measured = manifest.copy(files = manifest.files.toList())
+        require(AssetsLedger.verifyManifestRelease(
+            buildDir, stage, rows, measured, assets.toMap(), decodedImages, expectedLock,
+        )) { "Invalid release image ledger" }
+        val entries = measured.files.map { it.path to it.sha256 }
         return encodeManifest(entries, rows, { image ->
             Files.newInputStream(stage.resolve(image.path)).use { it.readNBytes(image.size.toInt() + 1) }
         }, decode)

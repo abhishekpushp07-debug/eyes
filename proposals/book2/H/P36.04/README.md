@@ -24,11 +24,13 @@ decode budget checks depend on the actual P36.03 and P06.10 inputs.
 
 ```bash
 set -eu
+# COMPILER_CP contains the existing compiler module and its runtime classpath.
 src=proposals/book2/H/P36.04/src
+ledger=proposals/book2/H/P36.03
 out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
-cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
-java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -classpath "$cp" -d "$out" "$src" proposals/book2/H/P36.03/src/main/kotlin
+cp="$COMPILER_CP:$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
+java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -classpath "$cp" -d "$out" "$src" "$ledger/src/main" "$ledger/manifest/main"
 java -cp "$out:$cp" org.junit.runner.JUnitCore studio.script.compiler.assets.MicroPreviewTest studio.script.compiler.assets.PreviewIndexTest
 ```
 
@@ -66,8 +68,13 @@ verifies their contents. The caller must preserve the same validated input.
 The suite above checks repeated IDs, misplaced images, duplicate and missing
 companions, and a valid uppercase digest that previously failed at decode.
 
-Use compileRelease for staged release inputs. Supply the final ordered path
-list from the parent writer and keep that same order when writing the pack.
+Use compileRelease with the complete compiler AssetManifest in final path order.
+Keep that order when writing the pack. Supplying only paths and hashes loses
+collection errors and the dimensions required to validate depth companions.
+A failed collection with no surviving paths must stop before pack traversal.
+A 2 by 2 colour image with a verified 1 by 1 depth companion produces one
+32-byte record and one colour decode. A 2 by 1 companion must fail before decode.
+Keep reporting upstream diagnostics and enforcing missing-reference policy.
 This entry point replaces the two separate verification and encoding calls.
 It snapshots the manifest, image facts and asset IDs before walking the lazy
 pack data, and rejects repeated paths before pack traversal. After
