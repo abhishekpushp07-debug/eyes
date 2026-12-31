@@ -26,9 +26,12 @@ internal object TextInImages {
     private const val MIN_WORDS = 40
     private val reasonWord = Regex("""[\p{L}\p{Nd}&&[^\u115f\u1160\u3164\uffa0]]""")
     private val token = Regex(
-        """[\p{L}\p{Nd}][\p{L}\p{M}\p{Nd}]*(?:['’-][\p{L}\p{Nd}][\p{L}\p{M}\p{Nd}]*)*+|["'“”‘’«»]""",
+        """[\p{L}\p{Nd}][\p{L}\p{M}\p{Nd}]*(?:['’-][\p{L}\p{Nd}][\p{L}\p{M}\p{Nd}]*)*+|["'“”‘’«»‹›「」『』]""",
     )
-    private val closing = mapOf('"' to '"', '\'' to '\'', '“' to '”', '‘' to '’', '«' to '»')
+    private val closing = mapOf(
+        '"' to '"', '\'' to '\'', '“' to '”', '‘' to '’', '«' to '»',
+        '‹' to '›', '「' to '」', '『' to '』',
+    )
 
     private fun hasPassage(text: String): Boolean {
         // Track each delimiter independently so an inner quotation still counts toward the outer one.

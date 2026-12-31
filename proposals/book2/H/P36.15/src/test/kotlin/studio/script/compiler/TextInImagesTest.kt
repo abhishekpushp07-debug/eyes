@@ -68,4 +68,16 @@ class TextInImagesTest {
         assertEquals(Finding(true), check(PHOTO, true, brief = nested))
         assertNull(check(PHOTO, true, brief = nested.dropLast(1)))
     }
+
+    @Test fun reportedDelimitersMatchTranscription() {
+        for ((left, right) in listOf('‹' to '›', '「' to '」', '『' to '』')) {
+            val quote = "$left${words(40)}$right"
+            assertEquals(Finding(true), check(PHOTO, true, pinDescription = quote))
+            assertEquals(Finding(false), check(PHOTO, false, brief = quote))
+            assertNull(check(PHOTO, true, brief = "$left${words(39)}$right"))
+            assertNull(check(PHOTO, true, brief = quote.dropLast(1)))
+            assertNull(check(PHOTO, true, brief = quote, plainPhoto = true, reason = "fixture"))
+            assertNull(check(SCAN, true, pinDescription = quote))
+        }
+    }
 }

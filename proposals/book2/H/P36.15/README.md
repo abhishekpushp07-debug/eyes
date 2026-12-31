@@ -1,13 +1,17 @@
 # Photos that may need a document binding
 
 Call `TextInImages.check` for each resolved use with the decoded brief and pin
-description. Attach the finding to that binding in build output. Warn in
+description. A file alias to a photo remains a photo
+even when a valid scan uses that image. Require a successful grant and scan for
+the same document, alias and pin. A late grant must keep its own binding error.
+Attach the finding to that binding in build output. Warn in
 development and fail release on a fatal finding. Keep these inputs and reasons
 out of packs. A scan or capture still needs its own document checks.
 
 This draft uses 40 or more words in one closed quotation, the smallest required
-positive example. It supports straight and curly single and double quotes and
-«guillemets». A word starts with a letter or decimal digit and can contain marks,
+positive example. It supports straight and curly single and double quotes,
+«double» and ‹single› guillemets, 「corner」 and 『double corner』 brackets.
+A word starts with a letter or decimal digit and can contain marks,
 internal apostrophes and hyphens. A straight apostrophe immediately after a
 word can close a quotation but cannot open one, as in `readers' notes`.
 A waiver requires both `plainPhoto = true`
