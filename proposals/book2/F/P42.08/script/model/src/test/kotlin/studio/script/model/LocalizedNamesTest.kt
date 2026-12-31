@@ -1,6 +1,7 @@
 package studio.script.model
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -18,6 +19,38 @@ class LocalizedNamesTest {
     private val slots = linkedMapOf("shared/person/a" to first, "shared/person/b" to second, "shared/app/a" to app)
     private val hashes = mapOf("en" to "original", "hi" to "translation")
     private val approved = textIndexHash("en", slots, hashes)
+
+    @Test fun draftTablesCoverEveryEngineDefaultBeforeOverrides() {
+        val defaults = Lexicons.defaults.snapshot()
+        val slot = Regex("""\{[^{}]+\}""")
+        fun slots(text: String) = slot.findAll(text).map { it.value }.sorted().toList()
+        // Canonical draft rows only. Dots belong to the key, and only an escaped newline is used.
+        val row = Regex("""^"([^"\\]+)" = \{ text = "((?:[^"\\]|\\n)+)", status = "draft" \}$""")
+        for (locale in listOf("hi", "hi-Latn")) {
+            val file = assertNotNull(javaClass.getResourceAsStream("/lexicon/$locale.toml"))
+            val seen = mutableSetOf<String>()
+            java.io.InputStreamReader(file, Charsets.UTF_8.newDecoder()).buffered().useLines { lines ->
+                for (line in lines) {
+                    assertTrue(line.none { it.code < 32 && it != '\t' || it.code == 127 }, locale)
+                    val (key, value) = assertNotNull(row.matchEntire(line), locale).destructured
+                    val where = "$locale/$key"
+                    assertTrue(seen.add(key), where)
+                    val original = assertNotNull(defaults[key], where)
+                    val text = value.replace("\\n", "\n")
+                    assertTrue(text.isNotBlank(), where)
+                    assertTrue(slot.replace(text, "").none { it == '{' || it == '}' }, where)
+                    assertEquals(slots(original), slots(text), where)
+                    assertEquals(original.lines().size, text.lines().size, where)
+                    if (key.startsWith("pacing.")) {
+                        val items = text.split(',')
+                        assertEquals(original.split(',').size, items.size, where)
+                        assertTrue(items.none { it.isBlank() }, where)
+                    }
+                }
+            }
+            assertEquals(defaults.keys, seen, locale)
+        }
+    }
 
     @Test fun groupKeysBelongToOneThreadEvenWhenTitlesMatch() {
         val one = first.replace("PERSON", "GROUP")

@@ -1,0 +1,238 @@
+"pacing.numbers" = { text = "ek,do,teen,chaar,paanch,chhah,saat,aath,nau,das,gyaarah,baarah,terah,chaudah,pandrah,solah,satrah,athaarah,unnees,bees,ikkees,baais,teis,chaubees,pachchees,chhabbees,sattaais,atthaais,untees,tees,iktees,battees,taintees,chauntees,paintees,chhattees,saintees,adtees,untaalees,chaalees,iktaalees,bayaalees,taintaalees,chavaalees,paintaalees,chhiyaalees,saintaalees,adtaalees,unchaas,pachaas,ikyaavan,baavan,tirpan,chauvan,pachpan,chhappan,sattaavan,atthaavan,unsath,saath", status = "draft" }
+"pacing.minutes" = { text = "minute,minutes", status = "draft" }
+"pacing.seconds" = { text = "second,seconds", status = "draft" }
+"pacing.later" = { text = "baad mein", status = "draft" }
+"pacing.pass" = { text = "beette hain,beetta hai", status = "draft" }
+"pacing.silence" = { text = "khamoshi,kisi ne type nahi kiya", status = "draft" }
+"chat.event.private" = { text = "Private message", status = "draft" }
+"chat.event.recorder.on" = { text = "Recording shuru hui", status = "draft" }
+"chat.event.recorder.off" = { text = "Recording ruki", status = "draft" }
+"chat.typing" = { text = "Type kar rahe hain…", status = "draft" }
+"chat.lastSeen" = { text = "Last online {when}", status = "draft" }
+"chat.online" = { text = "Online", status = "draft" }
+"chat.deleted" = { text = "Yeh message delete ho gaya", status = "draft" }
+"notice.photo" = { text = "Photo", status = "draft" }
+"notice.voice" = { text = "Voice note · {length}", status = "draft" }
+"notice.document" = { text = "Document · {name}", status = "draft" }
+"notice.forwarded" = { text = "Forward kiye gaye messages · {count}", status = "draft" }
+"notice.screenshot" = { text = "Screenshot", status = "draft" }
+"notice.scan" = { text = "Scan", status = "draft" }
+"notice.video" = { text = "Video", status = "draft" }
+"notice.location" = { text = "Location", status = "draft" }
+"notice.media" = { text = "Attachment", status = "draft" }
+"evidence.title" = { text = "Saboot", status = "draft" }
+"proof.brushoff.default" = { text = "Ismein madad karna mere liye mumkin nahi hai.", status = "draft" }
+"proof.exhausted.default" = { text = "Ab aur replies nahi hain.", status = "draft" }
+"tool.miss.default" = { text = "Kuch nahi mila.", status = "draft" }
+"hint.default" = { text = "Pichhle messages phir padhein.", status = "draft" }
+"ledger.commit" = { text = "Pakka karein", status = "draft" }
+"chat.composer.placeholder" = { text = "Message", status = "draft" }
+"chat.composer.send" = { text = "Bhejein", status = "draft" }
+"chat.composer.finish" = { text = "Poora karein", status = "draft" }
+"scene.advance" = { text = "Aage badhein", status = "draft" }
+"chat.composer.message" = { text = "Aapka message, {body}", status = "draft" }
+"chat.a11y.reply" = { text = "Is message ka reply dein", status = "draft" }
+"chat.quote.dismiss" = { text = "Quote hatayein", status = "draft" }
+"chat.unknown.block" = { text = "Block karein", status = "draft" }
+"chat.unknown.add" = { text = "Jodein", status = "draft" }
+"chat.tray.one" = { text = "Reply chunein, 1 option", status = "draft" }
+"chat.tray.count" = { text = "Reply chunein, {count} options", status = "draft" }
+"chat.tray.disabled" = { text = "Pehle hi keh chuke hain", status = "draft" }
+"chat.typing.one" = { text = "{name} type kar rahe hain…", status = "draft" }
+"chat.typing.pair" = { text = "{first} aur {second} type kar rahe hain…", status = "draft" }
+"chat.menu.save" = { text = "{evidence} ke taur par save karein", status = "draft" }
+"chat.menu.use" = { text = "Jawab mein use karein", status = "draft" }
+"chat.menu.info" = { text = "Message ki jaankari", status = "draft" }
+"chat.draft.deleted" = { text = "Type karke hata diya, {body}", status = "draft" }
+"chat.draft.deletedAt" = { text = "{draft} · {time}", status = "draft" }
+"chat.info.typed" = { text = "Type kiya {date} · {time}", status = "draft" }
+"chat.info.sent" = { text = "Bheja {date} · {time}", status = "draft" }
+"chat.info.delivered" = { text = "Deliver ho gaya", status = "draft" }
+"chat.info.read" = { text = "Padh liya", status = "draft" }
+"chat.info.taken" = { text = "Liya gaya {date} · {time}", status = "draft" }
+"chat.info.fileSent" = { text = "File bheji {date} · {time}", status = "draft" }
+"chat.info.device" = { text = "Device · {device}", status = "draft" }
+"msg.delayed" = { text = "Yeh message {typed} par likha aur {sent} par bheja gaya.", status = "draft" }
+"chat.action.forwarded" = { text = "Forward kiya · {count}", status = "draft" }
+"chat.a11y.incoming" = { text = "{sender} · {body}", status = "draft" }
+"chat.media.byTime" = { text = "{sender} · {time}", status = "draft" }
+"chat.media.save" = { text = "Saboot ke taur par save karein", status = "draft" }
+"chat.media.showInChat" = { text = "Chat mein dikhayein", status = "draft" }
+"chat.media.spoken" = { text = "Transcript. {text}", status = "draft" }
+"chat.media.soundOff" = { text = "Sound band hai", status = "draft" }
+"chat.media.noTranscript" = { text = "Transcript nahi hai", status = "draft" }
+"chat.media.forwardLabel" = { text = "↪  Forward kiya", status = "draft" }
+"chat.media.oneMessage" = { text = "1 message", status = "draft" }
+"chat.media.messages" = { text = "{count} messages", status = "draft" }
+"chat.media.onePage" = { text = "1 page", status = "draft" }
+"chat.media.pages" = { text = "{count} pages", status = "draft" }
+"chat.media.fileDetail" = { text = "▤  {pages} · {kind}", status = "draft" }
+"chat.media.rideShared" = { text = "🚘  {sender} ne ride share ki", status = "draft" }
+"chat.media.rideUpdate" = { text = "{time} · {status}", status = "draft" }
+"chat.media.loopBadge" = { text = "↻ Loop", status = "draft" }
+"chat.media.empty" = { text = "Media nahi hai", status = "draft" }
+"chat.media.voiceNotes" = { text = "Voice notes", status = "draft" }
+"chat.media.differences" = { text = "Jo farq aap chun sakte hain", status = "draft" }
+"chat.media.photoAlt" = { text = "{sender} se photo, {time}", status = "draft" }
+"chat.media.photos" = { text = "{count} photos", status = "draft" }
+"chat.media.screenshot" = { text = "Screenshot", status = "draft" }
+"chat.media.scan" = { text = "Scan", status = "draft" }
+"chat.media.voiceDuration" = { text = "Voice note {duration}", status = "draft" }
+"chat.media.detail" = { text = "{label} {value}", status = "draft" }
+"chat.media.forwardCount" = { text = "{count} forwarded messages", status = "draft" }
+"chat.media.forwardSingle" = { text = "1 forwarded message", status = "draft" }
+"chat.media.separator" = { text = " · ", status = "draft" }
+"chat.media.rideStatus" = { text = "Ride · {status}", status = "draft" }
+"chat.media.videoLoop" = { text = "Video loop", status = "draft" }
+"chat.media.caption" = { text = "{phrase} — {caption}", status = "draft" }
+"chat.media.attachment" = { text = "Attachment", status = "draft" }
+"chat.a11y.link" = { text = "Link available nahi hai", status = "draft" }
+"chat.today" = { text = "Aaj", status = "draft" }
+"chat.yesterday" = { text = "Kal", status = "draft" }
+"chat.member.created" = { text = "{actor} ne group banaya", status = "draft" }
+"chat.member.added" = { text = "{actor} ne {target} ko joda", status = "draft" }
+"chat.member.addedYou" = { text = "{actor} ne aapko joda", status = "draft" }
+"chat.member.removed" = { text = "{actor} ne {target} ko hataya", status = "draft" }
+"chat.member.left" = { text = "{actor} ne group chhoda", status = "draft" }
+"chat.member.joined" = { text = "{actor} invite link se jude", status = "draft" }
+"chat.forwarded" = { text = "Forward kiya", status = "draft" }
+"chat.media.photo" = { text = "Photo", status = "draft" }
+"chat.media.video" = { text = "Video", status = "draft" }
+"chat.media.voice" = { text = "Voice message", status = "draft" }
+"chat.media.audio" = { text = "Audio", status = "draft" }
+"chat.media.document" = { text = "Document", status = "draft" }
+"chat.media.sticker" = { text = "Sticker", status = "draft" }
+"chat.media.location" = { text = "Location", status = "draft" }
+"chat.media.contact" = { text = "Contact", status = "draft" }
+"chat.newMessages" = { text = "{count} naye messages", status = "draft" }
+"chat.latest" = { text = "Latest messages", status = "draft" }
+"chat.newMessage" = { text = "1 naya message", status = "draft" }
+"chat.old" = { text = "{title} · purani chat", status = "draft" }
+"chat.groupPreview" = { text = "{sender} · {preview}", status = "draft" }
+"chat.info.created" = { text = "{actor} ne banaya · {date}", status = "draft" }
+"chat.info.title" = { text = "Chat ki jaankari", status = "draft" }
+"chat.more" = { text = "Chat ke options", status = "draft" }
+"chat.info.pinned" = { text = "Pinned", status = "draft" }
+"chat.info.entry" = { text = "📌 {entry}", status = "draft" }
+"chat.info.members" = { text = "Members", status = "draft" }
+"chat.info.admin" = { text = "{name} · admin", status = "draft" }
+"chat.info.you" = { text = "Aap", status = "draft" }
+"chat.info.past" = { text = "Purane members", status = "draft" }
+"chat.info.addedAt" = { text = "Joda gaya {when}", status = "draft" }
+"chat.info.removed" = { text = "Hata diya", status = "draft" }
+"chat.info.removedAt" = { text = "Hataya gaya {when}", status = "draft" }
+"chat.info.common" = { text = "Common groups", status = "draft" }
+"chat.info.unknown" = { text = "Aapke contacts mein nahi hain", status = "draft" }
+"chat.info.media" = { text = "Shared media · {count}", status = "draft" }
+"chat.info.about" = { text = "About", status = "draft" }
+"chat.search.all" = { text = "Chats khojein", status = "draft" }
+"chat.search.thread" = { text = "Is chat mein khojein", status = "draft" }
+"chat.search.later" = { text = "Abhi search available nahi hai", status = "draft" }
+"chat.a11y.call" = { text = "Voice call available nahi hai", status = "draft" }
+"call.missed.one" = { text = "Missed voice call", status = "draft" }
+"call.missed.count" = { text = "{count} missed voice calls", status = "draft" }
+"call.dialing" = { text = "Call lag rahi hai…", status = "draft" }
+"chat.a11y.video" = { text = "Video call available nahi hai", status = "draft" }
+"chat.a11y.back" = { text = "Wapas", status = "draft" }
+"chat.a11y.description" = { text = "{title}, {preview}, {count} unread", status = "draft" }
+"chat.a11y.read" = { text = "{title}, {preview}", status = "draft" }
+"chat.a11y.heading" = { text = "{title}, {subtitle}", status = "draft" }
+"chat.names.join" = { text = "{left}, {right}", status = "draft" }
+"chat.title" = { text = "Chats", status = "draft" }
+"chat.earlier" = { text = "Pehle ke {count} messages", status = "draft" }
+"chat.earlier.message" = { text = "Pehle ka message", status = "draft" }
+"chat.messages" = { text = "Messages", status = "draft" }
+"evidence.save" = { text = "Saboot ke taur par save karein", status = "draft" }
+"answer.withItem" = { text = "Isse jawab dein? {item}", status = "draft" }
+"evidence.use" = { text = "Jawab mein use karein", status = "draft" }
+"evidence.showTo" = { text = "{name} ko dikhayein", status = "draft" }
+"evidence.source" = { text = "Source dikhayein", status = "draft" }
+"evidence.shownTo" = { text = "Inhein dikhaya", status = "draft" }
+"evidence.alreadyShown" = { text = "Pehle hi dikha chuke hain", status = "draft" }
+"evidence.attach" = { text = "Saboot jodein", status = "draft" }
+"evidence.picker.title" = { text = "Saboot chunein", status = "draft" }
+"evidence.picker.search" = { text = "Saboot khojein", status = "draft" }
+"evidence.picker.count" = { text = "Kul saboot · {count}", status = "draft" }
+"evidence.saved" = { text = "Saboot save hua · {title}", status = "draft" }
+"evidence.limit" = { text = "Naya saboot save karne se pehle ek purana saboot hatayein.", status = "draft" }
+"evidence.rename" = { text = "Naam badlein", status = "draft" }
+"evidence.remove" = { text = "Hatayein", status = "draft" }
+"evidence.mine" = { text = "Mere", status = "draft" }
+"evidence.all" = { text = "Sabhi", status = "draft" }
+"evidence.byEpisode" = { text = "Episode ke hisaab se", status = "draft" }
+"evidence.byThread" = { text = "Chat ke hisaab se", status = "draft" }
+"evidence.recent" = { text = "Haal mein dekhe gaye", status = "draft" }
+"evidence.empty" = { text = "Abhi koi saboot save nahi kiya.", status = "draft" }
+"evidence.noMatches" = { text = "Koi saboot match nahi hua.", status = "draft" }
+"proof.noChallenge" = { text = "Yahaan aitraaz ki koi baat nahi hai.", status = "draft" }
+"proof.strip" = { text = "Yahaan kuch gadbad hai", status = "draft" }
+"decision.title" = { text = "Options", status = "draft" }
+"decision.showOptions" = { text = "Options dikhayein", status = "draft" }
+"decision.confirm" = { text = "Confirm karein", status = "draft" }
+"decision.tried" = { text = "Pehle hi aazma chuke hain", status = "draft" }
+"hint.link" = { text = "Ishaara chahiye?", status = "draft" }
+"hint.title" = { text = "Hints", status = "draft" }
+"hint.next" = { text = "Agla hint dikhayein", status = "draft" }
+"hint.remaining" = { text = "Baaki hints · {count}", status = "draft" }
+"files.title" = { text = "Files", status = "draft" }
+"files.search" = { text = "Files khojein", status = "draft" }
+"files.empty" = { text = "Khaali", status = "draft" }
+"files.log" = { text = "Log", status = "draft" }
+"files.archive" = { text = "Purani chat", status = "draft" }
+"files.meta" = { text = "{kind} · {date}", status = "draft" }
+"files.page" = { text = "{page} / {count}", status = "draft" }
+"files.entry" = { text = "Entry", status = "draft" }
+"files.gap" = { text = "Is row ke baad ka gap chunein", status = "draft" }
+"clock.choose" = { text = "Time chunein", status = "draft" }
+"clock.start" = { text = "Shuruaat ke liye chunein", status = "draft" }
+"clock.end" = { text = "Ant ke liye chunein", status = "draft" }
+"clock.range" = { text = "{start} – {end}", status = "draft" }
+"clock.minutes" = { text = "min", status = "draft" }
+"clock.adjust" = { text = "{delta} min", status = "draft" }
+"search.label" = { text = "Khojein", status = "draft" }
+"search.minimize" = { text = "Chhota karein", status = "draft" }
+"search.restore" = { text = "Search jaari rakhein", status = "draft" }
+"search.empty" = { text = "Kuch nahi mila", status = "draft" }
+"search.count.one" = { text = "{count} nateeja", status = "draft" }
+"search.count" = { text = "{count} nateeje", status = "draft" }
+"search.time" = { text = "Time", status = "draft" }
+"search.conversation" = { text = "Chat", status = "draft" }
+"search.kind" = { text = "Type", status = "draft" }
+"search.message" = { text = "Message", status = "draft" }
+"search.media" = { text = "Media", status = "draft" }
+"search.from" = { text = "Se", status = "draft" }
+"search.to" = { text = "Tak", status = "draft" }
+"search.handle" = { text = "{label}  {time}", status = "draft" }
+"compare.confirm" = { text = "Jawab mein yeh jagah chunein?", status = "draft" }
+"compare.choose" = { text = "Ek item chunein", status = "draft" }
+"compare.details" = { text = "Details", status = "draft" }
+"compare.swap" = { text = "Adla-badli karein", status = "draft" }
+"compare.template" = { text = "Template", status = "draft" }
+"compare.paper.size" = { text = "Paper", status = "draft" }
+"compare.paper.face" = { text = "Font", status = "draft" }
+"compare.paper.numbers" = { text = "Numbering", status = "draft" }
+"compare.paper.margins" = { text = "Margins", status = "draft" }
+"compare.paper.edges" = { text = "Upar {top}\nDaayein {right}\nNeeche {bottom}\nBaayein {left}", status = "draft" }
+"compare.paper.serif" = { text = "Serif", status = "draft" }
+"compare.paper.mono" = { text = "Monospace", status = "draft" }
+"compare.paper.none" = { text = "Koi nahi", status = "draft" }
+"guide.divider" = { text = "Compare karne ke liye beech ki line khiskayein.", status = "draft" }
+"guide.chip" = { text = "Slot mein saboot jodein.", status = "draft" }
+"guide.ring" = { text = "Ghadi par kisi nishaan ko tap karein.", status = "draft" }
+"guide.search" = { text = "Search ke liye ek shabd likhein.", status = "draft" }
+"compare.hold" = { text = "Pehle ki photo ke liye dabaaye rakhein", status = "draft" }
+"compare.divider" = { text = "Photo ki beech waali line", status = "draft" }
+"compare.earlier" = { text = "Pehle", status = "draft" }
+"compare.later" = { text = "Baad mein", status = "draft" }
+"compare.describeEarlier" = { text = "Pehle ki photo ka varnan karein", status = "draft" }
+"compare.describeLater" = { text = "Baad ki photo ka varnan karein", status = "draft" }
+"compare.elsewhere" = { text = "Kahin aur", status = "draft" }
+"compare.places" = { text = "Jo jagah aap chun sakte hain", status = "draft" }
+"order.earlier" = { text = "Order mein pehle rakhein", status = "draft" }
+"order.later" = { text = "Order mein baad mein rakhein", status = "draft" }
+"notebook.pages" = { text = "Pages", status = "draft" }
+"notebook.cards" = { text = "Cards", status = "draft" }
+"notebook.empty" = { text = "Abhi koi page sign nahi hua.", status = "draft" }
+"ledger.blank" = { text = "{count} mein se khaali jagah {index} · {word}", status = "draft" }
+"argument.numbered" = { text = "{index}. {text}", status = "draft" }
+"argument.use" = { text = "Daleel mein use karein", status = "draft" }

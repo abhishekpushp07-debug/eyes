@@ -1,0 +1,238 @@
+"pacing.numbers" = { text = "एक,दो,तीन,चार,पाँच,छह,सात,आठ,नौ,दस,ग्यारह,बारह,तेरह,चौदह,पंद्रह,सोलह,सत्रह,अठारह,उन्नीस,बीस,इक्कीस,बाईस,तेईस,चौबीस,पच्चीस,छब्बीस,सत्ताईस,अट्ठाईस,उनतीस,तीस,इकतीस,बत्तीस,तैंतीस,चौंतीस,पैंतीस,छत्तीस,सैंतीस,अड़तीस,उनतालीस,चालीस,इकतालीस,बयालीस,तैंतालीस,चवालीस,पैंतालीस,छियालीस,सैंतालीस,अड़तालीस,उनचास,पचास,इक्यावन,बावन,तिरपन,चौवन,पचपन,छप्पन,सत्तावन,अट्ठावन,उनसठ,साठ", status = "draft" }
+"pacing.minutes" = { text = "मिनट,मिनट", status = "draft" }
+"pacing.seconds" = { text = "सेकंड,सेकंड", status = "draft" }
+"pacing.later" = { text = "बाद में", status = "draft" }
+"pacing.pass" = { text = "बीतते हैं,बीतता है", status = "draft" }
+"pacing.silence" = { text = "खामोशी,किसी ने नहीं लिखा", status = "draft" }
+"chat.event.private" = { text = "निजी संदेश", status = "draft" }
+"chat.event.recorder.on" = { text = "रिकॉर्डिंग शुरू हुई", status = "draft" }
+"chat.event.recorder.off" = { text = "रिकॉर्डिंग रुकी", status = "draft" }
+"chat.typing" = { text = "लिख रहे हैं…", status = "draft" }
+"chat.lastSeen" = { text = "पिछली बार ऑनलाइन {when}", status = "draft" }
+"chat.online" = { text = "ऑनलाइन", status = "draft" }
+"chat.deleted" = { text = "यह संदेश हटा दिया गया", status = "draft" }
+"notice.photo" = { text = "फ़ोटो", status = "draft" }
+"notice.voice" = { text = "वॉइस नोट · {length}", status = "draft" }
+"notice.document" = { text = "दस्तावेज़ · {name}", status = "draft" }
+"notice.forwarded" = { text = "आगे भेजे गए संदेश · {count}", status = "draft" }
+"notice.screenshot" = { text = "स्क्रीनशॉट", status = "draft" }
+"notice.scan" = { text = "स्कैन", status = "draft" }
+"notice.video" = { text = "वीडियो", status = "draft" }
+"notice.location" = { text = "लोकेशन", status = "draft" }
+"notice.media" = { text = "अटैचमेंट", status = "draft" }
+"evidence.title" = { text = "सबूत", status = "draft" }
+"proof.brushoff.default" = { text = "इसमें मदद करना मेरे लिए मुमकिन नहीं है।", status = "draft" }
+"proof.exhausted.default" = { text = "अब और जवाब नहीं हैं।", status = "draft" }
+"tool.miss.default" = { text = "कुछ नहीं मिला।", status = "draft" }
+"hint.default" = { text = "पिछले संदेश फिर पढ़ें।", status = "draft" }
+"ledger.commit" = { text = "पक्का करें", status = "draft" }
+"chat.composer.placeholder" = { text = "संदेश", status = "draft" }
+"chat.composer.send" = { text = "भेजें", status = "draft" }
+"chat.composer.finish" = { text = "पूरा करें", status = "draft" }
+"scene.advance" = { text = "आगे बढ़ें", status = "draft" }
+"chat.composer.message" = { text = "आपका संदेश, {body}", status = "draft" }
+"chat.a11y.reply" = { text = "इस संदेश का जवाब दें", status = "draft" }
+"chat.quote.dismiss" = { text = "उद्धरण हटाएँ", status = "draft" }
+"chat.unknown.block" = { text = "ब्लॉक करें", status = "draft" }
+"chat.unknown.add" = { text = "जोड़ें", status = "draft" }
+"chat.tray.one" = { text = "जवाब चुनें, 1 विकल्प", status = "draft" }
+"chat.tray.count" = { text = "जवाब चुनें, {count} विकल्प", status = "draft" }
+"chat.tray.disabled" = { text = "पहले ही कह चुके हैं", status = "draft" }
+"chat.typing.one" = { text = "{name} लिख रहे हैं…", status = "draft" }
+"chat.typing.pair" = { text = "{first} और {second} लिख रहे हैं…", status = "draft" }
+"chat.menu.save" = { text = "{evidence} के रूप में सहेजें", status = "draft" }
+"chat.menu.use" = { text = "जवाब के रूप में इस्तेमाल करें", status = "draft" }
+"chat.menu.info" = { text = "संदेश की जानकारी", status = "draft" }
+"chat.draft.deleted" = { text = "लिखकर हटा दिया, {body}", status = "draft" }
+"chat.draft.deletedAt" = { text = "{draft} · {time}", status = "draft" }
+"chat.info.typed" = { text = "लिखा गया {date} · {time}", status = "draft" }
+"chat.info.sent" = { text = "भेजा गया {date} · {time}", status = "draft" }
+"chat.info.delivered" = { text = "पहुँच गया", status = "draft" }
+"chat.info.read" = { text = "पढ़ लिया गया", status = "draft" }
+"chat.info.taken" = { text = "लिया गया {date} · {time}", status = "draft" }
+"chat.info.fileSent" = { text = "फ़ाइल भेजी गई {date} · {time}", status = "draft" }
+"chat.info.device" = { text = "डिवाइस · {device}", status = "draft" }
+"msg.delayed" = { text = "यह संदेश {typed} पर लिखा गया और {sent} पर भेजा गया।", status = "draft" }
+"chat.action.forwarded" = { text = "आगे भेजा गया · {count}", status = "draft" }
+"chat.a11y.incoming" = { text = "{sender} · {body}", status = "draft" }
+"chat.media.byTime" = { text = "{sender} · {time}", status = "draft" }
+"chat.media.save" = { text = "सबूत के तौर पर सहेजें", status = "draft" }
+"chat.media.showInChat" = { text = "चैट में दिखाएँ", status = "draft" }
+"chat.media.spoken" = { text = "लिखित रूप। {text}", status = "draft" }
+"chat.media.soundOff" = { text = "आवाज़ बंद है", status = "draft" }
+"chat.media.noTranscript" = { text = "लिखित रूप उपलब्ध नहीं है", status = "draft" }
+"chat.media.forwardLabel" = { text = "↪  आगे भेजा गया", status = "draft" }
+"chat.media.oneMessage" = { text = "1 संदेश", status = "draft" }
+"chat.media.messages" = { text = "{count} संदेश", status = "draft" }
+"chat.media.onePage" = { text = "1 पन्ना", status = "draft" }
+"chat.media.pages" = { text = "{count} पन्ने", status = "draft" }
+"chat.media.fileDetail" = { text = "▤  {pages} · {kind}", status = "draft" }
+"chat.media.rideShared" = { text = "🚘  {sender} ने राइड साझा की", status = "draft" }
+"chat.media.rideUpdate" = { text = "{time} · {status}", status = "draft" }
+"chat.media.loopBadge" = { text = "↻ दोहराएँ", status = "draft" }
+"chat.media.empty" = { text = "कोई मीडिया नहीं", status = "draft" }
+"chat.media.voiceNotes" = { text = "वॉइस नोट", status = "draft" }
+"chat.media.differences" = { text = "जो अंतर आप चुन सकते हैं", status = "draft" }
+"chat.media.photoAlt" = { text = "{sender} की ओर से फ़ोटो, {time}", status = "draft" }
+"chat.media.photos" = { text = "{count} फ़ोटो", status = "draft" }
+"chat.media.screenshot" = { text = "स्क्रीनशॉट", status = "draft" }
+"chat.media.scan" = { text = "स्कैन", status = "draft" }
+"chat.media.voiceDuration" = { text = "वॉइस नोट {duration}", status = "draft" }
+"chat.media.detail" = { text = "{label} {value}", status = "draft" }
+"chat.media.forwardCount" = { text = "आगे भेजे गए {count} संदेश", status = "draft" }
+"chat.media.forwardSingle" = { text = "आगे भेजा गया 1 संदेश", status = "draft" }
+"chat.media.separator" = { text = " · ", status = "draft" }
+"chat.media.rideStatus" = { text = "राइड · {status}", status = "draft" }
+"chat.media.videoLoop" = { text = "बार-बार चलता वीडियो", status = "draft" }
+"chat.media.caption" = { text = "{phrase} — {caption}", status = "draft" }
+"chat.media.attachment" = { text = "अटैचमेंट", status = "draft" }
+"chat.a11y.link" = { text = "लिंक उपलब्ध नहीं है", status = "draft" }
+"chat.today" = { text = "आज", status = "draft" }
+"chat.yesterday" = { text = "कल", status = "draft" }
+"chat.member.created" = { text = "{actor} ने ग्रुप बनाया", status = "draft" }
+"chat.member.added" = { text = "{actor} ने {target} को जोड़ा", status = "draft" }
+"chat.member.addedYou" = { text = "{actor} ने आपको जोड़ा", status = "draft" }
+"chat.member.removed" = { text = "{actor} ने {target} को हटाया", status = "draft" }
+"chat.member.left" = { text = "{actor} ने ग्रुप छोड़ा", status = "draft" }
+"chat.member.joined" = { text = "{actor} निमंत्रण लिंक से जुड़े", status = "draft" }
+"chat.forwarded" = { text = "आगे भेजा गया", status = "draft" }
+"chat.media.photo" = { text = "फ़ोटो", status = "draft" }
+"chat.media.video" = { text = "वीडियो", status = "draft" }
+"chat.media.voice" = { text = "वॉइस संदेश", status = "draft" }
+"chat.media.audio" = { text = "ऑडियो", status = "draft" }
+"chat.media.document" = { text = "दस्तावेज़", status = "draft" }
+"chat.media.sticker" = { text = "स्टिकर", status = "draft" }
+"chat.media.location" = { text = "लोकेशन", status = "draft" }
+"chat.media.contact" = { text = "संपर्क", status = "draft" }
+"chat.newMessages" = { text = "{count} नए संदेश", status = "draft" }
+"chat.latest" = { text = "नए संदेश", status = "draft" }
+"chat.newMessage" = { text = "1 नया संदेश", status = "draft" }
+"chat.old" = { text = "{title} · पुरानी चैट", status = "draft" }
+"chat.groupPreview" = { text = "{sender} · {preview}", status = "draft" }
+"chat.info.created" = { text = "{actor} ने बनाया · {date}", status = "draft" }
+"chat.info.title" = { text = "बातचीत की जानकारी", status = "draft" }
+"chat.more" = { text = "बातचीत के विकल्प", status = "draft" }
+"chat.info.pinned" = { text = "पिन किया हुआ", status = "draft" }
+"chat.info.entry" = { text = "📌 {entry}", status = "draft" }
+"chat.info.members" = { text = "सदस्य", status = "draft" }
+"chat.info.admin" = { text = "{name} · एडमिन", status = "draft" }
+"chat.info.you" = { text = "आप", status = "draft" }
+"chat.info.past" = { text = "पुराने सदस्य", status = "draft" }
+"chat.info.addedAt" = { text = "जोड़ा गया {when}", status = "draft" }
+"chat.info.removed" = { text = "हटा दिया गया", status = "draft" }
+"chat.info.removedAt" = { text = "हटाया गया {when}", status = "draft" }
+"chat.info.common" = { text = "साझा ग्रुप", status = "draft" }
+"chat.info.unknown" = { text = "आपके संपर्कों में नहीं हैं", status = "draft" }
+"chat.info.media" = { text = "साझा मीडिया · {count}", status = "draft" }
+"chat.info.about" = { text = "परिचय", status = "draft" }
+"chat.search.all" = { text = "बातचीत खोजें", status = "draft" }
+"chat.search.thread" = { text = "इस चैट में खोजें", status = "draft" }
+"chat.search.later" = { text = "अभी खोज उपलब्ध नहीं है", status = "draft" }
+"chat.a11y.call" = { text = "वॉइस कॉल उपलब्ध नहीं है", status = "draft" }
+"call.missed.one" = { text = "मिस्ड वॉइस कॉल", status = "draft" }
+"call.missed.count" = { text = "{count} मिस्ड वॉइस कॉल", status = "draft" }
+"call.dialing" = { text = "कॉल लग रही है…", status = "draft" }
+"chat.a11y.video" = { text = "वीडियो कॉल उपलब्ध नहीं है", status = "draft" }
+"chat.a11y.back" = { text = "वापस", status = "draft" }
+"chat.a11y.description" = { text = "{title}, {preview}, {count} अपठित", status = "draft" }
+"chat.a11y.read" = { text = "{title}, {preview}", status = "draft" }
+"chat.a11y.heading" = { text = "{title}, {subtitle}", status = "draft" }
+"chat.names.join" = { text = "{left}, {right}", status = "draft" }
+"chat.title" = { text = "चैट", status = "draft" }
+"chat.earlier" = { text = "पहले के {count} संदेश", status = "draft" }
+"chat.earlier.message" = { text = "पहले का संदेश", status = "draft" }
+"chat.messages" = { text = "संदेश", status = "draft" }
+"evidence.save" = { text = "सबूत के तौर पर सहेजें", status = "draft" }
+"answer.withItem" = { text = "इसे जवाब में दें? {item}", status = "draft" }
+"evidence.use" = { text = "जवाब के रूप में इस्तेमाल करें", status = "draft" }
+"evidence.showTo" = { text = "{name} को दिखाएँ", status = "draft" }
+"evidence.source" = { text = "स्रोत दिखाएँ", status = "draft" }
+"evidence.shownTo" = { text = "इन्हें दिखाया गया", status = "draft" }
+"evidence.alreadyShown" = { text = "पहले ही दिखा चुके हैं", status = "draft" }
+"evidence.attach" = { text = "सबूत जोड़ें", status = "draft" }
+"evidence.picker.title" = { text = "सबूत चुनें", status = "draft" }
+"evidence.picker.search" = { text = "सबूत खोजें", status = "draft" }
+"evidence.picker.count" = { text = "कुल सबूत · {count}", status = "draft" }
+"evidence.saved" = { text = "सबूत सहेजा गया · {title}", status = "draft" }
+"evidence.limit" = { text = "नया सबूत सहेजने से पहले एक पुराना सबूत हटाएँ।", status = "draft" }
+"evidence.rename" = { text = "नाम बदलें", status = "draft" }
+"evidence.remove" = { text = "हटाएँ", status = "draft" }
+"evidence.mine" = { text = "मेरे", status = "draft" }
+"evidence.all" = { text = "सभी", status = "draft" }
+"evidence.byEpisode" = { text = "एपिसोड के अनुसार", status = "draft" }
+"evidence.byThread" = { text = "बातचीत के अनुसार", status = "draft" }
+"evidence.recent" = { text = "हाल में देखे गए", status = "draft" }
+"evidence.empty" = { text = "अभी कोई सबूत नहीं सहेजा है।", status = "draft" }
+"evidence.noMatches" = { text = "मेल खाता सबूत नहीं मिला।", status = "draft" }
+"proof.noChallenge" = { text = "यहाँ आपत्ति की कोई बात नहीं है।", status = "draft" }
+"proof.strip" = { text = "यहाँ कुछ गड़बड़ है", status = "draft" }
+"decision.title" = { text = "विकल्प", status = "draft" }
+"decision.showOptions" = { text = "विकल्प दिखाएँ", status = "draft" }
+"decision.confirm" = { text = "पुष्टि करें", status = "draft" }
+"decision.tried" = { text = "पहले ही आज़मा चुके हैं", status = "draft" }
+"hint.link" = { text = "इशारा चाहिए?", status = "draft" }
+"hint.title" = { text = "संकेत", status = "draft" }
+"hint.next" = { text = "अगला संकेत दिखाएँ", status = "draft" }
+"hint.remaining" = { text = "बाकी संकेत · {count}", status = "draft" }
+"files.title" = { text = "फ़ाइलें", status = "draft" }
+"files.search" = { text = "फ़ाइलें खोजें", status = "draft" }
+"files.empty" = { text = "खाली", status = "draft" }
+"files.log" = { text = "लॉग", status = "draft" }
+"files.archive" = { text = "पुरानी चैट", status = "draft" }
+"files.meta" = { text = "{kind} · {date}", status = "draft" }
+"files.page" = { text = "{page} / {count}", status = "draft" }
+"files.entry" = { text = "प्रविष्टि", status = "draft" }
+"files.gap" = { text = "इस पंक्ति के बाद की खाली जगह चुनें", status = "draft" }
+"clock.choose" = { text = "समय चुनें", status = "draft" }
+"clock.start" = { text = "शुरुआत के लिए चुनें", status = "draft" }
+"clock.end" = { text = "अंत के लिए चुनें", status = "draft" }
+"clock.range" = { text = "{start} – {end}", status = "draft" }
+"clock.minutes" = { text = "मिनट", status = "draft" }
+"clock.adjust" = { text = "{delta} मिनट", status = "draft" }
+"search.label" = { text = "खोजें", status = "draft" }
+"search.minimize" = { text = "छोटा करें", status = "draft" }
+"search.restore" = { text = "खोज जारी रखें", status = "draft" }
+"search.empty" = { text = "कुछ नहीं मिला", status = "draft" }
+"search.count.one" = { text = "{count} नतीजा", status = "draft" }
+"search.count" = { text = "{count} नतीजे", status = "draft" }
+"search.time" = { text = "समय", status = "draft" }
+"search.conversation" = { text = "बातचीत", status = "draft" }
+"search.kind" = { text = "प्रकार", status = "draft" }
+"search.message" = { text = "संदेश", status = "draft" }
+"search.media" = { text = "मीडिया", status = "draft" }
+"search.from" = { text = "से", status = "draft" }
+"search.to" = { text = "तक", status = "draft" }
+"search.handle" = { text = "{label}  {time}", status = "draft" }
+"compare.confirm" = { text = "जवाब में यह जगह चुनें?", status = "draft" }
+"compare.choose" = { text = "एक चीज़ चुनें", status = "draft" }
+"compare.details" = { text = "विवरण", status = "draft" }
+"compare.swap" = { text = "अदला-बदली करें", status = "draft" }
+"compare.template" = { text = "नमूना", status = "draft" }
+"compare.paper.size" = { text = "कागज़", status = "draft" }
+"compare.paper.face" = { text = "अक्षर शैली", status = "draft" }
+"compare.paper.numbers" = { text = "क्रमांक", status = "draft" }
+"compare.paper.margins" = { text = "हाशिए", status = "draft" }
+"compare.paper.edges" = { text = "ऊपर {top}\nदाएँ {right}\nनीचे {bottom}\nबाएँ {left}", status = "draft" }
+"compare.paper.serif" = { text = "सेरिफ़", status = "draft" }
+"compare.paper.mono" = { text = "मोनोस्पेस", status = "draft" }
+"compare.paper.none" = { text = "कोई नहीं", status = "draft" }
+"guide.divider" = { text = "तुलना करने के लिए बीच की रेखा खिसकाएँ।", status = "draft" }
+"guide.chip" = { text = "खाली जगह में सबूत जोड़ें।", status = "draft" }
+"guide.ring" = { text = "घड़ी पर किसी निशान को छुएँ।", status = "draft" }
+"guide.search" = { text = "खोजने के लिए एक शब्द लिखें।", status = "draft" }
+"compare.hold" = { text = "पहले की तस्वीर देखने के लिए दबाए रखें", status = "draft" }
+"compare.divider" = { text = "तस्वीर की विभाजक रेखा", status = "draft" }
+"compare.earlier" = { text = "पहले", status = "draft" }
+"compare.later" = { text = "बाद में", status = "draft" }
+"compare.describeEarlier" = { text = "पहले की तस्वीर का वर्णन करें", status = "draft" }
+"compare.describeLater" = { text = "बाद की तस्वीर का वर्णन करें", status = "draft" }
+"compare.elsewhere" = { text = "कहीं और", status = "draft" }
+"compare.places" = { text = "जो जगहें आप चुन सकते हैं", status = "draft" }
+"order.earlier" = { text = "क्रम में पहले रखें", status = "draft" }
+"order.later" = { text = "क्रम में बाद में रखें", status = "draft" }
+"notebook.pages" = { text = "पन्ने", status = "draft" }
+"notebook.cards" = { text = "कार्ड", status = "draft" }
+"notebook.empty" = { text = "अभी किसी पन्ने पर हस्ताक्षर नहीं हैं।", status = "draft" }
+"ledger.blank" = { text = "{count} में से खाली जगह {index} · {word}", status = "draft" }
+"argument.numbered" = { text = "{index}. {text}", status = "draft" }
+"argument.use" = { text = "दलील में इस्तेमाल करें", status = "draft" }
