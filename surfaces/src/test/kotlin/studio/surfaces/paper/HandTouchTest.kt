@@ -29,6 +29,7 @@ import studio.script.model.Words
 import studio.script.model.story.PaperBox
 import studio.surfaces.SpokenScreen
 import studio.surfaces.description
+import studio.surfaces.label
 import studio.surfaces.spokenScreen
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.phone.paper.Cut
@@ -77,11 +78,12 @@ internal class HandTouchTest {
             val nothing = window(EARLIER).points().first { seen(EARLIER).near(it).first in 40f..90f }
             val before = picture()
             tap(nothing)
-            val ring = before.changes(picture())
+            val slip = nodes().single { it.label == NOTHING_HERE }.boundsInRoot
+            val ring = before.changes(picture()).filterNot(slip::contains)
             assertTrue("No ring", ring.isNotEmpty())
             assertTrue("$nothing", ring.all { (it - nothing).getDistance() < FINGER + 4 })
             advance(1_000)
-            assertEquals(0, before.changes(picture()).size)
+            assertEquals("The word stays", emptyList<Offset>(), before.changes(picture()).filterNot(slip::contains))
             assertEquals(0, notes.tried)
         }
 
@@ -243,6 +245,7 @@ internal class HandTouchTest {
     private companion object {
         const val EARLIER = "Note from March"
         const val LATER = "Note from May"
+        const val NOTHING_HERE = "Nothing to lift out here"
 
         /** The table's own edge on both sides. */
         const val AROUND = 24

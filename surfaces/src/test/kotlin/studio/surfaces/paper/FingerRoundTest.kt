@@ -79,13 +79,13 @@ internal class FingerRoundTest {
                 "light" to {
                     drag(seen("Pad").center, Offset(-150f, 0f))
                     tap("Pressed into the paper: No 3864")
-                    tap("Use this place")
+                    tap("Use this mark")
                 },
                 "layers" to {
                     val rail = seen("Light behind the page")
                     drag(rail.centerLeft + Offset(8f, 0f), Offset(rail.width, 0f))
                     tap("Rubbed out: Take it back on Tuesday")
-                    tap("Use this place")
+                    tap("Use this mark")
                 },
                 "fit" to {
                     tap("Half from the coat")

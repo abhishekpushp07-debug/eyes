@@ -11,7 +11,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.collections.immutable.persistentListOf
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -24,6 +28,8 @@ import studio.script.model.story.TypeHabits
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.shellNodes
+import studio.ui.testkit.ViewFrames
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -60,6 +66,37 @@ internal class TypedMarksTest {
                 "Without a touch nothing gives it away",
             )
         }
+    }
+
+    /** A bar tells how many letters it covers. So it is as wide on a page of handwriting or print as on the page of a machine. */
+    @Test
+    fun aBarIsAsWideAsItsLettersInEveryFace() {
+        val faces = listOf(FontFamily.Monospace, FontFamily.Serif, FontFamily.SansSerif, FontFamily.Default)
+        val wide =
+            faces.map { face ->
+                var bar = 0f
+                ViewFrames().mount { view ->
+                    view.setContent {
+                        CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
+                            StudioTheme(dark = false, reduceMotion = true) {
+                                TypedLine(
+                                    "Paid to ████ at ten.",
+                                    MachineText(),
+                                    TextStyle(fontSize = 20.sp, fontFamily = face),
+                                ) {
+                                    bar = it.inkBoxes(TextRange(8, 12)).single().width
+                                }
+                            }
+                        }
+                    }
+                    view.measure(
+                        MeasureSpec.makeMeasureSpec(WIDE, MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(WIDE, MeasureSpec.EXACTLY),
+                    )
+                }
+                bar
+            }
+        assertEquals(List(faces.size) { 48f }, wide.map { it.roundToInt().toFloat() }, "Four letters of twenty points")
     }
 
     private fun Bitmap.differs(other: Bitmap): Int =

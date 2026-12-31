@@ -55,7 +55,7 @@ internal class LightSurfaceTest {
                 }
                 press("Low lamp at the top")
                 press(both.first())
-                pick("Use this place")
+                pick("Use this mark")
                 press("Lamp overhead")
                 assertTrue(
                     "Out of the light it is no answer",

@@ -61,7 +61,7 @@ internal fun PaperDesk.layerSurface(
                     .aspectRatio(size.width.toFloat() / size.height)
                     .onSizeChanged { pose.lie(it.toSize(), it.width.toFloat() / it.height.coerceAtLeast(ONE)) }
                     .onPlaced { pose.corner = it.positionInParent() }
-                    .semantics { contentDescription = held.title },
+                    .semantics { contentDescription = held.says },
             ) {
                 HeldSheet(lamp, image) { held.Face(image, Modifier.brought(pose).then(it)) }
                 for (layer in lamp.shown) {

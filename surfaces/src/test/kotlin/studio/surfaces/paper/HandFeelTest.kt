@@ -60,6 +60,27 @@ internal class HandFeelTest {
             assertEquals(listOf(Haptics.tick), felt)
         }
 
+    /** Nothing that he touches stays without an answer, and the answer goes with the next touch. */
+    @Test
+    fun aTouchThatDoesNothingSaysSo() =
+        play {
+            fun said() = LINES.filter { line -> readAloud().any { it.startsWith(line) } }
+            val spots = table.spots(false).map { pose(EARLIER).box(it.box).translate(window(EARLIER).topLeft) }
+            val bare = window(EARLIER).points().first { point -> spots.all { it.away(point) > FINGER } }
+            val tail = alone(EARLIER, "tail", null)
+            assertEquals(emptyList<String>(), said())
+            tap(bare)
+            assertEquals(listOf(LINES.first()), said())
+            tap(tail)
+            assertEquals(emptyList<String>(), said())
+            tap(tail)
+            assertEquals(listOf(LINES[1]), said())
+            tap(alone(LATER, "dot", "tail"))
+            assertEquals(listOf(LINES.last()), said())
+            tap(Offset(window(LATER).center.x, window(LATER).bottom + 20f))
+            assertEquals(emptyList<String>(), said())
+        }
+
     /** The letters of a hand lie over one another. Where two are under one finger, the one that is waited for is meant. */
     @Test
     fun ofTwoLettersUnderOneFingerTheOneTheStripWaitsForIsCutOut() =
@@ -242,5 +263,13 @@ internal class HandFeelTest {
     private companion object {
         const val EARLIER = "Note from March"
         const val LATER = "Note from May"
+
+        /** For bare paper, for a hole, and for a letter that the strip does not wait for. */
+        val LINES =
+            listOf(
+                "Nothing to lift out here",
+                "This is lifted out already",
+                "First the same one from this paper: Tail of the g",
+            )
     }
 }

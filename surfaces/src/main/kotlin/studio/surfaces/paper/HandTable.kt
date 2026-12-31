@@ -32,6 +32,12 @@ internal class HandTable(
 
     fun box(cut: Cut<String>): PaperBox = trait(cut).places[places.getValue(cut)]
 
+    /** The width of a cut in its own heights, on [sheets] that are so many times as wide as high. */
+    fun wide(
+        cut: Cut<String>,
+        sheets: List<Float>,
+    ): Float = box(cut).run { width / height }.toFloat() * if (cut.second) sheets.last() else sheets.first()
+
     fun spots(second: Boolean): List<Spot> =
         traits(second).flatMap { trait -> trait.places.mapIndexed { index, box -> Spot(trait.id, index, box) } }
 

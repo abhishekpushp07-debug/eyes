@@ -16,7 +16,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** The small title with three pages in its directory, and whatever table of papers a test writes. */
+/** The small title with three pages and one picture in its directory, and whatever table of papers a test writes. */
 @Suppress("MagicNumber") // Lines of a synthetic title.
 internal class PaperBench {
     /** Lines of the binding file before the first line a test writes. */
@@ -42,7 +42,7 @@ internal class PaperBench {
 
     fun check(papers: String): CheckedSeason = title(papers).let { checkSeason(it, it.manifest.seasons.first()) }
 
-    /** The small title with a directory of three pages and one table of papers. */
+    /** The small title with a directory of three pages, the picture "scan" and one table of papers. */
     fun title(papers: String): TitleSource {
         val root = createTempDirectory("papers")
         check(
@@ -54,7 +54,7 @@ internal class PaperBench {
         )
         val ids = listOf("first", "second", "third")
         val desk = "[[folder]]\nid = \"desk\"\nname = \"Desk\"\n"
-        root.resolve("files.toml").writeText(ids.joinToString("", desk, transform = ::file))
+        root.resolve("files.toml").writeText(ids.joinToString("", desk, SCAN, transform = ::file))
         val binding = root.resolve("seasons/s1/e1.bind.toml")
         val pages =
             ids.joinToString(
@@ -75,6 +75,10 @@ internal class PaperBench {
 internal fun CheckedSeason.errors(): List<Problem> = problems.filter { it.severity == Severity.ERROR }
 
 internal const val PLACE = "{ x = 0.1, y = 0.2, width = 0.3, height = 0.04 }"
+
+private const val SCAN =
+    "[[file]]\nid = \"scan\"\nfolder = \"desk\"\nname = \"scan\"\nkind = \"image\"\n" +
+        "date = \"29 Feb 2024\"\nimage = \"scan\"\nvisibleFrom = \"always\"\n"
 
 /** A line torn by a machine that knows only waves. */
 @Suppress("MagicNumber") // Synthetic teeth.

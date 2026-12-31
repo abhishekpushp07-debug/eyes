@@ -2,9 +2,8 @@ package studio.surfaces.paper
 
 import studio.ui.phone.paper.Laid
 import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.roundToInt
-import kotlin.math.sin
+import kotlin.math.tan
 
 /** The ink of one cut in cells of one size: 0 is bare paper, 1 a full stroke. */
 internal class Ink(
@@ -19,10 +18,8 @@ internal class Ink(
         val y: Float,
         val dark: Float,
     ) {
-        fun turned(
-            cos: Float,
-            sin: Float,
-        ): Dot = Dot(x * cos - y * sin, x * sin + y * cos, dark)
+        /** Its upper part goes to the right and its lower part to the left. What is level stays level. */
+        fun leaned(slope: Float): Dot = Dot(x - y * slope, y, dark)
     }
 
     val dots: List<Dot>
@@ -73,9 +70,11 @@ internal class Ink(
 }
 
 /**
- * Lays the second cut on the first as a hand does, pushing and turning it until the most ink falls on ink. It does so for any
- * two cuts and says nothing about them: strokes that another hand made stand out, however the cut is turned. It waits for its
- * [turn] before each try, so that no frame has to carry the whole search. [height] is that of the second in heights of the first.
+ * Lays the second cut on the first, pushing it and leaning its letter until the most ink falls on ink. A hand that
+ * disguises itself leans its stems and leaves a cross-stroke level, so a turn would never bring both together. It does
+ * so for any two cuts and says nothing about them: strokes that another hand made stand out, however the letter is
+ * leaned. It waits for its [turn] before each try, so that no frame has to carry the whole search. [height] is that of
+ * the second in heights of the first.
  */
 internal suspend fun lay(
     first: Ink,
@@ -107,11 +106,11 @@ private fun Ink.meet(
     angle: Float,
 ): Meeting {
     val arc = angle / HALF_TURN * PI.toFloat()
-    val turned = dots.map { it.turned(cos(arc), sin(arc)) }
+    val leaned = dots.map { it.leaned(tan(arc)) }
     var best = Meeting(BARE, NONE, NONE, angle)
     for (down in -SHIFT..SHIFT) {
         for (right in -SHIFT..SHIFT) {
-            val common = common(turned, right, down)
+            val common = common(leaned, right, down)
             if (common > best.common) best = Meeting(common, right, down, angle)
         }
     }

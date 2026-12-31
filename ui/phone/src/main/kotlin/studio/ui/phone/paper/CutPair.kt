@@ -6,7 +6,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
@@ -14,18 +18,20 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import studio.ui.kit.Studio
 import studio.ui.kit.tokens.MotionTokens
+import kotlin.math.PI
 import kotlin.math.roundToInt
+import kotlin.math.tan
 
 /**
  * How the second cut lies on the first: the middle of the one from the middle of the other in heights of the first, the height of
- * the second in the same measure, and how far it is turned, in degrees.
+ * the second in the same measure, and how far its letter is leaned to the right, in degrees.
  */
 @Immutable
 public class Laid(
     public val right: Float = NOWHERE,
     public val down: Float = NOWHERE,
     public val height: Float = SOLID,
-    public val turn: Float = NOWHERE,
+    public val lean: Float = NOWHERE,
 )
 
 /**
@@ -47,9 +53,8 @@ public fun CutPair(
         {
             Box { first() }
             Box(
-                Modifier.graphicsLayer {
+                Modifier.drawWithContent { leaned(laid.lean * way.value) }.graphicsLayer {
                     alpha = lerp(SOLID, HALF, way.value)
-                    rotationZ = laid.turn * way.value
                     blendMode = if (way.value > BESIDE) BlendMode.Multiply else BlendMode.SrcOver
                 },
             ) { second() }
@@ -74,6 +79,15 @@ public fun CutPair(
     }
 }
 
+/** As a hand leans its letters: the stems go over and what is level stays level. */
+private fun ContentDrawScope.leaned(degrees: Float) {
+    val slope = tan(degrees / HALF_TURN * PI.toFloat())
+    val lean = Matrix()
+    lean.values[Matrix.SkewX] = -slope
+    lean.values[Matrix.TranslateX] = slope * center.y
+    withTransform({ transform(lean) }) { this@leaned.drawContent() }
+}
+
 private const val NOW = 0
 private const val SIDES = 2
 private const val SLIDE_MS = 320
@@ -82,4 +96,5 @@ private const val BESIDE = 0f
 private const val LAID = 1f
 private const val SOLID = 1f
 private const val HALF = 0.5f
+private const val HALF_TURN = 180f
 private const val GAP = 4

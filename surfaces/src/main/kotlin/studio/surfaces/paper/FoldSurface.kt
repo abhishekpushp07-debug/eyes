@@ -57,7 +57,7 @@ internal fun PaperDesk.foldSurface(
         )
         paperTray(envelopes, chosen, { chosen = it }) { paper, scale ->
             val size = paper.sheet.size.run { DpSize(scale * width, scale * height) }
-            paper.Face(image, Modifier.semantics { contentDescription = paper.title }.size(size))
+            paper.Face(image, Modifier.semantics { contentDescription = paper.says }.size(size))
         }
         answerPlace {
             when {

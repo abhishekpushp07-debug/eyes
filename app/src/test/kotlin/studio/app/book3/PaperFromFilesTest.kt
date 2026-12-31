@@ -95,7 +95,9 @@ internal class PaperFromFilesTest {
         player.game()
     }
 
-    private fun SlicePlayer.number() = draw(nodes().last { PAD in it.labels() }.boundsInWindow)
+    /** The pad is told by its title, and what is written on it comes after that. */
+    private fun SlicePlayer.number() =
+        draw(nodes().last { node -> node.labels().any { it.startsWith(PAD) } }.boundsInWindow)
 
     private companion object {
         const val PAD = "Top sheet of the pad"

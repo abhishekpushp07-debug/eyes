@@ -58,6 +58,8 @@ public object Papers {
         public val folds: PaperFolds? = null,
         public val envelope: Boolean = false,
         bars: List<PaperBar> = emptyList(),
+        /** What stands on a picture for every eye. A page has its words in [source]. */
+        public val words: String? = null,
     ) {
         public val traits: PersistentList<Trait> = traits.toPersistentList()
         public val bars: PersistentList<PaperBar> = bars.toPersistentList()
@@ -158,6 +160,7 @@ private class RevealedPapers(
             record.folds,
             record.envelope,
             PaperBar.of(source.passages.map { it.second }),
+            record.words,
         )
     }
 

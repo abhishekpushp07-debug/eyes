@@ -57,13 +57,19 @@ import kotlin.test.assertTrue
 internal class LiftRulesTest {
     private val frames = ViewFrames()
     private val rich = PaperSheet(relief = relief, layers = layers)
+    private val papers =
+        mapOf(
+            "rich" to rich,
+            "written" to PaperSheet(relief = relief, layers = layers, words = INK),
+            "plain" to PaperSheet(words = INK),
+        )
     private val date = StoryDate(YEAR, 1, 1)
     private val pack =
         EpisodePack(
             PackHeader(TitleId("t"), SeasonId("s"), 1, "", date, ""),
             emptyList(),
             emptyList(),
-            direction = mapOf(PaperTable.NAME to PAPERS.encode(mapOf(AssetId("rich") to rich))),
+            direction = mapOf(PaperTable.NAME to PAPERS.encode(papers.mapKeys { AssetId(it.key) })),
         )
 
     private fun file(id: String) =
@@ -97,6 +103,25 @@ internal class LiftRulesTest {
                     heard += spoken()
                 }
                 heard
+            }
+        assertEquals(told.first(), told.last())
+    }
+
+    /** Every eye reads them. That the lamp finds more on one of the two is not told with them. */
+    @Test
+    fun theWordsOfAPictureAreReadOutOnItsPageAndInTheHand() {
+        val told =
+            listOf("written", "plain").map { id ->
+                val said = mutableListOf<List<String>>()
+                frames.read({ with(pack) { LiftableImage(file(id), AssetRef(id, "image", false), Blank) } }) {
+                    said += heard()
+                    press("Lift")
+                    said += heard()
+                    press("Light behind the page")
+                    said += heard()
+                }
+                for (page in said) assertEquals(1, page.count { it == "Slip. $INK" }, "$page")
+                said
             }
         assertEquals(told.first(), told.last())
     }
@@ -194,6 +219,7 @@ internal class LiftRulesTest {
     }
 
     private companion object {
+        const val INK = "Paid at the gate for two bags"
         const val YEAR = 2030
         const val ENTRIES = 60
         const val ROW = 40

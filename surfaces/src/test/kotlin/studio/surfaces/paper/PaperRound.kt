@@ -137,12 +137,12 @@ internal class PaperRound(
                 "light" to {
                     press("Low lamp on the left")
                     press("Pressed into the paper: No 3864")
-                    pick("Use this place")
+                    pick("Use this mark")
                 },
                 "layers" to {
                     slide("Light behind the page", BRIGHT)
                     press("Rubbed out: Take it back on Tuesday")
-                    pick("Use this place")
+                    pick("Use this mark")
                 },
                 "fit" to {
                     press("Half from the coat")

@@ -47,7 +47,7 @@ internal class LayerSurfaceTest {
                 assertEquals("$strength per cent", places, places())
             }
             nodes().last { it.clickable && it.description == note }.activate()
-            pick("Use this place")
+            pick("Use this mark")
             assertEquals(listOf(Target.Hotspot(AssetId("slip"), "note")), sent)
             lamp(50)
             assertEquals(listOf(wheel), places())
@@ -83,7 +83,7 @@ internal class LayerSurfaceTest {
             open = true
             assertEquals(listOf(wheel, note), places())
             assertEquals("", spoken())
-            pick("Use this place")
+            pick("Use this mark")
             assertEquals(listOf(Target.Hotspot(AssetId("slip"), "note")), sent)
         }
     }

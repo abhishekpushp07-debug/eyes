@@ -185,6 +185,9 @@ public data class PaperSheet private constructor(
     val folds: PaperFolds? = null,
     /** An envelope takes a folded sheet; [size] is then its inside. */
     val envelope: Boolean = false,
+    /** What stands on a picture for every eye, for whoever hears it. What was pressed into the sheet is not among it. */
+    @property:Words
+    val words: String? = null,
 ) {
     public constructor(
         size: PaperSize = PaperSize(),
@@ -195,7 +198,8 @@ public data class PaperSheet private constructor(
         torn: TornEdge? = null,
         folds: PaperFolds? = null,
         envelope: Boolean = false,
-    ) : this(size, features.frozenList(), machine, relief, layers, torn, folds, envelope)
+        words: String? = null,
+    ) : this(size, features.frozenList(), machine, relief, layers, torn, folds, envelope, words)
 
     /** The first part that contradicts itself, or null for a sound sheet. */
     public fun fault(): Part? =
@@ -207,6 +211,7 @@ public data class PaperSheet private constructor(
             layers?.valid() == false -> Part.LAYERS
             torn?.valid() == false -> Part.TORN
             folds?.valid() == false -> Part.FOLDS
+            words?.isBlank() == true -> Part.WORDS
             else -> null
         }
 
@@ -227,7 +232,7 @@ public data class PaperSheet private constructor(
 
     private fun traits(): Map<String, String> = features.associate { it.id to it.value } + machine?.traits().orEmpty()
 
-    public enum class Part { SIZE, FEATURES, MACHINE, RELIEF, LAYERS, TORN, FOLDS }
+    public enum class Part { SIZE, FEATURES, MACHINE, RELIEF, LAYERS, TORN, FOLDS, WORDS }
 }
 
 internal fun List<String>.distinctOnly(): Boolean = none(String::isBlank) && distinct().size == size

@@ -1,23 +1,17 @@
 package studio.surfaces.paper
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -31,9 +25,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
@@ -52,6 +44,7 @@ import studio.ui.kit.Studio
 import studio.ui.kit.a11y.liveRegion
 import studio.ui.kit.a11y.say
 import studio.ui.kit.components.LocalHapticPlayer
+import kotlin.math.abs
 
 /** The piece on the table and where it lies when the page opens. */
 @Immutable
@@ -141,7 +134,7 @@ private fun ColumnScope.pair(
         val start = if (table.held.level) START.dp else (maxWidth - length * table.whole) * MIDDLE
         val side = Modifier.along(table.held, start + length * table.place(table.held)).then(hand.aside.beside())
         held.cut(table.held, length, image, side)
-        val state = lex.text(table.word())
+        val state = table.says(near / px)
         loose.cut(
             table.loose,
             length,
@@ -182,10 +175,23 @@ private fun TornPiece.length(
     }
 }
 
-private fun TornTable.word(): String =
+/** Read at every step of the finger. Only another word is drawn and said anew. */
+@Composable
+private fun TornTable.says(reach: Float): String {
+    val now by remember(this, reach) { derivedStateOf { word(reach) } }
+    return Studio.lexicon.text(now)
+}
+
+/**
+ * Where the light is says something of a piece that lies straight and in its place. A piece that lies otherwise lets light through
+ * for that alone, the true half as well as a strange one, and then the words tell how it lies. [reach] is how far a hand may miss.
+ */
+private fun TornTable.word(reach: Float): String =
     when {
         !lies -> P59Words.PIECE_APART
         light == TornLight.NONE -> P59Words.EDGES_MEET
+        crooked -> P59Words.PIECE_CROOKED
+        abs(pose.slip) > reach -> P59Words.PIECE_ASIDE
         light == TornLight.MIDDLE -> P59Words.LIGHT_MIDDLE
         light == TornLight.START -> if (loose.level) P59Words.LIGHT_LEFT else P59Words.LIGHT_TOP
         else -> if (loose.level) P59Words.LIGHT_RIGHT else P59Words.LIGHT_BOTTOM
@@ -200,7 +206,7 @@ private fun DrawnPaper.cut(
 ) {
     val across = length * piece.depth
     val box = if (piece.level) DpSize(length, across) else DpSize(across, length)
-    val name = title
+    val name = says
     tornPiece(piece, modifier.semantics { contentDescription = name }.size(box)) { Face(image, Modifier.fillMaxSize()) }
 }
 

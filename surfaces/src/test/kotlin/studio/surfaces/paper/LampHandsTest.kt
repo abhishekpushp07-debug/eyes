@@ -151,7 +151,7 @@ internal class LampHandsTest {
                         }
                         assertTrue(NUMBER in readAloud())
                         touch(NUMBER)
-                        touch("Use this place")
+                        touch("Use this mark")
                     }
                     assertEquals(listOf<Target>(Target.Hotspot(AssetId("pad"), "number")), sent)
                     touches

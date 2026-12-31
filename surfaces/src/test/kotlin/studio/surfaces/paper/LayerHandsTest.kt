@@ -103,7 +103,7 @@ internal class LayerHandsTest : MarkedPage() {
                 step()
                 assertEquals("red", chosen(), name)
             }
-            pick("Use this place")
+            pick("Use this mark")
             assertEquals(listOf<Target>(Target.Hotspot(PaperSample.lit.held.file, "red")), sent)
         }
 

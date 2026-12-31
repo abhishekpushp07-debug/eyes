@@ -21,6 +21,9 @@ public object P59Words {
     public const val TWO_MACHINES: String = "paper.machine.two"
     public const val SAME_LETTER: String = "paper.strip.same"
     public const val LIFT_LETTER: String = "paper.strip.lift"
+    public const val LIFT_NOTHING: String = "paper.lift.nothing"
+    public const val LIFT_GONE: String = "paper.lift.gone"
+    public const val LIFT_OTHER: String = "paper.lift.other"
     public const val PAIR: String = "paper.strip.pair"
     public const val WAITING: String = "paper.strip.waiting"
     public const val TAKE_OFF: String = "paper.strip.takeOff"
@@ -58,6 +61,8 @@ public object P59Words {
     public const val LAY: String = "paper.torn.lay"
     public const val THIS_PIECE: String = "paper.torn.use"
     public const val PIECE_APART: String = "paper.torn.apart"
+    public const val PIECE_CROOKED: String = "paper.torn.crooked"
+    public const val PIECE_ASIDE: String = "paper.torn.aside"
     public const val EDGES_MEET: String = "paper.torn.meet"
     public const val LIGHT_LEFT: String = "paper.torn.left"
     public const val LIGHT_MIDDLE: String = "paper.torn.middle"
@@ -129,7 +134,7 @@ public object P59Words {
                     "पन्ने के पीछे की रोशनी बढ़ाओ",
                     "Turn up the light behind the page",
                 ),
-            USE_PLACE to Line("Yeh jagah chuno", "यह जगह चुनो", "Use this place"),
+            USE_PLACE to Line("Yeh nishaan chuno", "यह निशान चुनो", "Use this mark"),
             ONE_HAND to Line("Ek hi likhawat", "एक ही लिखावट", "One hand"),
             TWO_HANDS to Line("Do alag likhawat", "दो अलग लिखावट", "Two hands"),
             ONE_MACHINE to Line("Ek hi machine", "एक ही मशीन", "One machine"),
@@ -141,6 +146,15 @@ public object P59Words {
                     "Touch the same letter on both papers",
                 ),
             LIFT_LETTER to Line("Nikalo: {name}, {look}", "निकालो: {name}, {look}", "Lift out: {name}, {look}"),
+            LIFT_NOTHING to
+                Line("Yahan nikaalne ko kuch nahi", "यहाँ निकालने को कुछ नहीं", "Nothing to lift out here"),
+            LIFT_GONE to Line("Yeh nikal chuka hai", "यह निकल चुका है", "This is lifted out already"),
+            LIFT_OTHER to
+                Line(
+                    "Pehle is kaagaz se bhi wahi: {name}",
+                    "पहले इस काग़ज़ से भी वही: {name}",
+                    "First the same one from this paper: {name}",
+                ),
             PAIR to
                 Line(
                     "{name}. Pehle kaagaz par: {first}. Doosre par: {second}.",
@@ -215,6 +229,10 @@ public object P59Words {
             LAY to Line("Phate kinare se lagao", "फटे किनारे से लगाओ", "Lay it against the tear"),
             THIS_PIECE to Line("Yeh tukda chuno", "यह टुकड़ा चुनो", "Use this piece"),
             PIECE_APART to Line("Abhi door hai", "अभी दूर है", "Not touching yet"),
+            PIECE_CROOKED to
+                Line("Phate kinare par tirchha pada hai", "फटे किनारे पर तिरछा पड़ा है", "It lies crooked at the tear"),
+            PIECE_ASIDE to
+                Line("Phate kinare se khiska hua hai", "फटे किनारे से खिसका हुआ है", "It lies moved along the tear"),
             EDGES_MEET to Line("Kinare poore mil gaye", "किनारे पूरे मिल गए", "The edges meet all along"),
             LIGHT_LEFT to
                 Line(

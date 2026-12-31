@@ -50,6 +50,7 @@ internal class TornTable(
     val lies by derivedStateOf { fit.lies(pose) }
     val closed by derivedStateOf { fit.closed(pose) }
     val light by derivedStateOf { fit.light(pose) }
+    val crooked by derivedStateOf { fit.crooked(pose) }
 
     fun place(piece: TornPiece): Float = if (piece.first) START else joint
 

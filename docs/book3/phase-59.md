@@ -211,6 +211,7 @@ Files:
 A pure state of pairs over any id, and its drawing: a tapped place is cut out of its page, grows a little, and lies down on the strip; the same trait of
 the other page lies beside it. A second tap on the pair lays one cut over the other at half strength while the finger stays. Two cuts of different
 traits do not hold together: the later one goes back. Taking a pair off is one tap. S04 and S14 may use it for frames and clauses.
+Both cuts of a pair are laid at one scale, and one is leaned on the other instead of turned: what is alike lies alike.
 
 Contract:
 ```kotlin
@@ -281,6 +282,7 @@ Files:
 
 Two notes one above the other (side by side from 480 dp), each moved and enlarged on its own, the strip below. A tap finds the nearest declared place
 within 24 dp; a tap on nothing leaves a ring that fades and costs nothing. Two words end it: "One hand", "Two hands". Too few pairs: one line, no miss.
+A touch that lifts nothing says why in a word: nothing there, already on the strip, or another letter waits. After Back the pairs and what he brought closer are as he left them.
 
 Done when:
 - [JVM] HandSurfaceTest: three agreeing pairs and "one hand" submit the declared target; two pairs submit nothing and count no miss; three pairs with the disguised letter among them are a miss
@@ -314,6 +316,7 @@ Files:
 
 Two pages and a list of habits that can be compared. A touched habit is shown on both pages: a ruler at the margin, a marker behind every sunken letter. The
 list shows each habit cut out of both pages, says aloud what each page does, and does not say whether they agree. The player keeps the rows that agree, or that differ, and says "One machine" or "Two machines".
+Two fingers make a page as large as a book, and it stays so after Back.
 
 Done when:
 - [JVM] MachineSurfaceTest: rows come from the drawn habits in a fixed order; the right rows submit the declared target; no row carries a verdict in text or semantics
@@ -363,6 +366,7 @@ The held piece above, other pieces in a tray. A chosen piece lies a little askew
 pushed up until the first teeth touch, and then turns by itself until it sits as well as it can: a hand does that without thinking. The true half closes
 with a small tick and the writing runs across the tear. A stranger stays where the teeth stop it, with light between. One action, "Lay it against the
 tear", does the same as the drag. The confirm word appears for any piece that lies against the held one.
+The words tell first how a piece lies, crooked or beside its place, and only of one that lies straight where the light shows.
 
 Done when:
 - [JVM] TornPoseTest: the true half closes from every start within reach; no stranger ever closes; pieces never overlap; the one action alone reaches the fit

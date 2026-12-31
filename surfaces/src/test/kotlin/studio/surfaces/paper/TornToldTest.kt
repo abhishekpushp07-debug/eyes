@@ -1,5 +1,6 @@
 package studio.surfaces.paper
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.Assert.assertEquals
@@ -8,11 +9,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.script.model.Words
 import studio.surfaces.SpokenScreen
 import studio.surfaces.activate
 import studio.surfaces.clickable
 import studio.surfaces.description
 import studio.surfaces.label
+import studio.surfaces.spokenScreen
+import studio.ui.kit.LocalStudioLexicon
 
 /** Where the light is between two halves, for whoever cannot see it. */
 @Suppress("MagicNumber") // Synthetic pieces.
@@ -42,6 +46,37 @@ internal class TornToldTest {
         }
     }
 
+    /** Light that comes from how a piece lies tells nothing about the piece. So the words tell how it lies, whichever it is. */
+    @Test
+    fun ofAPieceThatLiesCrookedOrAsideOnlyThatIsTold() {
+        val poses =
+            mapOf(
+                TornPose(0f, 0f, TILTED) to "It lies crooked at the tear",
+                TornPose(0f, 0f, -TILTED) to "It lies crooked at the tear",
+                TornPose(MOVED, 0f, 0f) to "It lies moved along the tear",
+                TornPose(-MOVED, 0f, 0f) to "It lies moved along the tear",
+            )
+        for ((pose, told) in poses) {
+            for (piece in listOf("far", "near")) assertEquals(listOf("$piece: $told"), lain(piece, pose))
+        }
+        assertTrue(lain("far", TornPose.CLOSED).single().startsWith("far: Light shows between them"))
+        assertEquals(listOf("near: The edges meet all along"), lain("near", TornPose.CLOSED))
+    }
+
+    private fun lain(
+        piece: String,
+        pose: TornPose,
+    ): List<String> {
+        val told = mutableListOf<String>()
+        val mine = checkNotNull(PaperSample.torn.held.torn)
+        spokenScreen({
+            CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
+                PaperSample.desk(PaperSample.torn).tornSurface(mine, TornOpening(piece, pose))
+            }
+        }) { told += live().filter(String::isNotEmpty).map { "$piece: $it" } }
+        return told
+    }
+
     private fun SpokenScreen.live(): List<String> =
         nodes()
             .filter { it.config.getOrNull(SemanticsProperties.LiveRegion) != null }
@@ -49,5 +84,7 @@ internal class TornToldTest {
 
     private companion object {
         const val LONG = 400L
+        const val TILTED = 35f
+        const val MOVED = 0.2f
     }
 }

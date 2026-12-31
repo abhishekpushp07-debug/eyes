@@ -125,7 +125,7 @@ internal class LightTouchTest {
         advance(LONG)
     }
 
-    private fun SpokenScreen.chosen() = nodes().any { it.clickable && it.label == "Use this place" }
+    private fun SpokenScreen.chosen() = nodes().any { it.clickable && it.label == "Use this mark" }
 
     private fun play(game: SpokenScreen.() -> Unit) =
         spokenScreen(

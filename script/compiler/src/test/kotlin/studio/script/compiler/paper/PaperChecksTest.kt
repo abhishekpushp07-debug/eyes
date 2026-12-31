@@ -91,6 +91,33 @@ internal class PaperChecksTest {
         bench.assertSound(letter + small + large)
     }
 
+    /** Who cannot see the picture of a letter hears its words, and none of those that only the lamp finds. */
+    @Test
+    fun whatStandsOnAPictureIsWrittenDown() {
+        val code = ProblemCode.BIND_PAPER_INVALID
+        val hand =
+            "[[papers.scan.features]]\nid = \"tail\"\nname = \"A\"\n" +
+                "look = \"B\"\nvalue = \"C\"\nplaces = [$PLACE]\n"
+        val lamp = "[papers.scan.relief]\nmap = \"a\"\nleft = \"b\"\ntop = \"c\"\nright = \"d\"\n"
+        val dents = "$lamp[[papers.scan.relief.dents]]\nid = \"sum\"\ntext = \"Forty two\"\nplace = $PLACE\n"
+        val ink =
+            "[[papers.scan.layers.layers]]\nid = \"ink\"\nkind = \"back\"\n" +
+                "picture = \"e\"\ntext = \"Paid\"\nplace = $PLACE\n"
+        for (drawn in listOf(hand, dents, ink)) {
+            bench.assertProblems("[papers.scan]\n$drawn", code, 1 to "Paper scan: it is a picture")
+            bench.assertSound("[papers.scan]\nwords = \"Please ask at the counter.\"\n$drawn")
+        }
+        for ((words, told) in listOf("We owe forty  TWO in all" to "Forty two", "They paid" to "Paid")) {
+            bench.assertProblems("[papers.scan]\nwords = \"$words\"\n$dents$ink", code, 1 to "\"$told\"")
+        }
+        bench.assertProblems("[papers.scan]\nwords = \" \"\n$hand", code, 2 to "words")
+        bench.assertProblems(
+            "[papers.first]\nwords = \"The first page\"",
+            code,
+            1 to "Paper first: its page has its words",
+        )
+    }
+
     private fun torn(
         file: String,
         side: String,

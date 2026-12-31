@@ -1,10 +1,16 @@
 package studio.surfaces.paper
 
 import android.graphics.Bitmap
+import android.graphics.Color
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.BroadcastFrameClock
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MonotonicFrameClock
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.onSizeChanged
@@ -18,7 +24,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.script.model.story.PaperBox
 import studio.surfaces.spokenScreen
+import studio.ui.kit.StudioTheme
 import studio.ui.phone.paper.Cut
+import studio.ui.phone.paper.CutPair
 import studio.ui.phone.paper.Laid
 import studio.ui.phone.paper.PairLooks
 import studio.ui.phone.paper.PairStrip
@@ -27,27 +35,84 @@ import kotlin.math.abs
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The disguised note leans the other way. Turned, its letters lie on those of the first note; letters of the other hand do not. */
+/** The disguised note leans the other way. Leaned back, its letters lie on those of the first note; letters of the other hand do not. */
 @Suppress("MagicNumber") // Degrees and shares of the ink.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class InkFitTest {
     @Test
-    fun theDisguiseComesOffWithOneTurn() {
-        val turns = PLACES.map { lay("note-c", it).turn }
+    fun theDisguiseComesOffWithOneLean() {
+        val leans = PLACES.map { lay("note-c", it).lean }
         assertTrue(
-            turns.count { abs(it - 30f) <= 5f } == turns.size,
-            "Every one asks for the same turn: $turns",
+            leans.count { abs(it - 30f) <= 5f } == leans.size,
+            "Every one asks for the same lean: $leans",
         )
     }
 
     @Test
-    fun aCutLiesOnItselfWithoutATurn() {
+    fun aCutLiesOnItselfWithoutALean() {
         for (index in PLACES) {
             val laid = lay("note-a", index)
-            assertEquals(listOf(0f, 0f, 1f, 0f), laid.run { listOf(right, down, height, turn) })
+            assertEquals(listOf(0f, 0f, 1f, 0f), laid.run { listOf(right, down, height, lean) })
         }
     }
+
+    /**
+     * A hand that leans its letters the other way still draws its cross-strokes level. Laid over one another, two letters of one
+     * hand fall together with stem and stroke. Those of the other hand do not.
+     */
+    @Test
+    fun theCrossStrokesOfOneHandLieOnOneAnother() {
+        val seen = listOf("note-c", "note-b").associateWith { other -> (0..3).map { together(other, it) } }
+        assertTrue(seen.getValue("note-c").all { it > 0.8f }, "One hand: $seen")
+        assertTrue(seen.getValue("note-b").all { it < 0.7f }, "Two hands: $seen")
+    }
+
+    /** The part of the ink of both letters that lies on the other one, as the strip draws them. */
+    private fun together(
+        other: String,
+        index: Int,
+    ): Float =
+        HandNotes("note-a", other, "same", "tail", "cross-stroke", "dot").use { notes ->
+            val desk = notes.desk()
+            val table = HandTable(desk.question)
+            val sheets = desk.question.run { listOf(held, others.first()) }.map { DrawnPaper(it, null) }
+            val boxes =
+                listOf(false, true).map { second ->
+                    table.spots(second).filter { it.trait == "cross-stroke" }[index].box
+                }
+            val laid =
+                runBlocking { lie(HandNotes.picture("note-a"), HandNotes.picture(other), boxes[0] to boxes[1]) {} }
+            val (first, second) =
+                listOf(0, 1).map { shown ->
+                    var ink = emptySet<Int>()
+                    spokenScreen({
+                        StudioTheme(dark = false, reduceMotion = true) {
+                            Box(Modifier.padding(80.dp)) {
+                                val cut = { at: Int, height: Float ->
+                                    @Composable {
+                                        val size = Modifier.height((150 * height).dp).alpha(if (at == shown) 1f else 0f)
+                                        desk.inkCut(sheets[at], boxes[at], size)
+                                    }
+                                }
+                                CutPair(true, laid = laid, first = cut(0, 1f), second = cut(1, laid.height))
+                            }
+                        }
+                    }) {
+                        ink =
+                            drawn().run {
+                                (0 until width * height)
+                                    .filter { inked(getPixel(it % width, it / width)) }
+                                    .toSet()
+                            }
+                    }
+                    ink
+                }
+            (first intersect second).size.toFloat() / minOf(first.size, second.size)
+        }
+
+    /** Where nothing is drawn there is no colour, and that is not black. */
+    private fun inked(colour: Int) = Color.alpha(colour) == 255 && Color.green(colour) < 160
 
     /** Also when the second picture has another shape: both sheets are as wide as their window. */
     @Test
@@ -96,7 +161,7 @@ internal class InkFitTest {
             for (second in listOf(false, true)) table.lift(table.spots(second).first { it.trait == "lean" }, second)
             val lying = Lying(table, 1f)
             val before = lying.of("lean")
-            assertEquals(0f, before.turn)
+            assertEquals(0f, before.lean)
             runBlocking(BroadcastFrameClock()) {
                 val clock = coroutineContext[MonotonicFrameClock] as BroadcastFrameClock
                 val search = launch { lying.find(HandNotes.picture("note-a"), HandNotes.picture("note-c")) }
@@ -106,7 +171,7 @@ internal class InkFitTest {
                 }
             }
             val after = lying.of("lean")
-            assertTrue(after.turn != 0f, "It was laid")
+            assertTrue(after.lean != 0f, "It was laid")
             assertEquals(before.height, after.height)
             assertTrue(abs(before.height - 1) > 0.01, "${before.height}")
         }

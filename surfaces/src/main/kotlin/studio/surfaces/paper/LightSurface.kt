@@ -39,7 +39,7 @@ internal fun PaperDesk.lightSurface(
     val light = lampLight(remember(lamp) { Lamp { lamp.at } }, relief.map.value, image)
     val held = drawn(question.held)
     val lex = Studio.lexicon
-    val sheet = remember(held, relief, lex) { LampSheet(held.title, question.held.size) { relief.says(it, lex) } }
+    val sheet = remember(held, relief, lex) { LampSheet(held.says, question.held.size) { relief.says(it, lex) } }
     paperTable {
         LampView(lamp, sheet, Modifier.weight(FILL).fillMaxWidth(), free = reliefRuns()) {
             Box(Modifier.fillMaxSize()) {

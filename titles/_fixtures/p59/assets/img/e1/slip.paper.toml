@@ -1,4 +1,5 @@
 [papers.slip]
+words = "Paid at the gate for two bags"
 
 [[papers.slip.layers.layers]]
 id = "wheel"

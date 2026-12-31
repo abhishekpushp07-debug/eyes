@@ -55,6 +55,9 @@ internal class DrawnPaper(
     private val page: ComparisonPaper?,
 ) {
     val title: String = sheet.source.file.details.name
+
+    /** The page for whoever hears it. A typed page has its lines, a picture only the words that its writer put down for it. */
+    val says: String = listOfNotNull(title, sheet.words).joinToString(". ")
     val scan: String? = (sheet.source.file.source as? FileContent.Image)?.id?.value
 
     /** Width by height. A picture has its own, whatever its record says about the size of the sheet. */

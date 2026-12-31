@@ -114,12 +114,12 @@ internal class GreyParcelTest {
                 Triple("light", "Low lamp on the left") {
                     say("Low lamp on the left")
                     say("Pressed into the paper: No 3864")
-                    say("Use this place")
+                    say("Use this mark")
                 },
                 Triple("layers", "Light behind the page") {
                     slide("Light behind the page", BRIGHT)
                     say("and one more by night")
-                    say("Use this place")
+                    say("Use this mark")
                 },
                 Triple("fit", "Loose piece") {
                     say("Loose piece")

@@ -78,6 +78,9 @@ internal class TornFit(
 
     fun closed(pose: TornPose): Boolean = halves && pose == TornPose.CLOSED
 
+    /** Turned farther than paper gives way. Between such a piece and any other there is light, and it tells of the turn alone. */
+    fun crooked(pose: TornPose): Boolean = abs(pose.lean) > HALF_DEGREES / HALVES
+
     fun light(pose: TornPose): TornLight {
         val touch = touch(pose)
         if (touch == null || closed(pose) || touch.gap <= TornEdge.CLOSED) return TornLight.NONE

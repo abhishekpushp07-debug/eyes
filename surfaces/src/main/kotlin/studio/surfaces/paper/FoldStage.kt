@@ -3,7 +3,6 @@ package studio.surfaces.paper
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.animateOffsetAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.Orientation
@@ -129,7 +128,7 @@ private fun letter(
             .lies(table, mm, layFor(table, if (Studio.reduceMotion) snap() else tween(time)))
             .size(mm * size.width, mm * size.height)
             .semantics {
-                contentDescription = paper.title
+                contentDescription = paper.says
                 stateDescription = state
                 customActions = folds
             }.pointerInput(table) {

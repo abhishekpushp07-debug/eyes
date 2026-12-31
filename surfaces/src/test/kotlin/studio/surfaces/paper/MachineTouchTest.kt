@@ -3,6 +3,7 @@ package studio.surfaces.paper
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.view.View
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -49,6 +50,39 @@ internal class MachineTouchTest {
             val marks = bare.changes(picture())
             for ((page, place) in pages()) assertTrue(page, marks.count(place::contains) > 8)
         }
+
+    /** The letters of a whole page beside another are too small to read. Two fingers make them larger, one goes along the line. */
+    @Test
+    fun aPageIsMadeLargerOnItsOwnUntilItCanBeRead() =
+        play {
+            val (first, second) = pages().values.toList()
+            val small = picture()
+            val hand = PaperHand(view)
+            hand.down(listOf(first.center - Offset(20f, 0f), first.center + Offset(20f, 0f)))
+            hand.move(listOf(first.center - Offset(70f, 0f), first.center + Offset(70f, 0f)))
+            hand.up()
+            advance(LONG)
+            val large = picture()
+            assertTrue("The pages keep their windows", pages().values.toList() == listOf(first, second))
+            val changed = small.changes(large)
+            assertTrue("${changed.size}", changed.count(first::contains) > 1_000)
+            assertEquals(0, changed.count(second::contains))
+            assertTrue("A letter is as high as in a book", large.letter(first) > 2 * small.letter(first))
+            hand.down(listOf(first.center))
+            hand.move(listOf(first.center - Offset(60f, 0f)))
+            hand.up()
+            advance(LONG)
+            assertTrue("The end of the line comes", large.changes(picture()).count(first::contains) > 1_000)
+        }
+
+    /** The highest run of rows with ink, without the paper between them. */
+    private fun Bitmap.letter(page: Rect): Int {
+        var run = 0
+        return (page.top.toInt() until page.bottom.toInt()).maxOf { y ->
+            run = if (inked(Rect(page.left, y.toFloat(), page.right, y + 1f)) > 0) run + 1 else 0
+            run
+        }
+    }
 
     /** Laid on one another, the two cuts stand in the middle, and the ends of the row are blank for as long as the finger stays. */
     @Test

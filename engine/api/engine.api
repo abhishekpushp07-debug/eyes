@@ -951,8 +951,8 @@ public final class studio/engine/paper/Papers$Question {
 }
 
 public final class studio/engine/paper/Papers$Sheet {
-	public synthetic fun <init> (Ljava/lang/String;Lstudio/engine/query/Selectors$ArgumentFile;Lstudio/script/model/story/PaperSize;Ljava/util/List;Lstudio/script/model/story/TypeHabits;Lstudio/script/model/story/PaperRelief;Lstudio/script/model/story/PaperLayers;Lstudio/script/model/story/TornEdge;Lstudio/script/model/story/PaperFolds;ZLjava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Ljava/lang/String;Lstudio/engine/query/Selectors$ArgumentFile;Lstudio/script/model/story/PaperSize;Ljava/util/List;Lstudio/script/model/story/TypeHabits;Lstudio/script/model/story/PaperRelief;Lstudio/script/model/story/PaperLayers;Lstudio/script/model/story/TornEdge;Lstudio/script/model/story/PaperFolds;ZLjava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Lstudio/engine/query/Selectors$ArgumentFile;Lstudio/script/model/story/PaperSize;Ljava/util/List;Lstudio/script/model/story/TypeHabits;Lstudio/script/model/story/PaperRelief;Lstudio/script/model/story/PaperLayers;Lstudio/script/model/story/TornEdge;Lstudio/script/model/story/PaperFolds;ZLjava/util/List;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/lang/String;Lstudio/engine/query/Selectors$ArgumentFile;Lstudio/script/model/story/PaperSize;Ljava/util/List;Lstudio/script/model/story/TypeHabits;Lstudio/script/model/story/PaperRelief;Lstudio/script/model/story/PaperLayers;Lstudio/script/model/story/TornEdge;Lstudio/script/model/story/PaperFolds;ZLjava/util/List;Ljava/lang/String;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getBars ()Lkotlinx/collections/immutable/PersistentList;
 	public final fun getEnvelope ()Z
 	public final fun getFile-otUj3t8 ()Ljava/lang/String;
@@ -964,6 +964,7 @@ public final class studio/engine/paper/Papers$Sheet {
 	public final fun getSource ()Lstudio/engine/query/Selectors$ArgumentFile;
 	public final fun getTorn ()Lstudio/script/model/story/TornEdge;
 	public final fun getTraits ()Lkotlinx/collections/immutable/PersistentList;
+	public final fun getWords ()Ljava/lang/String;
 }
 
 public final class studio/engine/paper/Papers$Trait {

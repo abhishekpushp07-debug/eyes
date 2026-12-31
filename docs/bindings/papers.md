@@ -15,6 +15,7 @@ A place is a part of the sheet from its top left corner: `{ x = 0.16, y = 0.14, 
 | `papers` | `torn` | The torn side. |
 | `papers` | `folds` | The creases. |
 | `papers` | `envelope` | `true` for something that takes a folded sheet. |
+| `papers` | `words` | What stands on a picture for every eye, read to whoever cannot see it. Only for a picture: a page has its words. |
 | `papers.size` | `width` | 20 to 1200 millimetres. |
 | `papers.size` | `height` | 20 to 1200 millimetres. |
 | `papers.features` | `id` | The trait. The same id on two sheets is the same trait. Not the name of a habit of a machine. |
@@ -94,6 +95,8 @@ stands beside it.
 - A limit of the table above, two traits that differ but look alike, a look that says an option, one value with two looks, one id for two things on a sheet, a dent that names a
   side twice, a letter that is nowhere on the page of its machine, a folded sheet that goes
   into no envelope (`BIND_PAPER_INVALID`).
+- A picture that carries something and has no `words`, or whose `words` say what a dent or a layer holds; and `words` for a page (`BIND_PAPER_INVALID`).
+  A sheet on which nothing is written says so: `words = "An empty sheet."`
 - A torn piece on which a stranger closes, or nearly (`STORY_PAPER_FALSE_FIT`).
 - A proof with fewer than two places or with fewer traits than it asks for, one that any machine would give, and a machine known by a letter that the
   other page does not have (`STORY_PAPER_NO_GROUND`).

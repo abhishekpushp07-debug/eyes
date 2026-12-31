@@ -98,7 +98,7 @@ internal class PaperReaderTest {
             press("Low lamp on the left")
             assertFalse(says("Draw a finger across the page"))
             press("Pressed into the paper: No 3864")
-            pick("Use this place")
+            pick("Use this mark")
             assertEquals(listOf(Target.Hotspot(AssetId("pad"), "number")), sent)
         }
 
@@ -110,7 +110,7 @@ internal class PaperReaderTest {
             slide("Light behind the page", BRIGHT)
             assertFalse(says("Turn up the light"))
             press("Rubbed out: Take it back on Tuesday")
-            pick("Use this place")
+            pick("Use this mark")
             assertEquals(listOf(Target.Hotspot(AssetId("slip"), "line")), sent)
         }
 
