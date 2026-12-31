@@ -23,6 +23,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** The smallest phone with the largest letters. In a call everything he can press stands whole on the glass. */
+@Suppress("MagicNumber") // Counts from nothing on.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], application = InterruptionApp::class, qualifiers = "w360dp-h568dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

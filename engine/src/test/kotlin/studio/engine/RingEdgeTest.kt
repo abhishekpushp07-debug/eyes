@@ -27,6 +27,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The story asks about a ringing phone, and something else ends or changes at that very moment. */
+@Suppress("MagicNumber") // The last millisecond before a moment, and the moment.
 internal class RingEdgeTest {
     private val options = listOf(option("Take it", "TAKE"), option("Let it ring", "WAIT"))
     private val rings =

@@ -12,6 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** The phone dies while it rings and the story asks him about it. It rings on for what was left, and is missed once. */
+@Suppress("MagicNumber") // The first tick, and one call.
 internal class DyingRingTest {
     @get:Rule
     val title = WrittenTitle()

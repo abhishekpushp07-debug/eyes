@@ -20,6 +20,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /** One phone has one voice, and from the ring to the end the call has it. */
+@Suppress("MagicNumber") // Three seconds.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], application = Application::class)
 internal class CallVoiceTest : CallVoicePhone() {

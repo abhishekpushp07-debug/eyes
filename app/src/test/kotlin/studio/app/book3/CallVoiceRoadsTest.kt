@@ -17,6 +17,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** Whatever takes the sound from a call, and in whatever order: one voice at a time, and the line is free afterwards. */
+@Suppress("MagicNumber") // Every second road, and half a second.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], application = Application::class)
 internal class CallVoiceRoadsTest : CallVoicePhone() {

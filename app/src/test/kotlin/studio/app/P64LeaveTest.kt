@@ -15,6 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** He goes away in the middle of every call, comes back, and the evening ends as if he had stayed. */
+@Suppress("MagicNumber") // Seconds of his time, and counts of steps.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], application = InterruptionApp::class, qualifiers = "w360dp-h568dp-mdpi")
 internal class P64LeaveTest {
