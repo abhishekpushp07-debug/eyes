@@ -1,0 +1,56 @@
+{
+ "where": {
+  "StoryPinTest": ":engine:test"
+ },
+ "breaks": [
+  [
+   "engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
+   "pin.grantedSeq <= revealed && ",
+   "",
+   "03 a pin that has not come yet tells already",
+   "StoryPinTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
+   " && raw.handed(id, pin)",
+   "",
+   "03 a pin he carries from last night keeps a line of this morning",
+   "StoryPinTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
+   "PlayerPin(page, it.seq, raw.episode.episode)",
+   "PlayerPin(page, it.seq, 1)",
+   "03 only the first evening of a season gives",
+   "StoryPinTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
+   "raw.inventory.playerPins.addingAll(given)",
+   "(if (given.isEmpty()) raw.inventory.playerPins else persistentSetOf<PlayerPin>().addingAll(given))",
+   "03 the gift of the story throws out what he kept himself",
+   "StoryPinTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+   "keep = at, given = at in given",
+   "keep = at",
+   "03 what the story gave can be let go under Kept",
+   "StoryPinTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+   "given = sources.last() in given",
+   "given = sources.any { it in given }",
+   "03 he cannot take the new words of what the story gave",
+   "StoryPinTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Social.kt",
+   "!line.given && ",
+   "",
+   "03 a touch tries to give back what he never took",
+   "StoryPinTest"
+  ]
+ ]
+}

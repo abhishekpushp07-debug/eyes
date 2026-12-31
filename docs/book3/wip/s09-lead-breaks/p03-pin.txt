@@ -1,0 +1,8 @@
+unbroken: StoryPinTest 6 tests
+RED | 03 a pin that has not come yet tells already | aPinHeHasNotSeenYetKeepsNothing: java.lang.AssertionError: expected:<[]> but was:<[StoryView(id=sleeve, line=Line(place=PlayerPin(thread=pond, seq=1, episode=1, part=n
+RED | 03 a pin he carries from last night keeps a line of this morning | heHasItInTheMorningTooAndNothingElseWithIt: java.lang.AssertionError: expected:<[PlayerPin(thread=pond, seq=1, episode=1, part=null)]> but was:<[Pl
+RED | 03 only the first evening of a season gives | aLaterEveningGivesToo: java.lang.AssertionError: expected:<[PlayerPin(thread=pond, seq=1, episode=2, part=null)]> but was:<[]>
+NO BUILD | 03 the gift of the story throws out what he kept himself | error: unresolved reference 'persistentSetOf'.
+RED | 03 what the story gave can be let go under Kept | heHasTheWordsThePinNamesAndMayTakeTheNewOnesHimself: java.lang.AssertionError: the first words are his for good expected null, but was:<SavePin(thread=pond, seq=1, 
+RED | 03 he cannot take the new words of what the story gave | heHasTheWordsThePinNamesAndMayTakeTheNewOnesHimself: java.lang.AssertionError: expected:<SavePin(thread=pond, seq=3, part=null, episode=null, evidence=null)>
+Not counted: 'the gift of the story throws out' did not compile, 'a touch tries to give back' fell over the quick tool itself.
