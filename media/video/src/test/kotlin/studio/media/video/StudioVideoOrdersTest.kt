@@ -13,7 +13,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Whatever happens in whatever order: never a decoder too many, none left behind, and the frame of a plain clock. */
+/**
+ * Whatever happens in whatever order: never a decoder too many, none left behind, none with a film that nobody sees
+ * while another waits for it, and the frame of a plain clock.
+ */
 @Suppress("MagicNumber") // Seeds, odds and the lengths of made-up films.
 internal class StudioVideoOrdersTest {
     @Test
@@ -107,6 +110,7 @@ internal class StudioVideoOrdersTest {
                 3, 4 -> {
                     film.play()
                     if (visible) clock.play()
+                    if (visible) tired = false
                 }
 
                 5 -> {
@@ -157,11 +161,12 @@ internal class StudioVideoOrdersTest {
                 11 -> {
                     visible = !visible
                     decks.allowed = if (visible) permits else 0
-                    films.values.forEach { if (!visible) it.clock.running = false }
+                    films.values.forEach { if (visible) it.tired = false else it.clock.running = false }
                     engine.foreground(visible)
                 }
 
                 12 -> {
+                    films.values.forEach { it.tired = true }
                     engine.pressure()
                 }
 
@@ -180,14 +185,17 @@ internal class StudioVideoOrdersTest {
                 14, 15 -> {
                     film.window(null)
                     window = true
+                    left = false
                 }
 
                 16 -> {
                     film.detach()
                     window = false
+                    left = true
                 }
 
                 17 -> {
+                    if (decks.of(film) != null) tired = true
                     decks.of(film)?.events?.lost("CODEC")
                 }
 
@@ -204,9 +212,16 @@ internal class StudioVideoOrdersTest {
                 }
             }
 
+        private fun entitled() {
+            val seen = ClipRole.entries.mapNotNull(films::get).filter { visible && !it.left && !it.tired }
+            val first = seen.take(permits).map { it.film }
+            assertEquals(first.toSet(), decks.live.map { it.events }.toSet(), "who has one")
+        }
+
         private fun check() {
             assertTrue(decks.live.size <= decks.allowed, "${decks.live.size} held")
             most = maxOf(most, decks.live.size)
+            entitled()
             for (watched in films.values) {
                 val film = watched.film
                 val deck = decks.of(film)
@@ -232,6 +247,11 @@ internal class StudioVideoOrdersTest {
         val clock: PlainClock,
         var window: Boolean = false,
     ) {
+        /** Its window went away. One that never had any may wait with its first picture. */
+        var left = false
+
+        /** Its decoder failed or was called back, and he has not pressed play since. */
+        var tired = false
         var landed: Deck? = null
         var aim: Int? = null
 

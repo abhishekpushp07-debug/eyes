@@ -21,7 +21,8 @@ internal class VideoHost(
 
 /**
  * The one owner of the decoders. There are never more of them than permits, not even while one film takes the place of
- * another: those that lose theirs give it back first, the least important before the others.
+ * another: those that lose theirs give it back first, the least important before the others. A film that nobody sees or
+ * that cannot run leaves its permit to the next.
  */
 public class StudioVideo internal constructor(
     permits: Int,
@@ -29,6 +30,7 @@ public class StudioVideo internal constructor(
 ) : VideoEngine,
     AutoCloseable {
     private val permits = MutableStateFlow(permits)
+    private var allowed = permits
     private val films = EnumMap<ClipRole, FilmPlayback>(ClipRole::class.java)
     internal var visible: Boolean = true
         private set
@@ -37,8 +39,9 @@ public class StudioVideo internal constructor(
     /** Heat, memory or another app take a decoder away or give one back. */
     public fun permit(count: Int) {
         permits.value = maxOf(permits.value, count)
-        share(count)
-        permits.value = count
+        allowed = count
+        share()
+        permits.value = allowed
     }
 
     /** The background pauses and frees everything. Back in front the pictures return, standing. */
@@ -46,7 +49,7 @@ public class StudioVideo internal constructor(
         if (this.visible == visible) return
         this.visible = visible
         films.values.toList().forEach { if (visible) it.wake() else it.pause() }
-        share(permits.value)
+        share()
         if (!visible) host.decks.trim()
     }
 
@@ -71,7 +74,7 @@ public class StudioVideo internal constructor(
     ): ClipSequence = install(ClipRole.MAIN, FilmPlayback(first, loop, this))
 
     override fun close() {
-        films.values.toList().forEach { it.close() }
+        ClipRole.entries.reversed().forEach { films[it]?.close() }
         host.decks.trim()
     }
 
@@ -90,11 +93,12 @@ public class StudioVideo internal constructor(
         if (films.values.remove(film)) share()
     }
 
-    internal fun share(count: Int = permits.value) {
-        val open = films.toList()
-        val granted = if (visible) films.keys.granted(count) else emptySet()
-        open.asReversed().forEach { (role, film) -> if (role !in granted) film.drop() }
-        open.forEach { (role, film) -> film.seat(role, role in granted) }
-        open.forEach { (_, film) -> film.publish() }
+    /** Every step looks anew: whoever hears of a change may open and close films at once. */
+    internal fun share() {
+        ClipRole.entries.reversed().forEach { if (it !in granted()) films[it]?.drop() }
+        ClipRole.entries.forEach { films[it]?.seat(it, it in granted()) }
+        ClipRole.entries.forEach { films[it]?.publish() }
     }
+
+    private fun granted() = if (visible) films.filterValues { it.wants }.keys.granted(allowed) else emptySet()
 }

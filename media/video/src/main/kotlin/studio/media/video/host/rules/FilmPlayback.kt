@@ -57,6 +57,7 @@ internal class FilmPlayback(
         private set
 
     private val usable get() = !closed && status.value !is PlaybackState.Failed
+    val wants: Boolean get() = usable && !tired && !bereft
     override val state: StateFlow<PlaybackState> = status.asStateFlow()
     override val live: StateFlow<Boolean> = moving.asStateFlow()
     override val pictured: Int? get() = reel?.takeIf { windowed && it.picture }?.deck?.shown
@@ -188,8 +189,7 @@ internal class FilmPlayback(
         windowed = false
         bereft = true
         surface = null
-        drop()
-        publish()
+        engine.share()
     }
 
     override fun detach(surface: Surface) {
@@ -210,6 +210,7 @@ internal class FilmPlayback(
         timeline.pause()
         drop()
         publish(PlaybackState.Failed(reason))
+        engine.share()
     }
 
     /** The decoders are shared out. Whoever loses one has dropped it before anybody comes here. */
@@ -218,7 +219,7 @@ internal class FilmPlayback(
         granted: Boolean,
     ) {
         main = role == ClipRole.MAIN
-        if (granted && reel == null && usable && !tired && !bereft) {
+        if (granted && reel == null) {
             val deck = engine.host.decks.open(this, small)
             surface?.let(deck::surface)
             deck.speed(rate * nudge)
@@ -231,8 +232,8 @@ internal class FilmPlayback(
     }
 
     fun drop() {
+        if (reel != null) look()
         val deck = reel?.deck ?: return
-        look()
         reel = null
         hear()
         deck.release()
@@ -240,8 +241,7 @@ internal class FilmPlayback(
 
     fun tire() {
         tired = true
-        drop()
-        publish()
+        engine.share()
     }
 
     fun wake() {
