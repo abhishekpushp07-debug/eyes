@@ -12,6 +12,8 @@ internal class HeldPhone(
     /** The language of the words around the story. Null: as the title has them. */
     val language: String? = null,
     val large: Boolean = false,
+    /** The size of the letters in the settings of the phone. */
+    val letters: Float? = if (large) LARGE else null,
     val night: Boolean = false,
     val spoken: Boolean = false,
     val settings: (Settings) -> Settings = { it },
@@ -23,7 +25,7 @@ internal class HeldPhone(
         val saved = player.host.scope.async { graph.settings.update(settings) }
         player.advanceUntil("the settings") { saved.isCompleted }
         val config = Configuration(player.activity.resources.configuration)
-        if (large) config.fontScale = LARGE
+        if (letters != null) config.fontScale = letters
         if (night) {
             config.uiMode =
                 (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_YES

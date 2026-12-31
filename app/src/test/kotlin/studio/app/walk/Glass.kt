@@ -109,18 +109,21 @@ internal fun List<Seen>.single(name: String): Seen? =
         firstOrNull()
     }
 
-/** Looks through the longest list on the glass, from where it stands to its end and once more from its beginning. */
+/** Looks through every list on the glass, the longest first, from where it stands to its end and once more from its beginning. */
 internal fun Glass.find(
     what: String,
     match: (Seen) -> Boolean,
 ): Seen {
-    for (way in listOf(DOWN, UP)) {
-        repeat(PAGES) {
-            shown.firstOrNull(match)?.let { return it }
-            val list =
-                shown.filter { Can.SCROLL in it.can }.maxByOrNull { it.bounds.height }
-                    ?: return await(what) { shown.firstOrNull(match) }
-            if (!scroll(list, list.bounds.height * way)) return@repeat
+    val lists = shown.count { Can.SCROLL in it.can }
+    if (lists == EMPTY) return await(what) { shown.firstOrNull(match) }
+    for (place in EMPTY until lists) {
+        for (way in listOf(DOWN, UP)) {
+            repeat(PAGES) {
+                shown.firstOrNull(match)?.let { return it }
+                val open = shown.filter { Can.SCROLL in it.can }.sortedByDescending { it.bounds.height }
+                val list = open.getOrNull(place) ?: return@repeat
+                if (!scroll(list, list.bounds.height * way)) return@repeat
+            }
         }
     }
     throw Lost("Not in the list: $what")
@@ -130,6 +133,7 @@ internal const val FRAME = 16L
 internal const val PATIENCE = 8_000L
 private const val NONE = 0L
 private const val ONE = 1
+private const val EMPTY = 0
 private const val PAGES = 60
 private const val DOWN = 0.7f
 private const val UP = -0.7f

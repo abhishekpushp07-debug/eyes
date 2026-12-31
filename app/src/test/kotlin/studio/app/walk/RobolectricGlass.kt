@@ -151,6 +151,16 @@ internal class RobolectricGlass(
         settle()
     }
 
+    /** One finger down the middle of the glass, from this height to that one, until what it moved has come to rest. */
+    fun stroke(
+        from: Float,
+        to: Float,
+    ) {
+        val start = Offset(player.root.width * HALF, from)
+        finger(start, SHORT_PRESS, (FIRST..STEPS).map { start + Offset(NONE, (to - from) * it / STEPS) })
+        repeat(ROLL) { frames.step() }
+    }
+
     override fun back() {
         player.activity.onBackPressedDispatcher.onBackPressed()
         settle()

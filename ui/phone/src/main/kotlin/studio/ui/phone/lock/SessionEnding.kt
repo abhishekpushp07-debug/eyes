@@ -216,11 +216,7 @@ internal fun sessionEnding(
             }
         }
     if (run == null) {
-        if (window.readingHold) {
-            frozenScreen(screen)
-        } else {
-            screen()
-        }
+        lastLines(session, window.readingHold, screen)
     } else {
         run.drive(session) { stage ->
             if (stage == EndingStage.HELD && host != null) host.arrived() else transition(stage)
@@ -234,8 +230,8 @@ internal fun sessionEnding(
             }
         }
     }
-    // Own system Back until the title route replaces this ending.
-    BackHandler(enabled = window.readingHold || run != null) {}
+    // Own system Back until the title route replaces this ending. It comes now, so it stands before every Back of the page.
+    if (window.readingHold || run != null) BackHandler {}
 }
 
 /** Stop the retained screen's Back handlers and dwell observers before disabling pointer input. */

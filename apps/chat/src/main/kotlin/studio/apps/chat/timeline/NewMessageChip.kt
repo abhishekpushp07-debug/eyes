@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.rememberControlAction
+import studio.ui.phone.lock.answersToTheLast
 
 private const val BOTTOM_INDEX = 0
 private const val HORIZONTAL = 12
@@ -46,6 +47,7 @@ internal fun newMessagesChip(
             modifier
                 .background(style.background, CircleShape)
                 .semantics { onClick(action = active) }
+                .answersToTheLast { if (!active()) return@answersToTheLast }
                 .clickable(role = Role.Button) { if (!active()) return@clickable }
                 .padding(HORIZONTAL.dp, VERTICAL.dp),
     )
