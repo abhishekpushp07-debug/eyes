@@ -303,6 +303,7 @@ class OutputObservationTest(unittest.TestCase):
 class DeliveryTest(unittest.TestCase):
     def setUp(self):
         self.request = submission()
+        self.request["report"]["input_sha256"] = sha256(b"source").hexdigest()
         self.outputs = {}
         for row in self.request["observations"]:
             name = row["name"]
@@ -319,6 +320,56 @@ class DeliveryTest(unittest.TestCase):
         args = dict(metadata=self.accepted, pin=self.pin, lock=LOCK, outputs=self.outputs,
                     title="test", asset_id="demo", kind="clip")
         return intake.consume_outputs(**(args | overrides))
+
+    def accept(self, **overrides):
+        args = dict(title="test", file="sample", asset_id="demo", kind="clip", source="generated",
+                    by="fixture", licence="test-only", lock=LOCK, input_bytes=b"source",
+                    checked_source=next(iter(self.request["checked_sources"]), None), outputs=self.outputs)
+        return intake.accept_outputs(json.dumps(self.request).encode(), **(args | overrides))
+
+    def test_different_checked_voice_cannot_reuse_the_same_pin(self):
+        source, = self.request["checked_sources"]
+        original = source.copy()
+        source["sha256"] = "2" * 64
+        for row in self.request["observations"]:
+            if row["voice"]:
+                row["voice"] = source.copy()
+        other = run(json.dumps(self.request).encode())
+        self.assertEqual(other.returncode, 0, other.stderr)
+        self.assertNotEqual(sha256(other.stdout).hexdigest(), self.pin)
+        with self.assertRaisesRegex(ValueError, "metadata pin"):
+            self.consume(metadata=other.stdout)
+        with self.assertRaisesRegex(ValueError, "checked source"):
+            self.accept(checked_source=original)
+
+    def test_receipt_is_issued_only_for_exact_producer_inputs_and_outputs(self):
+        metadata, pin, checked = self.accept()
+        self.assertEqual((metadata, pin), (self.accepted, self.pin))
+        for name, payload in self.outputs.items():
+            self.assertIs(checked[name], payload)
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "output bytes"):
+                self.accept(outputs=self.outputs | {name: payload[:-1] + b"1"})
+        for patch in (dict(input_bytes=b"Source"), dict(input_bytes=bytearray(b"source")),
+                      dict(checked_source=None), dict(lock=LOCK.rstrip()), dict(by=""), dict(source="other")):
+            with self.subTest(fields=list(patch)), self.assertRaises(ValueError):
+                self.accept(**patch)
+        self.outputs.clear()
+        self.assertEqual(checked["poster"], b"poster:synthetic:0")
+        with self.assertRaises(TypeError):
+            checked["poster"] = b"other"
+
+    def test_silent_film_has_no_checked_source(self):
+        self.request["report"]["files"]["540"]["voice"] = None
+        self.request["observations"] = self.request["observations"][1::2]
+        self.request["observations"][0]["voice"] = None
+        for name in ("strip", "360"):
+            del self.request["report"]["files"][name], self.outputs[name]
+        source = self.request["checked_sources"].pop()
+        metadata, pin, checked = self.accept(kind="film", checked_source=None)
+        self.assertIsNone(json.loads(metadata)["voice_receipt_sha256"])
+        self.assertEqual(self.consume(metadata=metadata, pin=pin, kind="film"), checked)
+        with self.assertRaisesRegex(ValueError, "checked source"):
+            self.accept(kind="film", checked_source=source)
 
     def test_full_bytes_even_when_headers_and_lengths_match(self):
         checked = self.consume()

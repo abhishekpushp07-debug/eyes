@@ -111,6 +111,12 @@ def validate(data, kind):
         require(strip["width"] * strip["height"] >= len(stills), "strip capacity")
 
 
+def same_source(take, source):
+    if source is None:
+        return take is None
+    return type(take) is dict and take == source and all(type(take[k]) is type(source[k]) for k in source)
+
+
 def verify_outputs(data, kind, checked_sources, observations):
     """Compare raw claims with independent observations for an untrimmed synthetic run."""
     validate(data, kind)
@@ -139,7 +145,7 @@ def verify_outputs(data, kind, checked_sources, observations):
         if not checked_sources or claim.get("voice") is None:
             require(take is None, "unexpected voice")
         else:
-            require(take == source and all(type(take[k]) is type(source[k]) for k in source), "mux source")
+            require(same_source(take, source), "mux source")
 
 
 def unique(pairs):
@@ -154,8 +160,8 @@ def check_lock(lock, data):
 
 
 def consume_outputs(metadata, pin, lock, outputs, *, title, asset_id, kind):
-    """Use the exact stdout digest retained at acceptance, separately from the supplied synthetic bytes."""
-    require(type(metadata) is bytes and sha256(metadata).hexdigest() == pin, "metadata pin")
+    """Use the pin retained independently by the producer at acceptance."""
+    require(type(metadata) is bytes and type(pin) is str and sha256(metadata).hexdigest() == pin, "metadata pin")
     accepted = json.loads(metadata, object_pairs_hook=unique, parse_float=Decimal)
     require(type(accepted) is dict and accepted.get("status") == "SYNTHETIC_METADATA_ONLY"
             and (accepted.get("title"), accepted.get("asset_id"), accepted.get("kind")) == (title, asset_id, kind),
@@ -163,9 +169,18 @@ def consume_outputs(metadata, pin, lock, outputs, *, title, asset_id, kind):
     for key in ("status", "title", "file", "asset_id", "kind", "source", "by", "licence"):
         require(key in accepted, "metadata fields")
         del accepted[key]
+    require("voice_receipt_sha256" in accepted, "metadata fields")
+    voice_pin = accepted.pop("voice_receipt_sha256")
     validate(accepted, kind)
+    if accepted["files"]["540"]["voice"] is None:
+        require(voice_pin is None, "unexpected voice")
+    else:
+        digest(voice_pin)
     check_lock(lock, accepted)
-    files = accepted["files"]
+    return checked_bytes(accepted["files"], outputs)
+
+
+def checked_bytes(files, outputs):
     require(type(outputs) is dict, "output set")
     snapshot = outputs.copy()
     require(snapshot.keys() == files.keys(), "output set")
@@ -187,6 +202,34 @@ def canonical(value):
     return json.dumps(value, allow_nan=False, separators=(",", ":"))
 
 
+def prepare(payload, producer):
+    fields(producer, {"title", "file", "asset_id", "kind", "source", "by", "licence"}, "producer")
+    require(all(map(text, producer.values())), "blank argument")
+    require(producer["source"] == "generated", "source")
+    for key in ("title", "file", "asset_id"):
+        require(re.fullmatch("[a-z0-9]+(-[a-z0-9]+)*", producer[key]), "synthetic slug")
+    require(type(payload) is bytes, "submission bytes")
+    submission = json.loads(payload, object_pairs_hook=unique, parse_float=Decimal)
+    fields(submission, {"report", "checked_sources", "observations", "lock"}, "submission")
+    data, sources = submission["report"], submission["checked_sources"]
+    verify_outputs(data, producer["kind"], sources, submission["observations"])
+    check_lock(submission["lock"], data)
+    source = sources[0] if sources else None
+    voice_pin = sha256(canonical(source).encode()).hexdigest() if source else None
+    return {"status": "SYNTHETIC_METADATA_ONLY", **producer, **data, "voice_receipt_sha256": voice_pin}, source
+
+
+def accept_outputs(payload, outputs, *, input_bytes, checked_source, lock, **producer):
+    """The producer retains the returned pin separately. Only the checked snapshot is safe to reuse."""
+    report, source = prepare(payload, producer)
+    require(type(input_bytes) is bytes and sha256(input_bytes).hexdigest() == report["input_sha256"], "input bytes")
+    require(same_source(checked_source, source), "checked source")
+    check_lock(lock, report)
+    snapshot = checked_bytes(report["files"], outputs)
+    metadata = (canonical(report) + "\n").encode()
+    return metadata, sha256(metadata).hexdigest(), snapshot
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("title")
@@ -198,16 +241,8 @@ def main():
     parser.add_argument("--licence", required=True)
     args = vars(parser.parse_args())
     try:
-        require(all(map(text, args.values())), "blank argument")
-        for key in ("title", "file", "asset_id"):
-            require(re.fullmatch("[a-z0-9]+(-[a-z0-9]+)*", args[key]), "synthetic slug")
-        submission = json.load(sys.stdin, object_pairs_hook=unique, parse_float=Decimal)
-        fields(submission, {"report", "checked_sources", "observations", "lock"}, "submission")
-        data = submission["report"]
-        verify_outputs(data, args["kind"], submission["checked_sources"], submission["observations"])
-        check_lock(submission["lock"], data)
-        report = {"status": "SYNTHETIC_METADATA_ONLY", **args, **data}
-        print(canonical(report))
+        report, _ = prepare(sys.stdin.buffer.read(), args)
+        sys.stdout.buffer.write((canonical(report) + "\n").encode())
     except InvalidOperation:
         parser.error("invalid decimal")
     except (ValueError, RecursionError) as exc:

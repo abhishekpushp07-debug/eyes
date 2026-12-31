@@ -24,8 +24,9 @@ Pass a single JSON object on stdin with exactly `report`, `checked_sources`,
 `observations` and `lock`. The CLI calls `verify_outputs` on the raw report and
 the two independent lists, then compares SHA-256 of the supplied synthetic tool
 lock text encoded as UTF-8, including any final newline, with `report.lock_sha256`.
-A raw report alone or a mismatch yields no stdout. The receipt, observations and
-lock text stay out of the printed metadata. The raw `validate` call used for P48.24
+A raw report alone or a mismatch yields no stdout. The printed metadata includes
+`voice_receipt_sha256` over the canonical checked source record, or null for silence.
+The raw receipt, observations and lock text stay private. The `validate` call used for P48.24
 seek planning checks only the report. See `submission()` and `OutputObservationTest`.
 
 - For a voiced run supply one previously checked P38.02 voice receipt shared by both
@@ -42,16 +43,33 @@ authenticate a tool lock, establish which tools ran, measure files or prove an a
 
 ### Checking a synthetic handoff
 
-Retain the SHA-256 of the exact successful CLI stdout bytes, including the final
-newline, independently at acceptance. Keep that digest with the expected title,
-asset and kind. Pass the saved bytes and digest, lock text and complete set of
-synthetic output bytes to the reader boundary.
+At the trusted producer, pass the submission JSON as immutable bytes, with the exact
+input and output bytes used for measurement. Supply the expected lock text and
+checked voice record independently of the submission. For silence pass `None`.
+
+```python
+metadata, pin, snapshot = accept_outputs(
+    submission_json, outputs, input_bytes=original, checked_source=voice, lock=lock,
+    title="test", file="sample", asset_id="demo", kind="clip", source="generated",
+    by="fixture", licence="test-only",
+)
+```
+
+Only a complete match returns a receipt. Retain the pin separately with the expected
+title, asset and kind. It covers the exact metadata bytes including the final LF,
+the producer declarations, the voice receipt digest and every output measurement.
+Changing the checked voice and both observed mux records together changes the pin
+even when the declared file bytes stay identical. The CLI previews the same metadata
+without access to the producer's bytes. Its output alone cannot establish acceptance.
+
+Pass the metadata, independently retained pin, lock and complete set of synthetic
+bytes to the reader boundary.
 
 ```python
 checked = consume_outputs(metadata, pin, lock, outputs, title="test", asset_id="demo", kind="clip")
 ```
 
-Use only the returned read-only mapping of immutable bytes for all later reads.
+Use only the returned read-only snapshots of immutable bytes for all later reads.
 A missing, extra, replaced or mutable output fails the entire set. This includes
 both movie sizes, the strip and poster for a clip, or the movie and poster for a film.
 A header digest alone cannot detect changes beyond the header. See `DeliveryTest`.
