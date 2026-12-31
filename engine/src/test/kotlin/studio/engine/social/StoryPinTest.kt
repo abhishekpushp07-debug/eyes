@@ -173,9 +173,29 @@ internal class StoryPinTest {
         assertEquals("Look at this coat", now.words)
         assertTrue(now.line.kept)
         assertEquals(Input.SavePin(pond, 3), Social.keep(frame, now.line))
+        val first = frame.feed().kept.single()
+        assertNull(Social.keep(frame, first.line), "the first words are his for good")
     }
 
     private companion object {
         const val SLEEVE = "Look at this sleeve"
+    }
+
+    /** What the second evening gives is a line of the second evening. */
+    @Test
+    fun aLaterEveningGivesToo() {
+        val later =
+            pack(
+                2,
+                listOf(
+                    Op.Enter(OpContext.InThread(pond)),
+                    say(SLEEVE, day(2, 20)),
+                    Op.Grant(cuff),
+                    say("Good night", day(2, 22)),
+                    Op.Lock("Night", true),
+                ),
+            )
+        val kept = played(handed(later)).feed().kept
+        assertEquals(listOf(PlayerPin(pond, 1, 2)), kept.map { it.line.place })
     }
 }
