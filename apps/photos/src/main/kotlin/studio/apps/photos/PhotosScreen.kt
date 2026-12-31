@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -47,6 +49,12 @@ internal class Seat {
     /** Where the list of the albums stands. The rows of a page have their spots in the visit. */
     val shelf = LazyListState()
 
+    /** The grid on the glass. It tells the visit where it stood only when it goes. */
+    var grid: Tiles? = null
+
+    /** Where he stands this moment. */
+    fun now(): Visit = visit.keep(visit.place, grid?.spot())
+
     fun move(step: (Visit) -> Visit) {
         visit = step(visit)
     }
@@ -60,6 +68,8 @@ internal fun photosScreen(
     links: StoryLinks = StoryLinks(),
 ) {
     val here = gallery.admit(seat.visit)
+    // What is gone is left for good. Else it would open by itself when it comes back.
+    SideEffect { if (here != seat.visit) seat.move(gallery::admit) }
     val back = { seat.move { gallery.admit(it).back() ?: it } }
     if (here.back() != null) PageBackHandler(back)
     val rows = gallery.rows(here.place)
@@ -98,6 +108,10 @@ private fun placeInGrid(
     images: PhotoSlot?,
 ) {
     key(seat, place) {
+        DisposableEffect(tiles) {
+            seat.grid = tiles
+            onDispose { if (seat.grid === tiles) seat.grid = null }
+        }
         photoGrid(rows, tiles, images, { spot -> seat.move { it.keep(place, spot) } }) { picture ->
             seat.move { it.look(Open(picture.key)) }
         }

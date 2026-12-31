@@ -119,9 +119,12 @@ internal class PhotoRows(
 
     fun page(picture: String): Int? = pages[picture]
 
-    /** Pictures that arrived meanwhile stand above and push the row down. The player still finds it where he left it. */
+    /**
+     * Pictures that arrived meanwhile stand above and push the row down. The player still finds it where he left it.
+     * Whoever stood at the very top had left no row: the newest picture is what he opens the app for.
+     */
     fun start(left: Spot?): Spot? {
-        if (left == null || rows.isEmpty()) return null
+        if (left == null || rows.isEmpty() || (left.index == TOP && left.offset == TOP)) return null
         val index = places[left.key] ?: return left.copy(offset = TOP, index = left.index.coerceIn(rows.indices))
         return left.copy(index = index)
     }

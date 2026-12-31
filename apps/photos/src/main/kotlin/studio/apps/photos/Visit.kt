@@ -2,6 +2,7 @@ package studio.apps.photos
 
 import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toPersistentMap
 
 internal sealed interface Place {
     val parent: Place?
@@ -28,6 +29,11 @@ internal sealed interface Place {
 
 private val shelves = listOf(Place.Newest, Place.Albums, Place.Bin)
 private const val FIRST = 0
+
+/** So many names has a place, what lies open, and a row of the grid. */
+private const val PLACE = 2
+private const val OPEN = 2
+private const val SPOT = 3
 
 /** What lies open: which of its frames when it is a burst, and whether it runs when it is a film. */
 internal data class Open(
@@ -60,13 +66,27 @@ internal data class Visit(
         spot: Spot?,
     ): Visit = if (spot == null) this else copy(spots = spots.putting(at, spot))
 
-    /** Where he stands, to be written down: no picture and no word, and a film does not run on by itself. */
-    fun names(): List<Any?> = listOf(shelves.indexOf(place), (place as? Place.Album)?.id, open?.picture, open?.frame)
+    /** Where he stands on each page, to be written down: no picture and no word, and a film does not run on by itself. */
+    fun names(): List<Any?> =
+        place.names() + listOf(open?.picture, open?.frame) +
+            spots.flatMap { (at, spot) -> at.names() + listOf(spot.key, spot.offset, spot.index) }
 
     fun found(names: List<Any?>): Visit {
-        val (shelf, album, picture, frame) = names
-        val to = (album as? String)?.let(Place::Album) ?: shelves[shelf as Int]
-        return copy(place = to, open = (picture as? String)?.let { Open(it, frame as Int) })
+        val (picture, frame) = names.drop(PLACE)
+        val rows =
+            names.drop(PLACE + OPEN).chunked(PLACE + SPOT).associate {
+                val (key, offset, index) = it.drop(PLACE)
+                placed(it) to Spot(key as String, offset as Int, index as Int)
+            }
+        val at = (picture as? String)?.let { Open(it, frame as Int) }
+        return copy(place = placed(names), open = at, spots = rows.toPersistentMap())
+    }
+
+    private fun Place.names() = listOf(shelves.indexOf(this), (this as? Place.Album)?.id)
+
+    private fun placed(names: List<Any?>): Place {
+        val (shelf, album) = names
+        return (album as? String)?.let(Place::Album) ?: shelves[shelf as Int]
     }
 
     /** An album or a picture can be gone by the time the player returns. */
