@@ -26,10 +26,10 @@ the two independent lists, then compares SHA-256 of the supplied synthetic tool
 lock text encoded as UTF-8, including any final newline, with `report.lock_sha256`.
 A raw report alone or a mismatch yields no stdout. The printed metadata includes
 `voice_receipt_sha256` over the canonical checked source record, or null for silence.
-Voiced metadata also includes `voice_receipt_policy=p38.02-v1` under the metadata pin.
-The reader rejects older voiced receipts because the digest alone cannot show whether
-the producer checked the asset ID and byte budget. Reaccept them at the producer with
-the original inputs and retain the new pin. Silent metadata stays byte-for-byte unchanged.
+Only a successful producer acceptance adds `voice_receipt_policy=p38.02-v2` to voiced
+metadata before computing the pin. The reader rejects CLI previews and older voiced
+receipts, including v1, which lacked the staged byte check. Reaccept voiced receipts
+with the original inputs and retain the new pin. Silent metadata stays byte-for-byte unchanged.
 The raw receipt, observations and lock text stay private. The `validate` call used for P48.24
 seek planning checks only the report. See `submission()` and `OutputObservationTest`.
 
@@ -41,8 +41,8 @@ seek planning checks only the report. See `submission()` and `OutputObservationT
   letters, digits, underscores or hyphens. Private sidecar keys are reserved. The
   entire voice container must fit 6,000 bytes per second using the producer's decoded
   duration rounded to nine decimals. For one frame at 30 fps that gives 199 bytes.
-  This limit applies only to the source voice, before muxing. Check the staged bytes
-  and provenance independently before supplying the receipt.
+  This limit applies only to the source voice, before muxing. Check provenance
+  independently before supplying the receipt.
 - Supply one observation per output with name, width, height, bytes, sha256 and voice.
   Voice is the source receipt observed at mux for that movie, or null for a silent
   movie or image. Collect file facts from the actual output and bind the mux observation
@@ -55,11 +55,14 @@ authenticate a tool lock, establish which tools ran, measure files or prove an a
 
 At the trusted producer, pass the submission JSON as immutable bytes, with the exact
 input and output bytes used for measurement. Supply the expected lock text and
-checked voice record independently of the submission. For silence pass `None`.
+checked voice record independently of the submission. Supply the exact immutable
+`bytes` staged for the mux. Acceptance checks their length and SHA-256 against the
+receipt before comparing the mux observations. For silence pass `None` as the record
+and omit `voice_bytes` or set it to `None`. Even empty bytes fail for a silent run.
 
 ```python
 metadata, pin, snapshot = accept_outputs(
-    submission_json, outputs, input_bytes=original, checked_source=voice, lock=lock,
+    submission_json, outputs, input_bytes=original, checked_source=voice, voice_bytes=staged, lock=lock,
     title="test", file="sample", asset_id="demo", kind="clip", source="generated",
     by="fixture", licence="test-only",
 )
@@ -69,8 +72,9 @@ Only a complete match returns a receipt. Retain the pin separately with the expe
 title, asset and kind. It covers the exact metadata bytes including the final LF,
 the producer declarations, the voice receipt digest and every output measurement.
 Changing the checked voice and both observed mux records together changes the pin
-even when the declared file bytes stay identical. The CLI previews the same metadata
-without access to the producer's bytes. Its output alone cannot establish acceptance.
+even when the declared file bytes stay identical. The CLI has no access to the
+producer's bytes. Its output alone cannot establish acceptance or prove which
+bytes the mux actually used.
 
 Pass the metadata, independently retained pin, lock and complete set of synthetic
 bytes to the reader boundary.

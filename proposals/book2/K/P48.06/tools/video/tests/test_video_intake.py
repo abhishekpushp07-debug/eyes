@@ -330,17 +330,19 @@ class DeliveryTest(unittest.TestCase):
     def setUp(self):
         self.request = submission()
         self.request["report"]["input_sha256"] = sha256(b"source").hexdigest()
+        self.voice_bytes = b"v" * 100000
+        source, = self.request["checked_sources"]
+        source["sha256"] = sha256(self.voice_bytes).hexdigest()
         self.outputs = {}
         for row in self.request["observations"]:
+            if row["voice"]:
+                row["voice"] = source.copy()
             name = row["name"]
             payload = name.encode() + b":synthetic:0"
             self.outputs[name] = payload
             row.update(bytes=len(payload), sha256=sha256(payload).hexdigest())
             self.request["report"]["files"][name].update(bytes=row["bytes"], sha256=row["sha256"])
-        accepted = run(json.dumps(self.request).encode())
-        self.assertEqual(accepted.returncode, 0, accepted.stderr)
-        self.accepted = accepted.stdout
-        self.pin = sha256(self.accepted).hexdigest()
+        self.accepted, self.pin, _ = self.accept()
 
     def consume(self, **overrides):
         args = dict(metadata=self.accepted, pin=self.pin, lock=LOCK, outputs=self.outputs,
@@ -350,21 +352,46 @@ class DeliveryTest(unittest.TestCase):
     def accept(self, **overrides):
         args = dict(title="test", file="sample", asset_id="demo", kind="clip", source="generated",
                     by="fixture", licence="test-only", lock=LOCK, input_bytes=b"source",
-                    checked_source=next(iter(self.request["checked_sources"]), None), outputs=self.outputs)
+                    checked_source=next(iter(self.request["checked_sources"]), None), outputs=self.outputs,
+                    voice_bytes=self.voice_bytes)
         return intake.accept_outputs(json.dumps(self.request).encode(), **(args | overrides))
+
+    def test_staged_voice_checked_before_mux(self):
+        voice = self.voice_bytes
+        for changed in (None, b"", voice[:-1], voice + b"x", voice[:-1] + b"x", bytearray(voice), memoryview(voice)):
+            with self.subTest(form=type(changed)), self.assertRaisesRegex(ValueError, "voice bytes"):
+                self.accept(voice_bytes=changed)
+        source, = self.request["checked_sources"]
+        source["bytes"] -= 1
+        with self.assertRaisesRegex(ValueError, "voice bytes"):
+            self.accept()
+        for row in self.request["observations"]:
+            if row["voice"]:
+                row["voice"] = source.copy()
+        with self.assertRaisesRegex(ValueError, "voice bytes"):
+            self.accept()
+
+    def test_voiced_preview_cannot_stand_in_for_acceptance(self):
+        preview = run(json.dumps(self.request).encode())
+        self.assertEqual(preview.returncode, 0, preview.stderr)
+        self.assertNotIn("voice_receipt_policy", json.loads(preview.stdout))
+        with self.assertRaisesRegex(ValueError, "voice receipt policy"):
+            self.consume(metadata=preview.stdout, pin=sha256(preview.stdout).hexdigest())
 
     def test_different_checked_voice_cannot_reuse_the_same_pin(self):
         source, = self.request["checked_sources"]
         original = source.copy()
-        source["sha256"] = "2" * 64
+        replacement = self.voice_bytes[:-1] + b"x"
+        source["sha256"] = sha256(replacement).hexdigest()
         for row in self.request["observations"]:
             if row["voice"]:
                 row["voice"] = source.copy()
-        other = run(json.dumps(self.request).encode())
-        self.assertEqual(other.returncode, 0, other.stderr)
-        self.assertNotEqual(sha256(other.stdout).hexdigest(), self.pin)
+        with self.assertRaisesRegex(ValueError, "voice bytes"):
+            self.accept()
+        other, pin, _ = self.accept(voice_bytes=replacement)
+        self.assertNotEqual(pin, self.pin)
         with self.assertRaisesRegex(ValueError, "metadata pin"):
-            self.consume(metadata=other.stdout)
+            self.consume(metadata=other)
         with self.assertRaisesRegex(ValueError, "checked source"):
             self.accept(checked_source=original)
 
@@ -387,7 +414,7 @@ class DeliveryTest(unittest.TestCase):
     def test_previous_voice_receipts_need_producer_reacceptance(self):
         prior = json.loads(self.accepted)
         prior.pop("voice_receipt_policy", None)
-        for change in ({}, {"voice_receipt_policy": "unknown"}):
+        for change in ({}, {"voice_receipt_policy": "p38.02-v1"}, {"voice_receipt_policy": "unknown"}):
             old = (intake.canonical(prior | change) + "\n").encode()
             with self.subTest(change=change), self.assertRaisesRegex(ValueError, "voice receipt policy"):
                 self.consume(metadata=old, pin=sha256(old).hexdigest())
@@ -400,6 +427,10 @@ class DeliveryTest(unittest.TestCase):
         for name in ("strip", "360"):
             del self.request["report"]["files"][name], self.outputs[name]
         source = self.request["checked_sources"].pop()
+        for extra in (b"", self.voice_bytes):
+            with self.assertRaisesRegex(ValueError, "voice bytes"):
+                self.accept(kind="film", voice_bytes=extra)
+        self.voice_bytes = None
         metadata, pin, checked = self.accept(kind="film", checked_source=None)
         self.assertIsNone(json.loads(metadata)["voice_receipt_sha256"])
         self.assertNotIn("voice_receipt_policy", json.loads(metadata))
@@ -440,10 +471,9 @@ class DeliveryTest(unittest.TestCase):
             self.consume(metadata=raw, pin=sha256(raw).hexdigest())
         del self.request["report"]["files"]["360"], self.request["report"]["files"]["strip"]
         self.request["observations"] = self.request["observations"][1::2]
-        command = COMMAND.copy()
-        command[command.index("clip")] = "film"
-        film = run(json.dumps(self.request).encode(), command)
-        self.assertEqual(film.returncode, 0, film.stderr)
         outputs = {key: self.outputs[key] for key in ("540", "poster")}
-        checked = self.consume(metadata=film.stdout, pin=sha256(film.stdout).hexdigest(), kind="film", outputs=outputs)
+        with self.assertRaisesRegex(ValueError, "voice bytes"):
+            self.accept(kind="film", outputs=outputs, voice_bytes=None)
+        metadata, pin, _ = self.accept(kind="film", outputs=outputs)
+        checked = self.consume(metadata=metadata, pin=pin, kind="film", outputs=outputs)
         self.assertEqual(checked, outputs)

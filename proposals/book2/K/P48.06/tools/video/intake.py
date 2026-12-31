@@ -14,7 +14,7 @@ from types import MappingProxyType
 TARGETS = tomllib.loads(Path(__file__).with_name("targets.toml").read_text("utf-8"))
 VIDEO = TARGETS["video"]
 VOICE = TARGETS["voice"]
-VOICE_RECEIPT_POLICY = "p38.02-v1"
+VOICE_RECEIPT_POLICY = "p38.02-v2"
 MEASURED = {"width", "height", "bytes", "sha256"}
 FILE = MEASURED | {"metadata_blocks"}
 MOVIE = FILE | {"codec", "cfr", "fps", "frame_count", "keyframes", "large_swings", "voice"}
@@ -123,12 +123,17 @@ def same_source(take, source):
     return type(take) is dict and take == source and all(type(take[k]) is type(source[k]) for k in source)
 
 
-def verify_outputs(data, kind, checked_sources, observations):
+def matches_bytes(payload, row):
+    return type(payload) is bytes and len(payload) == row["bytes"] and sha256(payload).hexdigest() == row["sha256"]
+
+
+def verify_outputs(data, kind, checked_sources, observations, *, staged=None):
     """Compare raw claims with independent observations for an untrimmed synthetic run."""
     validate(data, kind)
     files = data["files"]
     high = files["540"]
     require(type(checked_sources) is list and len(checked_sources) == int(high["voice"] is not None), "source count")
+    source = None
     if checked_sources:
         source, = checked_sources
         fields(source, {"asset", "kind", "bytes", "sha256", "frames", "rate"}, "source")
@@ -142,6 +147,11 @@ def verify_outputs(data, kind, checked_sources, observations):
         # P38.02 charges the complete voice container against its nine-decimal sidecar duration.
         num, den = Decimal(f"{source['frames'] / source['rate']:.9f}").as_integer_ratio()
         require(source["bytes"] * den <= num * VOICE["source_bytes_per_second"], "source budget")
+
+    if staged is not None:
+        checked_source, voice_bytes = staged
+        require(same_source(checked_source, source), "checked source")
+        require(voice_bytes is None if source is None else matches_bytes(voice_bytes, source), "voice bytes")
 
     remaining = set(files)
     require(type(observations) is list and len(observations) == len(remaining), "observation count")
@@ -198,9 +208,7 @@ def checked_bytes(files, outputs):
     snapshot = outputs.copy()
     require(snapshot.keys() == files.keys(), "output set")
     for name, row in files.items():
-        payload = snapshot[name]
-        require(type(payload) is bytes and len(payload) == row["bytes"]
-                and sha256(payload).hexdigest() == row["sha256"], "output bytes")
+        require(matches_bytes(snapshot[name], row), "output bytes")
     return MappingProxyType(snapshot)
 
 
@@ -215,7 +223,7 @@ def canonical(value):
     return json.dumps(value, allow_nan=False, separators=(",", ":"))
 
 
-def prepare(payload, producer):
+def prepare(payload, producer, *, staged=None):
     fields(producer, {"title", "file", "asset_id", "kind", "source", "by", "licence"}, "producer")
     require(all(map(text, producer.values())), "blank argument")
     require(producer["source"] == "generated", "source")
@@ -225,23 +233,22 @@ def prepare(payload, producer):
     submission = json.loads(payload, object_pairs_hook=unique, parse_float=Decimal)
     fields(submission, {"report", "checked_sources", "observations", "lock"}, "submission")
     data, sources = submission["report"], submission["checked_sources"]
-    verify_outputs(data, producer["kind"], sources, submission["observations"])
+    verify_outputs(data, producer["kind"], sources, submission["observations"], staged=staged)
     check_lock(submission["lock"], data)
     source = sources[0] if sources else None
     voice_pin = sha256(canonical(source).encode()).hexdigest() if source else None
     report = {"status": "SYNTHETIC_METADATA_ONLY", **producer, **data, "voice_receipt_sha256": voice_pin}
-    if source:
-        report["voice_receipt_policy"] = VOICE_RECEIPT_POLICY
     return report, source
 
 
-def accept_outputs(payload, outputs, *, input_bytes, checked_source, lock, **producer):
+def accept_outputs(payload, outputs, *, input_bytes, checked_source, lock, voice_bytes=None, **producer):
     """The producer retains the returned pin separately. Only the checked snapshot is safe to reuse."""
-    report, source = prepare(payload, producer)
+    report, source = prepare(payload, producer, staged=(checked_source, voice_bytes))
     require(type(input_bytes) is bytes and sha256(input_bytes).hexdigest() == report["input_sha256"], "input bytes")
-    require(same_source(checked_source, source), "checked source")
     check_lock(lock, report)
     snapshot = checked_bytes(report["files"], outputs)
+    if source:
+        report["voice_receipt_policy"] = VOICE_RECEIPT_POLICY
     metadata = (canonical(report) + "\n").encode()
     return metadata, sha256(metadata).hexdigest(), snapshot
 
