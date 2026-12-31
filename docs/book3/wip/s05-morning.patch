@@ -1,0 +1,968 @@
+base a4eca319f. P57.20's three faults, P57.23's walk and the page whose first line cannot be read, IN WORK (06:42 UTC), not green yet. First step: apply, run docs/book3/wip/s05/mend20.py from the root if PanelDesk has no writeSeen yet, then :panel, :app *book3.Panel*, :ui:settings.
+diff --git a/app/src/main/kotlin/studio/app/book3/PanelHost.kt b/app/src/main/kotlin/studio/app/book3/PanelHost.kt
+index 41fdefcfe..ea760f70d 100644
+--- a/app/src/main/kotlin/studio/app/book3/PanelHost.kt
++++ b/app/src/main/kotlin/studio/app/book3/PanelHost.kt
+@@ -31,6 +31,7 @@ import studio.platform.AssetPackSource
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.seal.BuildMark
+ import studio.script.model.seal.Invitation
++import studio.script.model.words.P57Words
+ import studio.ui.settings.panel.AfterState
+ import studio.ui.settings.panel.DoorState
+ import studio.ui.settings.panel.ReplyState
+@@ -98,7 +99,7 @@ internal class PanelHost private constructor(
+         steps.take {
+             val open = packs.lock(id) == null
+             if (open && !unsaid(id)) return@take null
+-            PanelStep.Door(id, open || packs.lost(id), DoorState { code, yes -> knock(id, code, yes) })
++            PanelStep.Door(id, whyAgain(id, open), DoorState { code, yes -> knock(id, code, yes) })
+         }
+         if (packs.door(id) != null) inside.update { it + id }
+         if (!returning) talk(id)
+@@ -113,6 +114,16 @@ internal class PanelHost private constructor(
+         steps.take { questions(id) }
+     }
+ 
++    private suspend fun whyAgain(
++        id: TitleId,
++        open: Boolean,
++    ): String? =
++        when {
++            open && deskOf(id)?.let { it.page.value.paper.aside } == true -> P57Words.DOOR_PAGE
++            open || packs.lost(id) -> P57Words.DOOR_KEY
++            else -> null
++        }
++
+     /** The door is open and his page does not say what he promised: it was lost or could not be written. */
+     private suspend fun unsaid(id: TitleId): Boolean =
+         deskOf(id)?.let {
+diff --git a/app/src/main/kotlin/studio/app/book3/PanelStep.kt b/app/src/main/kotlin/studio/app/book3/PanelStep.kt
+index 6c2d1602c..b4e6d3cbe 100644
+--- a/app/src/main/kotlin/studio/app/book3/PanelStep.kt
++++ b/app/src/main/kotlin/studio/app/book3/PanelStep.kt
+@@ -18,8 +18,8 @@ internal sealed interface PanelStep {
+     /** The title opens for nobody yet. */
+     class Door(
+         override val title: TitleId,
+-        /** He was in before, and this phone can no longer read his key. */
+-        val keyLost: Boolean,
++        /** The words for him who was in before: why he sees the door again. */
++        val again: String?,
+         val state: DoorState,
+     ) : PanelStep
+ 
+diff --git a/app/src/main/kotlin/studio/app/book3/PanelStepScreen.kt b/app/src/main/kotlin/studio/app/book3/PanelStepScreen.kt
+index ac88fc363..44ed2a45c 100644
+--- a/app/src/main/kotlin/studio/app/book3/PanelStepScreen.kt
++++ b/app/src/main/kotlin/studio/app/book3/PanelStepScreen.kt
+@@ -40,7 +40,7 @@ internal fun PanelStepScreen(
+             // The title itself is still sealed, so its door bears the name under which the app lies on his phone.
+             val context = LocalContext.current
+             val name = remember(context) { context.applicationInfo.loadLabel(context.packageManager).toString() }
+-            InWordsOf(host, step.title) { DoorScreen(name, step.state, step.keyLost) { steps.done(step) } }
++            InWordsOf(host, step.title) { DoorScreen(name, step.state, step.again) { steps.done(step) } }
+         }
+ 
+         is PanelStep.Answers -> {
+diff --git a/app/src/test/kotlin/studio/app/book3/PanelDoorTest.kt b/app/src/test/kotlin/studio/app/book3/PanelDoorTest.kt
+index 248a1c38a..d81c4a48e 100644
+--- a/app/src/test/kotlin/studio/app/book3/PanelDoorTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/PanelDoorTest.kt
+@@ -18,6 +18,7 @@ import studio.panel.PanelYes
+ import studio.platform.AssetPackSource
+ import studio.platform.seal.DoorKeys
+ import studio.platform.seal.TitleSeal
++import studio.script.model.words.P57Words
+ import studio.testkit.TestDispatchers
+ import java.io.File
+ import kotlin.coroutines.ContinuationInterceptor
+@@ -95,7 +96,7 @@ internal class PanelDoorTest {
+             val passed = backgroundScope.launch { host.pass() }
+             testScheduler.runCurrent()
+             val door = assertIs<PanelStep.Door>(host.steps.now.value)
+-            assertTrue(door.keyLost, "he reads why he sees the door again")
++            assertEquals(P57Words.DOOR_KEY, door.again, "he reads why he sees the door again")
+             assertTrue(host.knock(MINI_ID, mini.invitation, yes))
+             host.steps.done(door)
+             testScheduler.runCurrent()
+@@ -103,6 +104,23 @@ internal class PanelDoorTest {
+             assertTrue("\"promise\":1" in pages)
+         }
+ 
++    @Test
++    fun whoseFirstLineCannotBeReadIsToldSoAndAskedAgain() =
++        runTest {
++            val packs = mini.install(TestDispatchers(testScheduler).dispatchers)
++            assertTrue(host(packs).knock(MINI_ID, mini.invitation, yes))
++            val page = folder.walk().single { it.name == "page.jsonl" }
++            val old = page.readText().drop(1)
++            page.writeText(old)
++            val host = host(packs)
++            backgroundScope.launch { host.pass() }
++            testScheduler.runCurrent()
++            val door = assertIs<PanelStep.Door>(host.steps.now.value)
++            assertEquals(P57Words.DOOR_PAGE, door.again, "he reads what became of his page")
++            assertFalse(YES in pages, "his yes is not assumed")
++            assertTrue(folder.walk().any { it.isFile && it.readText() == old }, "the old page is kept")
++        }
++
+     @Test
+     fun anAppForEverybodyKeepsNothingOfATester() =
+         runTest {
+diff --git a/app/src/test/kotlin/studio/app/book3/PanelFlowTest.kt b/app/src/test/kotlin/studio/app/book3/PanelFlowTest.kt
+index 4ad76cbba..6de8897bd 100644
+--- a/app/src/test/kotlin/studio/app/book3/PanelFlowTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/PanelFlowTest.kt
+@@ -135,7 +135,7 @@ internal class PanelFlowTest {
+         testScheduler.runCurrent()
+         val door = assertIs<PanelStep.Door>(host.steps.now.value)
+         assertEquals(MINI_ID, door.title)
+-        assertFalse(door.keyLost)
++        assertNull(door.again)
+         assertFalse(passed.isCompleted)
+         assertNull(packs.title(MINI_ID).getOrNull())
+         val yes = PanelYes(promise = ONE, counts = ONE)
+@@ -195,6 +195,11 @@ internal class PanelFlowTest {
+         host: PanelHost,
+         line: PanelLine,
+     ) {
++        host.openPage(MINI_ID)
++        host.ask(MINI_ID)
++        testScheduler.runCurrent()
++        assertNull(host.steps.now.value, "no question comes over his page")
++        host.closePage()
+         host.ask(MINI_ID)
+         testScheduler.runCurrent()
+         val questions = assertIs<PanelStep.Questions>(host.steps.now.value)
+@@ -219,7 +224,12 @@ internal class PanelFlowTest {
+         val kinds = file.records.map { it::class }.toSet()
+         val all = setOf(PanelRecord.Lost::class, PanelRecord.Stop::class, PanelRecord.Finished::class)
+         assertTrue(kinds.containsAll(all), "$kinds")
+-        assertEquals(QUESTIONS, file.records.count { it is PanelRecord.Solved }, "one of them only a sound can tell")
++        assertEquals(RIGHT, file.records.count { it is PanelRecord.Solved })
++        assertEquals(
++            WRONG,
++            file.records.count { it is PanelRecord.Miss },
++            "how the last proof ended only its sound tells",
++        )
+         assertEquals(AfterQuestion.entries, file.records.filterIsInstance<PanelRecord.Answer>().map { it.question })
+     }
+ 
+@@ -268,6 +278,7 @@ internal class PanelFlowTest {
+         const val LAST_LINE = 999
+         const val DAY_MS = 86_400_000L
+         const val A_WHILE_MS = 60_000L
+-        const val QUESTIONS = 6
++        const val RIGHT = 5
++        const val WRONG = 3
+     }
+ }
+diff --git a/app/src/test/kotlin/studio/app/book3/PanelReplyTest.kt b/app/src/test/kotlin/studio/app/book3/PanelReplyTest.kt
+index f6dc0fe20..5e3911cec 100644
+--- a/app/src/test/kotlin/studio/app/book3/PanelReplyTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/PanelReplyTest.kt
+@@ -65,7 +65,7 @@ internal class PanelReplyTest : PanelScreens() {
+             start { activity ->
+                 await { activity.shows(LONG) }
+                 val out = activity.wayOut()
+-                assertTrue(out.height >= TARGET && out.top >= 0f && out.bottom <= HIGH, "$out")
++                assertTrue(out.height >= TARGET && out.top >= 0 && out.bottom <= HIGH, "$out")
+             }
+         }
+         start { activity ->
+diff --git a/app/src/test/kotlin/studio/app/book3/WholeMini.kt b/app/src/test/kotlin/studio/app/book3/WholeMini.kt
+index e4c706f10..60708e907 100644
+--- a/app/src/test/kotlin/studio/app/book3/WholeMini.kt
++++ b/app/src/test/kotlin/studio/app/book3/WholeMini.kt
+@@ -15,14 +15,18 @@ import kotlin.test.assertNull
+ private const val A_WHILE_MS = 60_000L
+ private const val MOST_STEPS = 200
+ 
+-/** The right answer to each of the six questions of the practice title, and its page. */
++/** Five questions of the practice title answered right, three wrong proofs for the sixth, and its page. */
+ private const val WHOLE_ROAD = """
+ {"type":"choose","interaction":0,"option":0}
+ {"type":"choose","interaction":1,"option":0}
+ {"type":"submit","interaction":2,"target":{"type":"time","from":"23:48","to":"23:48"}}
+ {"type":"submit","interaction":3,"target":{"type":"hotspot","asset":"return-gate","region":"hatch"}}
+ {"type":"submit","interaction":4,"target":{"type":"text","folded":"hatch"}}
+-{"type":"present","interaction":5,"pin":"P03"}
++{"type":"save","thread":"nell","seq":9}
++{"type":"present","interaction":5,"pin":"saved:nell:9:1"}
++{"type":"save","thread":"nell","seq":14}
++{"type":"present","interaction":5,"pin":"saved:nell:14:1"}
++{"type":"present","interaction":5,"pin":"P02"}
+ {"type":"fill","page":0,"values":[0,1]}
+ """
+ 
+diff --git a/panel/src/main/kotlin/studio/panel/PanelDesk.kt b/panel/src/main/kotlin/studio/panel/PanelDesk.kt
+index bd50e99a5..ff40e0c51 100644
+--- a/panel/src/main/kotlin/studio/panel/PanelDesk.kt
++++ b/panel/src/main/kotlin/studio/panel/PanelDesk.kt
+@@ -72,8 +72,12 @@ public class PanelDesk(
+     private fun load(mark: BuildMark): PanelFile {
+         val known = file.textOrNull()?.let(PanelFile::read)?.takeIf { it.mark == mark }
+         // Without its first line nobody can read a page, and what is written behind it would be lost as well.
+-        if (known == null) file.delete()
+-        return (known ?: PanelFile(mark)).copy(words = notes.textOrNull()?.let(PanelFile::readWords).orEmpty())
++        if (known == null && file.isFile) file.putAside()
++        val page = known ?: PanelFile(mark)
++        return page.copy(
++            words = notes.textOrNull()?.let(PanelFile::readWords).orEmpty(),
++            paper = page.paper.copy(aside = drawer.asides().isNotEmpty()),
++        )
+     }
+ 
+     private fun watch() = PanelWatch(current.value.records, place, now, ::write)
+@@ -231,7 +235,7 @@ public class PanelDesk(
+         watch = watch()
+         held = null
+         lying.value = null
+-        for (open in listOf(pause, fallen, tapped)) open.delete()
++        for (open in listOf(pause, fallen, tapped) + drawer.asides()) open.delete()
+     }
+ 
+     /** The file only grows, but for what he takes back. */
+diff --git a/panel/src/main/kotlin/studio/panel/PanelDisk.kt b/panel/src/main/kotlin/studio/panel/PanelDisk.kt
+index 4a77446b7..6290e7063 100644
+--- a/panel/src/main/kotlin/studio/panel/PanelDisk.kt
++++ b/panel/src/main/kotlin/studio/panel/PanelDisk.kt
+@@ -13,6 +13,17 @@ internal fun File.replace(text: String) {
+     if (!half.renameTo(this)) throw IOException("Cannot replace $name")
+ }
+ 
++/** Beside the new one and never over an older one. An empty file holds nothing of his. */
++internal fun File.putAside() {
++    val free = generateSequence(1, Int::inc).map { File(parentFile, "$OLD$it.jsonl") }.first { !it.exists() }
++    if (length() == 0L || !renameTo(free)) delete()
++}
++
++/** The pages of this drawer that were put aside. */
++internal fun File.asides(): List<File> = listFiles().orEmpty().filter { it.name.startsWith(OLD) }
++
++private const val OLD = "page-old-"
++
+ /**
+  * For what he takes back on a full disk. No new file fits there, but less than before fits into the old one. If not even
+  * that can be written, the old one goes: rather he is asked again than counted against his will.
+diff --git a/panel/src/main/kotlin/studio/panel/PanelFile.kt b/panel/src/main/kotlin/studio/panel/PanelFile.kt
+index 7d74e847f..cec052346 100644
+--- a/panel/src/main/kotlin/studio/panel/PanelFile.kt
++++ b/panel/src/main/kotlin/studio/panel/PanelFile.kt
+@@ -25,6 +25,8 @@ public data class PanelPaper(
+     val handed: PanelDay? = null,
+     /** Lines that a later version wrote, or that were damaged. They were left out, and nothing else was. */
+     val skipped: Int = 0,
++    /** An older page of his that nobody can read any more lies beside this one. It is his and is never handed over. */
++    val aside: Boolean = false,
+ )
+ 
+ /**
+diff --git a/panel/src/test/kotlin/studio/panel/PanelDeskTest.kt b/panel/src/test/kotlin/studio/panel/PanelDeskTest.kt
+index 64705404d..0a76f4392 100644
+--- a/panel/src/test/kotlin/studio/panel/PanelDeskTest.kt
++++ b/panel/src/test/kotlin/studio/panel/PanelDeskTest.kt
+@@ -250,7 +250,7 @@ class PanelDeskTest {
+         val other = nextStart()
+         other.back()
+         other.agree(yes)
+-        assertEquals(PanelFile(mark, yes), nextStart().page.value)
++        assertEquals(PanelFile(mark, yes, paper = PanelPaper(aside = true)), nextStart().page.value)
+     }
+ 
+     /** Two people, one phone: whoever comes in with another invitation begins with an empty page. */
+diff --git a/script/model/src/main/kotlin/studio/script/model/words/P57Words.kt b/script/model/src/main/kotlin/studio/script/model/words/P57Words.kt
+index 92224946f..4531630e9 100644
+--- a/script/model/src/main/kotlin/studio/script/model/words/P57Words.kt
++++ b/script/model/src/main/kotlin/studio/script/model/words/P57Words.kt
+@@ -17,6 +17,7 @@ public object P57Words {
+     public const val DOOR_MARK: String = "panel.door.mark"
+     public const val DOOR_STAYS: String = "panel.door.stays"
+     public const val DOOR_KEY: String = "panel.door.key"
++    public const val DOOR_PAGE: String = "panel.door.page"
+     public const val DOOR_PROMISE: String = "panel.door.promise"
+     public const val DOOR_ENTER: String = "panel.door.enter"
+     public const val DOOR_OPENING: String = "panel.door.opening"
+@@ -107,6 +108,12 @@ public object P57Words {
+                     "यह फ़ोन तुम्हारा कोड भूल गया है। वही कोड एक बार फिर लिख दो।",
+                     "This phone has forgotten your code. Enter the same code once more.",
+                 ),
++            DOOR_PAGE to
++                Line(
++                    "Tumhara page ab padha nahi jaata. Purana rakha hai, naya shuru hota hai. Wahi code ek baar phir likh do.",
++                    "तुम्हारा पन्ना अब पढ़ा नहीं जाता। पुराना रखा है, नया शुरू होता है। वही कोड एक बार फिर लिख दो।",
++                    "Your page can no longer be read. The old one is kept, a new one begins. Enter the same code once more.",
++                ),
+             DOOR_PROMISE to
+                 Line(
+                     "Pehle yeh vaada, phir darwaza.",
+diff --git a/ui/settings/src/main/kotlin/studio/ui/settings/panel/DoorScreen.kt b/ui/settings/src/main/kotlin/studio/ui/settings/panel/DoorScreen.kt
+index fe7a058ae..1dab7305c 100644
+--- a/ui/settings/src/main/kotlin/studio/ui/settings/panel/DoorScreen.kt
++++ b/ui/settings/src/main/kotlin/studio/ui/settings/panel/DoorScreen.kt
+@@ -52,7 +52,7 @@ public fun DoorScreen(
+     title: String,
+     state: DoorState,
+     /** He was in before, and this phone can no longer read his key. */
+-    keyLost: Boolean = false,
++    again: String? = null,
+     enter: () -> Unit,
+ ) {
+     val d = Studio.dimens
+@@ -73,7 +73,7 @@ public fun DoorScreen(
+         horizontalAlignment = Alignment.CenterHorizontally,
+     ) {
+         Column(Modifier.widthIn(max = WIDEST.dp), Arrangement.spacedBy(d.space24)) {
+-            letter(title, keyLost)
++            letter(title, again)
+             yeses(state, promise)
+             code(state)
+             foot(state) {
+@@ -90,7 +90,7 @@ public fun DoorScreen(
+ @Composable
+ private fun letter(
+     title: String,
+-    keyLost: Boolean,
++    again: String?,
+ ) {
+     val words = Studio.lexicon
+     val d = Studio.dimens
+@@ -99,7 +99,7 @@ private fun letter(
+         Text(title, style = Studio.type.label, color = Studio.colors.accent)
+         Text(words.text(P57Words.DOOR_HEAD), Modifier.heading(), Studio.type.title)
+         for (sentence in PanelKeys.doorLetter) Text(words.text(sentence), style = Studio.type.narration)
+-        if (keyLost) Text(words.text(P57Words.DOOR_KEY), style = Studio.type.narration)
++        if (again != null) Text(words.text(again), style = Studio.type.narration)
+     }
+ }
+ 
+diff --git a/ui/settings/src/main/kotlin/studio/ui/settings/panel/PageState.kt b/ui/settings/src/main/kotlin/studio/ui/settings/panel/PageState.kt
+index 05090e0e1..654317a8a 100644
+--- a/ui/settings/src/main/kotlin/studio/ui/settings/panel/PageState.kt
++++ b/ui/settings/src/main/kotlin/studio/ui/settings/panel/PageState.kt
+@@ -83,4 +83,4 @@ public class PageState(
+ }
+ 
+ /** He took his yes back, and something is still there that he could have deleted. */
+-internal val PanelFile.offersToErase: Boolean get() = yes.counts == null && records.isNotEmpty()
++internal val PanelFile.offersToErase: Boolean get() = yes.counts == null && (records.isNotEmpty() || paper.aside)
+diff --git a/ui/settings/src/test/kotlin/studio/ui/settings/panel/DoorShotsTest.kt b/ui/settings/src/test/kotlin/studio/ui/settings/panel/DoorShotsTest.kt
+index b5d22b023..00fcf8cfe 100644
+--- a/ui/settings/src/test/kotlin/studio/ui/settings/panel/DoorShotsTest.kt
++++ b/ui/settings/src/test/kotlin/studio/ui/settings/panel/DoorShotsTest.kt
+@@ -58,7 +58,16 @@ internal class DoorShotsTest {
+     ) = Row {
+         for ((tag, door) in doors) {
+             CompositionLocalProvider(LocalStudioLexicon provides Words.of(tag)) {
+-                Box(Modifier.width(width.dp).fillMaxHeight()) { DoorScreen("Title", door, keyLost = tag == "hi") {} }
++                Box(Modifier.width(width.dp).fillMaxHeight()) {
++                    DoorScreen(
++                        "Title",
++                        door,
++                        P57Words.DOOR_KEY.takeIf {
++                            tag ==
++                                "hi"
++                        },
++                    ) {}
++                }
+             }
+         }
+     }
+diff --git a/ui/settings/src/test/kotlin/studio/ui/settings/panel/SmallPhoneTest.kt b/ui/settings/src/test/kotlin/studio/ui/settings/panel/SmallPhoneTest.kt
+index 9bd3a8391..423ec37f4 100644
+--- a/ui/settings/src/test/kotlin/studio/ui/settings/panel/SmallPhoneTest.kt
++++ b/ui/settings/src/test/kotlin/studio/ui/settings/panel/SmallPhoneTest.kt
+@@ -42,13 +42,15 @@ internal class SmallPhoneTest {
+ 
+     @Test
+     fun theDoor() {
+-        val letter = listOf(P57Words.DOOR_HEAD, P57Words.DOOR_KEY, P57Words.DOOR_PROMISE) + PanelKeys.doorLetter
++        val letter = listOf(P57Words.DOOR_HEAD, P57Words.DOOR_PROMISE) + PanelKeys.doorLetter
+         val yeses =
+             listOf(P57Words.YES_PROMISE, P57Words.YES_COUNTS, P57Words.YES_COUNTS_RING, P57Words.YES_COUNTS_MORE) +
+                 P57Words.YES_COUNTS_ALIKE
+         val code = listOf(P57Words.CODE_NAME, P57Words.CODE_PASTE, P57Words.DOOR_ENTER)
+         val tried = { DoorState { _, _ -> false }.apply { runBlocking { knock() } } }
+-        SmallPhone.everywhere("door", letter + yeses + code, tried) { DoorScreen("Title", it, keyLost = true) {} }
++        for ((name, again) in mapOf("door" to P57Words.DOOR_KEY, "door-page" to P57Words.DOOR_PAGE)) {
++            SmallPhone.everywhere(name, letter + again + yeses + code, tried) { DoorScreen("Title", it, again) {} }
++        }
+     }
+ 
+     @Test
+diff --git a/ui/settings/src/test/kotlin/studio/ui/settings/panel/YourPageTest.kt b/ui/settings/src/test/kotlin/studio/ui/settings/panel/YourPageTest.kt
+index c980ef220..61bedf9df 100644
+--- a/ui/settings/src/test/kotlin/studio/ui/settings/panel/YourPageTest.kt
++++ b/ui/settings/src/test/kotlin/studio/ui/settings/panel/YourPageTest.kt
+@@ -14,6 +14,7 @@ import studio.panel.PanelDesk
+ import studio.panel.PanelFile
+ import studio.panel.PanelLine
+ import studio.panel.PanelNow
++import studio.panel.PanelPaper
+ import studio.panel.PanelRecord
+ import studio.panel.PanelWords
+ import studio.panel.PanelYes
+@@ -94,6 +95,13 @@ internal class YourPageTest {
+         assertTrue("Only for me" in assertNotNull(saved))
+     }
+ 
++    @Test
++    fun anOldPageThatNobodyCanReadCanGoToo() {
++        val begun = PanelFile(mark, PanelYes(WORDING), paper = PanelPaper(aside = true))
++        assertTrue(begun.offersToErase)
++        assertFalse(begun.copy(paper = PanelPaper()).offersToErase)
++    }
++
+     @Test
+     fun withoutTheCountsNothingIsWrittenAndTheRestCanGo() {
+         desk.lost(at, null)
+diff --git a/app/src/test/kotlin/studio/app/book3/PanelTwoAnswersTest.kt b/app/src/test/kotlin/studio/app/book3/PanelTwoAnswersTest.kt
+new file mode 100644
+index 000000000..e9a330dc1
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/PanelTwoAnswersTest.kt
+@@ -0,0 +1,244 @@
++package studio.app.book3
++
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.text.AnnotatedString
++import kotlinx.coroutines.runBlocking
++import org.junit.runner.RunWith
++import org.robolectric.Robolectric
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import studio.app.MINI_ID
++import studio.app.StudioActivity
++import studio.app.TestPacks
++import studio.app.nodes
++import studio.app.shows
++import studio.app.tap
++import studio.engine.world.EpisodeKey
++import studio.kernel.SeasonId
++import studio.panel.PanelDay
++import studio.panel.PanelDesk
++import studio.panel.PanelFile
++import studio.panel.PanelLine
++import studio.panel.PanelNow
++import studio.panel.PanelRecord
++import studio.panel.PanelReply
++import studio.panel.lineAt
++import studio.script.model.words.P57AfterWords
++import studio.script.model.words.P57Words
++import java.io.File
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** Two answers, a question after them, a Back at the wrong moment and an app that is built anew. Broken by S15. */
++@RunWith(RobolectricTestRunner::class)
++@Config(
++    sdk = [Config.NEWEST_SDK],
++    application = PanelTwoAnswersTest.Answered::class,
++    qualifiers = "w360dp-h568dp-mdpi",
++)
++internal class PanelTwoAnswersTest : PanelScreens() {
++    class Answered : SealedApp() {
++        val both by lazy {
++            val key = EpisodeKey(MINI_ID, SeasonId("s1"), ONE)
++            val start = assertNotNull(runBlocking { TestPacks().episode(key) }.getOrNull()).lineAt(ONE)
++            listOf(FIRST, THEN).map { PanelReply(start, until = LAST_LINE, clock = "21:14", text = it) }
++        }
++
++        override fun replies() = both
++    }
++
++    /** What another start of the app would still have to tell him, read from the disk alone. */
++    private fun unread(): List<String> {
++        val build = (app as Answered).both
++        val desk = PanelDesk(File(app.folder, MINI_ID.value), app.mini.mark, { null }) { PanelNow(PanelDay(ONE), 0) }
++        return desk.replies(build).map { it.text }
++    }
++
++    private fun comesInOnce() =
++        start { activity ->
++            await { activity.shows(atDoor(P57Words.DOOR_HEAD)) }
++            comesIn(activity)
++            await { activity.inLibrary }
++        }
++
++    private fun wasLost() =
++        start { activity ->
++            await { activity.shows(atDoor(P57Words.DOOR_HEAD)) }
++            comesIn(activity)
++            await { activity.inLibrary }
++            checkNotNull(activity.host).open(MINI_ID)
++            saysItLostHim(activity)
++        }
++
++    private fun finishesAnEpisode() {
++        val page = app.folder.walk().single { it.name == "page.jsonl" }
++        val end = PanelRecord.Finished(PanelLine(ONE, ONE, ONE, ONE), PanelDay(ONE))
++        page.appendText(checkNotNull(PanelFile.read(page.readText())?.lineFor(end)))
++    }
++
++    private fun back(activity: StudioActivity) {
++        activity.onBackPressedDispatcher.onBackPressed()
++        frames.step()
++    }
++
++    @Test
++    fun oneBackPutsAwayOneAnswerAndTheOtherIsThereTomorrow() {
++        wasLost()
++        start { activity ->
++            await { activity.shows(FIRST) }
++            back(activity)
++            await { activity.shows(THEN) }
++            assertFalse(activity.shows(FIRST) || activity.inLibrary)
++            await { unread() != listOf(FIRST, THEN) }
++            assertEquals(listOf(THEN), unread())
++        }
++    }
++
++    /** While his title is being read there is nothing on the screen, and a Back can fall into that moment. */
++    @Test
++    fun aBackBeforeTheAnswerIsOnTheScreenDoesNotPutItAway() {
++        wasLost()
++        start { activity ->
++            var early = false
++            repeat(SOME_FRAMES) {
++                val waits = activity.onBackPressedDispatcher.hasEnabledCallbacks() && !activity.shows(FIRST)
++                if (!early && waits && app.graph.panel?.steps?.now?.value is PanelStep.Answers) {
++                    back(activity)
++                    early = true
++                }
++                Thread.sleep(1)
++                frames.step()
++            }
++            assertTrue(early, "the answer stood there at once")
++            assertEquals(listOf(FIRST, THEN), unread())
++            await { activity.shows(FIRST) }
++        }
++    }
++
++    @Test
++    fun whatIsAnsweredComesBeforeWhatIsAsked() {
++        wasLost()
++        finishesAnEpisode()
++        val asked = inTitle.text(P57AfterWords.AFTER_NEXT)
++        start { activity ->
++            await { activity.shows(FIRST) || activity.shows(asked) }
++            assertTrue(activity.shows(FIRST))
++            back(activity)
++            await { activity.shows(THEN) }
++            back(activity)
++            await { activity.shows(asked) }
++            activity.tap(inTitle.text(P57AfterWords.AFTER_SKIP))
++            await { activity.inLibrary }
++        }
++    }
++
++    /** On its side the phone is only 360 high. The way out is there too. */
++    @Test
++    @Config(qualifiers = "w568dp-h360dp-land-mdpi")
++    fun onItsSideTheWayOutIsThereToo() {
++        RuntimeEnvironment.setFontScale(LETTERS)
++        wasLost()
++        start { activity ->
++            await { activity.shows(FIRST) }
++            val read = inTitle.text(P57AfterWords.REPLY_READ)
++            val out =
++                activity
++                    .nodes()
++                    .single { node ->
++                        node.config
++                            .getOrNull(SemanticsProperties.Text)
++                            .orEmpty()
++                            .any { it.text == read }
++                    }.boundsInRoot
++            assertTrue(out.height >= TARGET && out.top >= 0f && out.bottom <= LOW, "$out")
++        }
++    }
++
++    /** The page of the title lies under the question after an evening. What he cannot see must not change. */
++    @Test
++    fun backAtAQuestionChangesNothingBehindIt() {
++        comesInOnce()
++        val asked = inTitle.text(P57AfterWords.AFTER_NEXT)
++        start { activity ->
++            await { activity.inLibrary }
++            val host = checkNotNull(activity.host)
++            host.open(MINI_ID)
++            seesTheRing(activity)
++            finishesAnEpisode()
++            host.exit { host.detail.value = MINI_ID }
++            await { activity.shows(asked) && host.detail.value == MINI_ID }
++            elapse(SECOND_MS)
++            back(activity)
++            elapse(SECOND_MS)
++            assertFalse(activity.isFinishing)
++            assertTrue(!activity.shows(asked) || host.detail.value == MINI_ID, "the page under the question went away")
++        }
++    }
++
++    /** Back is no answer: the questions come another time. What he has written stays on his phone. */
++    @Test
++    fun backPutsTheQuestionsOffAndKeepsWhatHeWrote() {
++        comesInOnce()
++        finishesAnEpisode()
++        val asked = inTitle.text(P57AfterWords.AFTER_NEXT)
++        start { activity ->
++            await { activity.shows(asked) }
++            back(activity)
++            await { activity.inLibrary }
++            assertFalse(activity.isFinishing)
++        }
++        start { activity ->
++            await { activity.shows(asked) }
++            activity.tap(inTitle.text(P57AfterWords.AFTER_MAYBE))
++            await { activity.shows(inTitle.text(P57AfterWords.AFTER_HARDEST)) }
++            activity.tap(inTitle.text(P57AfterWords.AFTER_PACE))
++            await { activity.shows(inTitle.text(P57AfterWords.AFTER_REMEMBER)) }
++            val field = activity.nodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.SetText)?.action }
++            assertTrue(field(AnnotatedString(WROTE)))
++            back(activity)
++            await { activity.inLibrary }
++            await { app.folder.walk().any { it.name == "words.jsonl" && WROTE in it.readText() } }
++        }
++    }
++
++    @Test
++    fun whatHeWritesIsStillThereWhenHisLettersGrow() {
++        comesInOnce()
++        finishesAnEpisode()
++        Robolectric.buildActivity(StudioActivity::class.java).setup().use { owner ->
++            await { owner.get().shows(inTitle.text(P57AfterWords.AFTER_NEXT)) }
++            owner.get().tap(inTitle.text(P57AfterWords.AFTER_MAYBE))
++            await { owner.get().shows(inTitle.text(P57AfterWords.AFTER_HARDEST)) }
++            owner.get().tap(inTitle.text(P57AfterWords.AFTER_PACE))
++            await { owner.get().shows(inTitle.text(P57AfterWords.AFTER_REMEMBER)) }
++            val field =
++                owner.get().nodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.SetText)?.action }
++            assertTrue(field(AnnotatedString(WROTE)))
++            frames.step()
++            owner.recreate()
++            await { owner.get().shows(inTitle.text(P57AfterWords.AFTER_REMEMBER)) }
++            val written =
++                owner.get().nodes().mapNotNull { it.config.getOrNull(SemanticsProperties.EditableText)?.text }
++            assertEquals(listOf(WROTE), written.toList())
++        }
++    }
++
++    private companion object {
++        const val ONE = 1
++        const val LAST_LINE = 10_000
++        const val SOME_FRAMES = 300
++        const val SECOND_MS = 1_000L
++        const val LETTERS = 2f
++        const val TARGET = 48f
++        const val LOW = 360
++        const val WROTE = "The letter under the stairs"
++        const val THEN = "And this is the second thing."
++        val FIRST = List(8) { "This is sentence $it of what the writer has to say." }.joinToString(" ")
++    }
++}
+diff --git a/panel/src/test/kotlin/studio/panel/AnswerPutAwayTest.kt b/panel/src/test/kotlin/studio/panel/AnswerPutAwayTest.kt
+new file mode 100644
+index 000000000..0ef65baad
+--- /dev/null
++++ b/panel/src/test/kotlin/studio/panel/AnswerPutAwayTest.kt
+@@ -0,0 +1,78 @@
++package studio.panel
++
++import org.junit.Rule
++import org.junit.Test
++import org.junit.rules.TemporaryFolder
++import studio.script.model.seal.BuildMark
++import java.io.File
++import kotlin.test.assertEquals
++
++/** An answer of the writer, and the three questions, on the disk. Broken by S15: no other test noticed these. */
++class AnswerPutAwayTest {
++    @get:Rule
++    val disk: TemporaryFolder = TemporaryFolder()
++
++    private val folder by lazy { File(disk.root, "panel") }
++    private val mark = mark(ONE)
++    private val today = PanelNow(PanelDay(SOME_DAY), HOUR_MS)
++    private val answer = PanelReply(at(ONE), until = MANY, clock = "21:14", text = "We changed the hint.")
++
++    private fun mark(seed: Int) = BuildMark.create(ByteArray(BuildMark.LENGTH) { (it * seed).toByte() })
++
++    private fun nextStart(who: BuildMark = mark) = PanelDesk(folder, who, ShownLine(MiniTitle::script)) { today }
++
++    private fun at(line: Int) = PanelLine(season = ONE, episode = ONE, line, edition = ONE)
++
++    private fun lost(who: BuildMark = mark) =
++        nextStart(who).apply {
++            agree(PanelYes(promise = ONE, counts = ONE, day = today.day))
++            lost(at(FEW), LostWhy.WHO)
++        }
++
++    /** The phone has no room left for this one file. */
++    private val full by lazy { File(File(folder, mark.value), "replies.jsonl") }
++
++    @Test
++    fun twoOnOnePhoneEachReadTheirOwnAnswer() {
++        val other = mark(FEW)
++        lost()
++        lost(other)
++        nextStart().read(answer)
++        assertEquals(emptyList(), nextStart().replies(listOf(answer)))
++        assertEquals(listOf(answer), nextStart(other).replies(listOf(answer)), "the other one has not read it")
++    }
++
++    @Test
++    fun aFullPhoneLetsHimPastTheAnswer() {
++        val desk = lost()
++        full.mkdirs()
++        desk.read(answer)
++        assertEquals(listOf(answer), nextStart().replies(listOf(answer)), "it could not be written down")
++    }
++
++    /** The page, his words and his tap are written as soon as there is room. */
++    @Test
++    fun whatHePutAwayOnAFullPhoneIsWrittenDownWhenThereIsRoom() {
++        val desk = lost()
++        full.mkdirs()
++        desk.read(answer)
++        full.delete()
++        desk.answered(at(MANY), AfterQuestion.HARDEST, null)
++        assertEquals(emptyList(), nextStart().replies(listOf(answer)))
++    }
++
++    @Test
++    fun theFirstEveningOfTheNextSeasonIsAskedAboutToo() {
++        val desk = lost()
++        for (question in AfterQuestion.entries) desk.answered(at(MANY), question, null)
++        assertEquals(emptyList(), nextStart().open(at(MANY)))
++        assertEquals(AfterQuestion.entries, nextStart().open(at(MANY).copy(season = FEW)))
++    }
++
++    private companion object {
++        const val ONE = 1
++        const val FEW = 3
++        const val MANY = 9
++        const val SOME_DAY = 20_000
++    }
++}
+diff --git a/panel/src/test/kotlin/studio/panel/PanelAsideTest.kt b/panel/src/test/kotlin/studio/panel/PanelAsideTest.kt
+new file mode 100644
+index 000000000..39304e2ef
+--- /dev/null
++++ b/panel/src/test/kotlin/studio/panel/PanelAsideTest.kt
+@@ -0,0 +1,96 @@
++package studio.panel
++
++import org.junit.Rule
++import org.junit.Test
++import org.junit.rules.TemporaryFolder
++import studio.script.model.seal.BuildMark
++import java.io.File
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/** A page whose first line cannot be read: it is his, so it is kept. A new one begins, and it takes no yes for given. */
++class PanelAsideTest {
++    @get:Rule
++    val disk: TemporaryFolder = TemporaryFolder()
++
++    private val mark = BuildMark.create(ByteArray(BuildMark.LENGTH) { it.toByte() })
++    private val yes = PanelYes(promise = ONE, counts = ONE, day = PanelDay(TODAY))
++    private val drawer by lazy { File(disk.root, mark.value) }
++    private val page by lazy { File(drawer, "page.jsonl") }
++
++    private fun nextStart() = PanelDesk(disk.root, mark, ShownLine(MiniTitle::script)) { PanelNow(PanelDay(TODAY), 0) }
++
++    private fun at(line: Int) = PanelLine(season = ONE, episode = ONE, line, edition = ONE)
++
++    /** An evening is written, and then the first line of its page is damaged. Gives what lies on the disk. */
++    private fun anEveningIsDamaged(line: Int): String {
++        val desk = nextStart()
++        desk.agree(yes)
++        desk.lost(at(line), LostWhy.WHO)
++        desk.say(PanelWords(at(line), PanelDay(TODAY), "$line of my words"))
++        return page.readText().drop(1).also(page::writeText)
++    }
++
++    private fun others() = drawer.listFiles().orEmpty().filter { it.name.startsWith("page") && it != page }
++
++    @Test
++    fun theOldPageIsKeptAndNothingInItIsAssumed() {
++        val old = anEveningIsDamaged(line = ONE)
++        val desk = nextStart()
++        assertEquals(listOf(old), others().map { it.readText() })
++        assertTrue(desk.page.value.paper.aside)
++        assertEquals(PanelYes(), desk.page.value.yes)
++        assertEquals(emptyList(), desk.page.value.records)
++        assertEquals(
++            listOf("1 of my words"),
++            desk.page.value.words
++                .map { it.text },
++        )
++        desk.agree(yes)
++        assertFalse("lost" in desk.handOver(), "what nobody can read is not handed over")
++        assertTrue(
++            nextStart()
++                .page.value.paper.aside,
++            "the next evening knows it, too",
++        )
++    }
++
++    @Test
++    fun aSecondDamagedPageDoesNotCoverTheFirst() {
++        val both = setOf(anEveningIsDamaged(line = ONE), anEveningIsDamaged(line = TWO))
++        nextStart()
++        assertEquals(both, others().map { it.readText() }.toSet())
++    }
++
++    @Test
++    fun whatHeDeletesIsDeletedInTheOldPageToo() {
++        anEveningIsDamaged(line = ONE)
++        val desk = nextStart()
++        desk.agree(yes.copy(counts = null))
++        desk.erase()
++        assertEquals(emptyList(), others())
++        assertFalse(desk.page.value.paper.aside)
++    }
++
++    @Test
++    fun aPageThatIsWholeOrEmptyLeavesNothingBeside() {
++        nextStart().agree(yes)
++        assertFalse(
++            nextStart()
++                .page.value.paper.aside,
++        )
++        page.writeText("")
++        assertFalse(
++            nextStart()
++                .page.value.paper.aside,
++        )
++        assertEquals(emptyList(), others())
++    }
++
++    private companion object {
++        const val ONE = 1
++        const val TWO = 2
++        const val TODAY = 20_000
++    }
++}
+diff --git a/ui/settings/src/test/kotlin/studio/ui/settings/panel/AnswerTouchTest.kt b/ui/settings/src/test/kotlin/studio/ui/settings/panel/AnswerTouchTest.kt
+new file mode 100644
+index 000000000..0cac06a06
+--- /dev/null
++++ b/ui/settings/src/test/kotlin/studio/ui/settings/panel/AnswerTouchTest.kt
+@@ -0,0 +1,107 @@
++package studio.ui.settings.panel
++
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.semantics.SemanticsActions
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.kernel.Lexicon
++import studio.panel.AfterAnswer
++import studio.panel.AfterQuestion
++import studio.panel.PanelLine
++import studio.panel.PanelReply
++import studio.script.model.Words
++import studio.script.model.words.P57AfterWords
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.Studio
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** The answer and the three questions under a thumb, 360 x 568 and letters 2.0. Broken by S15. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h568dp-mdpi")
++@Suppress("MagicNumber") // Fixed sample screens.
++internal class AnswerTouchTest {
++    private val at = PanelLine(season = 1, episode = 2, line = 40, edition = 1)
++
++    private fun answer(
++        clock: String,
++        sentences: Int = 12,
++    ) = PanelReply(at, clock = clock, text = List(sentences) { "Sentence $it says what we did." }.joinToString(" "))
++
++    @Composable
++    private fun card(state: ReplyState) {
++        val ground = Modifier.fillMaxSize().background(Studio.colors.surface0)
++        Box(ground.padding(Studio.dimens.space12), Alignment.Center) { Reply(state) }
++    }
++
++    /** He has read the first one to its end. The second one begins with its day and not in its middle. */
++    @Test
++    fun theNextAnswerBeginsAtItsTop() {
++        val first = answer("21:14")
++        val state = ReplyState(listOf(first, answer("22:00"))) {}
++        SmallPhone.open("en", { card(state) }) {
++            down()
++            state.putAway(first)
++            settle()
++            val head = stops(merged = false).single { "Day 2, 22:00" in it.texts() }
++            assertEquals(head.size.height.toFloat(), head.boundsInRoot.height, "its first line is out of sight")
++        }
++    }
++
++    /** What the screen says about his own words has to be true in the moment in which he taps. */
++    @Test
++    fun withTheTickItSaysThatHisWordsGo() {
++        val state = AfterState(listOf(AfterQuestion.REMEMBER), { _, _ -> }) { _, _ -> }
++        SmallPhone.open("en", { AfterEpisode(state) }) {
++            fun said() = stops(merged = false).flatMap { it.texts() }
++            assertTrue(words(P57AfterWords.WORDS_STAY) in said())
++            val tick = stops().single { it.isButton && words(P57AfterWords.WORDS_TICK) in it.texts() }
++            assertEquals(true, tick.config[SemanticsActions.OnClick].action?.invoke())
++            settle()
++            assertTrue(state.ticked)
++            assertTrue(words(P57AfterWords.WORDS_GO) in said() && words(P57AfterWords.WORDS_STAY) !in said())
++        }
++    }
++
++    /** Another language needs twice the room. Whatever leads on stays whole and can be reached. */
++    @Test
++    fun wordsTwiceAsLongStillLetHimOn() {
++        val long = Lexicon(Words.of("hi-Latn").snapshot().mapValues { (_, line) -> "$line $line" })
++
++        fun look(
++            name: String,
++            out: String,
++            screen: @Composable () -> Unit,
++        ) = SmallPhone.open(
++            "hi-Latn",
++            { CompositionLocalProvider(LocalStudioLexicon provides long, screen) },
++        ) {
++            save("twice-$name-top")
++            down()
++            save("twice-$name-end")
++            val button = stops().single { it.isButton && long.text(out) in it.texts() }
++            val place = button.boundsInRoot
++            assertTrue(place.height >= 48f && place.top >= 0f && place.bottom <= SmallPhone.HIGH, "$name: $place")
++            assertEquals(button.size.height.toFloat(), place.height, "$name is cut")
++        }
++        look("reply", P57AfterWords.REPLY_READ) { card(ReplyState(listOf(answer("21:14", sentences = 1))) {}) }
++        look("reply-long", P57AfterWords.REPLY_READ) { card(ReplyState(listOf(answer("21:14"))) {}) }
++        for (question in AfterQuestion.entries) {
++            val state = AfterState(AfterQuestion.entries, { _, _ -> }) { _, _ -> }
++            if (question != AfterQuestion.NEXT_TONIGHT) state.choose(AfterAnswer.YES)
++            if (question == AfterQuestion.REMEMBER) state.choose(AfterAnswer.PACE)
++            state.words.setTextAndPlaceCursorAtEnd("The letter under the stairs. ".repeat(3).trim())
++            look("after-${question.name.lowercase()}", P57AfterWords.AFTER_SKIP) { AfterEpisode(state) }
++        }
++    }
++}
