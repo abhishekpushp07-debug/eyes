@@ -93,10 +93,6 @@ class PictureRoadsTest {
             assertTrue(ELSEWHERE in told, told)
             assertEquals(emptyList(), find(first, ASK to film + tonight))
         }
-            emptyList(),
-            find(first, ASK to question.replace("310", "60") + shown),
-            "tonight's own file declares the film",
-        )
     }
 
     /** The picture on the card of a clue has places too, and they come with the clue. */

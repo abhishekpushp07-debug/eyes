@@ -140,15 +140,19 @@ index d6e0ec3cb..b6c6fc59a 100644
      private fun Book.told(): List<Any?> =
          chapters.map { listOf(it.number, it.rows, it.papers, it.answers, day(it.date)) } + listOf(numbers())
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PictureRoadsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PictureRoadsTest.kt
-index a2b423295..83b236d3b 100644
+index aa414f837..83b236d3b 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/PictureRoadsTest.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/PictureRoadsTest.kt
-@@ -93,6 +93,8 @@ class PictureRoadsTest {
+@@ -93,6 +93,12 @@ class PictureRoadsTest {
              assertTrue(ELSEWHERE in told, told)
              assertEquals(emptyList(), find(first, ASK to film + tonight))
          }
 +        val shown = FILM.replace("yard", "gate").replace("still = \"gate\"\n", "")
 +        assertEquals(
-             emptyList(),
-             find(first, ASK to question.replace("310", "60") + shown),
-             "tonight's own file declares the film",
++            emptyList(),
++            find(first, ASK to question.replace("310", "60") + shown),
++            "tonight's own file declares the film",
++        )
+     }
+ 
+     /** The picture on the card of a clue has places too, and they come with the clue. */
