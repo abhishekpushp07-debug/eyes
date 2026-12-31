@@ -334,3 +334,17 @@ Not run, because Gradle rests on this computer since 02:00 UTC. One command each
 pure: s14b (P70.06) | s05 (P60.02, three) | s03 (P61.14, three) | s13 (P69.13, X3) | s11 (P65.01 .05 .07 .16, P75.03 .18 pure; P65.17 .18 .19 Android)
 Android: first (P54.12 and P70.18 wider, probes P57.20 and P58.14, P65.02 mended) | s03typing (P53.15, P53.17) | s03chat (P53.18)
 Not looked at: P57.06 .10 .11 .23, P54.17, P52.12, P52.18, P55.01, P55.08, P51.06 to .17; p59, p62, p63 and p64 are not played.
+
+## 31 December, 02:03 to 02:09 UTC: P51.22, P55.01, P55.08, read only, on 42c496d6a (origin/book3/s01)
+Nothing was compiled or run, neither the code nor the four tests in the two patches. Both patches are made against 42c496d6a, not against joined.
+P51.22 falls. FairPlay.kt:162-166 compares with Fold.normalize, which drops vowel signs and full stops. The phone compares with asItStands (ResolveTool.kt bubblesOf, Body.kt:74).
+  So an early message that the phone would refuse counts as the answer, and a release passes. P51.22-words-as-the-phone-takes-them.patch
+P55.01 falls on its --replace road, in two places:
+  a) A chapter that is gone from the title and comes back in another version (allowed by RenamedInTitleTest) has no old lines: MoveIn.kt:225 makes no NewVersion, so nobody asks where the bindings went.
+  b) Bound.kt:19 and :72 look for an answer in the whole chapter, the compiler only in its own question (InteractionBinding.kt, options). NewVersion.kt:69 wants all of these lines gone.
+     One "No" that stayed in another question hides that this "No" is another answer now. That code is P55.02.
+P55.08 falls through Question.kt:66-69 (P55.06, done): the mark counts among the open doubts, not among the lines. When the first of two lines alike is mended, the second one takes over its mark
+  and its answer. With "meant" on STORY_ANSWER_ABSENT the first line of the page then says "It can be played tonight" (Moved.kt:15, MovePage.kt:65-70).
+  P55.01-02-06-bindings-and-answers-that-go-over.patch holds the tests for these three.
+Holds by reading: Exchange (power cut, second program, change meanwhile), the seal and its renamed files, ChapterFiles, changed and deleted messages (ChangedAnswerTest).
+Not read: the save after a new version beyond Diff.compare being called, Skeleton.kt, SocialFairPlay.kt.

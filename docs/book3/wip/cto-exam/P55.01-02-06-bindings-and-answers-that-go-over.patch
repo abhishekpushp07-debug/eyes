@@ -1,0 +1,55 @@
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/BoundLineTest.kt b/script/cli/src/test/kotlin/studio/script/cli/BoundLineTest.kt
+index f4c5a85..70dfeef 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/BoundLineTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/BoundLineTest.kt
+@@ -11,6 +11,7 @@ import studio.script.cli.story.Moved
+ import studio.script.cli.story.NewVersion
+ import kotlin.io.path.appendText
+ import kotlin.io.path.createDirectories
++import kotlin.io.path.deleteExisting
+ import kotlin.io.path.moveTo
+ import kotlin.io.path.readText
+ import kotlin.io.path.writeText
+@@ -78,6 +79,24 @@ class BoundLineTest {
+         assertEquals(slipped(now = 9, was = 9), moveIn(first, *last).asked)
+     }
+ 
++    /** Ten seconds, and then "No". Another question has a "No" too, and that one stayed. */
++    @Test
++    fun anAnswerIsLookedForInItsOwnQuestion() {
++        val first = arrayOf(ask("Did you see him"), "10:05 Rue: And the shed?")
++        bound(clock("Were you there"), *first, ask("Were you there"))
++        val changed = ask("Were you there").replace("No =>", "Nobody believes you, so tell me the truth =>")
++        assertEquals(slipped(now = 11, was = 11), moveIn(*first, changed).asked)
++    }
++
++    /** The chapter was gone from the title, so nobody can compare its lines. Then somebody has to say so. */
++    @Test
++    fun whatIsBoundToAChapterThatIsGoneDoesNotGoOverToItsNewVersionInSilence() {
++        bound(clock("Which"), ask("Which door is open"))
++        evening.season.resolve("e1.txt").deleteExisting()
++        val moved = moveIn(ask("Which of them lied to you about the money"))
++        assertTrue(moved.refused || moved.asked.isNotEmpty(), "ten seconds for a door are now ten for a confession")
++    }
++
+     /** The word stands in a message as well, and that one stayed. */
+     @Test
+     fun aMessageWithTheSameWordIsNoWitnessForAQuestion() {
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt b/script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt
+index 04a65d1..d963041 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/QuestionTest.kt
+@@ -72,6 +72,13 @@ class QuestionTest {
+         assertEquals(open.drop(1), left)
+     }
+ 
++    /** The first of two lines alike is mended, so nothing is asked about it. The second one was never answered. */
++    @Test
++    fun theAnswerToALineThatIsMendedIsNotTheAnswerToTheNextOneLikeIt() {
++        val first = questions.of(listOf(how(1), how(3))).first()
++        assertEquals(listOf(how(3)), questions.of(listOf(how(3)), setOf(first.id)).map { it.doubt })
++    }
++
+     @Test
+     fun aLineThatMovesKeepsItsAnswerAndOneThatIsWrittenAnewIsAskedAgain() {
+         val before = questions.of(listOf(how(1))).single()
