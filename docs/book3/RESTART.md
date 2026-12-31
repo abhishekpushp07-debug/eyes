@@ -1,6 +1,6 @@
 # Start again: Book 3 with fresh crews
 
-**Newest state:** `start/WORK.md` (31 December, 07:20 UTC: everybody rests until the week of the account is new, 5 January, 16:00 UTC; the CTO's alarm goes a minute later and he wakes all fourteen). Round eighteen is joined (2b1fc4540, decision 180); what waits for round nineteen and the first work of each crew stand there. The numbers in the table below are older; the true count is `python3 docs/book3/start/count.py`.
+**Newest state:** `start/WORK.md` (31 December, 07:50 UTC: everybody rests until the week of the account is new, 5 January, 16:00 UTC; the CTO's alarm goes a minute later and he wakes all fourteen). Round eighteen is joined (2b1fc4540, decision 180); what waits for round nineteen and the first work of each crew stand there. The numbers in the table below are older; the true count is `python3 docs/book3/start/count.py`.
 
 **A new team goes on from here (30 December 2026, 14:33 UTC, the owner's order; decision 146).** The last team has ended its work in good order and rests for good; nobody of it can be asked, and nobody of it pushes after 15:00 UTC. Everything it had stands on GitHub.
 The CTO of the new team begins with `start/README.md`: the owner's prompt, the handbook, the work of every crew and the text with which each crew is started.
