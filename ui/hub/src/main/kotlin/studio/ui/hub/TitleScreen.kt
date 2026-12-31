@@ -18,8 +18,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import studio.kernel.Lexicon
 import studio.kernel.TitleId
+import studio.script.model.words.P59Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.BottomSheet
 import studio.ui.kit.components.DialogAction
@@ -35,15 +39,18 @@ import studio.ui.kit.components.resetProgressDialog
 import studio.ui.kit.icons.Icons
 
 @Composable
+@Suppress("LongParameterList")
 public fun TitleScreen(
     title: HubTitle,
     onBack: () -> Unit,
     onPlay: (TitleId) -> Unit,
     onRestart: (TitleId) -> Unit,
     onReset: (TitleId) -> Unit,
+    onAgain: (TitleId) -> Unit = onPlay,
 ) {
     var dialog by remember(title.id) { mutableStateOf<Overlay?>(null) }
     val dismiss = { dialog = null }
+    val words = Studio.lexicon
     val menu = {
         dialog =
             BottomSheet("Story options") {
@@ -57,8 +64,13 @@ public fun TitleScreen(
                 })
             }
     }
-    LaunchSurface(title, title.entry.banner ?: title.entry.cover, onPlay) { launch, origin ->
-        TitlePage(title, onBack, launch, menu, dialog, dismiss, origin)
+    val begin = if (title.finished) onAgain else onPlay
+    LaunchSurface(title, title.entry.banner ?: title.entry.cover, begin) { launch, origin ->
+        // One evening is only told anew. What several evenings have left behind is his, so he is asked before it goes.
+        val again = if (title.episodes.size > FIRST) ({ dialog = resetDialog(title, dismiss, launch) }) else launch
+        TitlePage(title, onBack, if (title.finished) again else launch, menu, dialog, dismiss, origin) { number ->
+            if (number == FIRST) again() else dialog = notAloneDialog(title, number, words, dismiss, again)
+        }
     }
 }
 
@@ -84,6 +96,21 @@ internal fun restartDialog(
         secondary = DialogAction("Cancel", dismiss),
     )
 
+/** An evening in the middle stands on the choices before it. It says so, and offers the way that there is. */
+private fun notAloneDialog(
+    title: HubTitle,
+    number: Int,
+    words: Lexicon,
+    dismiss: () -> Unit,
+    again: () -> Unit,
+): SystemDialog =
+    SystemDialog(
+        title = title.episodes[number.dec()].name,
+        body = words.text(P59Words.NOT_ALONE),
+        confirm = DialogAction(words.text(P59Words.PLAY_AGAIN), again),
+        secondary = DialogAction("Cancel", dismiss),
+    )
+
 @Composable
 @Suppress("LongParameterList")
 internal fun TitlePage(
@@ -94,6 +121,7 @@ internal fun TitlePage(
     dialog: Overlay?,
     onDismiss: () -> Unit,
     origin: Modifier = Modifier,
+    onEpisode: (Int) -> Unit = {},
 ) {
     val d = Studio.dimens
     val colors = Studio.colors
@@ -126,13 +154,32 @@ internal fun TitlePage(
                         )
                     }
                 }
-                val action = if (title.started && !title.finished) "Continue" else "Play"
-                PrimaryButton(action, onPlay, Modifier.fillMaxWidth(), enabled = title.episodes.isNotEmpty())
+                PrimaryButton(title.action(), onPlay, Modifier.fillMaxWidth(), enabled = title.episodes.isNotEmpty())
                 Text("Episodes", style = Studio.type.header)
-                for (index in title.episodes.indices) EpisodeRow(title, index)
+                for (index in title.episodes.indices) PlayedRow(title, index, onEpisode)
             }
         }
     }
+}
+
+@Composable
+private fun HubTitle.action(): String =
+    when {
+        finished -> Studio.lexicon.text(P59Words.PLAY_AGAIN)
+        started -> "Continue"
+        else -> "Play"
+    }
+
+/** Behind the end every evening is a button. Before it the one button above goes on with the story. */
+@Composable
+private fun PlayedRow(
+    title: HubTitle,
+    index: Int,
+    onEpisode: (Int) -> Unit,
+) {
+    if (!title.finished) return EpisodeRow(title, index)
+    val again = Studio.lexicon.text(P59Words.PLAY_AGAIN)
+    Pressable({ onEpisode(index.inc()) }, Modifier.semantics { onClick(again, null) }) { EpisodeRow(title, index) }
 }
 
 @Composable
@@ -169,6 +216,7 @@ private fun EpisodeRow(
     }
 }
 
+private const val FIRST = 1
 private const val DIGITS = 2
 private const val FULL = 1f
 private const val BANNER = 132

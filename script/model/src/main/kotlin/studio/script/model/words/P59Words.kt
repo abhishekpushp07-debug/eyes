@@ -79,6 +79,10 @@ public object P59Words {
     public const val WORD_SHORT: String = "paper.bar.short"
     public const val THIS_BAR: String = "paper.bar.use"
 
+    /** On the page of a title that he has played to its end. */
+    public const val PLAY_AGAIN: String = "paper.again"
+    public const val NOT_ALONE: String = "paper.again.alone"
+
     internal val words =
         PhaseWords(
             "paper.",
@@ -268,5 +272,12 @@ public object P59Words {
                     "{word} is too short by {count}",
                 ),
             THIS_BAR to Line("Yeh patti chuno", "यह पट्टी चुनो", "Use this bar"),
+            PLAY_AGAIN to Line("Phir se khelo", "फिर से खेलो", "Play again"),
+            NOT_ALONE to
+                Line(
+                    "Yeh pehle ke hisson par tika hai, isliye akele nahi khela ja sakta.",
+                    "यह पहले के हिस्सों पर टिका है, इसलिए अकेले नहीं खेला जा सकता।",
+                    "This one builds on what came before it, so it can't be played alone.",
+                ),
         )
 }

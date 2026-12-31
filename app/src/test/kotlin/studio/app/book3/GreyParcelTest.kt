@@ -8,11 +8,13 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.app.ActivityFrames
 import studio.app.FrameApp
+import studio.app.RootState
 import studio.app.SliceAudio
 import studio.app.SlicePlayer
 import studio.app.action
 import studio.app.labels
 import studio.engine.session.SessionStatus
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /** "The Grey Parcel" on the phone that a player holds: library, notices, all six papers, the card he won, the end. Nothing here knows an option. */
@@ -39,11 +41,23 @@ internal class GreyParcelTest {
                 player.advanceUntil("$form is taken") { player.state.interaction?.index != question }
             }
             player.goOn("the end") { player.state.status == SessionStatus.EPISODE_ENDED }
+            player.playsItAgain()
         }
 
     private companion object {
         const val BRIGHT = 100f
         const val BOTH = 2
+        const val NEW = 0
+
+        /** The end is not a dead end: behind it he can have the whole evening once more. */
+        fun SlicePlayer.playsItAgain() {
+            say("Continue")
+            say("Play again")
+            advanceUntil("the first evening") { host.state.value is RootState.InTitle && host.title.value != null }
+            reachDecision()
+            assertEquals(NEW, state.committedInputs)
+            assertEquals(NEW, state.interaction?.index)
+        }
 
         fun SlicePlayer.putDownTheWholePage() {
             say("Evidence items")

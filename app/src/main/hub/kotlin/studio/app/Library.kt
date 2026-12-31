@@ -142,7 +142,9 @@ private fun LibraryPage(
         }
 
         title != null -> {
-            TitleScreen(title, close, controller::open, controller::restartEpisode, controller::reset)
+            TitleScreen(title, close, controller::open, controller::restartEpisode, controller::reset) {
+                controller.open(it, host::playAgain)
+            }
         }
 
         else -> {
