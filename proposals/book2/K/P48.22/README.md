@@ -94,6 +94,13 @@ and its buttons and draws, then opens the replacement with a copy of both active
 A retired route cannot save, replace, navigate or publish. Drop a null draw. Read controls
 and request a handoff only on the live route. Never give navigation the raw gate.
 
+For a delayed exit, enqueue the result of queueExit(). A route can survive several
+explicit replays. A retained route method used to take the next replay's return to
+title when it ran late. Each request now captures one gate and runs once. Restore,
+Replay and handoff retire old requests. A refused request leaves the menu and any
+pending exit untouched. If blocked, schedule a fresh request after both interruptions
+clear. Navigate only on a non-null result. An ordinary save keeps the request valid.
+
 This is a serialized in-memory verification host. Production must enforce one live owner,
 supply current interruptions on restart and persist the latest title record and delivery.
 Stale records, crashes, durable navigation and Android lifecycle wiring remain open.

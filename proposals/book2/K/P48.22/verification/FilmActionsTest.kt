@@ -62,9 +62,17 @@ private class FilmRoute private constructor(
         film.interrupt(reason, active)
     }
 
-    fun takeExit() = if (retired) null else film.takeExit()?.also {
-        actions.invalidate()
-        delivered = true
+    // A route can outlive several gates. Capture this one now and consume the request even on refusal.
+    fun queueExit(): () -> FilmExit? {
+        var pending: FilmGate? = film
+        return {
+            val gate = pending
+            pending = null
+            if (retired || gate !== film) null else film.takeExit()?.also {
+                actions.invalidate()
+                delivered = true
+            }
+        }
     }
 
     fun queueControls(): () -> List<ClipButton>? {
@@ -86,6 +94,8 @@ private class FilmRoute private constructor(
 }
 
 class FilmActionsTest {
+    private fun FilmRoute.takeExit() = queueExit()()
+
     private fun replayOffer(): FilmRoute = with(FilmRoute()) {
         button("Skip").activate()
         assertEquals(FilmExit.BEGIN_EPISODE, takeExit())
@@ -117,7 +127,7 @@ class FilmActionsTest {
 
     @Test fun aPendingReturnTransfersOnceEvenIfTheOldHostDrainsItsQueue() = with(replayOffer()) {
         button("Skip").activate()
-        val drain = ::takeExit
+        val drain = queueExit()
         val fresh = handoff()
         assertEquals(listOf(null, FilmExit.RETURN_TO_TITLE, null), listOf(drain(), fresh.takeExit(), fresh.takeExit()))
     }
@@ -314,6 +324,55 @@ class FilmActionsTest {
         assertEquals(FilmExit.RETURN_TO_TITLE, takeExit())
         replay.activate()
         assertEquals(FilmPhase.CLOSED, phase)
+        assertNull(takeExit())
+    }
+
+    @Test fun delayedExitCannotTakeTheNextReplayOnTheSameRoute() = with(FilmRoute()) {
+        button("Skip").activate()
+        var late = queueExit()
+        assertEquals(FilmExit.BEGIN_EPISODE, takeExit())
+        repeat(2) {
+            button("Replay").activate()
+            assertEquals(FilmView.InProgress(0, true), view)
+            button("Skip").activate()
+            val draw = queueControls()
+            val fresh = queueExit()
+            assertNull(late())
+            assertTrue(checkNotNull(draw()).isEmpty())
+            late = queueExit()
+            assertEquals(FilmExit.RETURN_TO_TITLE, fresh())
+            assertNull(fresh())
+            assertNull(takeExit())
+        }
+        assertNull(late())
+    }
+
+    @Test fun restoringAClosedVisitRetiresItsQueuedReturn() {
+        for (next in listOf(sampleFilm, sampleFilm.copy(version = "v2"), null)) with(replayOffer()) {
+            button("Skip").activate()
+            val stale = queueExit()
+            restore(next)
+            val fresh = queueExit()
+            assertNull(stale())
+            assertEquals(false, checkNotNull(save()).visit.delivered)
+            assertEquals(FilmExit.RETURN_TO_TITLE, fresh())
+            assertTrue(checkNotNull(save()).visit.delivered)
+            assertNull(takeExit())
+        }
+    }
+
+    @Test fun blockedAttemptsCannotBeReusedWhenTheLastBlockerClears() = with(replayOffer()) {
+        button("Skip").activate()
+        FilmInterruption.entries.forEach { interrupt(it, true) }
+        val blocked = queueExit()
+        assertNull(blocked())
+        interrupt(FilmInterruption.CALL, false)
+        val stillBlocked = queueExit()
+        assertNull(stillBlocked())
+        interrupt(FilmInterruption.BACKGROUND, false)
+        assertNull(blocked())
+        assertNull(stillBlocked())
+        assertEquals(FilmExit.RETURN_TO_TITLE, takeExit())
         assertNull(takeExit())
     }
 }
