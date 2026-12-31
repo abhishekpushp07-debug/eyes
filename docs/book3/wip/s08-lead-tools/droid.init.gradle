@@ -1,0 +1,20 @@
+allprojects { p ->
+  p.afterEvaluate {
+    if (p.path in [":media", ":surfaces", ":app"]) p.tasks.register("printDroid") {
+      dependsOn(p.tasks.matching { it.name == "testDebugUnitTest" }.collect { t -> t.taskDependencies })
+      notCompatibleWithConfigurationCache("prints")
+      doLast {
+        def t = p.tasks.getByName("testDebugUnitTest")
+        def d = new File(System.getenv("S08_D")); d.mkdirs(); def n = p.name
+        new File(d, "cp_${n}.txt").text = t.classpath.asPath
+        new File(d, "args_${n}.txt").text = (t.allJvmArgs + t.systemProperties.collect { k, v -> "-D$k=$v".toString() }).join("\n")
+        new File(d, "java_${n}.txt").text = t.javaLauncher.get().executablePath.asFile.path + "\n" + t.workingDir + "\n" + t.maxHeapSize
+        def c = p.tasks.getByName("compileDebugKotlin")
+        new File(d, "main_${n}.txt").text = c.destinationDirectory.get().asFile.path + "\n" + c.libraries.files.join(":") + "\n" + c.pluginClasspath.files.join(":")
+        def u = p.tasks.getByName("compileDebugUnitTestKotlin")
+        new File(d, "test_${n}.txt").text = u.destinationDirectory.get().asFile.path + "\n" + u.libraries.files.join(":") + "\n" + u.pluginClasspath.files.join(":")
+        new File(d, "free_${n}.txt").text = c.compilerOptions.freeCompilerArgs.get().join("\n")
+      }
+    }
+  }
+}

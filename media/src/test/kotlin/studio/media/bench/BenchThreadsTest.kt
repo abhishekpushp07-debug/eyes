@@ -99,6 +99,26 @@ class BenchThreadsTest {
         givenBack()
     }
 
+    /** He presses Play in the very moment in which the thread lies down. A press that is lost is a key that does nothing. */
+    @Test
+    fun anOrderThatComesWhileItLiesDownIsNotSleptThrough() {
+        val threads = BenchThreads({ cache }, { null }, emptyList())
+        val again = CountDownLatch(2)
+        val work =
+            object : TapeWork {
+                override fun fill(out: ByteBuffer) = TapeStep.REST.also { again.countDown() }
+
+                override fun after(step: TapeStep) {
+                    if (again.count > 0) threads.wake()
+                }
+            }
+        threads.start(work) { fails++ }
+        assertTrue(again.await(5, TimeUnit.SECONDS), "it looks once more before it sleeps")
+        threads.close()
+        ends()
+        assertEquals(0, fails)
+    }
+
     /** Without a recording nobody else can wake it. */
     @Test
     fun closingWakesTheOneThatSleeps() {

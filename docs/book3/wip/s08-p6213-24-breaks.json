@@ -389,5 +389,110 @@
    "{ it.knowsPull }) { it.copy(knowsPull = true) }",
    "{ it.knowsPull }) { it.copy(knowsFaders = true) }"
   ]
+ ],
+ "m13_own": [
+  [
+   [
+    "media/src/main/kotlin/studio/media/bench/BenchThreads.kt",
+    "runCatching(work).exceptionOrNull() ?: return",
+    "runCatching(work).exceptionOrNull() as? IOException ?: return"
+   ]
+  ],
+  [
+   [
+    "media/src/main/kotlin/studio/media/bench/LayerPcm.kt",
+    "while (sound.hasRemaining()) at += into.write(sound, at)",
+    "val _ = runCatching { while (sound.hasRemaining()) at += into.write(sound, at) }"
+   ]
+  ],
+  [
+   [
+    "media/src/main/kotlin/studio/media/bench/BenchThreads.kt",
+    "                wake.drainPermits()\n",
+    ""
+   ],
+   [
+    "media/src/main/kotlin/studio/media/bench/BenchThreads.kt",
+    "if (step != TapeStep.SOUND) wake.acquire()",
+    "if (step != TapeStep.SOUND) wake.also { it.drainPermits() }.acquire()"
+   ]
+  ],
+  [
+   [
+    "media/src/main/kotlin/studio/media/bench/BenchTrack.kt",
+    "if (!released) track.setVolume(gain)",
+    "track.setVolume(gain)"
+   ]
+  ],
+  [
+   [
+    "media/src/main/kotlin/studio/media/bench/TrackTransport.kt",
+    "listOf(BenchPair.ROOM)) }",
+    "listOf(BenchPair.ROOM - 1)) }"
+   ]
+  ],
+  [
+   [
+    "media/src/main/kotlin/studio/media/bench/TrackTransport.kt",
+    "if (news == told) return",
+    "if (news.second == told?.second) return"
+   ]
+  ],
+  [
+   [
+    "media/src/main/kotlin/studio/media/audio/TitleSound.kt",
+    "if (focusHeld == true) return true",
+    "focusHeld?.let { return it }"
+   ]
+  ],
+  [
+   [
+    "media/src/main/kotlin/studio/media/audio/TitleSound.kt",
+    "return null.also { voice.cancel() }",
+    "return null"
+   ]
+  ],
+  [
+   [
+    "media/src/main/kotlin/studio/media/bench/HeardAgain.kt",
+    "audible && focusHeld != false",
+    "audible"
+   ]
+  ],
+  [
+   [
+    "media/src/main/kotlin/studio/media/audio/TitleSound.kt",
+    "focusHeld = focusHeld?.takeIf { !it } // A refusal stands until somebody asks again.",
+    "focusHeld = null"
+   ]
+  ],
+  [
+   [
+    "media/src/main/kotlin/studio/media/bench/BenchPlayer.kt",
+    "        if (want.under == null) speak()\n",
+    "        if (want.under == null && speech == null && !mute) speak()\n"
+   ]
+  ],
+  [
+   [
+    "media/src/main/kotlin/studio/media/bench/BenchPlayer.kt",
+    "        drop()\n        pause()",
+    "        pause()"
+   ]
+  ],
+  [
+   [
+    "media/src/main/kotlin/studio/media/bench/BenchThreads.kt",
+    "        source.pcm.open(cache())\n        val file = read(source.file)?.use(InputStream::readBytes) ?: throw IOException(\"No file\")\n        LayerDecoder(source.pcm, source.channels) { closed }.decode(file)",
+    "        val file = read(source.file)?.use(InputStream::readBytes) ?: throw IOException(\"No file\")\n        source.pcm.open(cache())\n        LayerDecoder(source.pcm, source.channels) { closed }.decode(file)"
+   ]
+  ],
+  [
+   [
+    "media/src/main/kotlin/studio/media/audio/TitleSound.kt",
+    "                    if (event == FocusChange.PERMANENT_LOSS) focusHeld = null\n",
+    ""
+   ]
+  ]
  ]
 }

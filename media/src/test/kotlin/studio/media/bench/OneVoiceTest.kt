@@ -138,5 +138,39 @@ internal class OneVoiceTest {
         repeat(3) { asked() }
         assertEquals(ClipPhase.PLAYING to true, bench.state.value.run { phase to mute })
         assertEquals(emptyList(), heard())
+        shadowOf(sound.app.getSystemService(AudioManager::class.java))
+            .setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
+        bench.pause()
+        bench.play()
+        assertEquals(listOf("bench"), heard(), "the call is over, and he asks again")
+    }
+
+    /** The strip is his while he holds it, whatever the phone does meanwhile. The next touch asks for the voice again. */
+    @Test
+    fun aCallOrAPulledPlugUnderTheFingerLeavesItTheStripAndTheNextTouchIsHeard() {
+        val calls = { focus(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) } to { focus(AudioManager.AUDIOFOCUS_GAIN) }
+        for ((comes, goes) in listOf(calls, sound::unplug to sound::headphones)) {
+            bench.drag(3_000L)
+            assertEquals(listOf("bench"), heard())
+            comes()
+            assertEquals(emptyList(), heard())
+            bench.drag(3_400L)
+            assertEquals(emptyList(), heard())
+            assertEquals(
+                3_400L to true,
+                bench.positionMs to bench.state.value.mute,
+                "it goes along and says why it is silent",
+            )
+            goes()
+            asked()
+            bench.drag(3_500L)
+            assertEquals(emptyList(), heard(), "nothing bursts out under a finger that looks")
+            bench.drop()
+            asked()
+            assertEquals(ClipPhase.PAUSED to false, bench.state.value.run { phase to mute })
+            bench.drag(3_600L)
+            assertEquals(listOf("bench"), heard())
+            bench.drop()
+        }
     }
 }
