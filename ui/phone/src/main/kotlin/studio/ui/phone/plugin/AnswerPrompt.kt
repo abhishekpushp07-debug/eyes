@@ -2,11 +2,14 @@ package studio.ui.phone.plugin
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -17,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -75,7 +79,11 @@ public class AnswerPrompt internal constructor() {
         Show(null)
     }
 
-    /** Use a side-effect-free check of the original selection at the instant of confirmation. */
+    /**
+     * Use a side-effect-free check of the original selection at the instant of confirmation.
+     * In large letters on a small glass the row comes below the edge of a page that scrolls, and nothing would say so. Each
+     * choice brings it up.
+     */
     @Composable
     public fun Show(current: (() -> Boolean)?) {
         val offer = pending ?: return
@@ -85,20 +93,27 @@ public class AnswerPrompt internal constructor() {
             delay(timeout)
             ready = true
         }
+        val row = remember { BringIntoViewRequester() }
+        LaunchedEffect(offer) {
+            withFrameNanos {}
+            row.bringIntoView()
+        }
         PageBackHandler { if (pending === offer) pending = null }
         val style = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
-        answerLineContent(
-            { itemPreview(offer.preview, style, it) },
-            Studio.lexicon.text(LexKeys.DECISION_CONFIRM),
-            style,
-            ready,
-        ) {
-            if (active && pending === offer && (current == null || current())) {
-                pending = null
-                offer.submit()
-                true
-            } else {
-                false
+        Box(Modifier.bringIntoViewRequester(row), propagateMinConstraints = true) {
+            answerLineContent(
+                { itemPreview(offer.preview, style, it) },
+                Studio.lexicon.text(LexKeys.DECISION_CONFIRM),
+                style,
+                ready,
+            ) {
+                if (active && pending === offer && (current == null || current())) {
+                    pending = null
+                    offer.submit()
+                    true
+                } else {
+                    false
+                }
             }
         }
     }
