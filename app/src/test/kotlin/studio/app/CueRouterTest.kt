@@ -50,8 +50,9 @@ internal class CueRouterTest {
     }
 
     // A message in front of his eyes needs no touch. The page of a call gives each ring its own touch, with the sound,
-    // and the ring at the other end cannot be felt: a touch from here would be a second one, or a wrong one.
-    private val untouched = setOf(Sounds.receive, Sounds.ring, Sounds.ringback)
+    // and the ring at the other end cannot be felt: a touch from here would be a second one, or a wrong one. The room of a
+    // hearing does the same with a paper that lands: its knock and its one tick come together from there (HushTest).
+    private val untouched = setOf(Sounds.receive, Sounds.ring, Sounds.ringback, Sounds.paper)
 
     private val calls = mutableListOf<String>()
     private val target =
