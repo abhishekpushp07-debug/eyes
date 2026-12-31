@@ -109,6 +109,13 @@ restore, handoff and interruptions retire pending samples. After Resume register
 fresh callbacks. A save or redraw keeps them valid. Immediate `route.position(ms)`
 calls still use P48.21's playing, range and forward-progress checks.
 
+For completion, register the callback returned by `route.queueCompletion()` when
+playback starts. Looking up the gate on delivery could close a later Replay.
+Even a bound `film::ended` could close the same visit after an interruption and
+Resume. Like a position sample, a completion belongs to one uninterrupted stretch
+of playback. Register again after Resume. Only a current completion closes the
+film and retires the menu and pending draw. Deliver the exit through `queueExit()`.
+
 This is a serialized in-memory verification host. Production must enforce one live owner,
 supply current interruptions on restart and persist the latest title record and delivery.
 Stale records, crashes, durable navigation and Android lifecycle wiring remain open.

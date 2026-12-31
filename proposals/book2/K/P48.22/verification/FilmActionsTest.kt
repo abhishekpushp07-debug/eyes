@@ -36,18 +36,33 @@ private class FilmRoute private constructor(
 
     private var playback = Any()
 
-    // Read once per sample. Even a rejected sample consumes its callback.
+    // A visit can pause and resume without replacing its gate. Bind both identities at registration.
+    private fun playbackEvent(): () -> FilmGate? {
+        if (retired || phase != FilmPhase.PLAYING) return { null }
+        val interval = playback
+        var pending: FilmGate? = film
+        return {
+            val gate = pending
+            pending = null
+            if (!retired && gate === film && interval === playback && phase == FilmPhase.PLAYING) gate else null
+        }
+    }
+
     val position: (Long) -> Unit
         get() {
-            if (retired || phase != FilmPhase.PLAYING) return {}
-            val interval = playback
-            var pending: FilmGate? = film
-            return { ms ->
-                val gate = pending
-                pending = null
-                if (!retired && gate === film && interval === playback) gate.position(ms)
+            val current = playbackEvent()
+            return { ms -> current()?.position(ms) }
+        }
+
+    fun queueCompletion(): () -> Unit {
+        val current = playbackEvent()
+        return {
+            current()?.let { gate ->
+                gate.ended()
+                actions.invalidate()
             }
         }
+    }
 
     fun save() = if (retired) null else owner.save(film)
 
@@ -467,5 +482,68 @@ class FilmActionsTest {
         assertEquals(FilmView.InProgress(700, false), view)
         skip.activate()
         assertEquals(FilmExit.BEGIN_EPISODE, takeExit())
+    }
+
+    @Test fun aCompletionBeforeSkipCannotCloseTheReplay() = with(FilmRoute()) {
+        val stale = queueCompletion()
+        button("Skip").activate()
+        assertEquals(FilmExit.BEGIN_EPISODE, takeExit())
+        button("Replay").activate()
+        position(100)
+        val finish = queueCompletion()
+        val draw = queueControls()
+        stale()
+        stale()
+        assertEquals(FilmView.InProgress(100, true), checkNotNull(save()).visit.view)
+        assertNull(takeExit())
+        assertEquals(listOf("Skip"), checkNotNull(draw()).map { it.name })
+        val late = queueControls()
+        finish()
+        assertNull(late())
+        assertEquals(FilmExit.RETURN_TO_TITLE, takeExit())
+        val replay = button("Replay")
+        finish()
+        assertNull(takeExit())
+        replay.activate()
+        assertEquals(FilmView.InProgress(0, true), view)
+    }
+
+    @Test fun onlyPlaybackAfterResumeCanCompleteTheSameVisit() {
+        for (first in FilmInterruption.entries) with(FilmRoute()) {
+            val second = FilmInterruption.entries.single { it != first }
+            val stale = queueCompletion()
+            interrupt(first, true)
+            interrupt(second, true)
+            val blocked = queueCompletion()
+            interrupt(first, false)
+            interrupt(second, false)
+            val offered = queueCompletion()
+            button("Resume").activate()
+            val finish = queueCompletion()
+            position(100)
+            stale()
+            blocked()
+            offered()
+            assertEquals(FilmView.InProgress(100, false), checkNotNull(save()).visit.view)
+            assertNull(takeExit())
+            finish()
+            finish()
+            assertEquals(FilmExit.BEGIN_EPISODE, takeExit())
+            assertNull(takeExit())
+        }
+    }
+
+    @Test fun restorationAndHandoffRetireCompletionsEvenAtTheSamePosition() {
+        for (transfer in listOf(false, true)) with(FilmRoute()) {
+            val old = queueCompletion()
+            val receiver = if (transfer) handoff() else apply { restore() }
+            receiver.button("Resume").activate()
+            old()
+            assertEquals(FilmView.InProgress(0, false), view)
+            assertNull(receiver.takeExit())
+            receiver.queueCompletion()()
+            assertEquals(FilmExit.BEGIN_EPISODE, receiver.takeExit())
+            assertNull(receiver.takeExit())
+        }
     }
 }
