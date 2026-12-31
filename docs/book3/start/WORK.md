@@ -49,7 +49,7 @@ The rule of 171 holds for every hand-in: who calls it in the real app, what it s
 | S06 | c5ac16e09 | P58.17: a conversation as the last page while she rings, is it the test or the phone; it frees P58.18; a test that his own phone gets no visit while he holds hers; then what is left of 58 and 66 |
 | S07 | see its page; JOIN f3933e26a | P59.13: a test in `:app` that notices when no typed page reaches a table (`p59` has no such question yet); with it the accepted P59.17 is done; P59.19 broken by S15 (`wip/s07-stop/scripts/b19.py`), then P59.20; P59.18, .19, .21 to .23 (`wip/s07-stop/b2-open.patch`: names under a black bar, an empty page that says nothing) |
 | S08 | 22c354d8f | P62.14 to .20 with the breaks of S10, P62.22 to .24, P62.21 with its two patches; what the bench loses at a kill (144); a helper plays `p59` when S13's wall is joined |
-| S09 | d4250b0ce or newer | P63.13, P63.18 (P63.19, then P63.11); the Android modules, then its JOIN |
+| S09 | d4250b0ce | (first the owner's yes in its session, see below) P63.13, P63.18 (P63.19, then P63.11); the Android modules, then its JOIN |
 | S10 | 9aa56b2eb | P64.16 and P64.12 from their last run, both a patch; `:app`, `:apps:calls`, `:ui:phone` whole for a JOIN; P64.04 broken by S08; P64.07 (P64.11 waits), P64.02 (P64.03), the road on which no phone rings |
 | S11 | 12f8634ed | P65.14 (a sentence that contradicts itself, two false yes; a deadline before the first window; an order that ends with no option); P75.02 and P75.04 as commits of their own with their blocks; then P65.08, .09, .12, .13 with their breaks |
 | S12 | 870e60c3c | P67.15, then .18, .20, .17; S07's P59.11 and .12 broken; then the machinery of 74 |
@@ -79,6 +79,8 @@ The rule of 171 holds for every hand-in: who calls it in the real app, what it s
 
 ## What waits for the owner
 
+- **S09 reads no message since 06:30 UTC on 31 December:** its question whether it may read the notifications was declined in its session, so it stands still and asks for his yes ("Read the message"). Nothing of it is lost. Until he presses it, no order reaches S09, also not on 5 January, and nobody goes around that.
+- "Haan, ye test run chala do", typed in the sessions of S02 and S14: they may not start a whole run by themselves.
 - A real Android phone for one evening: nothing of Book 3 has run on one. All rows `pending-device` hang on it.
 - The final story, for the seven phases above. Two readers who speak Hindi and Hinglish from home.
 - In the old account the permission check refused test runs in three sessions. The new sessions may meet the same. `HANDBOOK.md`, section 8.
