@@ -1,8 +1,11 @@
 """P47.22 draft. Print a plan or render staged, synthetic observations in memory."""
+import ast
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
+import os
+from pathlib import Path
 import re
 import sys
 
@@ -133,9 +136,64 @@ def claims(drivers=DRIVERS):
     return owners
 
 
+def check_inventory(reference):
+    # Read literal declarations only. Importing the Book 1 collector would load device code.
+    tree = ast.parse((Path(reference) / 'tools/device/bench_all.py').read_bytes())
+    declarations = {}
+    for node in tree.body:
+        if not isinstance(node, ast.Assign) or len(node.targets) != 1:
+            continue
+        name = getattr(node.targets[0], 'id', None)
+        if name not in ('DRIVERS', 'ROWS', 'HOST'):
+            continue
+        value = ast.literal_eval(node.value)
+        if name in declarations or type(value) is not (list if name == 'HOST' else dict):
+            raise ValueError(f'Invalid Book 1 declaration {name}')
+        if name != 'HOST' and (len(value) != len(node.value.keys)
+                               or not all(type(v) is str and v.strip() for v in value.values())):
+            raise ValueError(f'Duplicate or invalid Book 1 entry in {name}')
+        declarations[name] = value
+    inherited = [driver for driver, _ in DRIVERS if '/' not in driver]
+    if [f'{driver}.sh' for driver in declarations['DRIVERS']] != inherited:
+        raise ValueError('Book 1 driver order disagrees with plan')
+    rows = {key for key, driver in claims().items() if driver in inherited and any(BUDGETS[key])}
+    if rows != declarations['ROWS'].keys():
+        raise ValueError('Book 1 budget rows disagree with plan')
+    host = declarations['HOST']
+    if any(type(row) is not tuple or len(row) != 3 or not all(type(s) is str and s.strip() for s in row)
+           for row in host):
+        raise ValueError('Malformed Book 1 host check')
+    labels = ['Base download' if label == 'Base without titles' else label for _, label, _ in OTHER[:9]]
+    if [row[0] for row in host] != labels:
+        raise ValueError('Book 1 host checks disagree with plan')
+
+    root = Path(__file__).resolve().parents[3]
+    planned = {driver for driver, _ in DRIVERS if '/' in driver}
+    required = {name for name in planned if name.startswith(('P47.', 'P48.', 'P49.'))}
+    classes = {'P47.07/BaselineProfileBook2': 'P47.07/profiles.sh',
+               'P47.16/StressBenchmark': 'P47.16/bench-stress.sh', 'P48.24/ClipBenchmark': CLIP_DRIVER}
+    scripts = {f'{p.parents[2].name}/{p.name}' for p in root.glob('P??.??/tools/device/*.sh')
+               if p.is_file() and (p.name.startswith('bench-') or p.name in ('profiles.sh', 'battery.sh'))
+               and p.name != 'bench-all.sh'}
+    entries = [f'{p.relative_to(root).parts[0]}/{p.stem}'
+               for p in root.glob('P??.??/benchmark/src/androidTest/kotlin/**/*.kt')
+               if p.is_file() and (p.stem.endswith('Benchmark') or p.stem == 'BaselineProfileBook2')]
+    sources = set(entries)
+    if len(sources) != len(entries):
+        raise ValueError('Duplicate Book 2 benchmark name within a pocket')
+    missing = (required - scripts) | (classes.keys() - sources)
+    unknown = (scripts - planned) | (sources - classes.keys() - planned)
+    if missing or unknown or not set(classes.values()) <= scripts:
+        raise ValueError(f'Book 2 missing {sorted(missing)}, unclaimed {sorted(unknown)}')
+    return f'Book 1 declarations checked · {len(scripts)} Book 2 scripts and {len(sources)} Kotlin names only'
+
+
 def plan():
     claims()
+    reference = os.environ.get('BOOK1_REF')
+    inventory = check_inventory(reference) if reference is not None else 'Preview only · inventories unchecked'
     yield 'DRY RUN ONLY · no collection · target order ' + ' / '.join(TIERS)
+    yield inventory
     for index, (driver, keys) in enumerate(DRIVERS):
         if index:
             yield f'cool down {COOLDOWN_SECONDS} s or longer until baseline'
@@ -492,7 +550,10 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=()):
 
 if __name__ == '__main__':
     if sys.argv[1:] == ['--dry-run']:
-        print(*plan(), sep='\n')
+        try:
+            print(*plan(), sep='\n')
+        except (KeyError, OSError, SyntaxError, TypeError, ValueError) as error:
+            sys.exit(f'Inventory: {error}')
     elif sys.argv[1:] == ['--template']:
         print(numbers([], []), end='')
     else:

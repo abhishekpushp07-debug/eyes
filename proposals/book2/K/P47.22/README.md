@@ -9,11 +9,21 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The 44 tests need sibling drafts P47.23, P48.24 and P48.06. The plan checks read the reference's
-`tools/device/bench_all.py` declarations and the Floor and Reference
+The 45 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
+A standalone preview labels its inventory unchecked. For the inventory check, use run.sh or
+set BOOK1_REF to the absolute reference root before invoking the same dry run.
+The checked plan reads literal driver names in order, scored row keys and host labels from
+`tools/device/bench_all.py` without importing it. Tests also compare Floor and Reference
 budgets in `docs/book1/slice.toml`. The runner checks shell syntax, saves a dry plan and compares
 the blank report against `--template`. This projection never invokes the inherited collector.
 Keep that collector, its observations, regression baselines and reports intact at integration.
+
+The checked preview expects four K scripts and three Android test source names among
+sibling drafts. It rejects unplanned bench-*.sh, profiles.sh, battery.sh and *Benchmark.kt
+names, duplicate benchmark names in one pocket, missing K entries and malformed inherited
+declarations before printing any stage.
+These are filename checks. They cannot verify implementations, the other 14 Book 2 routes,
+or the completeness of the final budget table. Every adapter and physical run stays open.
 
 ## How to read the plan
 
