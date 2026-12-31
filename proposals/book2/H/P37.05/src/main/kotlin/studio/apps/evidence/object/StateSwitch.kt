@@ -25,7 +25,6 @@ internal class StateSwitch(
     private val initial = pose.state ?: states.firstOrNull()?.id
     private val valid = asset.isNotBlank() && pose.valid() && initial in catalog && states.size == catalog.size &&
         states.all { it.id.isNotBlank() && it.label.isNotBlank() } &&
-        states.distinctBy { it.label.trim() }.size == states.size &&
         catalog.values.all { it.isNotEmpty() && it.distinctBy(Still::id).size == it.size }
     val choices = if (valid) states.map { Choice(it.id, it.label) } else emptyList()
     private var current = if (valid) Frame(asset, layer(pose.copy(state = initial))) else null

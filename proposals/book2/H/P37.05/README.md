@@ -2,6 +2,10 @@
 
 Use one StateSwitch per open question. Supply validated bound states in order,
 resolved labels and pickable stills. Use the same object ID for every layer.
+Key segments and selections by state ID. Distinct IDs may share a nonblank
+label. Preserve the exact supplied text and order. P37.23 requires distinct
+accessible labels. Keep the existing accessible detail fallback until
+the host can distinguish these choices with approved wording.
 A missing initial state defaults to the first. A null frame leaves the existing
 2D detail in charge. A stills-only open never needs a viewer.
 
@@ -18,7 +22,7 @@ taps against the latest displayed frame. Supply its normalized x and resolve
 the visible layer through the existing pick or region lookup. Only the object
 and hotspot reach submit. Close on exit.
 
-Seven synthetic JVM tests cover frame data including the four shot states.
+Eight synthetic JVM tests cover frame data including the four shot states.
 Actual controls, renderer integration, question replay and StateSwitchShots
 goldens remain open. Preserve CAST-01, level zero, 2D fallback and all holds.
 

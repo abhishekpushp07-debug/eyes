@@ -99,10 +99,31 @@ class StateSwitchTest {
         assertEquals("near", w.frame(220)!!.shown.still)
     }
 
-    @Test fun ambiguousOrIncompleteCatalogReturnsToDetail() {
+    @Test fun repeatedLabelsKeepBoundIdsThroughViewerLoss() {
+        for (label in listOf("T0", " T0 ")) {
+            val v = StateSwitch("p", listOf(first, second.copy(label = label)), a, true)
+            assertEquals(listOf("z" to "T0", "a" to label), v.choices.map { it.id to it.label })
+            assertFalse(v.select(label))
+            assertTrue(v.select("a"))
+            v.frame(110)
+            v.useStills()
+            val mid = v.frame()!!
+            assertEquals("0", mid.shown.still)
+            assertEquals("3", mid.incoming!!.still)
+            assertEquals("a", v.frame(220)!!.shown.pose.state)
+            assertTrue(v.select("z"))
+            assertEquals("0", v.frame(220)!!.shown.still)
+        }
+    }
+
+    @Test fun invalidOrIncompleteCatalogReturnsToDetail() {
         val broken = second.copy(stills = listOf(Still("wrong", a), Still("bad", b.copy(distance = Float.NaN))))
-        for (rows in listOf(emptyList(), listOf(first, first), listOf(first, broken),
-            listOf(first, second.copy(label = " T0 ")))) {
+        val repeatedStill = second.copy(stills = List(2) { second.stills.first() })
+        val blankId = State(" ", "T1", listOf(Still("2", b.copy(state = " "))))
+        for (rows in listOf(
+            emptyList(), listOf(first, first.copy(label = "T1")), listOf(first, broken),
+            listOf(first, repeatedStill), listOf(first, blankId), listOf(first, second.copy(label = " ")),
+        )) {
             val v = StateSwitch("p", rows, a, true)
             assertTrue(v.choices.isEmpty())
             assertNull(v.frame())
