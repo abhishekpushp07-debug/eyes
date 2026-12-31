@@ -10,7 +10,7 @@ v={}
 for r in csv.reader(open('docs/book3/start/verdicts.csv')):
     if r and r[0][:1]=='P': v[r[0]]=r[1]
 print('verdicts',v)
-wait=['P65.10','P65.11','P55.13']
+wait=['P65.10','P65.11']
 for k,x in v.items():
     if x=='accept' and k not in wait: st[k]='done'
     elif x=='reject': st[k]='back'

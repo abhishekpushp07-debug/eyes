@@ -4,11 +4,11 @@ The week of the account is used to 98 percent; at 99 the owner wants everybody s
 
 ## Where it stands
 
-- **248 of the 625 are done (39.7 percent).** The count is made by `count.py` only. No phase is closed. Nothing has run on a real phone.
+- **254 of the 625 are done (40.6 percent).** The count is made by `count.py` only. No phase is closed. Nothing has run on a real phone.
 - `book3/joined` holds **round eighteen** (2b1fc4540; decision 180 has the proof: 7,897 tests, 0 failed, and `ledgerCheck` green whole for the first time).
 - **Round nineteen, what waits for it:**
   - S01 **f90f64e0c**, a JOIN: every module whole, `:app` with it, ktlint, detekt, 0 failed.
-  - S06 c2c581051 (seven modules whole, two red, both known), S10 79b63f2c4 with its patch 6b0dd1eeb (no Android module has run on it), S12 4ec8ae836, S15 e8adf2bf0 (`:engine`, `:script:compiler`, `:surfaces`, `:sim`, `:apps:chat`, `:script:cli`, `:script:model` whole; not `:app`, not `:ui:phone`; never 12b42c1fc or ec33e8e69, they do not compile).
+  - S06 c5ac16e09 (c2c581051 with nine modules whole, two red, both known; `:engine`, `:sim`, `:apps:photos` again on c5ac16e09, 0 failed), S10 79b63f2c4 with its patch 6b0dd1eeb (no Android module has run on it), S12 4ec8ae836, S15 e8adf2bf0 (`:engine`, `:script:compiler`, `:surfaces`, `:sim`, `:apps:chat`, `:script:cli`, `:script:model` whole; not `:app`, not `:ui:phone`; never 12b42c1fc or ec33e8e69, they do not compile).
   - S14 0125d9625 and S02's branch: their sessions may not start a whole run without the owner's word. The ordinary proof of the round brings what is missing (P70.22 with P71.04 and P71.07; P52.18 with P52.19).
   - S02's `BIND_PHONE_ALIKE` is a patch on `book3/s02` (40f0970f2). S05 50f65b5cf when `:app` has run whole on it. S03 7fc958ce6, S08 07b069ce3.
   - S07 f3933e26a, a JOIN (`:app` 467, 0 failed; `:surfaces` 1,477, 1 red, mended in it). S09 and S13 when their own whole run is there.
@@ -46,7 +46,7 @@ The rule of 171 holds for every hand-in: who calls it in the real app, what it s
 | S03 | 30bb38c1d | P53.23 (a sign that more lies below, no line cut in half), P61.18 (it calls `pastCustody`), the question about the stopped composer, P53.24 with air under the second "online"; `ChannelSheetShotsTest.twoWaysAndFourOnANarrowPhone`: red in one run, green in the next, find out why |
 | S04 | cd0b47a11 | `FilmChatTest.aTouchOnItsPictureRunsTheFilmAndBackIsTheSameLine` ("frame 4") was red in the whole runs of S06 and S12 and green alone: it measures the computer and not the film, let it wait for the picture and not for the time; P56.08 with .09 (breaks on the final text), P54.17 (P54.19) and P54.18, P54.15, then .16, .20, .22, the breaks of P54.23; P54.21 with S13's four faults; a decoder that never brings its first picture gives its permit back; a JOIN |
 | S05 | a69da3b37 | `:app` whole on 50f65b5cf, then P57.20 (P57.23 waits for it) and P57.12, P57.13; what the player is told when the phone could not keep his key: at once and not at the next start; then a JOIN |
-| S06 | c5ac16e09 | P58.12 with the test for the minute (c5ac16e09, its run was still going), `:sim` whole for P58.09, which frees P58.11; P58.17: a conversation as the last page while she rings, is it the test or the phone; then P58.18, .13, .15, .16 |
+| S06 | c5ac16e09 | P58.17: a conversation as the last page while she rings, is it the test or the phone; it frees P58.18; a test that his own phone gets no visit while he holds hers; then what is left of 58 and 66 |
 | S07 | see its page; JOIN f3933e26a | P59.13: a test in `:app` that notices when no typed page reaches a table (`p59` has no such question yet); with it the accepted P59.17 is done; P59.19 broken by S15 (`wip/s07-stop/scripts/b19.py`), then P59.20; P59.18, .19, .21 to .23 (`wip/s07-stop/b2-open.patch`: names under a black bar, an empty page that says nothing) |
 | S08 | 22c354d8f | P62.14 to .20 with the breaks of S10, P62.22 to .24, P62.21 with its two patches; what the bench loses at a kill (144); a helper plays `p59` when S13's wall is joined |
 | S09 | d4250b0ce or newer | P63.13, P63.18 (P63.19, then P63.11); the Android modules, then its JOIN |
