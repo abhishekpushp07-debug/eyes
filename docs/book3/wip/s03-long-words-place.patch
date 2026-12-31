@@ -1,0 +1,247 @@
+base 6c9ad2e8369e856c21feb0685455806c8fc55918. First step: print size, boundsInRoot and above(words) of the field after turn(568, 360) in LongWordsPlaceTest.heStillSeesTheEndWhenHeHasTurnedThePhone, then keep his place as a share of the way and not in pixels.
+RED: the turn, 'the end is gone'. The library mend is in here: green in run 19 (LongWordsPlaceTest library road, StoppedWordsTest, ChannelComposerTest: 20 tests, 1 failed, the turn), the last run with the neighbours did not end.
+diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/composer/ChannelComposer.kt b/apps/chat/src/main/kotlin/studio/apps/chat/composer/ChannelComposer.kt
+index 0b8ab3a49..9885aea57 100644
+--- a/apps/chat/src/main/kotlin/studio/apps/chat/composer/ChannelComposer.kt
++++ b/apps/chat/src/main/kotlin/studio/apps/chat/composer/ChannelComposer.kt
+@@ -34,6 +34,8 @@ import studio.ui.phone.plugin.AppPluginHost
+ import studio.ui.phone.plugin.SurfaceRequest
+ import studio.ui.phone.plugin.isAnonymousNumber
+ import studio.ui.phone.plugin.maskedNumber
++import studio.ui.phone.shell.LocalToolMemory
++import studio.ui.phone.shell.ToolMemory
+ 
+ private const val ICON = 22
+ 
+@@ -61,9 +63,18 @@ internal fun channelComposer(
+             if (sender.canOpen(state)) host.openWays(state)
+         }
+     val typed = typedUntilTheSign(channel.words, signed, host.title.letterMs(state.director.pace))
+-    composer(typed, words, style, actions)
++    val question = state.interaction?.index ?: return strip()
++    LocalToolMemory.current.keep(state, "words:$question") { composer(typed, words, style, actions) }
+ }
+ 
++/** How far he has moved long words outlives everything that takes the phone off the screen. */
++@Composable
++private fun ToolMemory?.keep(
++    state: SessionState,
++    name: String,
++    field: @Composable () -> Unit,
++) = if (this == null) field() else Page(state, name, field)
++
+ /** Only where the header shows the sign. A composer that stops without one would be a fault to him. */
+ @Composable
+ private fun Cast.tellsOnline(thread: ThreadId): Boolean {
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/LongWordsPlaceTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/LongWordsPlaceTest.kt
+new file mode 100644
+index 000000000..fc8bf5811
+--- /dev/null
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/LongWordsPlaceTest.kt
+@@ -0,0 +1,109 @@
++package studio.apps.chat
++
++import android.view.View.MeasureSpec
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.ui.platform.ComposeView
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.apps.chat.ChannelFixture.Companion.TOVE_CHAT
++import studio.apps.chat.ChannelFixture.Companion.WAIT
++import studio.apps.chat.composer.liveConversation
++import studio.engine.director.Pace
++import studio.ui.kit.StudioTheme
++import studio.ui.phone.plugin.AppPluginHost
++import studio.ui.phone.shell.LocalToolMemory
++import studio.ui.phone.shell.ToolMemory
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++private const val HERE = "Send here to Tove"
++private const val NARROW = 360
++private const val LOW = 568
++private const val LARGE = 2f
++
++/** Somebody reads along, and his words are twice as long as the field. He has moved them to their end. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class LongWordsPlaceTest {
++    private val words =
++        List(2) { "The spare key is under the third pot on the jetty. The dead lemon tree." }.joinToString(" ")
++    private val phone = mutableStateOf(true)
++
++    private fun page(check: ComposeView.(MediaSession) -> Unit) =
++        ChannelFixture(words = words, watched = true).run {
++            asked(Pace.NORMAL).use { time ->
++                val host = InstalledChat(time.director, title, pack).host
++                val memory = ToolMemory()
++                withConversation(ChatViewport(NARROW, LOW, LARGE), {
++                    CompositionLocalProvider(LocalToolMemory provides memory) { if (phone.value) conversation(host) }
++                }) { view ->
++                    view.settleChat()
++                    view.check(time)
++                }
++            }
++        }
++
++    @Composable
++    private fun conversation(host: AppPluginHost) =
++        StudioTheme(reduceMotion = true) { liveConversation(host, TOVE_CHAT) {} }
++
++    /** Nothing of it lies below the field any more. */
++    private fun ComposeView.atTheEnd(): Boolean =
++        field(words).let { it.size.height - it.boundsInRoot.height - above(words) in -1f..1f } && above(words) > 0f
++
++    private fun ComposeView.toTheEnd() {
++        drag(field(words).boundsInRoot.center, -field(words).size.height.toFloat())
++        assertTrue(atTheEnd(), "${above(words)}")
++    }
++
++    private fun ComposeView.turn(
++        width: Int,
++        height: Int,
++    ) {
++        requestLayout()
++        measure(
++            MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
++            MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY),
++        )
++        layout(0, 0, width, height)
++        settleChat()
++    }
++
++    /** The library, the settings and an app that is taken up again all take the phone off the screen and put it back. */
++    @Test
++    fun heFindsHisPlaceAgainWhenThePhoneComesBack() =
++        page { time ->
++            val calm = disc(HERE)
++            toTheEnd()
++            phone.value = false
++            settleChat()
++            assertTrue(chatNodes().none { it.chatLabel() == HERE })
++            phone.value = true
++            settleChat()
++            assertTrue(atTheEnd(), "he begins again at ${above(words)}")
++            assertTrue(near(calm, disc(HERE)), "Send is calm")
++            assertEquals(listOf(WAIT), time.said(TOVE_CHAT))
++        }
++
++    @Test
++    fun heStillSeesTheEndWhenHeHasTurnedThePhone() =
++        page { time ->
++            val calm = disc(HERE)
++            toTheEnd()
++            turn(LOW, NARROW)
++            assertFalse(
++                field(words).size.height - field(words).boundsInRoot.height - above(words) > 1f,
++                "the end is gone",
++            )
++            assertTrue(near(calm, disc(HERE)), "Send is calm")
++            turn(NARROW, LOW)
++            assertTrue(atTheEnd(), "he begins again at ${above(words)}")
++            assertTrue(near(calm, disc(HERE)), "Send is calm")
++            assertEquals(listOf(WAIT), time.said(TOVE_CHAT))
++        }
++}
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/StoppedWordsTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/StoppedWordsTest.kt
+index 89c99339f..74ed8d9ad 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/StoppedWordsTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/StoppedWordsTest.kt
+@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.platform.ComposeView
+ import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
+ import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.compose.ui.semantics.getOrNull
+ import androidx.compose.ui.text.TextLayoutResult
+@@ -29,6 +30,11 @@ private const val ANOTHER = "Send another way, 2 more"
+ private const val THIRD = "The spare key"
+ private const val LETTER_MS = 40L
+ private const val LONG = 150
++private const val AFTER_A_FLING = 150
++private const val STEPS = 10
++private const val META = 0
++private val TOUCH =
++    listOf(MotionEvent.ACTION_DOWN) + List(STEPS) { MotionEvent.ACTION_MOVE } + MotionEvent.ACTION_UP
+ 
+ /** From the edge of a button to its disc, past the gap and the inset. */
+ private const val DISC = 8f
+@@ -48,6 +54,30 @@ internal fun TextLayoutResult.black(): String {
+     return words.text.take(words.spanStyles.minOfOrNull { it.start } ?: words.length)
+ }
+ 
++/** The [words] of the composer as they lie in their field. */
++internal fun ComposeView.field(words: String): SemanticsNode =
++    mediaNodes().single { node ->
++        node.config.getOrNull(SemanticsProperties.Text)?.any { words in it.text } == true
++    }
++
++/** So much of the [words] has gone out of the field at its top. */
++internal fun ComposeView.above(words: String): Float = field(words).let { it.boundsInRoot.top - it.positionInRoot.y }
++
++internal fun ComposeView.drag(
++    from: Offset,
++    by: Float,
++) {
++    val down = SystemClock.uptimeMillis()
++    TOUCH.forEachIndexed { step, action ->
++        val y = from.y + by * step / TOUCH.size
++        val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, from.x, y, META)
++        dispatchTouchEvent(event)
++        event.recycle()
++        settleChat(1)
++    }
++    settleChat(AFTER_A_FLING)
++}
++
+ /** The colour of the button that says [label], beside its arrow. */
+ internal fun ComposeView.disc(label: String): Int {
+     val place = chatNodes().single { it.chatLabel() == label }.boundsInRoot
+@@ -198,12 +228,9 @@ internal class StoppedWordsTest {
+         for (stands in listOf(false, true)) {
+             signed.value = stands
+             page(still = true, words, ChatViewport(height = 568, scale = 2f)) {
+-                fun text() =
+-                    mediaNodes().single { node ->
+-                        node.config.getOrNull(SemanticsProperties.Text)?.any { words in it.text } == true
+-                    }
++                fun text() = field(words)
+ 
+-                fun begins() = text().let { it.boundsInRoot.top - it.positionInRoot.y }
++                fun begins() = above(words)
+ 
+                 fun wholeButtons() {
+                     for (label in listOf(SEND, ANOTHER)) {
+@@ -226,26 +253,4 @@ internal class StoppedWordsTest {
+             }
+         }
+     }
+-
+-    private fun ComposeView.drag(
+-        from: Offset,
+-        by: Float,
+-    ) {
+-        val down = SystemClock.uptimeMillis()
+-        val steps = 10
+-        for (step in 0..steps) {
+-            val action =
+-                when (step) {
+-                    0 -> MotionEvent.ACTION_DOWN
+-                    steps -> MotionEvent.ACTION_UP
+-                    else -> MotionEvent.ACTION_MOVE
+-                }
+-            val y = from.y + by * step / steps
+-            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, from.x, y, 0)
+-            dispatchTouchEvent(event)
+-            event.recycle()
+-            settleChat(1)
+-        }
+-        settleChat(LONG)
+-    }
+ }
