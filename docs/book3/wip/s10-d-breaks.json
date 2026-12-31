@@ -207,5 +207,32 @@
    "if (called) owner.intent(Intent.Pause)\n                ",
    ""
   ]
+ ],
+ "again": [
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/CallRoom.kt",
+   "whole == null || style.fontSize",
+   "whole == null || whole.isNotEmpty() || style.fontSize"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/CallRoom.kt",
+   "            .pointerInput(Unit) {}\n",
+   ""
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/RingRail.kt",
+   "translationY = -handle.place * handle.wayPx - breath()",
+   "translationY = handle.place * handle.wayPx - breath()"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/Ring.kt",
+   "return Caller(contact, photo?.let(::PhoneImage))",
+   "return Caller(contact, photo?.takeIf { it.id.isEmpty() }?.let(::PhoneImage))"
+  ],
+  [
+   "apps/calls/src/main/kotlin/studio/apps/calls/CallsPlugin.kt",
+   "Input.Choose(question, option.index)) { accepted, _ -> done(accepted) }",
+   "Input.Choose(question, option.index)) { _, _ -> done(true) }"
+  ]
  ]
 }
