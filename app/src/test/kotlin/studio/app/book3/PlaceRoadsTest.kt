@@ -112,7 +112,7 @@ internal class PlaceRoadsTest {
             finger(Spot.HATCH_C)
             finger(Spot.HATCH_B)
             phone.tap("row", "Lay it here")
-            assertTrue(phone.reads("70 cm, ") && phone.reads(TOO_LONG))
+            assertTrue(phone.reads("70 cm. $TOO_LONG"))
             phone.tap("drawing", "Plan")
             assertTrue(phone.reads(TOO_LONG))
             phone.tap("row", "Remove")
