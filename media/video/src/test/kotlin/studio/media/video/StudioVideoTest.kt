@@ -44,6 +44,19 @@ internal class StudioVideoTest : VideoBench() {
         assertEquals(listOf(true, false, false), films.map { it.live.value })
     }
 
+    /** Before its first picture and after it, standing, running or on its way to another frame. */
+    @Test
+    fun aFilmNobodySeesAnyMoreHoldsNoDecoder() {
+        for (doing in 0..5) {
+            decks.slow = doing % 2 == 0
+            val film = open("yard").apply { if (doing < 4) play() }
+            decks.of(film)?.lazy = true
+            if (doing < 2) film.seekTo(48)
+            film.detach()
+            assertTrue(decks.live.isEmpty() && voice.pause == null, "$doing")
+        }
+    }
+
     @Test
     fun fromTheKitchenBackToTheFrameHeLeft() {
         val film = open("yard").apply { play() }

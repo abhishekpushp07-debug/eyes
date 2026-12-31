@@ -2,7 +2,10 @@ package studio.media.video.api
 
 import kotlinx.coroutines.flow.StateFlow
 
-/** In the order of their right to a decoder. With fewer decoders than open clips the later roles show stills. */
+/**
+ * In the order of their right to a decoder. With fewer decoders than open clips the later roles show stills, and a clip
+ * without its window leaves its decoder to them until it has one again.
+ */
 public enum class ClipRole {
     /** What the player watches, and the only one that is heard. */
     MAIN,
