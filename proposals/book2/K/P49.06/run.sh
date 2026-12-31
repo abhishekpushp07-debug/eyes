@@ -10,6 +10,7 @@ jars=$(printf '%s:' lib/*.jar)
 src="$here/script/cli/src"
 java "${jvm[@]}" -Xmx270m -cp "${jars%:}" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
     -Werror -no-reflect -no-stdlib -jvm-target 17 -classpath "${jars%:}" -d "$tmp/classes" \
+    "$here/../P49.04/script/cli/src/main/kotlin/studio/script/cli/Play.kt" \
     "$here/../P49.05/sim/src/main/kotlin/studio/sim/route/RouteFinder.kt" \
     "$src/main/kotlin/studio/script/cli/Jump.kt" \
     "$here/app/src/dev/kotlin/studio/app/dev/JumpLink.kt" \

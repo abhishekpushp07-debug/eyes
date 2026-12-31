@@ -4,6 +4,7 @@ import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.app.dev.JumpLink
@@ -17,18 +18,19 @@ class JumpTest {
     private val notes = mutableListOf<String>()
     private val command = listOf("play", "--at", "e2:21")
     private val link = "studio://title/demo?episode=2&line=21"
+    private val pin = PlayDraft.Revision("a".repeat(64), "b".repeat(64), listOf(4, 2, 10, 30, 21, 21, 22))
 
     private fun fixture(campaign: List<Past> = listOf(closed, far, far, near), limit: Int = 128) =
         Jump(
-            "demo", 2, campaign, listOf(FlagSite("A", 1, 11)),
-            start = { past -> Step(0 to past.flags, listOf(4, 2)) },
+            "demo", 2, campaign, listOf(FlagSite("A", 1, 11)), pin, { pin },
+            start = { past -> Step(pin, past, 0 to past.flags, listOf(4, 2)) },
             moves = { if (it.first < 2) listOf("ok") else emptyList() },
-            advance = { state, _ ->
+            advance = { past, state, _ ->
                 val flags = state.second
                 when {
-                    state.first == 0 -> Step(1 to flags, listOf(10))
-                    "A" in flags -> Step(2 to flags, listOf(30, 21, 21, 22))
-                    else -> Step(2 to flags, listOf(24), mapOf(21 to GuardCheck(mapOf("A" to true), flags)))
+                    state.first == 0 -> Step(pin, past, 1 to flags, listOf(10))
+                    "A" in flags -> Step(pin, past, 2 to flags, listOf(30, 21, 21, 22))
+                    else -> Step(pin, past, 2 to flags, listOf(24), mapOf(21 to GuardCheck(mapOf("A" to true), flags)))
                 }
             },
             maxFrames = limit,
@@ -73,12 +75,110 @@ class JumpTest {
     @Test fun divergingReplayCannotMakeASave() {
         var starts = 0
         val jump = Jump(
-            "demo", 1, listOf(Past(emptyList(), emptySet())), emptyList(),
-            start = { Step(0, listOf(++starts)) },
+            "demo", 1, listOf(Past(emptyList(), emptySet())), emptyList(), pin, { pin },
+            start = { Step(pin, it, 0, listOf(++starts)) },
             moves = { emptyList() },
-            advance = { _, _ -> error("Unexpected move") },
+            advance = { _, _, _ -> error("Unexpected move") },
         )
         assertNull(jump.at(1, 1, null, notes::add))
+        assertTrue(notes.single().contains("Replay"))
+    }
+
+    private fun converging(
+        selected: () -> PlayDraft.Revision? = { pin },
+        change: (Step<Int>) -> Step<Int> = { it },
+    ): Jump<Int> {
+        var starts = 0
+        return Jump(
+            "demo", 2, listOf(closed, near), emptyList(), pin, selected,
+            start = {
+                if (it == near) starts++
+                Step(pin, it, 0, listOf(4))
+            },
+            moves = { if (it == 0) listOf("left", "right") else emptyList() },
+            advance = { past, _, choice ->
+                val lines = if (past == near && choice == "right") listOf(30, 21, 21, 22) else listOf(10)
+                val step = Step(pin, past, 1, lines)
+                if (past == near && starts == 2) change(step) else step
+            },
+            maxFrames = 6,
+        )
+    }
+
+    @Test fun equalContinuationsKeepTheWinningCarryAndEdgeAtTheExactBound() {
+        val slot = checkNotNull(converging().play(command, null, notes::add))
+        assertSame(pin, slot.revision)
+        assertEquals(near, slot.carry)
+        assertEquals(listOf("right"), slot.journal)
+        assertEquals(listOf(4, 30), slot.visible)
+        assertEquals(listOf(21, 21, 22), slot.pending)
+        assertNull(converging().play(command, closed, notes::add))
+        assertEquals("Try campaign past 2.", notes.last())
+    }
+
+    @Test fun changedBatchCannotStageOrSuggestEvenWithTheSameTargetAndState() {
+        for (lines in listOf(listOf(21, 30, 21, 22), listOf(30, 21, 22), listOf(30, 21, 21, 10))) {
+            for (past in listOf(null, near, closed)) {
+                notes.clear()
+                val jump = converging { it.copy(lines = lines) }
+                assertNull(jump.play(command, past, notes::add))
+                assertTrue(notes.last().contains("Replay"))
+                assertFalse(notes.any { it.startsWith("Try") })
+            }
+        }
+    }
+
+    @Test fun matchingRevealsCannotAuthorizeAnotherCarryOrRevisionOccurrence() {
+        val copy = PlayDraft.Revision(pin.generation, pin.packDigest, listOf(4, 2, 10, 30, 21, 21, 22))
+        val newMap = PlayDraft.Revision("c".repeat(64), pin.packDigest, listOf(10, 30, 21))
+        for (revision in listOf(copy, newMap)) {
+            assertNull(converging { it.copy(revision = revision) }.play(command, near, notes::add))
+            assertNull(converging(selected = { revision }).play(command, near, notes::add))
+        }
+        for (past in listOf(near.copy(finished = far.finished), near.copy(flags = far.flags))) {
+            assertNull(converging { it.copy(carry = past) }.play(command, near, notes::add))
+        }
+        var live: PlayDraft.Revision? = pin
+        val lost = converging({ live }) {
+            live = null
+            it
+        }
+        assertNull(lost.play(command, near, notes::add))
+        assertTrue(notes.all { it.contains("Replay") })
+    }
+
+    @Test fun snapshotEarlierRevealsBeforeTheAdapterReusesItsBuffer() {
+        val lines = mutableListOf(4, 10)
+        val jump = Jump(
+            "demo", 2, listOf(near), emptyList(), pin, { pin },
+            start = { Step(pin, it, 0, emptyList()) },
+            moves = { listOf("next") },
+            advance = { past, state, _ ->
+                if (state == 0) Step(pin, past, 1, lines) else {
+                    lines.reverse()
+                    Step(pin, past, 2, listOf(21))
+                }
+            },
+        )
+        assertNull(jump.play(command, null, notes::add))
+        assertTrue(notes.single().contains("Replay"))
+    }
+
+    @Test fun aMismatchedOpeningCannotSeedSearchOrSuggestAnotherPast() {
+        val sampled = mutableListOf("r1")
+        val starts = mutableListOf<Past>()
+        val jump = Jump(
+            "demo", 2, listOf(Past(sampled, emptySet()), near), emptyList(), pin, { pin },
+            start = {
+                starts += it
+                Step(pin, near, 0, listOf(4))
+            },
+            moves = { error("Stale opening must stop search") },
+            advance = { _, _, _ -> error("Unexpected move") },
+        )
+        sampled[0] = "r2"
+        assertNull(jump.play(command, closed, notes::add))
+        assertEquals(listOf(closed), starts)
         assertTrue(notes.single().contains("Replay"))
     }
 

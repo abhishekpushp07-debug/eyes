@@ -8,14 +8,19 @@ import studio.sim.route.RoutePack
 import studio.sim.route.RouteResult
 
 // One opaque result per completed episode in season order.
-internal data class Past(val finished: List<String>, val flags: Set<String>)
+internal data class Past(val finished: List<String>, val flags: Set<String>) {
+    fun snapshot() = Past(finished.toList(), flags.toSet())
+}
 
 internal data class Step<S : Any>(
+    val revision: PlayDraft.Revision,
+    val carry: Past,
     val state: S,
     val lines: List<Int>,
     val checks: Map<Int, GuardCheck> = emptyMap(),
 ) {
     fun arrival() = Arrival(state, lines.toSet(), checks)
+    fun observation() = state to lines
 }
 
 internal sealed interface LocalSlot {
@@ -24,6 +29,7 @@ internal sealed interface LocalSlot {
     class Rehearsal(
         val title: String,
         val episode: Int,
+        val revision: PlayDraft.Revision,
         val carry: Past,
         val journal: List<String>,
         val visible: List<Int>,
@@ -46,16 +52,20 @@ internal class Jump<S : Any>(
     private val episode: Int,
     campaign: List<Past>,
     private val setters: List<FlagSite>,
+    private val revision: PlayDraft.Revision,
+    private val selected: () -> PlayDraft.Revision?,
     private val start: (Past) -> Step<S>,
     private val moves: (S) -> List<String>,
-    private val advance: (S, String) -> Step<S>,
+    private val advance: (Past, S, String) -> Step<S>,
     private val maxFrames: Int = 50_000,
 ) {
-    private val valid = campaign.filter { it.finished.size == episode - 1 }
+    private val valid = campaign.filter { it.finished.size == episode - 1 }.map(Past::snapshot)
 
-    private fun routes(order: List<Past>) = RoutePack(
-        order, setters, { start(it).arrival() }, moves, { s, input -> advance(s, input).arrival() }, maxFrames,
-    )
+    private class Changed : RuntimeException()
+
+    private fun live() {
+        if (!revision.valid || selected() !== revision) throw Changed()
+    }
 
     fun play(args: List<String>, past: Past?, write: (String) -> Unit): LocalSlot.Rehearsal? {
         val match = if (args.size == 3 && args[0] == "play" && args[1] == "--at") {
@@ -71,21 +81,20 @@ internal class Jump<S : Any>(
     }
 
     fun at(day: Int, line: Int, past: Past?, write: (String) -> Unit): LocalSlot.Rehearsal? {
-        if (day != episode || day <= 0 || line <= 0 || (past != null && past !in valid)) {
+        val pinned = past?.let { requested -> valid.firstOrNull { it == requested } }
+        if (day != episode || day <= 0 || line <= 0 || (past != null && pinned == null)) {
             write("Check the episode, line and campaign past.")
             return null
         }
-        return when (val route = RouteFinder.to(routes(valid), line, past)) {
-            is RouteResult.Found -> replay(route, line) ?: run {
-                write("Replay disagrees with the route. Rebuild the pinned episode.")
-                null
+        return try {
+            search(valid, line, pinned) { blocked ->
+                write(blocked.condition)
+                for (site in blocked.needs) write("Check ${site.flag} at e${site.episode}:${site.line}.")
+                if (!blocked.limited && pinned != null) offer(pinned, line, write)
             }
-            is RouteResult.Blocked -> {
-                write(route.condition)
-                for (site in route.needs) write("Check ${site.flag} at e${site.episode}:${site.line}.")
-                if (!route.limited && past != null) offer(past, line, write)
-                null
-            }
+        } catch (_: Changed) {
+            write("Replay disagrees with the route. Rebuild the pinned episode.")
+            null
         }
     }
 
@@ -94,27 +103,67 @@ internal class Jump<S : Any>(
             past.finished.indices.count { past.finished[it] != other.finished[it] } +
                 (past.flags - other.flags).size + (other.flags - past.flags).size
         }
-        when (val alternative = RouteFinder.to(routes(nearest), line, null)) {
-            is RouteResult.Found -> if (replay(alternative, line) != null) {
-                write("Try campaign past ${valid.indexOf(alternative.carry) + 1}.")
-            }
-            is RouteResult.Blocked -> if (alternative.limited) write(alternative.condition)
-        }
+        val alternative = search(nearest, line, null) { if (it.limited) write(it.condition) } ?: return
+        write("Try campaign past ${valid.indexOf(alternative.carry) + 1}.")
     }
 
-    // Keep the input producing the target. Only the director's visibility cursor stops early.
-    private fun replay(route: RouteResult.Found<String, Past>, line: Int): LocalSlot.Rehearsal? {
-        var step = start(route.carry)
+    private fun search(
+        order: List<Past>,
+        line: Int,
+        past: Past?,
+        blocked: (RouteResult.Blocked) -> Unit,
+    ): LocalSlot.Rehearsal? {
+        live()
+        lateinit var carry: Past
+        lateinit var opening: Pair<S, List<Int>>
+        // Equal continuations can reveal different batches. Keep one trace per edge of the current carry.
+        val edges = mutableMapOf<Pair<S, String>, Pair<S, List<Int>>>()
+        fun checked(step: Step<S>): Step<S> {
+            live()
+            if (step.revision !== revision || step.carry != carry) throw Changed()
+            return step.copy(lines = step.lines.toList())
+        }
+        fun choices(state: S) = moves(state).also { live() }
+        val pack = RoutePack(
+            order, setters,
+            start = {
+                carry = it
+                edges.clear()
+                val step = checked(start(carry))
+                opening = step.observation()
+                step.arrival()
+            },
+            moves = ::choices,
+            advance = { state, input ->
+                val step = checked(advance(carry, state, input))
+                edges[state to input] = step.observation()
+                step.arrival()
+            },
+            maxFrames = maxFrames,
+        )
+        val route = RouteFinder.to(pack, line, past)
+        if (route is RouteResult.Blocked) {
+            blocked(route)
+            return null
+        }
+        check(route is RouteResult.Found)
+        if (route.carry != carry) throw Changed()
+        var step = checked(start(carry))
+        if (opening != step.observation()) throw Changed()
         val visible = mutableListOf<Int>()
         for (input in route.inputs) {
-            if (line in step.lines || input !in moves(step.state)) return null
+            if (line in step.lines || input !in choices(step.state)) throw Changed()
             visible.addAll(step.lines)
-            step = advance(step.state, input)
+            val expected = edges[step.state to input]
+            step = checked(advance(carry, step.state, input))
+            if (expected != step.observation()) throw Changed()
         }
+        // Keep the input producing the target. Only the director's visibility cursor stops early.
         val index = step.lines.indexOf(line)
-        if (index < 0) return null
+        if (index < 0) throw Changed()
         visible.addAll(step.lines.take(index))
-        val carry = Past(route.carry.finished.toList(), route.carry.flags.toSet())
-        return LocalSlot.Rehearsal(title, episode, carry, route.inputs.toList(), visible, step.lines.drop(index))
+        return LocalSlot.Rehearsal(
+            title, episode, revision, carry.snapshot(), route.inputs.toList(), visible.toList(), step.lines.drop(index),
+        )
     }
 }
