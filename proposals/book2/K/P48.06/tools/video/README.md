@@ -26,6 +26,10 @@ the two independent lists, then compares SHA-256 of the supplied synthetic tool
 lock text encoded as UTF-8, including any final newline, with `report.lock_sha256`.
 A raw report alone or a mismatch yields no stdout. The printed metadata includes
 `voice_receipt_sha256` over the canonical checked source record, or null for silence.
+Voiced metadata also includes `voice_receipt_policy=p38.02-v1` under the metadata pin.
+The reader rejects older voiced receipts because the digest alone cannot show whether
+the producer checked the asset ID and byte budget. Reaccept them at the producer with
+the original inputs and retain the new pin. Silent metadata stays byte-for-byte unchanged.
 The raw receipt, observations and lock text stay private. The `validate` call used for P48.24
 seek planning checks only the report. See `submission()` and `OutputObservationTest`.
 
@@ -33,6 +37,12 @@ seek planning checks only the report. See `submission()` and `OutputObservationT
   sizes. Keep its asset, kind, bytes, sha256, frames and rate together. A second copy
   fails even with the same ID. The comparison assumes no trim or padding and checks the
   exact sample count against the common frame count and rate. Silence uses an empty list.
+  P38.02 voice IDs start with a lowercase ASCII letter and allow up to 128 lowercase
+  letters, digits, underscores or hyphens. Private sidecar keys are reserved. The
+  entire voice container must fit 6,000 bytes per second using the producer's decoded
+  duration rounded to nine decimals. For one frame at 30 fps that gives 199 bytes.
+  This limit applies only to the source voice, before muxing. Check the staged bytes
+  and provenance independently before supplying the receipt.
 - Supply one observation per output with name, width, height, bytes, sha256 and voice.
   Voice is the source receipt observed at mux for that movie, or null for a silent
   movie or image. Collect file facts from the actual output and bind the mux observation

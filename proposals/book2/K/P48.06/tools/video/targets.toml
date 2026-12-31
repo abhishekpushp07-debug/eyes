@@ -14,6 +14,7 @@ swings_per_second = 3
 [voice]
 channels = 1
 hz = 48000
+source_bytes_per_second = 6000
 lufs = -19
 tolerance_lu = 0.5
 peak_below_dbtp = -2

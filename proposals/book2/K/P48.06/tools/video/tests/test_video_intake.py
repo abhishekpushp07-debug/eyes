@@ -1,4 +1,4 @@
-from decimal import Decimal
+from decimal import Decimal, localcontext
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -278,6 +278,32 @@ class OutputObservationTest(unittest.TestCase):
             with self.subTest(key=key), self.assertRaisesRegex(ValueError, reason):
                 intake.verify_outputs(self.data, "clip", [take], self.rows)
 
+    def test_voice_receipt_uses_audio_asset_rules(self):
+        for asset in ("v_1-a", "a" * 128, "1voice", "A", "voice 1", "a" * 129, "source", "output_sha256"):
+            take = dict(self.take, asset=asset)
+            for row in self.rows[:2]:
+                row["voice"] = take.copy()
+            with self.subTest(asset=asset):
+                if asset in ("v_1-a", "a" * 128):
+                    intake.verify_outputs(self.data, "clip", [take], self.rows)
+                else:
+                    with self.assertRaisesRegex(ValueError, "source identity"):
+                        intake.verify_outputs(self.data, "clip", [take], self.rows)
+
+    def test_voice_container_budget_uses_final_nine_decimal_seconds(self):
+        for n, fps, limit in ((600, 30, 120000), (1, 30, 199), (2, 30, 400), (7, 128, 328)):
+            data = report(n=n, fps=fps)
+            take = dict(self.take, frames=n * 48000 // fps, bytes=limit)
+            for row in self.rows[:2]:
+                row["voice"] = take.copy()
+            with self.subTest(n=n, fps=fps):
+                intake.verify_outputs(data, "clip", [take], self.rows)
+                take["bytes"] += 1
+                for row in self.rows[:2]:
+                    row["voice"]["bytes"] += 1
+                with localcontext(prec=6), self.assertRaisesRegex(ValueError, "source budget"):
+                    intake.verify_outputs(data, "clip", [take], self.rows)
+
     def test_exact_observations_and_file_facts(self):
         for rows in (self.rows[1:], self.rows + self.rows[:1], self.rows[1:] + self.rows[1:2]):
             with self.assertRaisesRegex(ValueError, "observation"):
@@ -358,6 +384,15 @@ class DeliveryTest(unittest.TestCase):
         with self.assertRaises(TypeError):
             checked["poster"] = b"other"
 
+    def test_previous_voice_receipts_need_producer_reacceptance(self):
+        prior = json.loads(self.accepted)
+        prior.pop("voice_receipt_policy", None)
+        for change in ({}, {"voice_receipt_policy": "unknown"}):
+            old = (intake.canonical(prior | change) + "\n").encode()
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, "voice receipt policy"):
+                self.consume(metadata=old, pin=sha256(old).hexdigest())
+        self.assertEqual(self.accept()[:2], (self.accepted, self.pin))
+
     def test_silent_film_has_no_checked_source(self):
         self.request["report"]["files"]["540"]["voice"] = None
         self.request["observations"] = self.request["observations"][1::2]
@@ -367,6 +402,7 @@ class DeliveryTest(unittest.TestCase):
         source = self.request["checked_sources"].pop()
         metadata, pin, checked = self.accept(kind="film", checked_source=None)
         self.assertIsNone(json.loads(metadata)["voice_receipt_sha256"])
+        self.assertNotIn("voice_receipt_policy", json.loads(metadata))
         self.assertEqual(self.consume(metadata=metadata, pin=pin, kind="film"), checked)
         with self.assertRaisesRegex(ValueError, "checked source"):
             self.accept(kind="film", checked_source=source)

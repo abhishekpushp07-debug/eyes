@@ -14,9 +14,15 @@ from types import MappingProxyType
 TARGETS = tomllib.loads(Path(__file__).with_name("targets.toml").read_text("utf-8"))
 VIDEO = TARGETS["video"]
 VOICE = TARGETS["voice"]
+VOICE_RECEIPT_POLICY = "p38.02-v1"
 MEASURED = {"width", "height", "bytes", "sha256"}
 FILE = MEASURED | {"metadata_blocks"}
 MOVIE = FILE | {"codec", "cfr", "fps", "frame_count", "keyframes", "large_swings", "voice"}
+# P38.02 excludes private sidecar keys from the audio asset namespace.
+RESERVED_AUDIO = {
+    "source", "performer", "input_sha256", "output_sha256", "seconds", "lufs", "peak",
+    "consent", "tool", "model", "imitates", "licence",
+}
 
 
 def require(ok, reason):
@@ -127,10 +133,15 @@ def verify_outputs(data, kind, checked_sources, observations):
         source, = checked_sources
         fields(source, {"asset", "kind", "bytes", "sha256", "frames", "rate"}, "source")
         digest(source["sha256"])
-        require(text(source["asset"]) and source["kind"] == "voice", "source identity")
+        asset = source["asset"]
+        require(source["kind"] == "voice" and type(asset) is str
+                and re.fullmatch("[a-z][a-z0-9_-]{0,127}", asset) and asset not in RESERVED_AUDIO, "source identity")
         require(all(type(source[k]) is int and source[k] > 0 for k in ("bytes", "frames", "rate")), "source facts")
         require(source["rate"] == high["voice"]["hz"], "source rate")
         require(source["frames"] * high["fps"] == high["frame_count"] * source["rate"], "source duration")
+        # P38.02 charges the complete voice container against its nine-decimal sidecar duration.
+        num, den = Decimal(f"{source['frames'] / source['rate']:.9f}").as_integer_ratio()
+        require(source["bytes"] * den <= num * VOICE["source_bytes_per_second"], "source budget")
 
     remaining = set(files)
     require(type(observations) is list and len(observations) == len(remaining), "observation count")
@@ -171,6 +182,8 @@ def consume_outputs(metadata, pin, lock, outputs, *, title, asset_id, kind):
         del accepted[key]
     require("voice_receipt_sha256" in accepted, "metadata fields")
     voice_pin = accepted.pop("voice_receipt_sha256")
+    if voice_pin is not None:
+        require(accepted.pop("voice_receipt_policy", None) == VOICE_RECEIPT_POLICY, "voice receipt policy")
     validate(accepted, kind)
     if accepted["files"]["540"]["voice"] is None:
         require(voice_pin is None, "unexpected voice")
@@ -216,7 +229,10 @@ def prepare(payload, producer):
     check_lock(submission["lock"], data)
     source = sources[0] if sources else None
     voice_pin = sha256(canonical(source).encode()).hexdigest() if source else None
-    return {"status": "SYNTHETIC_METADATA_ONLY", **producer, **data, "voice_receipt_sha256": voice_pin}, source
+    report = {"status": "SYNTHETIC_METADATA_ONLY", **producer, **data, "voice_receipt_sha256": voice_pin}
+    if source:
+        report["voice_receipt_policy"] = VOICE_RECEIPT_POLICY
+    return report, source
 
 
 def accept_outputs(payload, outputs, *, input_bytes, checked_source, lock, **producer):
