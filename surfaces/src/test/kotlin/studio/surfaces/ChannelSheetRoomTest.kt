@@ -11,8 +11,12 @@ import androidx.compose.ui.unit.dp
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import studio.script.model.Cast
+import studio.script.model.Contact
+import studio.script.model.ThreadDef
 import studio.script.model.Words
 import studio.surfaces.channel.ChannelWay
+import studio.surfaces.channel.WayFace
 import studio.surfaces.channel.channelSheet
 import studio.surfaces.channel.rows
 import studio.ui.kit.LocalStudioLexicon
@@ -23,6 +27,7 @@ import kotlin.test.assertTrue
 
 private const val WORDS = "The spare key is under the third pot on the jetty. The dead lemon tree."
 private const val PROMPT = "Tell Tove where the spare key is."
+private const val NAME = "Tove Nordahl-Lindqvist"
 private const val LONG = 8
 private const val VERY_LONG = 40
 private const val WAYS = 3
@@ -35,6 +40,7 @@ private const val ROW_DP = 64f
 private const val LINE_DP = 48f
 
 /** Whoever cannot reach a way cannot answer: two always stand whole, and the question and his words scroll. */
+@Suppress("MagicNumber") // One pixel, and letters of one size.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class ChannelSheetRoomTest {
@@ -81,8 +87,25 @@ internal class ChannelSheetRoomTest {
 
     /** Whatever leads on keeps its place, and the words scroll: also with twice our longest words, and on half a screen. */
     @Test
-    fun twoWaysStandWholeHoweverLongTheWordsAre() {
+    fun twoWaysStandWholeHoweverLongTheWordsAre() = twoWaysStandWhole("Tove") { it.face() }
+
+    /** The rows grow with the names. The question and his words keep a line each all the same. */
+    @Test
+    fun namesTwiceAsLongTakeNoLineFromTheQuestionAndHisWords() =
+        twoWaysStandWhole(NAME) { evening ->
+            val title = evening.phone.title
+            val people = title.cast.contacts.map { if (it.id == evening.told.id) Contact(it.id, NAME) else it }
+            val threads =
+                title.cast.threads.map { it.run { ThreadDef(id, written, kind, NAME, host, members) } }
+            evening.face(title.copy(cast = Cast(people, threads)))
+        }
+
+    private fun twoWaysStandWhole(
+        name: String,
+        face: (KeyEvening) -> WayFace,
+    ) {
         KeyEvening().use { evening ->
+            val shown = face(evening)
             val ways = listOf(evening.chat, evening.sms, evening.told).map { ChannelWay(it, "Here") }
             val long = List(LONG) { PROMPT }.joinToString(" ")
             for ((letters, height) in listOf(1f to LOW, LARGE to LOW, LARGE to LOWER)) {
@@ -93,7 +116,7 @@ internal class ChannelSheetRoomTest {
                             LocalDensity provides Density(1f, letters),
                         ) {
                             Box(Modifier.requiredSize(WIDTH.dp, height.dp)) {
-                                channelSheet(prompt, words, ways, evening.face()) {}
+                                channelSheet(prompt, words, ways, shown) {}
                             }
                         }
                     }) {
@@ -104,6 +127,7 @@ internal class ChannelSheetRoomTest {
                         }} in ${list.boundsInRoot}"
                         assertTrue(rows.size >= STANDING, here)
                         for (row in rows.take(STANDING)) {
+                            assertTrue(row.description.startsWith(name), here)
                             assertEquals(row.size.height.toFloat(), row.boundsInRoot.height, 1f, "cut: $here")
                             assertTrue(row.boundsInRoot.height >= ROW_DP, here)
                         }
