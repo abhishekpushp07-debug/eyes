@@ -5,6 +5,7 @@ import studio.kernel.AssetId
 import studio.kernel.PinId
 import studio.script.compiler.ast.Item
 import studio.script.compiler.check.Transcription
+import studio.script.compiler.check.messageWords
 import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.model.ir.Document
 
@@ -29,7 +30,7 @@ internal fun reviewBoundPapers(
         val vocabulary = mutableListOf<String>()
         for (item in ast.items) {
             when (item) {
-                is Item.Message -> vocabulary.add(item.text)
+                is Item.Message -> vocabulary.addAll(episode.messageWords(item))
                 is Item.Pin -> {
                     val binding = pending.remove(item.id) ?: return null
                     if (binding.pin !== item || binding.block["id"] != item.id.value) return null

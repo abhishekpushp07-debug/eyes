@@ -81,3 +81,8 @@ for extra in the same episode only. Folding the unsplit description produces
 labelextra and incorrectly rejects the clean page. The pin-local report must
 still show the difference for the first paper, even when the episode passes.
 Non-paper pins use the same quote boundaries. Ordinary messages keep literal word folding.
+
+The binding runner needs the adjacent P31.04 messageWords helper. Pair a voice
+note with the transcript extra, then bind a pin to papers one and two extra.
+Both should pass. Adding voice to the first paper should fail only that paper.
+The raw message used to lose extra and approve the tag word instead.

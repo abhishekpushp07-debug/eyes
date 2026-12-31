@@ -6,6 +6,8 @@ import org.junit.Test
 import studio.kernel.*
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
+import studio.script.compiler.resolve.MediaTags
+import studio.script.compiler.resolve.VoicePairing
 import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.ir.*
@@ -129,5 +131,24 @@ class BoundSeasonTest {
             assertEquals(!asPin, table.failed)
             assertEquals(if (asPin) emptyList() else listOf("extra"), table.rows.single().additions["b"])
         }
+    }
+
+    @Test fun stackUsesOnlySpokenWordsAfterPairing() {
+        val pin = stack.second.pin
+        val items = listOf(
+            Item.Message("12:00", "A", "[voice note, 0.10]", false, SourceRef("sample", 1)),
+            Item.Message("12:00", "A", "\"extra\"", false, SourceRef("sample", 2)),
+            pin,
+        )
+        val ast = EpisodeAst(1, "", StoryDate(2001, 1, 1), "", items)
+        val pair = VoicePairing.pair(ast, MediaTags.extract(ast).value).value
+        val episode = SeasonEpisode(1, pair.episode, emptyList(), pair.media)
+        fun review(papers: Map<String, Document>) =
+            requireNotNull(reviewBoundPapers(listOf(episode), listOf(stack.second), papers, true)).single()
+        assertFalse(review(files).failed)
+        val tagged = Document("a", "typed", listOf(Page(listOf(Para(listOf("one voice"))))), DocMeta())
+        val report = review(files + ("a" to tagged))
+        assertTrue(report.failed)
+        assertEquals(listOf("voice"), report.rows.single().additions["a"])
     }
 }
