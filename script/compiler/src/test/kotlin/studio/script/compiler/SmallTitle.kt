@@ -88,6 +88,10 @@ internal class SmallTitle(
             me = "ME"
             tools = { SEND="channel" }
             [[apps]]
+            id = "evidence"
+            kind = "evidence"
+            label = "Evidence"
+            [[apps]]
             id = "chat"
             kind = "chat"
             label = "Chat"
