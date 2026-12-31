@@ -2,7 +2,7 @@
 - S14's six red tests, all red on ca5f673c4 before the mend and green after it, taken over word for word (`PhotosAgainTest`, `PhotosStoryMovesTest`):
   1 `an app that was taken away shows the row he looked at`: the row of every page is written down with the picture · 2 `on the second visit no picture lies open and no minute is gone`: a seat belongs to one visit of an examined phone (`GalleryView.visit`, from the engine) · 3 `whoever stood at the top finds a picture of a new day there` · 4 `an album that comes back does not open by itself`: what is gone is left for good · 5 `a finger under a film opens no other picture` and 6 `a finger beside the details does not fall through..`: the open page takes every finger.
 - Ran on this source: `:engine` phone, query, gallery and examination 203 tests; `:apps:photos` whole with `SeizedPhoneWalkTest`, `OpenQuestionWalkTest`, `CalledAwayWalkTest` of `:app` 100 tests; 0 failed. ktlint 0, detekt 0 on the changed files, engine.api renewed.
-- Breaks: six on c2c581051 by the lead, **who built the mends**: seat, grid, top, gone, finger red; `minute` noticed by nobody (it needs two episodes).
+- Breaks: six on c2c581051 by the lead, **who built the mends**: seat, grid, top, gone, finger red; the sixth, `minute`, changed nothing and is gone. In its place `theVisitHangsOnTheHandAndNotOnTheStatus` (`:engine`), red before c5ac16e09: a visit that began empty would have closed his picture at the next row.
 - Who calls it: `PhotosPlugin.kt`, the Photos app.
 - Finds nothing: a row that is gone gives the nearest one, an album that is gone the list, an empty gallery "No photos yet".
 - 360 x 568, 2.0: the page beside "Details" is tested with letters of 2.0 at 360 x 640; pictures unchanged.
