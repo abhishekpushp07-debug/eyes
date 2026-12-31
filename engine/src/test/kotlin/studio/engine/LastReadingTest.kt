@@ -19,6 +19,7 @@ import studio.testkit.VirtualDirector
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** The evening ends when its last words can have been read. After that nobody can scroll back to them. */
 internal class LastReadingTest {
@@ -129,6 +130,25 @@ internal class LastReadingTest {
         assertEquals(slowly(LONG + SHORT), stays(evening(said(LONG), then)))
     }
 
+    /** What came last stands in this chat. The long message in the other one he has read there, and it holds nobody here. */
+    @Test
+    fun aMessageInAnotherChatDoesNotCount() {
+        val other =
+            title.cast.threads
+                .map { OpContext.InThread(it.id) }
+                .first { it != chat }
+        val here = Op.Narrate(listOf("z".repeat(SHORT)))
+        (title to evening(Op.Enter(other), said(LONG), Op.Enter(chat), here)).sessionClock().use { time ->
+            val state = { time.director.state.value }
+            time.at(Intent.Unlock())
+            time.passes({ state().view.ended }) {
+                val called = state().director.nudge?.context
+                if (called != null) time.at(Intent.Focus(called))
+            }
+            assertTrue(time.untilTheLock(time.director) <= HOLD_MS)
+        }
+    }
+
     /** The story notes something for itself, and it lies in another chat. Nobody sees it, and the message still needs its time. */
     @Test
     fun aFactThatNobodySeesHidesNoMessage() {
@@ -156,6 +176,8 @@ internal class LastReadingTest {
             assertEquals(moment + QUICK * slowly(LONG), readsOnAt(moment, evening(said(LONG)), slowly = true))
         }
         assertEquals(TICK + HOLD_MS, readsOnAt(TICK, evening(said(SHORT)), slowly = false))
+        val fast = (slowly(LONG) * title.manifest.pacing.fastMultiplier).toLong()
+        assertEquals(TICK + fast, readsOnAt(TICK, evening(said(LONG)), slowly = false, pace = Pace.FAST))
     }
 
     @Test
@@ -180,9 +202,11 @@ internal class LastReadingTest {
         moment: Long,
         pack: EpisodePack,
         slowly: Boolean,
+        pace: Pace = Pace.NORMAL,
     ): Long =
         (title to pack).sessionClock().use { time ->
             time.at(Intent.Unlock())
+            time.at(Intent.SetPace(pace))
             time.at(Intent.Focus(chat))
             var passed = NOW
             time.untilTheLock(time.director) {

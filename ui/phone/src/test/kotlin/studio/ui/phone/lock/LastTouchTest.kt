@@ -73,8 +73,8 @@ internal class LastTouchTest {
             LocalGlass.current?.Covered {}
             BackHandler { pressed.add("picture") }
         }
+        LocalGlass.current?.Tells()
         if (viewer) {
-            LocalGlass.current?.Tells()
             GlassWindow({ viewer = false }) {
                 Box(
                     Modifier.fillMaxSize().clickable {
