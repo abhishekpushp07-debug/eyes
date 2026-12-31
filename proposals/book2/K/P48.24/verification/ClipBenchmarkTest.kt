@@ -163,6 +163,78 @@ class ClipBenchmarkTest {
         assertEquals(false, result.getValue("firstFrameMs").withinTarget)
     }
 
+    @Test fun retiredHostCannotFinishOrTransferAnIntervalAfterReconstruction() {
+        val owner = FilmGate.Host("fixture")
+        val gate = checkNotNull(owner.open(film))
+        val visit = ordinary.bind(owner, gate)
+        visit.skip(1_000_000_000)
+        assertEquals(FilmExit.BEGIN_EPISODE, visit.takeExit(1_010_000_000))
+        val saved = checkNotNull(owner.save(gate))
+        val pending = visit.forGate(gate)
+        visit.retire()
+        val restored = FilmGate.Host("fixture", saved)
+        val next = checkNotNull(restored.open(film))
+        val fresh = ordinary.bind(restored, next)
+        visit.responsiveLock(1_020_000_000)
+        fresh.responsiveLock(1_020_000_000)
+        assertSame(pending, visit.forGate(gate))
+        assertNull(visit.replaceForLock(film, 1_021_000_000))
+        for (sample in listOf(visit.forGate(gate), fresh.forGate(next))) {
+            assertFailsWith<IllegalArgumentException> { rows(ordinary to sample) }
+        }
+    }
+
+    private fun crossedLock(staleFirst: Boolean, currentResponds: Boolean) {
+        val retired = FilmGate.Host("fixture")
+        val oldGate = checkNotNull(retired.open(film))
+        val old = ordinary.bind(retired, oldGate)
+        val saved = checkNotNull(retired.save(oldGate))
+        old.skip(1_000_000_000)
+        old.takeExit(1_010_000_000)
+        old.retire()
+        val owner = FilmGate.Host("fixture", saved)
+        val gate = checkNotNull(owner.open(film))
+        val fresh = ordinary.bind(owner, gate)
+        fresh.skip(1_000_000_000)
+        assertEquals(FilmExit.BEGIN_EPISODE, fresh.takeExit(1_010_000_000))
+        assertEquals(old.forGate(oldGate), fresh.forGate(gate))
+        if (staleFirst) fresh.lockFrom(oldGate, 1_019_999_999)
+        if (currentResponds) fresh.lockFrom(gate, 1_020_000_000)
+        if (!staleFirst) fresh.lockFrom(oldGate, 1_019_999_999)
+        val observed = fresh.forGate(gate)
+        if (!currentResponds) {
+            assertNull(observed.lockAtNs)
+            assertFailsWith<IllegalArgumentException> { rows(ordinary.copy(skipToLockNs = 19_999_999) to observed) }
+            return
+        }
+        assertEquals(second, observed)
+        val result = rows(ordinary.copy(firstMovingNs = 300_000_001) to observed)
+        assertEquals(20L, result.getValue("skipToLockMs").value)
+        assertNull(result.getValue("skipToLockMs").withinTarget)
+        assertEquals(false, result.getValue("firstFrameMs").withinTarget)
+    }
+
+    @Test fun staleLockBeforeTheCurrentResponse() = crossedLock(staleFirst = true, currentResponds = true)
+
+    @Test fun staleLockAfterTheCurrentResponse() = crossedLock(staleFirst = false, currentResponds = true)
+
+    @Test fun staleLockWithoutACurrentResponse() = crossedLock(staleFirst = true, currentResponds = false)
+
+    @Test fun retiredCallbacksCannotSkipOrDeliverAnExit() {
+        val owner = FilmGate.Host("fixture")
+        val gate = checkNotNull(owner.open(film))
+        val visit = ordinary.bind(owner, gate)
+        visit.retire()
+        visit.retire()
+        visit.skip(1_000_000_000)
+        assertTrue(gate.canSkip)
+        gate.skip()
+        assertNull(visit.takeExit(1_010_000_000))
+        assertEquals(FilmExit.BEGIN_EPISODE, gate.takeExit())
+        assertNull(visit.forGate(gate).skipAtNs)
+        assertNull(visit.forGate(gate).exitAtNs)
+    }
+
     @Test fun equalOffsetsOnAnotherGateCannotSupplyThisOpening() {
         fun capture(): Pair<FilmGate, FilmOpening> {
             val owner = FilmGate.Host("fixture")
@@ -176,6 +248,8 @@ class ClipBenchmarkTest {
         }
         val (gate, original) = capture()
         val (otherGate, other) = capture()
+        original.retire()
+        original.responsiveLock(1_021_000_000)
         assertEquals(original.forGate(gate), other.forGate(otherGate))
         assertFailsWith<IllegalArgumentException> { other.forGate(gate) }
         assertFailsWith<IllegalArgumentException> { original.forGate(otherGate) }

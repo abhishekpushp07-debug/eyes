@@ -14,18 +14,25 @@ internal class FilmOpening(
     private val replay = requireNotNull(owner.save(gate)).visit.replay
     private var opening = Opening(phone, run, build, replay, null, null, null, null)
     private var replacedAtNs = 0L
+    private var retired = false
+
+    /** An independently reconstructed host cannot invalidate the original owner's gate. */
+    fun retire() {
+        retired = true
+    }
 
     fun skip(atNs: Long) {
-        if (!gate.canSkip) return
+        if (retired || !gate.canSkip) return
         gate.skip()
         opening = opening.copy(skipAtNs = atNs)
     }
 
-    fun takeExit(atNs: Long): FilmExit? = gate.takeExit()?.also {
+    fun takeExit(atNs: Long): FilmExit? = if (retired) null else gate.takeExit()?.also {
         opening = opening.copy(exit = Exit.valueOf(it.name), exitAtNs = atNs)
     }
 
     private fun awaitingLock(atNs: Long): Boolean {
+        if (retired) return false
         val skip = opening.skipAtNs ?: return false
         val exit = opening.exitAtNs ?: return false
         return opening.exit == Exit.BEGIN_EPISODE && opening.lockAtNs == null &&
@@ -44,8 +51,11 @@ internal class FilmOpening(
         return next to visit
     }
 
-    fun responsiveLock(atNs: Long) {
-        if (!awaitingLock(atNs) || atNs == opening.skipAtNs) return
+    fun responsiveLock(atNs: Long) = lockFrom(gate, atNs)
+
+    /** A forwarding listener must preserve the gate captured when the callback was registered. */
+    fun lockFrom(source: FilmGate, atNs: Long) {
+        if (source !== gate || !awaitingLock(atNs) || atNs == opening.skipAtNs) return
         if (owner.save(gate) != null) opening = opening.copy(lockAtNs = atNs)
     }
 

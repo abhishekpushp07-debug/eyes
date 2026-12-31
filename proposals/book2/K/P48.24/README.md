@@ -81,6 +81,18 @@ Keep each gate with its callbacks. Pass `entryVisit.forGate(entryGate)` and
 `everydayVisit.forGate(everydayGate)` directly to `compare`. Two visits can have
 identical observations. Check gate identity before exporting the observation.
 
+When discarding a host, call `visit.retire()` on its current binding before
+reconstructing the host. This disables callbacks and handoffs on that visit
+without changing the gate or erasing a completed interval. A separate host
+cannot retire the original gate, even from a checkpoint with the same title.
+Bind a fresh visit on the new gate. It must observe its own skip and exit.
+
+Keep a bound `visit::responsiveLock` with its original visit. If dispatch goes
+through the current visit instead, call `current.lockFrom(sourceGate, atNs)`
+with the gate captured at registration. Never look up the source at delivery.
+Equal aliases and even identical offsets cannot identify the sender. A bare
+timestamp forwarded to the wrong binding carries no such identity.
+
 After a delivered automatic skip exit, a same-process replacement can keep waiting
 for the lock. Call `visit.replaceForLock(film, atNs)` with the same verified edition
 and the handoff time. Use the returned gate and visit together for subsequent
