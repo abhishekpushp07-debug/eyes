@@ -9,6 +9,7 @@ import studio.apps.chat.media.ViewerDetails
 import studio.apps.chat.media.ZoomState
 import studio.apps.chat.media.photoViewer
 import studio.apps.chat.media.readPicture
+import studio.engine.director.Gate
 import studio.engine.session.Intent
 import studio.engine.world.Item
 import studio.kernel.AppId
@@ -32,6 +33,7 @@ import studio.ui.kit.StudioTheme
 import studio.ui.phone.media.readDetails
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -108,24 +110,70 @@ class PictureReadTest {
             episode.unlock(time)
             assertTrue(time.director.state.value.director.locked)
             assertNotNull(time.director.state.value.interaction, "control: the question is there")
-            time.readsNothing(pack, Intent.Unlock())
+            time.readsNothing(pack) {
+                time.director.intent(Intent.Unlock())
+                time.advanceUntilIdle()
+            }
+        }
+    }
+
+    /** The question stands first and the phone is open: only the gate is before it. What nobody has asked takes no answer. */
+    @Test
+    fun aGateHearsNothing() {
+        val asks = episode.pictureAction("wide")
+        val pack =
+            EpisodePack(
+                asks.header,
+                listOf(Op.Ask(0)),
+                asks.interactions,
+            ).withAssets(false, emptyList()).withHashes()
+        episode.playing(pack, Gate(Long.MAX_VALUE, "Later")).use { time ->
+            time.director.intent(Intent.Unlock())
+            // It waits by the clock on the wall. Going on until all is still would wait it out.
+            time.advance(0L)
+            val screen = time.director.state.value.director
+            assertNotNull(screen.gate)
+            assertFalse(screen.locked)
+            time.readsNothing(pack) {
+                time.director.intent(Intent.ClearGate)
+                time.advance(0L)
+            }
         }
     }
 
     private fun MediaSession.readsNothing(
         pack: EpisodePack,
-        vararg opens: Intent,
+        opens: () -> Unit,
     ) {
         val host = InstalledChat(director, episode.title, pack).host
         host.readDetails(director, AssetId("wide"))
         advance(0L)
         assertNull(director.state.value.lastRejection)
-        for (step in opens) {
-            director.intent(step)
-            advanceUntilIdle()
-        }
+        opens()
         assertNotNull(director.state.value.interaction, "It was heard too early")
         host.close()
+    }
+
+    /** Nobody says which picture of the set he means. The first one is a guess. */
+    @Test
+    fun aSetWithoutAChosenPictureIsSilent() {
+        val set = MediaSessionFixture(mixedAlbum = true)
+        val pack = set.pictureAction("real")
+        set.playing(pack).use { time ->
+            set.unlock(time)
+            val host = InstalledChat(time.director, set.title, pack).host
+            val row =
+                time.director.state.value.view
+                    .items(set.context)
+                    .single() as Item.Bubble
+            host.readPicture(set.thread, row)
+            time.advanceUntilIdle()
+            assertNotNull(time.director.state.value.interaction)
+            host.readPicture(set.thread, row, 0)
+            time.advanceUntilIdle()
+            assertNull(time.director.state.value.interaction, "control")
+            host.close()
+        }
     }
 
     /** A page may live on behind the one he looks at. The photos have a conversation of their own here, and its list is another. */

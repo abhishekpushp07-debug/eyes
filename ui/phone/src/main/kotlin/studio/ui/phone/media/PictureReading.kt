@@ -19,7 +19,7 @@ public fun AppPluginHost.readDetails(
 ) {
     val state = session.state.value
     val director = state.director
-    if (director.locked || director.gate != null || director.mode in DEAF) return
+    if (director.locked || director.mode in DEAF) return
     val offered = state.interaction?.actTargets ?: return
     val file = Target.File(asset)
     listOf(Details(file), file).firstOrNull { it in offered }?.let { intent(Intent.Play(Input.Act(it))) }
