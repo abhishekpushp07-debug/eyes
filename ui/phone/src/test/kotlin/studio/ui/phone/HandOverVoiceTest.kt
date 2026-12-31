@@ -35,6 +35,7 @@ import studio.script.model.ir.Target
 import studio.script.model.pack.PackCodec
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.PhonesTable
+import studio.script.model.words.P52Words
 import studio.testkit.Fixtures
 import studio.testkit.VirtualDirector
 import studio.ui.phone.ThreePhones.Companion.SETTLE
@@ -100,7 +101,9 @@ internal class HandOverVoiceTest {
         ).last()
         assertEquals(listOf("Ash’s phone", "Nell’s phone"), night(words) { it })
         assertEquals(listOf("Phone", "Nell’s phone"), night(words) { Social.Past.None })
-        assertEquals(listOf("Ash ka phone", "Nell ka phone"), night(Words.of("hi-Latn")) { it })
+        val hinglish = Words.of("hi-Latn")
+        val named = listOf("Ash", "Nell").map { hinglish.text(P52Words.NAMED, "name" to it) }
+        assertEquals(named, night(hinglish) { it })
         assertEquals("फ़ोन", night(Words.of("hi")) { Social.Past.None }.first())
     }
 

@@ -7,7 +7,7 @@ cue-ids ui/kit/src/main/kotlin/studio/ui/kit/tokens/Sounds.kt a5ecc77e8717631b6d
 effect render/fx/src/main/kotlin/studio/render/fx/Fx.kt d33f2f8f62f99b9579934c12f66b48b36cae439ad8c885896e3a7865d30fcc2a
 effect render/fx/src/main/kotlin/studio/render/fx/FxRegistry.kt 713504b62e63bc8890df64f390635e4aca7085aace10d7ef36fc3dd3a8ffcdd8
 engine-version kernel/src/main/kotlin/studio/kernel/Versions.kt 558f94195d8eb218ef6ae7144a0bc504e549e6d0f4ab6f9d2266ef5c0b3a0be6
-files script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesBinding.kt e3eb156d7e6e19bfe1cf8fa29b5d4477908b66e67f09f817c3c9e6294bb4e273
+files script/compiler/src/main/kotlin/studio/script/compiler/bind/FilesBinding.kt 2c32f0c9cad9ae752e661bab007091763ec6e28e7bae47043493c9dafe35af1a
 haptic-ids ui/kit/src/main/kotlin/studio/ui/kit/tokens/Haptics.kt 8942ae1af19a2c2cb4e1299c70a3d77bdf4def3927d008181e1519ec1992f403
 lexicon script/compiler/src/main/kotlin/studio/script/compiler/read/LexiconReader.kt 6c954e205b7be20a4d19150b7c9bebac2d0edeb48d9aba01e4f639727d0f35ab
 lexicon script/model/src/main/kotlin/studio/script/model/LexKeys.kt 5a6b8fdc224081ce95e1a8d09cd4b7f03b67067679afefabcf54d167e536a985
@@ -22,9 +22,9 @@ save-format engine/src/main/kotlin/studio/engine/save/SaveCodec.kt 410bd3054d1f2
 save-format engine/src/main/kotlin/studio/engine/save/SaveFile.kt 2e1af5ed5cb4d09d08468dc39d1bd2da6e48466ce6ba7aadcb01bc8c886ad7b3
 save-format engine/src/main/kotlin/studio/engine/save/SaveSerializers.kt f27e23ece2244d52c88a3209a52e60d8ed716fb97c003d1b4fbeec92365659f1
 save-format engine/src/main/kotlin/studio/engine/save/SavedJournal.kt d7f72b8ed877f1334783e1d41e9936b37a160ac10d7eb9d696a8ec369b0fc926
-script script/compiler/src/main/kotlin/studio/script/compiler/lex/Lexer.kt 9643308f2382758aaca12eb30b785a5b5952d4d0cc011967ec45a950097017d9
+script script/compiler/src/main/kotlin/studio/script/compiler/lex/Lexer.kt e706fcecfd45151f2b8e8f44da4a88cda0663014ba315c998a901f6eb9bbf71a
 script script/compiler/src/main/kotlin/studio/script/compiler/sem/DefaultGrammar.kt ad1aec29ed8edf39d5e6253f20ce44b2d9749b0880ff17187c59b84a8201a9a9
-script script/compiler/src/main/kotlin/studio/script/compiler/sem/EventGrammar.kt 01b0150a4d7ea1783e624d3179629db0d32e20f2050a1faa848b57dd484cea8f
+script script/compiler/src/main/kotlin/studio/script/compiler/sem/EventGrammar.kt 77b33dcfe3314c7b39fec8fd2985e16dd76aaacce354aecff0a4e65199e4cbcb
 script script/model/src/main/kotlin/studio/script/model/Vocab.kt d944e67c857b4a6c26f5da96210e91a500b682a1376d664509e68f86e571d176
 selectors engine/src/main/kotlin/studio/engine/query/Selectors.kt d4dccaf4ed460376884d1a3e6599c9623d9b13bbf23db1b83adf93780d6fb82a
 selectors engine/src/main/kotlin/studio/engine/session/SessionState.kt 1d4286374f2023c8349b50a90ef645def6b7a26488ee1edb8f325563362030dc

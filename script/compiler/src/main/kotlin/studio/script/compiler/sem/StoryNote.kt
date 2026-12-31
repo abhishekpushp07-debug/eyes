@@ -4,6 +4,7 @@ import studio.kernel.Problem
 import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.kernel.StoryClock
+import studio.script.model.words.P52Words
 
 /** A line `# WORD: ...` for the platform. It holds ids, numbers and times only; the sentence stays in [Placed.words]. */
 public sealed interface StoryNote {
@@ -204,7 +205,7 @@ private const val HINDI_MONTH =
 
 private const val SAME =
     "(?:earlier |on )?(?:the same|that|the very same) (?:$TIME)|today|this (?:$TIME)|" +
-        "usi (?:din|raat|shaam|subah)|aaj|उसी (?:दिन|रात|शाम|सुबह)|आज"
+        "usi (?:din|raat|shaam|subah)|${P52Words.NOTE_TODAY}|उसी (?:दिन|रात|शाम|सुबह)|आज"
 
 /**
  * What names a date and is none of the three forms: a step in days, a day of the calendar, one of the three behind words
@@ -220,7 +221,8 @@ private const val DATE =
         "$NTH (?:of )?$MONTH(?:,? \\d{4})?|$MONTH $NTH(?:,? \\d{4})?)|" +
         "(?:on |this )?(?:mon|tues|wednes|thurs|fri|satur|sun)day(?: (?:$TIME))?|" +
         "\\d{1,4}[./-]\\d{1,2}[./-]\\d{1,4}|\\d{1,2} (?:$HINDI_MONTH)(?:,? \\d{4})?|" +
-        "(?:अगले|अगली|agle|agli|doosre|dusre|doosri|dusri|दूसरे|दूसरी) [\\p{L}\\p{M}]+|कल|kal|परसों|parson?|" + SAME
+        "(?:अगले|अगली|agle|agli|doosre|dusre|doosri|dusri|दूसरे|दूसरी) [\\p{L}\\p{M}]+|" +
+        "कल|${P52Words.NOTE_TOMORROW}|परसों|parson?|" + SAME
 
 public enum class DayWord(
     internal val form: String,
