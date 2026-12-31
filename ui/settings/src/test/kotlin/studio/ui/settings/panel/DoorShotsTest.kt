@@ -58,7 +58,16 @@ internal class DoorShotsTest {
     ) = Row {
         for ((tag, door) in doors) {
             CompositionLocalProvider(LocalStudioLexicon provides Words.of(tag)) {
-                Box(Modifier.width(width.dp).fillMaxHeight()) { DoorScreen("Title", door, keyLost = tag == "hi") {} }
+                Box(Modifier.width(width.dp).fillMaxHeight()) {
+                    DoorScreen(
+                        "Title",
+                        door,
+                        P57Words.DOOR_KEY.takeIf {
+                            tag ==
+                                "hi"
+                        },
+                    ) {}
+                }
             }
         }
     }

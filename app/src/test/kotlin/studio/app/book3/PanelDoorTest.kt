@@ -18,6 +18,7 @@ import studio.panel.PanelYes
 import studio.platform.AssetPackSource
 import studio.platform.seal.DoorKeys
 import studio.platform.seal.TitleSeal
+import studio.script.model.words.P57Words
 import studio.testkit.TestDispatchers
 import java.io.File
 import kotlin.coroutines.ContinuationInterceptor
@@ -95,12 +96,29 @@ internal class PanelDoorTest {
             val passed = backgroundScope.launch { host.pass() }
             testScheduler.runCurrent()
             val door = assertIs<PanelStep.Door>(host.steps.now.value)
-            assertTrue(door.keyLost, "he reads why he sees the door again")
+            assertEquals(P57Words.DOOR_KEY, door.again, "he reads why he sees the door again")
             assertTrue(host.knock(MINI_ID, mini.invitation, yes))
             host.steps.done(door)
             testScheduler.runCurrent()
             assertTrue(passed.isCompleted)
             assertTrue("\"promise\":1" in pages)
+        }
+
+    @Test
+    fun whoseFirstLineCannotBeReadIsToldSoAndAskedAgain() =
+        runTest {
+            val packs = mini.install(TestDispatchers(testScheduler).dispatchers)
+            assertTrue(host(packs).knock(MINI_ID, mini.invitation, yes))
+            val page = folder.walk().single { it.name == "page.jsonl" }
+            val old = page.readText().drop(1)
+            page.writeText(old)
+            val host = host(packs)
+            backgroundScope.launch { host.pass() }
+            testScheduler.runCurrent()
+            val door = assertIs<PanelStep.Door>(host.steps.now.value)
+            assertEquals(P57Words.DOOR_PAGE, door.again, "he reads what became of his page")
+            assertFalse(YES in pages, "his yes is not assumed")
+            assertTrue(folder.walk().any { it.isFile && it.readText() == old }, "the old page is kept")
         }
 
     @Test

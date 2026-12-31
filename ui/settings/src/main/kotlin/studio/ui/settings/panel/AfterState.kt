@@ -63,6 +63,11 @@ public class AfterState(
         choose(AfterAnswer.WROTE)
     }
 
+    /** Back is no answer: what is open is asked another time, and what he has written stays on his phone. */
+    public fun putOff() {
+        if (words.text.isNotBlank()) finish()
+    }
+
     /** One tap and he is out, however many questions were left. None of them comes back. */
     internal fun skip() {
         val passed = left

@@ -31,6 +31,7 @@ import studio.platform.AssetPackSource
 import studio.script.model.ir.EpisodePack
 import studio.script.model.seal.BuildMark
 import studio.script.model.seal.Invitation
+import studio.script.model.words.P57Words
 import studio.ui.settings.panel.AfterState
 import studio.ui.settings.panel.DoorState
 import studio.ui.settings.panel.ReplyState
@@ -98,7 +99,7 @@ internal class PanelHost private constructor(
         steps.take {
             val open = packs.lock(id) == null
             if (open && !unsaid(id)) return@take null
-            PanelStep.Door(id, open || packs.lost(id), DoorState { code, yes -> knock(id, code, yes) })
+            PanelStep.Door(id, whyAgain(id, open), DoorState { code, yes -> knock(id, code, yes) })
         }
         if (packs.door(id) != null) inside.update { it + id }
         if (!returning) talk(id)
@@ -112,6 +113,16 @@ internal class PanelHost private constructor(
         }
         steps.take { questions(id) }
     }
+
+    private suspend fun whyAgain(
+        id: TitleId,
+        open: Boolean,
+    ): String? =
+        when {
+            open && deskOf(id)?.let { it.page.value.paper.aside } == true -> P57Words.DOOR_PAGE
+            open || packs.lost(id) -> P57Words.DOOR_KEY
+            else -> null
+        }
 
     /** The door is open and his page does not say what he promised: it was lost or could not be written. */
     private suspend fun unsaid(id: TitleId): Boolean =

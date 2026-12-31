@@ -25,6 +25,8 @@ public data class PanelPaper(
     val handed: PanelDay? = null,
     /** Lines that a later version wrote, or that were damaged. They were left out, and nothing else was. */
     val skipped: Int = 0,
+    /** An older page of his that nobody can read any more lies beside this one. It is his and is never handed over. */
+    val aside: Boolean = false,
 )
 
 /**

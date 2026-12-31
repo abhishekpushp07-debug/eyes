@@ -18,8 +18,8 @@ internal sealed interface PanelStep {
     /** The title opens for nobody yet. */
     class Door(
         override val title: TitleId,
-        /** He was in before, and this phone can no longer read his key. */
-        val keyLost: Boolean,
+        /** The words for him who was in before: why he sees the door again. */
+        val again: String?,
         val state: DoorState,
     ) : PanelStep
 

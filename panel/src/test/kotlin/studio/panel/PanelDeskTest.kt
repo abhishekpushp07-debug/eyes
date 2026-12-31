@@ -250,7 +250,7 @@ class PanelDeskTest {
         val other = nextStart()
         other.back()
         other.agree(yes)
-        assertEquals(PanelFile(mark, yes), nextStart().page.value)
+        assertEquals(PanelFile(mark, yes, paper = PanelPaper(aside = true)), nextStart().page.value)
     }
 
     /** Two people, one phone: whoever comes in with another invitation begins with an empty page. */

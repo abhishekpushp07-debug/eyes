@@ -40,6 +40,7 @@ public class PanelDesk(
     private var gone = false
     private var look: List<Any?> = emptyList()
     private var noticed: SessionNotice? = null
+    private var putAway: List<String> = seen.textOrNull()?.lines().orEmpty()
 
     /** A tap that he can still take back. */
     private var held: PanelRecord.Lost? = null
@@ -72,8 +73,12 @@ public class PanelDesk(
     private fun load(mark: BuildMark): PanelFile {
         val known = file.textOrNull()?.let(PanelFile::read)?.takeIf { it.mark == mark }
         // Without its first line nobody can read a page, and what is written behind it would be lost as well.
-        if (known == null) file.delete()
-        return (known ?: PanelFile(mark)).copy(words = notes.textOrNull()?.let(PanelFile::readWords).orEmpty())
+        if (known == null && file.isFile) file.putAside()
+        val page = known ?: PanelFile(mark)
+        return page.copy(
+            words = notes.textOrNull()?.let(PanelFile::readWords).orEmpty(),
+            paper = page.paper.copy(aside = drawer.asides().isNotEmpty()),
+        )
     }
 
     private fun watch() = PanelWatch(current.value.records, place, now, ::write)
@@ -214,14 +219,20 @@ public class PanelDesk(
 
     /** The replies of this build to what he himself said or wrote, except those he has read. */
     public fun replies(build: List<PanelReply>): List<PanelReply> {
-        val read = seen.textOrNull()?.lines().orEmpty()
         val (records, words) = current.value.run { records to words }
         return build.filter { reply ->
-            reply.key() !in read && (records.any { reply.answers(it) } || words.any { reply.answers(it) })
+            reply.key() !in putAway && (records.any { reply.answers(it) } || words.any { reply.answers(it) })
         }
     }
 
-    public fun read(reply: PanelReply): Unit = append(seen, "\n" + reply.key())
+    public fun read(reply: PanelReply) {
+        putAway = putAway + reply.key()
+        attempt(::writeSeen)
+    }
+
+    private fun writeSeen() {
+        if (putAway.isNotEmpty()) seen.replace(putAway.joinToString("\n"))
+    }
 
     /** Takes back what was written down about his playing. His yeses and his own words stay. */
     public fun erase() {
@@ -231,7 +242,7 @@ public class PanelDesk(
         watch = watch()
         held = null
         lying.value = null
-        for (open in listOf(pause, fallen, tapped)) open.delete()
+        for (open in listOf(pause, fallen, tapped) + drawer.asides()) open.delete()
     }
 
     /** The file only grows, but for what he takes back. */
@@ -281,7 +292,7 @@ public class PanelDesk(
         if (gone) return
         onDisk.value =
             try {
-                if (!onDisk.value) for (part in listOf(::writePage, ::writeWords, ::writeTap)) part()
+                if (!onDisk.value) for (part in listOf(::writePage, ::writeWords, ::writeTap, ::writeSeen)) part()
                 work()
                 true
             } catch (_: IOException) {

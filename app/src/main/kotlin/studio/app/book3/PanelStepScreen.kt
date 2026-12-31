@@ -35,18 +35,20 @@ internal fun PanelStepScreen(
     steps: PanelSteps,
     step: PanelStep,
 ) {
+    // While his title is being read nothing stands here yet, and what lies underneath is not to be changed unseen.
+    if (step !is PanelStep.Door) BackHandler {}
     when (step) {
         is PanelStep.Door -> {
             // The title itself is still sealed, so its door bears the name under which the app lies on his phone.
             val context = LocalContext.current
             val name = remember(context) { context.applicationInfo.loadLabel(context.packageManager).toString() }
-            InWordsOf(host, step.title) { DoorScreen(name, step.state, step.keyLost) { steps.done(step) } }
+            InWordsOf(host, step.title) { DoorScreen(name, step.state, step.again) { steps.done(step) } }
         }
 
         is PanelStep.Answers -> {
             LaunchedEffect(step.state.reply) { if (step.state.reply == null) steps.done(step) }
-            BackHandler { step.state.run { reply?.let(::putAway) } }
             InWordsOf(host, step.title) {
+                BackHandler { step.state.run { reply?.let(::putAway) } }
                 Box(Modifier.fillMaxSize().safeDrawingPadding().padding(Studio.dimens.space12), Alignment.Center) {
                     Reply(step.state)
                 }
@@ -55,7 +57,13 @@ internal fun PanelStepScreen(
 
         is PanelStep.Questions -> {
             LaunchedEffect(step.state.question) { if (step.state.question == null) steps.done(step) }
-            InWordsOf(host, step.title) { AfterEpisode(step.state) }
+            InWordsOf(host, step.title) {
+                BackHandler {
+                    step.state.putOff()
+                    steps.done(step)
+                }
+                AfterEpisode(step.state)
+            }
         }
     }
 }

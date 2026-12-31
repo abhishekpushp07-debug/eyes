@@ -17,6 +17,7 @@ public object P57Words {
     public const val DOOR_MARK: String = "panel.door.mark"
     public const val DOOR_STAYS: String = "panel.door.stays"
     public const val DOOR_KEY: String = "panel.door.key"
+    public const val DOOR_PAGE: String = "panel.door.page"
     public const val DOOR_PROMISE: String = "panel.door.promise"
     public const val DOOR_ENTER: String = "panel.door.enter"
     public const val DOOR_OPENING: String = "panel.door.opening"
@@ -106,6 +107,12 @@ public object P57Words {
                     "Yeh phone tumhara code bhool gaya hai. Wahi code ek baar phir likh do.",
                     "यह फ़ोन तुम्हारा कोड भूल गया है। वही कोड एक बार फिर लिख दो।",
                     "This phone has forgotten your code. Enter the same code once more.",
+                ),
+            DOOR_PAGE to
+                Line(
+                    "Tumhara page ab padha nahi jaata. Purana rakha hai, naya shuru hota hai. Wahi code ek baar phir likh do.",
+                    "तुम्हारा पन्ना अब पढ़ा नहीं जाता। पुराना रखा है, नया शुरू होता है। वही कोड एक बार फिर लिख दो।",
+                    "Your page can no longer be read. The old one is kept, a new one begins. Enter the same code once more.",
                 ),
             DOOR_PROMISE to
                 Line(

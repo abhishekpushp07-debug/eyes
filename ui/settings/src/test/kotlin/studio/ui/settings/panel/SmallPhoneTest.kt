@@ -42,13 +42,15 @@ internal class SmallPhoneTest {
 
     @Test
     fun theDoor() {
-        val letter = listOf(P57Words.DOOR_HEAD, P57Words.DOOR_KEY, P57Words.DOOR_PROMISE) + PanelKeys.doorLetter
+        val letter = listOf(P57Words.DOOR_HEAD, P57Words.DOOR_PROMISE) + PanelKeys.doorLetter
         val yeses =
             listOf(P57Words.YES_PROMISE, P57Words.YES_COUNTS, P57Words.YES_COUNTS_RING, P57Words.YES_COUNTS_MORE) +
                 P57Words.YES_COUNTS_ALIKE
         val code = listOf(P57Words.CODE_NAME, P57Words.CODE_PASTE, P57Words.DOOR_ENTER)
         val tried = { DoorState { _, _ -> false }.apply { runBlocking { knock() } } }
-        SmallPhone.everywhere("door", letter + yeses + code, tried) { DoorScreen("Title", it, keyLost = true) {} }
+        for ((name, again) in mapOf("door" to P57Words.DOOR_KEY, "door-page" to P57Words.DOOR_PAGE)) {
+            SmallPhone.everywhere(name, letter + again + yeses + code, tried) { DoorScreen("Title", it, again) {} }
+        }
     }
 
     @Test

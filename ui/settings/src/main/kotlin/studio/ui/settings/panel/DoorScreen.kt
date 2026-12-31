@@ -52,7 +52,7 @@ public fun DoorScreen(
     title: String,
     state: DoorState,
     /** He was in before, and this phone can no longer read his key. */
-    keyLost: Boolean = false,
+    again: String? = null,
     enter: () -> Unit,
 ) {
     val d = Studio.dimens
@@ -73,7 +73,7 @@ public fun DoorScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Column(Modifier.widthIn(max = WIDEST.dp), Arrangement.spacedBy(d.space24)) {
-            letter(title, keyLost)
+            letter(title, again)
             yeses(state, promise)
             code(state)
             foot(state) {
@@ -90,7 +90,7 @@ public fun DoorScreen(
 @Composable
 private fun letter(
     title: String,
-    keyLost: Boolean,
+    again: String?,
 ) {
     val words = Studio.lexicon
     val d = Studio.dimens
@@ -99,7 +99,7 @@ private fun letter(
         Text(title, style = Studio.type.label, color = Studio.colors.accent)
         Text(words.text(P57Words.DOOR_HEAD), Modifier.heading(), Studio.type.title)
         for (sentence in PanelKeys.doorLetter) Text(words.text(sentence), style = Studio.type.narration)
-        if (keyLost) Text(words.text(P57Words.DOOR_KEY), style = Studio.type.narration)
+        if (again != null) Text(words.text(again), style = Studio.type.narration)
     }
 }
 

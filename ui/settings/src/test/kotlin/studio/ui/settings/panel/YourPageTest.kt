@@ -14,6 +14,7 @@ import studio.panel.PanelDesk
 import studio.panel.PanelFile
 import studio.panel.PanelLine
 import studio.panel.PanelNow
+import studio.panel.PanelPaper
 import studio.panel.PanelRecord
 import studio.panel.PanelWords
 import studio.panel.PanelYes
@@ -92,6 +93,13 @@ internal class YourPageTest {
         state.tick(page.words.single(), on = true)
         state.save(page)
         assertTrue("Only for me" in assertNotNull(saved))
+    }
+
+    @Test
+    fun anOldPageThatNobodyCanReadCanGoToo() {
+        val begun = PanelFile(mark, PanelYes(WORDING), paper = PanelPaper(aside = true))
+        assertTrue(begun.offersToErase)
+        assertFalse(begun.copy(paper = PanelPaper()).offersToErase)
     }
 
     @Test

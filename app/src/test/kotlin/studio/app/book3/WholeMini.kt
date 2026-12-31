@@ -15,14 +15,18 @@ import kotlin.test.assertNull
 private const val A_WHILE_MS = 60_000L
 private const val MOST_STEPS = 200
 
-/** The right answer to each of the six questions of the practice title, and its page. */
+/** Five questions of the practice title answered right, three wrong proofs for the sixth, and its page. */
 private const val WHOLE_ROAD = """
 {"type":"choose","interaction":0,"option":0}
 {"type":"choose","interaction":1,"option":0}
 {"type":"submit","interaction":2,"target":{"type":"time","from":"23:48","to":"23:48"}}
 {"type":"submit","interaction":3,"target":{"type":"hotspot","asset":"return-gate","region":"hatch"}}
 {"type":"submit","interaction":4,"target":{"type":"text","folded":"hatch"}}
-{"type":"present","interaction":5,"pin":"P03"}
+{"type":"save","thread":"nell","seq":9}
+{"type":"present","interaction":5,"pin":"saved:nell:9:1"}
+{"type":"save","thread":"nell","seq":14}
+{"type":"present","interaction":5,"pin":"saved:nell:14:1"}
+{"type":"present","interaction":5,"pin":"P02"}
 {"type":"fill","page":0,"values":[0,1]}
 """
 

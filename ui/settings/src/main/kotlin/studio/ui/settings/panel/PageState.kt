@@ -83,4 +83,4 @@ public class PageState(
 }
 
 /** He took his yes back, and something is still there that he could have deleted. */
-internal val PanelFile.offersToErase: Boolean get() = yes.counts == null && records.isNotEmpty()
+internal val PanelFile.offersToErase: Boolean get() = yes.counts == null && (records.isNotEmpty() || paper.aside)

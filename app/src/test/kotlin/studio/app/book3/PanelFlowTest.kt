@@ -135,7 +135,7 @@ internal class PanelFlowTest {
         testScheduler.runCurrent()
         val door = assertIs<PanelStep.Door>(host.steps.now.value)
         assertEquals(MINI_ID, door.title)
-        assertFalse(door.keyLost)
+        assertNull(door.again)
         assertFalse(passed.isCompleted)
         assertNull(packs.title(MINI_ID).getOrNull())
         val yes = PanelYes(promise = ONE, counts = ONE)
@@ -195,6 +195,11 @@ internal class PanelFlowTest {
         host: PanelHost,
         line: PanelLine,
     ) {
+        host.openPage(MINI_ID)
+        host.ask(MINI_ID)
+        testScheduler.runCurrent()
+        assertNull(host.steps.now.value, "no question comes over his page")
+        host.closePage()
         host.ask(MINI_ID)
         testScheduler.runCurrent()
         val questions = assertIs<PanelStep.Questions>(host.steps.now.value)
@@ -219,7 +224,12 @@ internal class PanelFlowTest {
         val kinds = file.records.map { it::class }.toSet()
         val all = setOf(PanelRecord.Lost::class, PanelRecord.Stop::class, PanelRecord.Finished::class)
         assertTrue(kinds.containsAll(all), "$kinds")
-        assertEquals(QUESTIONS, file.records.count { it is PanelRecord.Solved }, "one of them only a sound can tell")
+        assertEquals(RIGHT, file.records.count { it is PanelRecord.Solved })
+        assertEquals(
+            WRONG,
+            file.records.count { it is PanelRecord.Miss },
+            "how the last proof ended only its sound tells",
+        )
         assertEquals(AfterQuestion.entries, file.records.filterIsInstance<PanelRecord.Answer>().map { it.question })
     }
 
@@ -268,6 +278,7 @@ internal class PanelFlowTest {
         const val LAST_LINE = 999
         const val DAY_MS = 86_400_000L
         const val A_WHILE_MS = 60_000L
-        const val QUESTIONS = 6
+        const val RIGHT = 5
+        const val WRONG = 3
     }
 }

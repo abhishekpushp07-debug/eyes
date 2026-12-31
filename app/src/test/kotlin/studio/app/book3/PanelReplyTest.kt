@@ -65,7 +65,7 @@ internal class PanelReplyTest : PanelScreens() {
             start { activity ->
                 await { activity.shows(LONG) }
                 val out = activity.wayOut()
-                assertTrue(out.height >= TARGET && out.top >= 0f && out.bottom <= HIGH, "$out")
+                assertTrue(out.height >= TARGET && out.top >= 0 && out.bottom <= HIGH, "$out")
             }
         }
         start { activity ->
