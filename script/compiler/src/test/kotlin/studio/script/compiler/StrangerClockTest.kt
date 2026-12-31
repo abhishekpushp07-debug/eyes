@@ -57,6 +57,14 @@ internal class StrangerClockTest {
         }
     }
 
+    /** Half past midnight the next night could be this one or the one after. In Hindi it is refused, never guessed. */
+    @Test
+    fun theNextNightInHindiIsNotGuessed() {
+        for (words in listOf("agli raat", "अगली रात", "agli subah", "doosri raat")) {
+            assertEquals(null, date(taken("00:30", "from 20:00, $words")), "'$words' is played without a word")
+        }
+    }
+
     /** The rules promise that a date which a note cannot set is refused. These go by, and the evening stays 1 January. */
     @Test
     fun aDateIsADateInAnyForm() {

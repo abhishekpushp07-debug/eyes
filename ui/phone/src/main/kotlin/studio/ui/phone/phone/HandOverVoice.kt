@@ -14,6 +14,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import studio.engine.phone.Phones
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
@@ -84,9 +85,13 @@ internal fun Lexicon.phoneName(
     frame: SessionState,
     past: Social.Past,
 ): String {
-    val label = held.manifest.phone.owner
-    val known = Phones.inHand(frame) == null || Phones.ownerMet(title, frame, past) != null
-    return if (known && label.isNotBlank()) text(P52Words.NAMED, "name" to label) else text(P52Words.UNNAMED)
+    val owner = Phones.ownerMet(title, frame, past)
+    if (owner?.kind == ContactKind.ME) return text(P52Words.OWN)
+    // The same name as in the line that he has heard. A title that is one phone has only the label of its owner.
+    val label =
+        owner?.name ?: held.manifest.phone.owner
+            .takeIf { Phones.inHand(frame) == null }
+    return label?.takeIf(String::isNotBlank)?.let { text(P52Words.NAMED, "name" to it) } ?: text(P52Words.UNNAMED)
 }
 
 /** The change reaches the picture and the voice in the same moment, whoever heard of it first. */
@@ -103,7 +108,12 @@ internal fun HandOverPlay.hear(
         finds(now.isOpen) { hour -> words.found(installation.own, now, installation.past, hour) }
     }
     follow(turn, Studio.motion.reduced) { before -> words.handOver(installation.own, frame, installation.past, before) }
-    if (frame.isOpen) taken()
+    // The lock may be off on the glass before the session has heard of it. A line that stayed would be said again at the next one.
+    LaunchedEffect(installation, line) {
+        if (line == null) return@LaunchedEffect
+        installation.owner.state.first { it.isOpen }
+        taken()
+    }
 }
 
 /** Neither a lock nor the page of a return stands before the phone. */

@@ -13,6 +13,7 @@ public object P52Words {
 
     /** Over a question that no app asks: the phone it stands on, by its owner's name, or without one that he has not met. */
     public const val NAMED: String = "phone.named"
+    public const val OWN: String = "phone.own"
     public const val UNNAMED: String = "phone.unnamed"
 
     /** He answers with a tool in his hand, and the story has asked something else in the meantime. */
@@ -29,6 +30,7 @@ public object P52Words {
             TURN_ONE to Line("Ek message aaya.", "एक मैसेज आया।", "One message came."),
             TURN_MANY to Line("{count} message aaye.", "{count} मैसेज आए।", "{count} messages came."),
             NAMED to Line("{name} ka phone", "{name} का फ़ोन", "{name}’s phone"),
+            OWN to Line("Aapka phone", "आपका फ़ोन", "Your own phone"),
             UNNAMED to Line("Phone", "फ़ोन", "Phone"),
             ASKS_ELSE to
                 Line(

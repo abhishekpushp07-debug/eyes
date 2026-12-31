@@ -96,12 +96,22 @@ public object Phones {
     /**
      * The owner of the phone in hand, as far as the player knows him: himself, or somebody whose name he had seen before he
      * took it up, in this episode or in one of the [past]. Null for a stranger, and for a title that is one phone.
+     * He is called what the phone before this one calls him: that is the name under which the player has seen him.
      */
     public fun ownerMet(
         title: TitlePack,
         frame: SessionState,
         past: Social.Past,
-    ): Contact? = inHand(frame)?.let { ownerMet(title, frame, past, it.phone, it.since) }
+    ): Contact? {
+        val hand = inHand(frame) ?: return null
+        val owner = ownerMet(title, frame, past, hand.phone, hand.since) ?: return null
+        val before = handAt(frame, hand.since.dec())?.phone?.takeIf { it != hand.phone } ?: return owner
+        if (owner.kind == ContactKind.ME) return owner
+        return title
+            .on(before)
+            .cast.contacts
+            .first { it.id == owner.id }
+    }
 
     /** The same for any [phone], also for one that only lies there. [until] is the first row that does not count. */
     internal fun ownerMet(

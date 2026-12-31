@@ -42,8 +42,20 @@ public val LocalPhoneTitle: ProvidableCompositionLocal<TitlePack?> = staticCompo
 internal fun Device.look(title: TitlePack): PhoneLook {
     val phones = Phones.all(title)
     val look = profile ?: title.manifest.phone
-    val case = parsePhoneColor(look.case)?.let { Color(it) } ?: cases[phones.indexOf(this).mod(cases.size)]
+    val case = look.chosen ?: free(phones)[phones.indexOf(this)]
     return PhoneLook(case, title.on(id).copy(manifest = title.manifest.withPhone(look)), phones.size > ONE)
+}
+
+private val PhoneProfile.chosen: Color? get() = parsePhoneColor(case)?.let { Color(it) }
+
+/** For each phone the colour of its place in the file, or one that is left where another phone has chosen that one. */
+private fun free(phones: List<Device>): List<Color> {
+    val chosen = phones.map { it.profile?.chosen }
+    val taken = chosen.filterNotNull().toMutableSet()
+    val kept = phones.indices.map { at -> cases[at.mod(cases.size)].takeIf { chosen[at] == null && taken.add(it) } }
+    return kept.mapIndexed { at, case ->
+        case ?: chosen[at] ?: cases.firstOrNull(taken::add) ?: cases[at.mod(cases.size)]
+    }
 }
 
 private const val ONE = 1

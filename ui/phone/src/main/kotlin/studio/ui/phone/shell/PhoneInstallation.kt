@@ -20,6 +20,8 @@ import studio.ui.phone.plugin.PlaybackServices
 import studio.ui.phone.plugin.Plugins
 import studio.ui.phone.plugin.ScenePlugin
 
+private const val ONE = 1
+
 /** [button] is one small button from outside in the status bar. Without one the bar keeps its room for itself. */
 public class PhoneTools(
     internal val clock: WallClock,
@@ -74,6 +76,9 @@ public class PhoneInstallation(
     internal val own = title
     private val devices = Phones.all(title)
     internal val isOnePhone: Boolean = devices.isEmpty()
+
+    /** One phone in the file of phones is still one phone, and looks as it would without the file. */
+    internal val changesHands: Boolean = devices.size > ONE
     private val phones = mutableMapOf<PhoneId?, Held>()
     private var held by mutableStateOf(held(Phones.inHand(owner.state.value)?.phone))
 

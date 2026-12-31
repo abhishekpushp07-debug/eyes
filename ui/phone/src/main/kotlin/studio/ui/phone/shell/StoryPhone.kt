@@ -105,7 +105,7 @@ private fun InstalledSurfaces.pages(
     val image = phone.home
     val palette = phoneWallpaperPalette()
     // The lock darkens its own ground. Where phones change hands their walls must differ in a glance, so it is dark once.
-    val behind = if (installation.isOnePhone) palette else palette.copy(dim = Color.Transparent)
+    val behind = if (installation.changesHands) palette.copy(dim = Color.Transparent) else palette
     val theme = rememberNoticeTheme(installation.book) { wallpaper(image, behind, WallpaperLayer.Locked) }
     val desktop = rememberDesktop(installation, mount.host, mount.controller)
     val slots =
@@ -190,8 +190,8 @@ private fun InstalledSurfaces.installedPages(
     overrides: ShellCueOverrides,
     minute: State<StoryInstant?>,
 ) {
-    val sheet = Studio.motion.sheetUp.spec
-    val pull = key(mount.controller.state.scene != null) { rememberShadePull { sheet } }
+    val sheet = Studio.motion.sheetUp.spec // Another phone comes up with a shade of its own, a closed one.
+    val pull = key(mount.controller.state.scene != null, installation.title) { rememberShadePull { sheet } }
     val date by remember(minute, installation) { derivedStateOf { minute.value.shadeDate(installation.openingDay) } }
     val seenIntros = rememberSeenIntros(installation)
     shellSignals(mount, installation.tools.clock, pull, overrides)
