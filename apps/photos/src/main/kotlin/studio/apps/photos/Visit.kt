@@ -27,11 +27,12 @@ internal sealed interface Place {
 }
 
 private val shelves = listOf(Place.Newest, Place.Albums, Place.Bin)
+private const val FIRST = 0
 
 /** What lies open: which of its frames when it is a burst, and whether it runs when it is a film. */
 internal data class Open(
     val picture: String,
-    val frame: Int = 0,
+    val frame: Int = FIRST,
     val running: Boolean = false,
 )
 
@@ -77,9 +78,10 @@ internal data class Visit(
         if (here is Place.Album && here.id !in albums) return go(Place.Albums)
         val shown = open?.let { rows.page(it.picture) }?.let(rows.pictures::get)
         return when {
-            open == null || shown != null && open.frame in shown.held.frames.indices -> this
+            open == null || (shown != null && open.frame in shown.held.frames.indices) -> this
+
             // A burst can have fewer pictures than when he left.
-            else -> copy(open = shown?.let { open.copy(frame = 0) })
+            else -> copy(open = shown?.let { open.copy(frame = FIRST) })
         }
     }
 }

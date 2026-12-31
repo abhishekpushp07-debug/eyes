@@ -57,9 +57,8 @@ internal class InstalledDesktop(
     apps: Map<AppDef, AppPlugin>,
     layout: State<HomeLayout>,
     val host: AppPluginHost,
-    val pageVisit: State<Any?>,
     val answer: @Composable () -> HomeAnswer?,
-    val keep: @Composable (AppId, @Composable () -> Unit) -> Unit,
+    val page: @Composable (AppId, @Composable () -> Unit) -> Unit,
 ) {
     val layout by layout
     val renderers = apps.entries.associate { it.key.id to it.value }
@@ -115,13 +114,22 @@ internal fun rememberDesktop(
             apps,
             layout,
             host,
-            controller.pageVisit,
             answer = { homeAnswer(installation.session) { controller.state.canAnswerAtHome() } },
-            keep = { app, page ->
-                val stands = { (controller.state.current as? PhoneRoute.App)?.app == app }
-                keptPage(installation.owner.state.value, app, installation.inHand, stands, page)
-            },
+            page = { app, content -> installation.page(controller, app, content) },
         )
+    }
+}
+
+/** An app as the phone holds it: the page knows how long the visit lasts, and what he left open in it waits for him. */
+@Composable
+private fun PhoneInstallation.page(
+    controller: ShellController<*>,
+    app: AppId,
+    content: @Composable () -> Unit,
+) {
+    val stands = { (controller.state.current as? PhoneRoute.App)?.app == app }
+    CompositionLocalProvider(LocalPageVisit provides controller.pageVisit) {
+        key(app) { keptPage(owner.state.value, app, inHand, stands, content) }
     }
 }
 
@@ -197,9 +205,7 @@ internal fun InstalledDesktop.desktop(
                 trackDesktopList(currentIsRoot = current.thread == null)
                 searchInsets { padding, _ ->
                     Box(Modifier.fillMaxSize().background(Studio.colors.surface0).then(padding)) {
-                        CompositionLocalProvider(LocalPageVisit provides pageVisit) {
-                            key(current.app) { keep(current.app) { renderers[current.app]?.Screen(current, host) } }
-                        }
+                        page(current.app) { renderers[current.app]?.Screen(current, host) }
                     }
                 }
             }

@@ -74,19 +74,14 @@ internal fun installedQuestion(
     // The glass has asked for the code. No card asks for it again on the phone that it opened.
     if (shut) SideEffect(dismiss)
     seen.keeps(prompt, state)
-    // Under an open call nobody would see it, and it would take the first Back away from the call.
-    val covered = shut || LocalCallPlace.current?.open == true
-    val fresh =
-        prompt?.takeIf { !covered && it.index !in seen.value && state.modal == null && installation.hasReadOn(it) }
+    val fresh = prompt?.takeIf { it.index !in seen.value && state.modal == null && installation.mayRise(it) }
     val intro = toIntroduce(fresh, state.current, open)?.let { introSheet(it.prompt, tool) { open(kind) } }
     val offer = installation.hasOptions(prompt)
     val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && intro == null)
     reportPhoneFrame(surfaces, intro != null, bar != null)
     PhoneOverlayHost(intro, dismiss) {
         Column {
-            CompositionLocalProvider(LocalQuestion provides (bar != null)) {
-                state.ifOpen(status)
-            }
+            CompositionLocalProvider(LocalQuestion provides (bar != null)) { state.ifOpen(status) }
             CompositionLocalProvider(LocalToolAside provides aside) {
                 questionFrame(
                     bar?.takeIf { state.modal == null },
@@ -182,6 +177,13 @@ private fun PhoneInstallation.currentTool(state: PhoneUiState<AppRoute>): Intera
     val questions = remember(owner) { owner.state.map { it.visibleTool() }.distinctUntilChanged() }
     val current by questions.collectAsState(owner.state.value.visibleTool())
     return current?.takeIf { state.showsPhoneStatus && !inComposer(it, state) }
+}
+
+/** Under an open call nobody would see the sheet, and it would take the first Back away from the call. */
+@Composable
+private fun PhoneInstallation.mayRise(prompt: InteractionView): Boolean {
+    val covered = LocalShutPhone.current != null || LocalCallPlace.current?.open == true
+    return !covered && hasReadOn(prompt)
 }
 
 /** The sheet lies over the line that asks. It comes when he can have read it, and never under a reading finger. */

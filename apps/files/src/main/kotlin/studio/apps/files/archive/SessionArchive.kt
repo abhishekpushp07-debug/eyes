@@ -14,6 +14,20 @@ import studio.script.model.ir.FileDef
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.SeedEntry
 
+/** A file that is revealed later leaves an open book alone. Only the book's own [file] can close it. */
+internal fun RevealedArchive.Companion.of(
+    file: FileDef,
+    session: TitleSession,
+    alive: () -> Unit,
+): RevealedArchive? {
+    val visible = FilesList.project(listOf(file), FileDef::id) { true }
+    val hidden = FilesList.project(listOf(file), FileDef::id) { false }
+    return openSession(file.id, session, alive) {
+        val shown = session.revealedFiles(session.state.value)?.files.orEmpty()
+        if (shown.any { it === file }) visible else hidden
+    }
+}
+
 /** Read only the seed prefix the VM retained for the current episode. Never read unvalidated pack rows. */
 internal fun RevealedArchive.Companion.openSession(
     file: AssetId,

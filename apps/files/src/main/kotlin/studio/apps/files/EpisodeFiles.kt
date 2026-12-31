@@ -24,7 +24,7 @@ import studio.apps.files.archive.ArchiveShelves
 import studio.apps.files.archive.RevealedArchive
 import studio.apps.files.archive.SavedPlace
 import studio.apps.files.archive.archiveScreen
-import studio.apps.files.archive.openSession
+import studio.apps.files.archive.of
 import studio.apps.files.calls.CallSource
 import studio.apps.files.calls.callPage
 import studio.apps.files.doc.DocumentActions
@@ -33,7 +33,6 @@ import studio.apps.files.doc.savedLines
 import studio.apps.files.doc.searchedPaper
 import studio.apps.files.list.FileHit
 import studio.apps.files.list.FileQueries
-import studio.apps.files.list.FilesList
 import studio.apps.files.list.hits
 import studio.apps.files.log.LogAnswers
 import studio.apps.files.log.LogTable
@@ -91,7 +90,8 @@ private class EpisodeFiles(
     override val labelKey = "app.files"
     override val defaultIcon get() = Icons.Folder
 
-    private val shelves = ArchiveShelves { ArchiveShelf(background, ::archive) }
+    private val shelves =
+        ArchiveShelves { ArchiveShelf(background) { file, alive -> RevealedArchive.of(file, session, alive) } }
 
     override fun badge(state: SessionState) = 0
 
@@ -285,19 +285,6 @@ private class EpisodeFiles(
             pack.LiftableImage(file, asset, service)
         } else {
             Text(file.details.name)
-        }
-    }
-
-    /** A file that is revealed later leaves an open book alone. Only the book's own file can close it. */
-    private fun archive(
-        file: FileDef,
-        alive: () -> Unit,
-    ): RevealedArchive? {
-        val visible = FilesList.project(listOf(file), FileDef::id) { true }
-        val hidden = FilesList.project(listOf(file), FileDef::id) { false }
-        return RevealedArchive.openSession(file.id, session, alive) {
-            val shown = session.revealedFiles(session.state.value)?.files.orEmpty()
-            if (shown.any { it === file }) visible else hidden
         }
     }
 }
