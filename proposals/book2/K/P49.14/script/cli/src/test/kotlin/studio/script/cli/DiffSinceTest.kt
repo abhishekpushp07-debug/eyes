@@ -135,6 +135,61 @@ class DiffSinceTest {
     }
 
     @Test
+    fun matchedKeyReportsOnlyNewStalenessAndLeavesTheOtherKeyAlone() {
+        val same = Text(staleIn = setOf("de"))
+        val old = episode(1, keys = mapOf("k1" to Text(staleIn = setOf("fr")), "stable" to same))
+        val edit = episode(
+            1, listOf(Op.Narrate(listOf("v2"))),
+            keys = mapOf("k2" to Text("k1", setOf("fr", "de")), "stable" to same),
+        )
+        val before = revision(old.source("a")).copy(occurrence = tag.revision, tag = tag.id)
+        val after = revision(edit.source("a", "v2")).copy(occurrence = current)
+        val result = assertNotNull(compare(before, after))
+        assertFalse(result.seasonBreak)
+        assertEquals(listOf("a"), result.changedScripts)
+        assertEquals(report(before, after), result.lines)
+        assertEquals(
+            listOf(
+                "s1/e1 TEXT · Save continues",
+                "Change notes",
+                "- s1/e1 TEXT · Save continues",
+                "- s1/e1 text key k1 -> k2",
+                "- s1/e1 stale translation de k2",
+            ),
+            result.lines,
+        )
+    }
+
+    @Test
+    fun comparatorDoesNotMatchAnUnpairedKeyOrHideItsStaleLocale() {
+        val base = revision(episode(1))
+        val stale = Text(staleIn = setOf("fr"))
+        val old = base.copy(titleKeys = sortedMapOf(String.CASE_INSENSITIVE_ORDER, "k" to stale))
+        val now = base.copy(titleKeys = sortedMapOf(String.CASE_INSENSITIVE_ORDER, "K" to stale))
+        assertEquals(
+            listOf("- title added text key K", "- title stale translation fr K", "- title removed text key k"),
+            report(old, now).drop(2),
+        )
+    }
+
+    @Test
+    fun staleLocaleMembershipUsesExactIdentifiers() {
+        val base = revision(episode(1))
+        val locales = sortedSetOf(String.CASE_INSENSITIVE_ORDER, "FR", "de")
+        val old = base.copy(titleKeys = mapOf("k" to Text(staleIn = locales)))
+        val now = base.copy(titleKeys = mapOf("k" to Text(staleIn = setOf("fr", "de"))))
+        assertEquals(listOf("- title stale translation fr k"), report(old, now).drop(2))
+    }
+
+    @Test
+    fun distinctAssetSpellingCannotBorrowTheOldSize() {
+        val base = revision(episode(1))
+        val old = base.copy(assetBytes = sortedMapOf(String.CASE_INSENSITIVE_ORDER, "a" to 4L, "b" to 1L))
+        val now = base.copy(assetBytes = mapOf("A" to 2L, "b" to 3L))
+        assertEquals(listOf("- asset A added (2 bytes)", "- asset b grew from 1 to 3 bytes"), report(old, now).drop(2))
+    }
+
+    @Test
     fun assetsAreSortedAndOnlyAdditionsAndGrowthAreListed() {
         val old = revision(episode(1)).copy(assetBytes = mapOf("c" to 3L, "a" to 0L, "d" to 1L))
         val now = old.copy(assetBytes = mapOf("c" to 2L, "b" to 0L, "a" to Long.MAX_VALUE, "d" to 1L))

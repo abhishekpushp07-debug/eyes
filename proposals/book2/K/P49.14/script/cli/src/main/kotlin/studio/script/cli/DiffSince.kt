@@ -146,8 +146,9 @@ internal class DiffSince(
             notes += textChanges(name, old[key]?.keys.orEmpty(), now[key]?.keys.orEmpty())
         }
         notes += textChanges("title", before.titleKeys, after.titleKeys)
+        val previousAssets = before.assetBytes.toMap()
         for ((id, size) in after.assetBytes.toSortedMap()) {
-            val was = before.assetBytes[id]
+            val was = previousAssets[id]
             when {
                 was == null -> notes += "asset $id added ($size bytes)"
                 size > was -> notes += "asset $id grew from $was to $size bytes"
@@ -168,16 +169,20 @@ internal class DiffSince(
         now: Map<String, Text>,
     ): List<String> = buildList {
         require((old.keys + now.keys).all(token::matches))
-        val removed = (old.keys - now.keys).toSortedSet()
-        for ((key, text) in now.toSortedMap()) {
+        // Compare exact key spellings even if an input map uses a different ordering.
+        val baseline = old.toMap()
+        val current = now.toSortedMap()
+        val removed = (baseline.keys - current.keys).toSortedSet()
+        for ((key, text) in current) {
             val previous = text.previousKey
             if (previous != null) {
-                require(key !in old && removed.remove(previous))
+                require(key !in baseline && removed.remove(previous))
                 add("$scope text key $previous -> $key")
-            } else if (key !in old) {
+            } else if (key !in baseline) {
                 add("$scope added text key $key")
             }
-            for (locale in (text.staleIn - old[key]?.staleIn.orEmpty()).sorted()) {
+            val alreadyStale = baseline[previous ?: key]?.staleIn.orEmpty().toSet()
+            for (locale in (text.staleIn - alreadyStale).sorted()) {
                 require(token.matches(locale))
                 add("$scope stale translation $locale $key")
             }

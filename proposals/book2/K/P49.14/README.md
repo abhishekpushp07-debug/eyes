@@ -14,8 +14,11 @@ Status 2 means usage, 1 missing or invalid evidence, 0 a report, even for a seas
 
 - Supply all episodes, text keys, stale locales and asset byte counts. For a changed key,
   supply only the extractor's one-to-one match within the same scope. Unpaired keys appear
-  as additions and removals. A stable key needs upstream staleIn evidence. Only newly stale
-  locales appear. Use opaque ASCII identifiers without spaces. No story text enters output.
+  as additions and removals. Compare text keys, locale IDs and asset IDs by exact spelling
+  even with case-insensitive collections. Normalize locale IDs upstream if needed.
+  Supply staleIn evidence for each key at each endpoint. Report only newly stale locales
+  against the matched predecessor or the unchanged key in that scope. Use opaque ASCII
+  identifiers without spaces. No story text enters output.
 - Same-season later readers in either revision count. Renames report the lost ID without
   guessing its successor. Position-only breaks still require signature. TEXT follows P06.21
   and can include retiming. Deleting a producer reports both the deletion and any break.
@@ -48,7 +51,7 @@ identities and tag on a single resolution. The host owns enrollment, liveness an
   leave packs equal. A binding change can affect a pack while the script stays unchanged.
   Never infer changed script IDs or permission from the report or the exit code.
 
-Sixteen synthetic JVM tests, including eight builder subsets within one test. The two
+Twenty synthetic JVM tests, including eight builder subsets within one test. The two
 re-add checks replace an episode between list traversals or during title reporting.
 An invalidated iterator stops both commands without emitting a partial report. P49.02
 capture, P06.21 real pack reads, P42.05 matching, trusted revision and source resolution,
