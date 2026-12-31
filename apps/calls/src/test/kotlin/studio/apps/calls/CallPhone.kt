@@ -1,5 +1,7 @@
 package studio.apps.calls
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.Looper
 import android.view.MotionEvent
 import android.view.View.MeasureSpec
@@ -95,18 +97,24 @@ internal class CallPhone(
         advance(AFTER_MS)
     }
 
-    /** One thumb, from one height to another, held for a moment before it lets go. */
+    /** The glass as he sees it. Only native graphics draw it. */
+    fun drawn(): Bitmap =
+        Bitmap.createBitmap(screen.width, screen.height, Bitmap.Config.ARGB_8888).also { screen.draw(Canvas(it)) }
+
+    /** One thumb, from one height to another, held for a moment before it lets go. [held]: still down. */
     fun slide(
         fromY: Float,
         toY: Float,
         x: Float = screen.width / HALF,
         toX: Float = x,
+        held: () -> Unit = {},
     ) {
         touch(MotionEvent.ACTION_DOWN, x, fromY)
         for (step in FIRST..STEPS) {
             touch(MotionEvent.ACTION_MOVE, x + (toX - x) * step / STEPS, fromY + (toY - fromY) * step / STEPS)
         }
         repeat(STEPS) { touch(MotionEvent.ACTION_MOVE, toX, toY) }
+        held()
         touch(MotionEvent.ACTION_UP, toX, toY)
     }
 

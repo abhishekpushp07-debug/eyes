@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.dp
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -16,6 +18,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import studio.engine.query.OptionView
+import studio.script.model.CallRole
 import studio.script.model.Words
 import studio.script.model.words.P64Words
 import studio.ui.kit.Studio
@@ -53,7 +57,7 @@ internal class RingWaysTest {
     }
 
     private val rings =
-        listOf(CallSample.ravi, CallSample.longName, CallSample.stranger).flatMap { caller ->
+        (listOf(CallSample.ravi, CallSample.longName, CallSample.stranger) + CallSample.twice).flatMap { caller ->
             listOf(CallSample.halfGone, CallTime(waits = CallSample.halfGone.runs)).map {
                 ringing.copy(caller = caller, time = it)
             }
@@ -89,6 +93,47 @@ internal class RingWaysTest {
     private fun SemanticsNode.lines(word: String): List<String> {
         val text = assertNotNull(layout, word)
         return List(text.lineCount) { word.substring(text.getLineStart(it), text.getLineEnd(it)).trim() }
+    }
+
+    /** They are twice as long as our longest answer. They roll, and the head of the sheet keeps its place. */
+    @Test
+    fun everyLineHeCanSendIsWholeOnTheSmallestPhone() {
+        val before = RuntimeEnvironment.getFontScale()
+        val lines = List(MANY) { RingAct(CallRole.Message, OptionView(it, "${it.inc()} $LINE", tried = false)) }
+        val offer = CallSample.offer.copy(messages = lines)
+        val writes = RingHand({}) { act, _ -> sent += act }.apply { offer(offer) }
+        RuntimeEnvironment.setFontScale(LARGEST)
+        try {
+            onPhone({
+                Box { Box(Modifier.size(WIDTH.dp, HEIGHT.dp)) { sampleCall(ringing.copy(offer = offer), writes) } }
+            }) {
+                advance(A_MOMENT)
+                push("Message")
+                val head = nodes().single { it.words == "Message" }.boundsInRoot
+                for (words in lines.mapNotNull { it.option?.label }) {
+                    val line = rollTo(words)
+                    assertTrue(
+                        line.isWhole(words) && line.boundsInRoot.bottom <= HEIGHT,
+                        "$words: ${line.boundsInRoot}",
+                    )
+                    assertEquals(head, nodes().single { it.words == "Message" }.boundsInRoot)
+                }
+                push(checkNotNull(lines.last().option).label)
+            }
+        } finally {
+            RuntimeEnvironment.setFontScale(before)
+        }
+        assertEquals(listOf(lines.last()), sent)
+    }
+
+    private fun CallPhone.rollTo(words: String): SemanticsNode {
+        repeat(MANY * MANY) {
+            val line = nodes().single { it.words == words }
+            if (line.boundsInRoot.height + PIXEL >= line.size.height) return line
+            nodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.ScrollBy)?.action }(STILL, THUMB)
+            advance(A_MOMENT)
+        }
+        error("Nobody can read $words")
     }
 
     /** The lines he could send lie over the ring. Back takes them away first, and the next one makes the ring small. */
@@ -154,5 +199,8 @@ internal class RingWaysTest {
         const val LARGEST = 2f
         const val PIXEL = 1
         const val STEP = 45
+        const val STILL = 0f
+        const val MANY = 6
+        const val LINE = "The sheet is safe. Let Tarun tell you the rest. If he will not, ask me again by daylight."
     }
 }

@@ -47,6 +47,12 @@ internal object CallSample {
     const val BUSY = "Can't talk now, text me."
     val ravi = Caller(Contact(ContactId("ravi"), "Ravi"))
     val longName = Caller(Contact(ContactId("bala"), "Balasubramaniam Venkataraghavan"))
+
+    /** Twice as long as the longest name of our small titles, in short words and in long ones. */
+    val twice =
+        listOf("Harbour Locksmith 24h", "Miss Odell, Miss Odell", "Mrs Van den Berg Rao").map {
+            Caller(Contact(ContactId("shop"), it))
+        }
     val stranger = Caller(Contact(ContactId("unknown"), "+91 •••• ••42", kind = ContactKind.UNKNOWN_NUMBER))
     val offer =
         RingOffer(

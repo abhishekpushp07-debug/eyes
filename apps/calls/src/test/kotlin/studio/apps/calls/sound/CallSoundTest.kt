@@ -18,6 +18,7 @@ import studio.apps.calls.onPhone
 import studio.engine.session.CallState
 import studio.kernel.ContactId
 import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.phone.call.LocalOnHold
 import kotlin.test.assertEquals
 
 /** Both rings of a round are over and the next one has not begun. */
@@ -38,6 +39,7 @@ internal class CallSoundTest {
     private val call = mutableStateOf<CallState>(CallState.Ringing(orla))
     private val heard = mutableListOf<String>()
     private var touches = 0
+    private val held = mutableStateOf(false)
     private val phone = RuntimeEnvironment.getApplication().getSystemService(AudioManager::class.java)
 
     @Before
@@ -47,7 +49,11 @@ internal class CallSoundTest {
 
     private fun sounds(play: CallPhone.() -> Unit) =
         onPhone({
-            CompositionLocalProvider(LocalLifecycleOwner provides app, LocalHapticPlayer provides { touches++ }) {
+            CompositionLocalProvider(
+                LocalLifecycleOwner provides app,
+                LocalHapticPlayer provides { touches++ },
+                LocalOnHold provides held.value,
+            ) {
                 rememberCallSound(call.value, heard::add)
             }
         }, play)
@@ -65,6 +71,20 @@ internal class CallSoundTest {
             assertEquals(emptyList(), round())
             assertEquals(emptyList(), round())
             app.lifecycle.currentState = Lifecycle.State.RESUMED
+            assertEquals(listOf("ui.ring", "ui.ring"), round(), "The ring begins a new round")
+        }
+
+    /** Two phones that ring in one hand cannot be told apart. Ours is on hold, and stands. */
+    @Test
+    fun whileSomebodyReallyCallsHimOursDoesNotRing() =
+        sounds {
+            assertEquals(listOf("ui.ring", "ui.ring"), round())
+            held.value = true
+            touches = 0
+            assertEquals(emptyList(), round())
+            assertEquals(emptyList(), round())
+            assertEquals(0, touches)
+            held.value = false
             assertEquals(listOf("ui.ring", "ui.ring"), round(), "The ring begins a new round")
         }
 

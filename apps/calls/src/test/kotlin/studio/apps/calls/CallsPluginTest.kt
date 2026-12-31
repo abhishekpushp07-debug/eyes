@@ -52,6 +52,19 @@ internal class CallsPluginTest {
             assertEquals(before, session.state.value.director.focus)
         }
 
+    /** Nothing lies between the two rings. What he did with the first one must not hold the second. */
+    @Test
+    fun whomHeDeclinesMayRingAgainAtOnce() =
+        CallTale(again = true).ringing(asks = true) { session ->
+            tap("Decline")
+            until { session.answers().isNotEmpty() }
+            until { shows("Answer") }
+            pass(AWAKE_MS)
+            assertIs<CallState.Ringing>(session.state.value.call)
+            tap("Answer")
+            assertIs<CallState.Connected>(session.state.value.call)
+        }
+
     /** The first word of the call is his. It is asked when he has taken it, and not by the ring. */
     @Test
     fun whoeverPicksUpIsAskedWhatHeSays() =
