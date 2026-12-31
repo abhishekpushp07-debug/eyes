@@ -126,6 +126,8 @@ internal class SeasonAgainTest {
         )
         val stuck = SeasonAgain(listOf("s1.e1"), StuckSeason(7, null, "the engine gave up"), null)
         assertEquals("s1.e1 stood still: the engine gave up", stuck.page(call, "there")[1])
+        val shown = "`studioc step mini 1 --journal there` shows it"
+        assertEquals(shown, stuck.page(call, "there").last(), "where he stands, not where the round ends")
     }
 
     /**
