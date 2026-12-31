@@ -12,6 +12,13 @@ import studio.script.compiler.bind.LockBoundary
 import studio.script.compiler.bind.LockStageBinding
 import studio.script.compiler.bind.OutcomeExit
 import studio.script.compiler.bind.resolve
+import studio.script.compiler.bind.resolveLowered
+import studio.script.model.ir.ChoiceResult
+import studio.script.model.ir.InteractionDef
+import studio.script.model.ir.Op
+import studio.script.model.ir.OptionDef
+import studio.script.model.ir.Presentation
+import studio.script.model.ir.Resolution
 import studio.script.compiler.parse.OptionKind
 import studio.script.compiler.parse.OptionResult
 
@@ -143,5 +150,66 @@ class ResolvedLocksTest {
         val stale = direct.copy(lastIndex = direct.lastIndex + 1)
         val result = resolve("outcome(\"rig\")", exits = paths, returns = facts + (stale to LockBoundary.CLEAR))
         assertEquals("BIND_LOCK_BOUNDARY", result.error)
+    }
+
+    private val ops = List(12) { if (it == 3) Op.Ask(0) else Op.Page(it) }
+    private val body = listOf(Op.Hold(1), Op.Narrate(listOf("answer")))
+    private val optionalFacts = (4..9).associate { OutcomeExit(choice.ref, 1, 1, it) to LockBoundary.CLEAR }
+
+    private fun bind(
+        returns: Map<OutcomeExit, LockBoundary>,
+        program: List<Op> = ops,
+        mode: Resolution = Resolution.OPTIONAL,
+        result: OptionResult = OptionResult.RIGHT,
+    ): LockStageBinding.Result<SourceRef> {
+        val prompt = choice.copy(options = choice.options.map { it.copy(result = result) })
+        val options = prompt.options.map { OptionDef(it.label, result = ChoiceResult.valueOf(result.name), outcome = body) }
+        val end = if (mode == Resolution.OPTIONAL) 10 else null
+        val def = InteractionDef(Presentation.CARD, null, mode, prompt.prompt, null, options, end)
+        val path = Files.createTempFile("lowered", ".toml")
+        try {
+            Files.writeString(path, """
+                [[stage]]
+                at = 'event("alpha")'
+                lock = true
+                [[stage]]
+                at = 'outcome("right")'
+                lock = true
+            """.trimIndent())
+            val file = requireNotNull(BindingFile.readWithStageLocks(path).getOrNull())
+            return LockStageBinding.resolveLowered(listOf(event, prompt, items.last()), file,
+                clear, program, listOf(def), returns) { "narration" }
+        } finally {
+            Files.deleteIfExists(path)
+        }
+    }
+
+    @Test fun omittedLateStopRevokesEarlierNarration() {
+        val result = bind(optionalFacts.filterKeys { it.resumePc != 9 })
+        assertEquals("BIND_LOCK_BOUNDARY", result.error)
+        assertEquals(4, result.at?.line)
+        assertTrue(result.locks.isEmpty())
+    }
+
+    @Test fun exclusiveExpiryAndLastEmittedOp() {
+        assertEquals(2, bind(optionalFacts).locks.size)
+        assertEquals("BIND_LOCK_BOUNDARY", bind(optionalFacts.mapKeys { it.key.copy(lastIndex = 0) }).error)
+        val stop = OutcomeExit(choice.ref, 1, 1, 9)
+        assertEquals("BIND_LOCK_SPAN", bind(optionalFacts + (stop to LockBoundary.DEADLINE)).error)
+        assertEquals("BIND_LOCK_BOUNDARY", bind(optionalFacts + (stop.copy(resumePc = 10) to LockBoundary.CLEAR)).error)
+    }
+
+    @Test fun staleProgramCannotBorrowFacts() {
+        assertEquals("BIND_LOCK_BOUNDARY", bind(optionalFacts, ops + Op.Ask(0)).error)
+        val shifted = ops.map { if (it is Op.Ask) Op.Ask(1) else it }
+        assertEquals("BIND_LOCK_BOUNDARY", bind(optionalFacts, shifted).error)
+    }
+
+    @Test fun wrongRetryNeedsBothRetryAndCommitFacts() {
+        fun retry(facts: Map<OutcomeExit, LockBoundary>) =
+            bind(facts, mode = Resolution.RETRY, result = OptionResult.WRONG)
+        val both = (3..4).associate { OutcomeExit(choice.ref, 1, 1, it) to LockBoundary.CLEAR }
+        assertEquals(2, retry(both).locks.size)
+        for (key in both.keys) assertEquals("BIND_LOCK_BOUNDARY", retry(both - key).error)
     }
 }

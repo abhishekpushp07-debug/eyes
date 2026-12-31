@@ -63,3 +63,19 @@ the lock. The two inputs must now agree exactly for the selected choice and
 option, including the final op index. Any mismatch yields BIND_LOCK_BOUNDARY
 and an empty schedule. Other options remain independent. Omissions shared
 by both inputs still require detection at the lowering source.
+
+Use LockStageBinding.resolveLowered for emitted programs. Pass the same
+episode's ordered AST, main ops and interactions, plus independent boundary
+facts. It derives the final op from OptionDef.outcome and matches Ask
+positions by lowering order. The lower-level resolve alone cannot detect
+a shared omission. Run linked.sh as above. In omittedLateStopRevokesEarlierNarration,
+Ask 3 opens an optional answer until PC 10. Drop PC 9 from both old inputs
+and the old resolver accepts two locks. The new entry point demands the
+missing fact and returns BIND_LOCK_BOUNDARY without either lock.
+
+This conservative check requires every PC after an optional Ask up to
+exclusive expiry, even if some PCs never block. Retryable options require
+both retry and advance since timeout or proof exhaustion may advance.
+Missing proof can therefore reject a safe program. Never invent CLEAR
+facts to fill gaps. Verified program structure, actual path analysis,
+timeline generation and dispatch after the final op remain separate.
