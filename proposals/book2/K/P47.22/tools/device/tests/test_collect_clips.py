@@ -12,6 +12,9 @@ PLAN = dict(build='a' * 40, fixture=1, frame_count=50, seed=-1, key_frame=48, re
 FIXTURE = 'b' * 64
 ENTRY = Phone('Entry', 'Neutral', '14', PLAN['build'], '2026-12-31', 'Floor')
 EVERYDAY = replace(ENTRY, label='Everyday', tier='Reference')
+DIAGNOSTICS = dict(beforePssKiB=500, openPssKiB=900, closedPssKiB=498, playAndStepSeconds=600,
+                   startChargePermille=850, endChargePermille=842, startDeciC=260, peakDeciC=292,
+                   coldToFilmNs=502_000_000, skipToLockNs=20_000_001)
 
 
 def capture(phone=ENTRY, phone_id=1, run=11, **changes):
@@ -19,7 +22,7 @@ def capture(phone=ENTRY, phone_id=1, run=11, **changes):
                 android=phone.android, day=phone.day, revision=phone.build, fixture_sha256=FIXTURE,
                 fixture=1, frame_count=50, seed=-1, key_frame=48, firstMovingNs=600_000_001,
                 playbackSeconds=60, dropped=3, stepFrom=49, stepPrinted=48, stepNs=200_000_000,
-                seeks=[[n, n, 150_000_000] for n in ORDER])
+                seeks=[[n, n, 150_000_000] for n in ORDER], **DIAGNOSTICS)
     data.update(changes)
     raw = json.dumps(data).encode()
     return Binding(phone, phone_id, run, sha256(raw).hexdigest()), raw
@@ -34,6 +37,40 @@ def repin(raw, binding=ONE[0]):
 
 
 class CaptureTest(unittest.TestCase):
+    def test_signed_diagnostics_belong_to_their_phone_and_never_score(self):
+        other = capture(EVERYDAY, 2, 22, beforePssKiB=(1 << 63) - 1, openPssKiB=1, closedPssKiB=(1 << 63) - 1,
+                        startChargePermille=1000, endChargePermille=0, startDeciC=-(1 << 31), peakDeciC=(1 << 31) - 1,
+                        coldToFilmNs=(1 << 63) - 1, skipToLockNs=1, stepPrinted=None)
+        first, second, _ = collect_clips(PLAN, 3, FIXTURE, ONE, other).split('\n## ')[1:]
+        keys = ('openDeltaKiB', 'closedDeltaKiB', 'chargeDropPermille', 'peakRiseDeciC', 'coldToFilmMs', 'skipToLockMs')
+        for section, run, values in ((first, 11, (400, -2, 8, 32, 502, 21)),
+                                     (second, 22, (2 - (1 << 63), 0, 1000, 4294967295, 9223372036855, 1))):
+            expected = [f'| {k} | — | {v} | {run} | unscored |' for k, v in zip(keys, values, strict=True)]
+            self.assertEqual(expected, [line for line in section.splitlines() if 'unscored' in line])
+        self.assertIn('| stepBackMs | 100 | — | — | not yet measured |', second)
+
+    def test_projection_and_any_unpinned_diagnostic_change_are_refused(self):
+        data = json.loads(ONE[1])
+        for field in DIAGNOSTICS:
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'digest'):
+                raw = json.dumps(data | {field: data[field] + 1}).encode()
+                collect_clips(PLAN, 3, FIXTURE, (ONE[0], raw), TWO)
+        projection = json.dumps({k: v for k, v in data.items() if k not in DIAGNOSTICS}).encode()
+        with self.assertRaisesRegex(ValueError, 'complete'):
+            collect_clips(PLAN, 3, FIXTURE, repin(projection), TWO)
+
+    def test_pinned_diagnostics_must_satisfy_run_bounds_even_without_timing_targets(self):
+        mid = replace(EVERYDAY, tier='Mid')
+        for field, value in dict(beforePssKiB=0, openPssKiB=1 << 63, closedPssKiB=-1, playAndStepSeconds=599,
+                                 startChargePermille=1001, endChargePermille=851, startDeciC=-(1 << 31) - 1,
+                                 peakDeciC=1 << 31, coldToFilmNs=0, skipToLockNs=1 << 63).items():
+            for bad in (value, float(DIAGNOSTICS[field]), False):
+                with self.subTest(field=field, bad=bad), self.assertRaises(ValueError):
+                    collect_clips(PLAN, 3, FIXTURE, ONE, capture(mid, 2, 22, **{field: bad}))
+        for bad in (dict(peakDeciC=259), dict(endChargePermille=-1), dict(playAndStepSeconds=601)):
+            with self.assertRaises(ValueError):
+                collect_clips(PLAN, 3, FIXTURE, ONE, capture(mid, 2, 22, **bad))
+
     def test_relabelled_playback_cannot_erase_both_failures(self):
         retry = capture(run=12, firstMovingNs=600_000_000, stepNs=200_000_001)
         for pair, failed in ((ONE, '| firstFrameMs | 600 | 601 | 11 | fail |'),
@@ -76,7 +113,16 @@ class CaptureTest(unittest.TestCase):
         mid = capture(replace(EVERYDAY, tier='Mid'), 2, 22)
         report = collect_clips(PLAN, 3, FIXTURE, lite, mid)
         self.assertEqual(4, report.count(' | pass |'))
+        self.assertEqual(18, report.count(' | unscored |'))
+        for key, value in (('firstFrameMs', 601), ('seekMs', 150), ('stepBackMs', 200)):
+            for run in (11, 22):
+                self.assertIn(f'| {key} | unsettled | {value} | {run} | unscored |', report)
         seeks = json.loads(lite[1])['seeks']
+        missed = seeks[:-1] + [[46, None, 1]]
+        report = collect_clips(PLAN, 3, FIXTURE, capture(lite[0].phone, seeks=missed, stepPrinted=None), mid)
+        self.assertIn('| wrongSeeksOf50 | 0 | 1 | 11 | fail |', report)
+        for key in ('seekMs', 'stepBackMs'):
+            self.assertIn(f'| {key} | unsettled | — | — | not yet measured |', report)
         for changes in (dict(firstMovingNs=0), dict(stepNs=1 << 63), dict(stepFrom=48), dict(stepPrinted=False),
                         dict(playbackSeconds=59), dict(dropped=False), dict(seeks=seeks[:-1]),
                         dict(seeks=seeks[::-1]), dict(seeks=seeks[:-1] + [[46, None, 0]])):

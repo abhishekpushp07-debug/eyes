@@ -1,5 +1,5 @@
 """Project two immutable synthetic P48.24 captures through the P47.23 checked renderer."""
-from dataclasses import dataclass
+from dataclasses import dataclass, fields
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -11,6 +11,8 @@ checked = runpy.run_path(str(root / 'P47.23/verification/clip_inputs.py'))
 bench = checked['bench']
 Phone = bench['Phone']
 millis = bench['millis']
+ClipDiagnostics = bench['ClipDiagnostics']
+DIAGNOSTICS = {field.name for field in fields(ClipDiagnostics)}
 
 
 @dataclass(frozen=True)
@@ -60,7 +62,7 @@ def collect_clips(plan, build_id, fixture_sha256, entry, everyday):
         for name in ('fixture', 'frame_count', 'seed', 'key_frame'):
             identity[name] = plan.get(name)
         measures = {'firstMovingNs', 'playbackSeconds', 'dropped', 'stepFrom', 'stepPrinted', 'stepNs', 'seeks'}
-        if type(record) is not dict or record.keys() != identity.keys() | measures:
+        if type(record) is not dict or record.keys() != identity.keys() | measures | DIAGNOSTICS:
             raise ValueError('Expected one complete clip capture')
         for name, value in identity.items():
             if type(record[name]) is not type(value) or record[name] != value:
@@ -82,7 +84,8 @@ def collect_clips(plan, build_id, fixture_sha256, entry, everyday):
         run = str(saved.run)
         fixture = identity['fixture'], identity['frame_count'], identity['seed']
         context = (phone, run, *fixture, key)
-        playback.append(bench['PlaybackTrace'](*context, record['firstMovingNs'], seconds, drops))
+        diagnostics = ClipDiagnostics(**{name: record[name] for name in DIAGNOSTICS})
+        playback.append(bench['PlaybackTrace'](*context, record['firstMovingNs'], seconds, drops, diagnostics))
 
         def row(name, value, **evidence):
             return bench['Reading'](phone, bench['CLIP_DRIVER'], run, name, str(value), fixture=fixture[0],
@@ -91,12 +94,11 @@ def collect_clips(plan, build_id, fixture_sha256, entry, everyday):
         misses = row('wrongSeeksOf50', wrong, attempts=50)
         accuracy.append((misses, key, pairs))
         rows.extend((misses, row('droppedPerMin', drops, playback_seconds=seconds)))
-        if phone.tier in ('Floor', 'Reference'):
-            rows.append(row('firstFrameMs', first))
-            if not wrong:
-                rows.append(row('seekMs', slowest, seek_trace=bench['SeekTrace'](*context, seeks)))
-            if end == key:
-                trace = bench['StepTrace'](*context, start, end, record['stepNs'])
-                rows.append(row('stepBackMs', step, step_trace=trace, key_frame=key,
-                                step_from=start, step_printed=end))
+        rows.append(row('firstFrameMs', first))
+        if not wrong:
+            rows.append(row('seekMs', slowest, seek_trace=bench['SeekTrace'](*context, seeks)))
+        if end == key:
+            trace = bench['StepTrace'](*context, start, end, record['stepNs'])
+            rows.append(row('stepBackMs', step, step_trace=trace, key_frame=key,
+                            step_from=start, step_printed=end))
     return checked['check_clip_inputs'](plan, *accuracy, readings=rows, playback_traces=playback)

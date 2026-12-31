@@ -180,10 +180,41 @@ class StepTrace(ClipTrace):
 
 
 @dataclass(frozen=True)
+class ClipDiagnostics:
+    # Preserve the field names and integer widths of P48.24 Run.
+    beforePssKiB: int
+    openPssKiB: int
+    closedPssKiB: int
+    playAndStepSeconds: int
+    startChargePermille: int
+    endChargePermille: int
+    startDeciC: int
+    peakDeciC: int
+    coldToFilmNs: int
+    skipToLockNs: int
+
+    def readings(self):
+        if any(type(v) is not int for v in vars(self).values()):
+            raise ValueError('Need integer clip diagnostics')
+        if any(not 0 < n < 1 << 63 for n in (self.beforePssKiB, self.openPssKiB, self.closedPssKiB)):
+            raise ValueError('Need three positive signed Long PSS readings')
+        if self.playAndStepSeconds != 600 or not 0 <= self.endChargePermille <= self.startChargePermille <= 1000:
+            raise ValueError('Need ten minutes with valid charge readings')
+        if not -(1 << 31) <= self.startDeciC <= self.peakDeciC < 1 << 31:
+            raise ValueError('Need signed Int temperatures and a peak at least as high as the baseline')
+        return dict(openDeltaKiB=self.openPssKiB - self.beforePssKiB,
+                    closedDeltaKiB=self.closedPssKiB - self.beforePssKiB,
+                    chargeDropPermille=self.startChargePermille - self.endChargePermille,
+                    peakRiseDeciC=self.peakDeciC - self.startDeciC,
+                    coldToFilmMs=millis(self.coldToFilmNs), skipToLockMs=millis(self.skipToLockNs))
+
+
+@dataclass(frozen=True)
 class PlaybackTrace(ClipTrace):
     first_moving_ns: int
     playback_seconds: int
     dropped: int
+    diagnostics: ClipDiagnostics | None = None
 
 
 @dataclass(frozen=True)
@@ -267,6 +298,7 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=()):
     if not isinstance(playback_traces, Iterable):
         raise ValueError('Need a collection of saved playback traces')
     playback = {}
+    diagnostics = {}
     for trace in playback_traces:
         if (not isinstance(trace, PlaybackTrace) or not isinstance(trace.phone, Phone)
                 or trace.phone not in by_phone or trace.phone in playback):
@@ -275,6 +307,10 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=()):
             raise ValueError('Need exactly 60 seconds of raw playback')
         if type(trace.dropped) is not int or not 0 <= trace.dropped < 1 << 31:
             raise ValueError('Need a nonnegative Int drop count')
+        if trace.diagnostics is not None:
+            if type(trace.diagnostics) is not ClipDiagnostics:
+                raise ValueError('Need complete clip diagnostics')
+            diagnostics[trace.phone] = trace.diagnostics.readings()
         playback[trace.phone] = trace, millis(trace.first_moving_ns)
     runs = {}
     clip_runs = {}
@@ -289,7 +325,9 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=()):
                 or runs.setdefault(sample.run, context) != context):
             raise ValueError('Missing or reused run ID')
         limit = BUDGETS[key][TIERS.index(phone.tier)]
-        if limit is None or not re.fullmatch(r'-?(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,18})?', sample.value):
+        allow_unscored = phone in diagnostics and key in ('firstFrameMs', 'seekMs', 'stepBackMs')
+        if ((limit is None and not allow_unscored)
+                or not re.fullmatch(r'-?(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,18})?', sample.value)):
             raise ValueError('No approved comparator or invalid decimal')
         value = Decimal(sample.value)
         if value < 0 and key != 'servicesDeltaMs':
@@ -366,9 +404,12 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=()):
         count = key.endswith(('Late', 'Changes', 'Frames', 'PerMin', 'Drops', 'SeeksOf50'))
         if count and value != value.to_integral_value():
             raise ValueError('Fractional count')
-        target = Decimal(limit.lstrip('<'))
-        passed = value < target if limit.startswith('<') else value <= target
-        by_phone[phone][key] = (sample.value, sample.run, 'pass' if passed else 'fail')
+        status = 'unscored'
+        if limit is not None:
+            target = Decimal(limit.lstrip('<'))
+            passed = value < target if limit.startswith('<') else value <= target
+            status = 'pass' if passed else 'fail'
+        by_phone[phone][key] = (sample.value, sample.run, status)
     for phone, values in by_phone.items():
         if phone in playback and 'firstFrameMs' not in values and 'droppedPerMin' not in values:
             raise ValueError('Unused playback trace')
@@ -390,6 +431,8 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=()):
             limit = BUDGETS[key][TIERS.index(phone.tier)] or 'unsettled'
             value, run, status = values.get(key, ('—', '—', 'not yet measured'))
             lines.append(f'| {key} | {limit} | {value} | {run} | {status} |')
+        for key, value in diagnostics.get(phone, {}).items():
+            lines.append(f'| {key} | — | {value} | {clip_runs[phone]} | unscored |')
     lines.extend(['', '## Separate evidence', '', '| Source | Metric | Budget | Status |', '| --- | --- | --- | --- |'])
     for source, label, limit in OTHER:
         lines.append(f'| {source} | {label} | {limit} | not yet measured |')

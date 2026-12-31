@@ -9,7 +9,8 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The 35 tests need sibling drafts P47.23, P48.24 and P48.06. The plan checks read the reference's `tools/device/bench_all.py` declarations and the Floor and Reference
+The 38 tests need sibling drafts P47.23, P48.24 and P48.06. The plan checks read the reference's
+`tools/device/bench_all.py` declarations and the Floor and Reference
 budgets in `docs/book1/slice.toml`. The runner checks shell syntax, saves a dry plan and compares
 the blank report against `--template`. This projection never invokes the inherited collector.
 Keep that collector, its observations, regression baselines and reports intact at integration.
@@ -98,7 +99,7 @@ The collector remains responsible for the alias mapping and integrity of the ori
 
 ## Check both synthetic captures before rendering
 
-For P48.24 projections, call the offline collector in `tools/device/collect_clips.py`.
+For complete synthetic P48.24 runs, call the offline collector in `tools/device/collect_clips.py`.
 Use the returned Markdown directly. The low-level `numbers` function cannot detect a playback
 relabelled with another run's ID. The collector accepts no caller-supplied readings.
 
@@ -112,12 +113,14 @@ report = collect_clips(plan, build_id, fixture_sha256, entry, everyday)
 
 Use this module's Phone type. Keep the two bindings, build alias, fixture digest and the
 six-field P47.23 plan separately from the incoming data. Verify the plan with P48.24 first.
-Capture digests cover the exact original UTF-8 bytes of each synthetic JSON projection.
+Capture digests cover the exact original UTF-8 bytes of each complete synthetic JSON capture.
 All digests use lowercase SHA-256 hex. Never derive trusted inputs from the record under test.
 The fixture digest identifies the common fixture in the saved alias mapping.
 Changing both the trusted record and the capture is outside this check.
 
-Each projection is a single JSON object with exactly these fields.
+Each capture is a single JSON object with exactly these fields. Older five-metric projections
+omit the diagnostics and must be recaptured and pinned from the complete original Run.
+Never supply defaults or combine observations across retries.
 
 | Fields | Meaning |
 | --- | --- |
@@ -127,12 +130,23 @@ Each projection is a single JSON object with exactly these fields.
 | firstMovingNs, playbackSeconds, dropped | Original first-frame time, 60 seconds and nonnegative Int drop count. |
 | stepFrom, stepPrinted, stepNs | Start frame, printed frame or null and elapsed time. |
 | seeks | 50 ordered arrays of requested frame, printed frame or null and elapsed time. |
+| beforePssKiB, openPssKiB, closedPssKiB | Positive signed Long memory readings in KiB. |
+| playAndStepSeconds | Exactly 600 seconds. |
+| startChargePermille, endChargePermille | Integers from 0 to 1000. End cannot exceed start. |
+| startDeciC, peakDeciC | Signed Int temperatures in tenths of a degree Celsius. Peak cannot fall below start. |
+| coldToFilmNs, skipToLockNs | Cold launch to first film frame and skip to responsive lock screen. |
 
-Keep all times as positive signed Long nanoseconds. Keep the complete original Run including
-diagnostics separately. The collector verifies the pinned bytes before decoding, derives all
-five budget rows where applicable and passes both traces through P47.23 in one call.
+Keep elapsed times in Ns fields and seeks as positive signed Long nanoseconds. Keep the complete
+original Run alongside the report. The collector verifies the pinned bytes before decoding,
+derives the five budget rows and passes both traces through P47.23 in one call.
 Wrong or unreadable frames withhold the affected time. Miss counts and over-budget values
-remain visible. Lite and Mid receive only accuracy and drop scores.
+remain visible. Lite and Mid display valid latencies as unscored and receive only accuracy
+and drop scores. Calls without complete diagnostics still reject latencies without targets.
+
+Six additional unscored rows retain each phone's run ID. Both memory deltas use the original
+baseline and can be negative. Charge drop and peak temperature rise use the ten-minute
+sample. Both film timings round up to whole milliseconds. These observations add no budget
+claims or pass/fail decisions.
 This verifies consistency against trusted records. No phone or media was accessed and no
 device provenance, fixture bytes, capture authority or actual display were established.
 
