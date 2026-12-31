@@ -17,6 +17,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import studio.apps.chat.ChatServices
 import studio.apps.chat.proof.ConversationProof
 import studio.apps.chat.proof.ProofMode
@@ -95,13 +96,8 @@ internal fun rememberLiveProof(
         }
     }
     val open = sender.visible(state)
-    LaunchedEffect(presentation, sender.thread, open) {
-        // Focus alone does not say it: a phone that was locked or paused when he came is ready when that has ended.
-        if (open) presentation.onConversationReady(sender.thread)
-    }
-    // A request is used up while its picker stands open, so it is kept until the view moves on. "None yet" is not kept.
-    val asked = remember(presentation, sender.thread, state.view) { Kept<ProofChoice>() }
-    val selection = asked.made ?: presentation.requestedProof(sender.thread).also { asked.made = it }
+    tellWhenReady(presentation, sender, open)
+    val selection = requested(presentation, sender.thread, state)
     if (request.resolve() != BottomKind.PROOF && selection == null) return null
     val inventory = LocalInventory.current?.value ?: return null
     val proof =
@@ -115,6 +111,31 @@ internal fun rememberLiveProof(
         } ?: return null
     if (!open || proof.thread != sender.thread) return null
     return remember(presentation, proof, inventory) { LiveProof(presentation, proof, inventory) }
+}
+
+/** A request is used up while its picker stands open, so it is kept until the view moves on. "None yet" is not kept. */
+@Composable
+private fun requested(
+    presentation: ProofPresentation,
+    thread: ThreadId,
+    state: SessionState,
+): ProofChoice? {
+    val asked = remember(presentation, thread, state.view) { Kept<ProofChoice>() }
+    return asked.made ?: presentation.requestedProof(thread).also { asked.made = it }
+}
+
+/** Focus alone does not say it: a phone that was locked or paused when he came is ready when that has ended. */
+@Composable
+private fun tellWhenReady(
+    presentation: ProofPresentation,
+    sender: LiveSending,
+    open: Boolean,
+) = LaunchedEffect(presentation, sender.thread, open) {
+    if (!open) return@LaunchedEffect
+    // The story may stand still just now, though the page that is drawn says otherwise. Then nobody would hear it.
+    sender.playback.session.state
+        .first { sender.visible(it) }
+    presentation.onConversationReady(sender.thread)
 }
 
 /** Keep the picker measured while the live proof owns the conversation. The session owns the resulting reply. */
