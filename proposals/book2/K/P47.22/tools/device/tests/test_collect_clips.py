@@ -36,14 +36,46 @@ def repin(raw, binding=ONE[0]):
     return replace(binding, capture_sha256=sha256(raw).hexdigest()), raw
 
 
+def with_opening(pair, **changes):
+    from collect_clips import Opening
+    binding, raw = pair
+    opening = Opening(binding.phone_id, binding.run, 3, False, 502_000_000,
+                      'BEGIN_EPISODE', 512_000_000, 522_000_001)
+    return replace(binding, opening=replace(opening, **changes)), raw
+
+
 class CaptureTest(unittest.TestCase):
+    def test_without_opening_keep_failures_and_withhold_only_the_unverified_time(self):
+        report = collect_clips(PLAN, 3, FIXTURE, ONE, TWO)
+        self.assertIn('| firstFrameMs | 600 | 601 | 11 | fail |', report)
+        self.assertIn('| coldToFilmMs | — | 502 | 22 | unscored |', report)
+        self.assertNotIn('| skipToLockMs |', report)
+        self.assertEqual(2, report.count('Skip time withheld'))
+
+    def test_skip_evidence_is_per_launch_and_checks_nanoseconds_before_rounding(self):
+        report = collect_clips(PLAN, 3, FIXTURE, with_opening(ONE), TWO)
+        self.assertIn('| skipToLockMs | — | 21 | 11 | unscored |', report)
+        self.assertNotIn('| skipToLockMs | — | 21 | 22 | unscored |', report)
+        for changes in (dict(phone=2), dict(phone=True), dict(run=12), dict(run=11.0), dict(build=4),
+                        dict(replay=True), dict(replay=0), dict(exit='RETURN_TO_TITLE'), dict(exit=None),
+                        dict(skipAtNs=None), dict(exitAtNs=None), dict(lockAtNs=None),
+                        dict(skipAtNs=501_999_999, lockAtNs=522_000_000), dict(exitAtNs=501_999_999),
+                        dict(exitAtNs=522_000_002), dict(exitAtNs=512_000_000.0), dict(lockAtNs=522_000_002),
+                        dict(lockAtNs=1 << 63)):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                collect_clips(PLAN, 3, FIXTURE, with_opening(ONE, **changes), with_opening(TWO))
+        with self.assertRaises(ValueError):
+            collect_clips(PLAN, 3, FIXTURE, with_opening(ONE), with_opening(capture(EVERYDAY, 2, 22,
+                                                                                  skipToLockNs=20_000_002)))
+
     def test_diagnostics_cannot_mask_missing_playback_or_follow_a_retry(self):
         # Inspect the staged records at the boundary used by the pinned collector.
         from unittest.mock import patch
         from collect_clips import checked
 
         with patch.dict(checked, check_clip_inputs=lambda *args, **kw: kw):
-            staged = collect_clips(PLAN, 3, FIXTURE, capture(dropped=4), capture(EVERYDAY, 2, 22, dropped=0))
+            staged = collect_clips(PLAN, 3, FIXTURE, with_opening(capture(dropped=4)),
+                                   with_opening(capture(EVERYDAY, 2, 22, dropped=0)))
             retry = collect_clips(PLAN, 3, FIXTURE, capture(run=12, dropped=4), TWO)['playback_traces'][0]
         render = checked['bench']['numbers']
         traces = staged['playback_traces']
@@ -132,8 +164,10 @@ class CaptureTest(unittest.TestCase):
     def test_signed_diagnostics_belong_to_their_phone_and_never_score(self):
         other = capture(EVERYDAY, 2, 22, beforePssKiB=(1 << 63) - 1, openPssKiB=1, closedPssKiB=(1 << 63) - 1,
                         startChargePermille=1000, endChargePermille=0, startDeciC=-(1 << 31), peakDeciC=(1 << 31) - 1,
-                        coldToFilmNs=(1 << 63) - 1, skipToLockNs=1, stepPrinted=None)
-        first, second, _ = collect_clips(PLAN, 3, FIXTURE, ONE, other).split('\n## ')[1:]
+                        coldToFilmNs=(1 << 63) - 2, skipToLockNs=1, stepPrinted=None)
+        end = (1 << 63) - 1
+        other = with_opening(other, skipAtNs=end - 1, exitAtNs=end, lockAtNs=end)
+        first, second, _ = collect_clips(PLAN, 3, FIXTURE, with_opening(ONE), other).split('\n## ')[1:]
         keys = ('openDeltaKiB', 'closedDeltaKiB', 'chargeDropPermille', 'peakRiseDeciC', 'coldToFilmMs', 'skipToLockMs')
         for section, run, values in ((first, 11, (400, -2, 8, 32, 502, 21)),
                                      (second, 22, (2 - (1 << 63), 0, 1000, 4294967295, 9223372036855, 1))):
@@ -203,7 +237,7 @@ class CaptureTest(unittest.TestCase):
     def test_unscored_tiers_still_validate_raw_times_order_and_counts(self):
         lite = capture(replace(ENTRY, tier='Lite'))
         mid = capture(replace(EVERYDAY, tier='Mid'), 2, 22)
-        report = collect_clips(PLAN, 3, FIXTURE, lite, mid)
+        report = collect_clips(PLAN, 3, FIXTURE, with_opening(lite), with_opening(mid))
         self.assertEqual(4, report.count(' | pass |'))
         self.assertEqual(18, report.count(' | unscored |'))
         for key, value in (('firstFrameMs', 601), ('seekMs', 150), ('stepBackMs', 200)):

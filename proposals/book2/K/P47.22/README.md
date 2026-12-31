@@ -9,7 +9,7 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The 50 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
+The 58 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
 A standalone preview labels its inventory unchecked. For the inventory check, use run.sh or
 set BOOK1_REF to the absolute reference root before invoking the same dry run.
 The checked plan reads literal driver names in order, scored row keys and host labels from
@@ -81,6 +81,38 @@ chat result now reject the batch. The check trusts the host's mapping from the o
 run and trace to these records. It cannot authenticate replaced records or verify raw
 frames, milestones, workload, device or collector. Preserve those separately.
 
+## Keep the two P47.19 intervals separate
+
+The old renderer rejected both observations in the P47.19 fixture because neither
+has a budget. To reproduce the new route, run `python3 -B -m unittest discover -s tests -p
+'test_battery.py' -v` from `tools/device`. This is the two-interval synthetic example.
+
+```python
+from bench_book2 import BATTERY_DRIVER, BatterySample, Phone, Reading, numbers
+
+phone = Phone('fixture', 'Neutral', '14', 'a' * 40, '2026-01-01', 'Floor')
+pair = (BatterySample('standard', phone, 'A', 100, True, True, True, 2, 12000, 900000),
+        BatterySample('lighter', phone, 'B', 100, True, True, True, 2, 12000, 1800000))
+rows = [Reading(phone, BATTERY_DRIVER, 'A', 'standardDrain', '24.000000', battery_pair=pair, screen_ms=900000),
+        Reading(phone, BATTERY_DRIVER, 'B', 'lighterDrain', '12.000000', battery_pair=pair, screen_ms=1800000)]
+report = numbers([phone], rows)
+```
+
+Keep the original P47.19 pair as one immutable tuple in standard then lighter order.
+Map each sample's phone alias to the full saved Phone context. The three flags mean
+unplugged, saver off and fixed brightness throughout. Copy the completed pass count,
+app charge in µAh and screen time in ms. Supply the run ID, six-place display and exact
+duration from that mode's report. The renderer recomputes mAh per 30 min from the
+integers, rounding half up once for display. It keeps the raw values with both run IDs.
+
+Change only the first reading to `screen_ms=900001` or `run='B'` and the batch fails.
+One missing observation, a different tier or a retry tuple on one reading also fails.
+Omit both rows to leave the pair open. For a combined P47.23 report, construct the types
+from `clip_inputs.bench` and include both readings with the checked clip rows. Only an
+actual Floor context is eligible. Both observations remain unscored. The host still has
+to establish the alias mapping, route, mode, attribution and uninterrupted conditions.
+Keep raw records independently. Changing both the source and projection is outside this check.
+
 ## Other routes
 
 P37.14 permits two live objects only on Reference. For pairMb, supply object_route='two-live'
@@ -148,10 +180,10 @@ Use the returned Markdown directly. The low-level `numbers` function cannot dete
 relabelled with another run's ID. The collector accepts no caller-supplied readings.
 
 ```python
-from collect_clips import Binding, Phone, collect_clips
+from collect_clips import Binding, Opening, Phone, collect_clips
 
-entry = (Binding(entry_phone, entry_alias, entry_run, entry_digest), entry_bytes)
-everyday = (Binding(everyday_phone, everyday_alias, everyday_run, everyday_digest), everyday_bytes)
+entry = (Binding(entry_phone, entry_alias, entry_run, entry_digest, entry_opening), entry_bytes)
+everyday = (Binding(everyday_phone, everyday_alias, everyday_run, everyday_digest, everyday_opening), everyday_bytes)
 report = collect_clips(plan, build_id, fixture_sha256, entry, everyday)
 ```
 
@@ -161,6 +193,20 @@ Capture digests cover the exact original UTF-8 bytes of each complete synthetic 
 All digests use lowercase SHA-256 hex. Never derive trusted inputs from the record under test.
 The fixture digest identifies the common fixture in the saved alias mapping.
 Changing both the trusted record and the capture is outside this check.
+
+Keep each P48.24 opening observation separately with its trusted binding. Use
+`Opening(phone, run, build, replay, skipAtNs, exit, exitAtNs, lockAtNs)` with the three
+integer aliases, replay false and exit `BEGIN_EPISODE`. All timestamps are nanoseconds
+since the same cold launch. The accepted skip must follow or coincide with the first
+film frame, followed by the episode exit and responsive lock in that order. Exit may
+coincide with either event. The positive interval from skip to lock must match the raw
+duration exactly, even if rounding hides the difference. Replay, return to title or
+a missing event in a supplied observation invalidates the batch.
+
+A legacy binding without this observation keeps the other diagnostics and explicitly
+withholds the skip time. It cannot establish a complete P48.24 run. Never infer an
+accepted skip from a duration or the end of the film. The capture digest covers the
+original JSON only. The caller retains and verifies the independent opening record.
 
 Each capture is a single JSON object with exactly these fields. Older five-metric projections
 omit the diagnostics and must be recaptured and pinned from the complete original Run.
@@ -210,7 +256,11 @@ one nanosecond to the source rejects the batch. Without diagnostics, a single pl
 row still works when it has a target. Use the pinned collector to check the original bytes.
 The renderer alone cannot detect a caller replacing both the source and its observations.
 
-Six additional unscored rows retain each phone's run ID. Both memory deltas use the original
+For a staged skip, supply `PlaybackDiagnostics(source, values, opening, phone_id, build_id)`
+using the original alias mapping. The collector checks the aliases against the pinned
+capture. The low-level renderer must trust the mapping provided.
+
+Up to six additional unscored rows retain each phone's run ID. Both memory deltas use the original
 baseline and can be negative. Charge drop and peak temperature rise use the ten-minute
 sample. Both film timings round up to whole milliseconds. These observations add no budget
 claims or pass/fail decisions.

@@ -10,6 +10,7 @@ root = Path(__file__).resolve().parents[3]
 checked = runpy.run_path(str(root / 'P47.23/verification/clip_inputs.py'))
 bench = checked['bench']
 Phone = bench['Phone']
+Opening = bench['Opening']
 millis = bench['millis']
 ClipDiagnostics = bench['ClipDiagnostics']
 DIAGNOSTICS = {field.name for field in fields(ClipDiagnostics)}
@@ -21,6 +22,7 @@ class Binding:
     phone_id: int
     run: int
     capture_sha256: str
+    opening: Opening | None = None
 
 
 def unique_fields(pairs):
@@ -85,7 +87,8 @@ def collect_clips(plan, build_id, fixture_sha256, entry, everyday):
         trace = bench['StepTrace'](*context, start, end, record['stepNs'])
         source = bench['PlaybackTrace'](*context, record['firstMovingNs'], seconds, drops,
                                         missed_step=trace if end != key else None)
-        playback.append(replace(source, diagnostics=bench['PlaybackDiagnostics'](source, diagnostics)))
+        bound = bench['PlaybackDiagnostics'](source, diagnostics, saved.opening, saved.phone_id, build_id)
+        playback.append(replace(source, diagnostics=bound))
 
         def row(name, value, **evidence):
             return bench['Reading'](phone, bench['CLIP_DRIVER'], run, name, str(value), fixture=fixture[0],

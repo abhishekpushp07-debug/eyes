@@ -11,6 +11,7 @@ import sys
 
 # Keep P25.07 in order. These are claims for future adapters, never shell commands.
 STRESS_DRIVER = 'P47.16/bench-stress.sh'
+BATTERY_DRIVER = 'P47.19/battery.sh'
 CLIP_DRIVER = 'P48.24/bench-clips.sh'
 DRIVERS = (
     ('cold-start.sh', 'coldMs lockMs decodeMs loadMs'),
@@ -38,7 +39,7 @@ DRIVERS = (
     ('P47.07/profiles.sh', 'profileColdMs profileFirstOpenMs'),
     (STRESS_DRIVER,
      'stressChatP95Ms stressBoardMs stressSearchMs stressPapersMs stressSceneMs stressAudioMs'),
-    ('P47.19/battery.sh', 'standardDrain lighterDrain'),
+    (BATTERY_DRIVER, 'standardDrain lighterDrain'),
     (CLIP_DRIVER, 'firstFrameMs seekMs stepBackMs droppedPerMin wrongSeeksOf50'),
 )
 # An absent target means the edition or the measuring producer is still open.
@@ -289,11 +290,12 @@ class ClipDiagnostics:
             raise ValueError('Need ten minutes with valid charge readings')
         if not -(1 << 31) <= self.startDeciC <= self.peakDeciC < 1 << 31:
             raise ValueError('Need signed Int temperatures and a peak at least as high as the baseline')
+        millis(self.skipToLockNs)  # Validate even when no opening record can establish the route.
         return dict(openDeltaKiB=self.openPssKiB - self.beforePssKiB,
                     closedDeltaKiB=self.closedPssKiB - self.beforePssKiB,
                     chargeDropPermille=self.startChargePermille - self.endChargePermille,
                     peakRiseDeciC=self.peakDeciC - self.startDeciC,
-                    coldToFilmMs=millis(self.coldToFilmNs), skipToLockMs=millis(self.skipToLockNs))
+                    coldToFilmMs=millis(self.coldToFilmNs))
 
 
 @dataclass(frozen=True)
@@ -306,9 +308,57 @@ class PlaybackTrace(ClipTrace):
 
 
 @dataclass(frozen=True)
+class Opening:
+    phone: int
+    run: int
+    build: int
+    replay: bool
+    skipAtNs: int | None
+    exit: str | None
+    exitAtNs: int | None
+    lockAtNs: int | None
+
+
+@dataclass(frozen=True)
 class PlaybackDiagnostics:
     source: PlaybackTrace
     values: ClipDiagnostics
+    opening: Opening | None = None
+    phone_id: int | None = None
+    build_id: int | None = None
+
+    def readings(self):
+        observed = self.values.readings()
+        route = self.opening
+        if route is None:
+            return observed
+        if type(route) is not Opening or route.replay is not False or route.exit != 'BEGIN_EPISODE':
+            raise ValueError('Need an accepted opening skip to the episode')
+        ids = route.phone, route.run, route.build, self.phone_id, self.build_id
+        if (any(type(n) is not int or not 0 < n < 1 << 31 for n in ids)
+                or (route.phone, str(route.run), route.build) != (self.phone_id, self.source.run, self.build_id)):
+            raise ValueError('Opening disagrees with the playback phone, run or build')
+        times = route.skipAtNs, route.exitAtNs, route.lockAtNs
+        if (any(type(n) is not int for n in times)
+                or not self.values.coldToFilmNs <= route.skipAtNs <= route.exitAtNs <= route.lockAtNs < 1 << 63
+                or route.lockAtNs - route.skipAtNs != self.values.skipToLockNs):
+            raise ValueError('Opening events disagree with raw launch and skip times')
+        observed['skipToLockMs'] = millis(self.values.skipToLockNs)
+        return observed
+
+
+@dataclass(frozen=True)
+class BatterySample:
+    mode: str
+    phone: Phone
+    run: str
+    brightness: int
+    unplugged: bool
+    saver_off: bool
+    fixed_brightness: bool
+    completed_passes: int
+    drain_uah: int
+    screen_ms: int
 
 
 @dataclass(frozen=True)
@@ -329,6 +379,36 @@ class Reading:
     seed: int | None = None
     seek_trace: SeekTrace | None = None
     step_trace: StepTrace | None = None
+    battery_pair: tuple[BatterySample, BatterySample] | None = None
+    screen_ms: int | None = None
+
+
+def check_battery(row, pairs):
+    # Retain the complete P47.19 result, even when the display values of two retries agree.
+    pair = row.battery_pair
+    if type(pair) is not tuple or len(pair) != 2 or any(type(s) is not BatterySample for s in pair):
+        raise ValueError('Need the original standard and lighter samples')
+    standard, lighter = pair
+    if (row.phone.tier != 'Floor' or pairs.setdefault(row.phone, pair) is not pair
+            or standard.run == lighter.run or standard.brightness != lighter.brightness):
+        raise ValueError('Need one Floor pair with distinct runs and common brightness')
+    s = standard if row.key == 'standardDrain' else lighter
+    if (type(s.phone) is not Phone or s.phone != row.phone or type(s.run) is not str or s.run != row.run
+            or s.mode != row.key.removesuffix('Drain')
+            or type(row.screen_ms) is not int or s.screen_ms != row.screen_ms):
+        raise ValueError('Battery phone, mode, run or screen time disagrees with the source')
+    if (type(s.brightness) is not int or not 0 <= s.brightness < 1 << 31
+            or s.unplugged is not True or s.saver_off is not True or s.fixed_brightness is not True
+            or type(s.completed_passes) is not int or s.completed_passes != 2):
+        raise ValueError('Need two unplugged passes at fixed brightness with saver off')
+    if (type(s.drain_uah) is not int or not 0 <= s.drain_uah < 1 << 63
+            or type(s.screen_ms) is not int or not 0 < s.screen_ms < 1 << 63):
+        raise ValueError('Need nonnegative app drain and positive screen time in signed Long units')
+    # Match BigDecimal HALF_UP at six places without rounding the ratio first.
+    units, remainder = divmod(s.drain_uah * 1800 * 1_000_000, s.screen_ms)
+    units += int(remainder * 2 >= s.screen_ms)
+    if row.value != '%d.%06d' % divmod(units, 1_000_000):
+        raise ValueError('Battery display disagrees with raw charge and screen time')
 
 
 def millis(ns):
@@ -509,10 +589,11 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=(), stress_summ
             if (type(bound.source) is not PlaybackTrace or bound.source != source
                     or any(type(getattr(bound.source, k)) is not type(v) for k, v in vars(source).items())):
                 raise ValueError('Diagnostics disagree with the original playback')
-            diagnostics[trace.phone] = bound.values.readings()
+            diagnostics[trace.phone] = bound.readings()
         playback[trace.phone] = trace, millis(trace.first_moving_ns)
     runs = {}
     stress = check_stress(stress_summaries, by_phone, owners, runs)
+    batteries = {}
     clip_runs = {}
     clip_fixture = None
     clip_key = None
@@ -523,13 +604,17 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=(), stress_summ
         if sample.driver == STRESS_DRIVER:
             raise ValueError('Use the six P47.16 summaries instead of individual stress readings')
         context = phone, sample.driver
-        if (not re.fullmatch('[A-Za-z0-9][A-Za-z0-9.-]{0,63}', sample.run)
+        if (type(sample.run) is not str or not re.fullmatch('[A-Za-z0-9][A-Za-z0-9.-]{0,63}', sample.run)
                 or runs.setdefault(sample.run, context) != context):
             raise ValueError('Missing or reused run ID')
         limit = BUDGETS[key][TIERS.index(phone.tier)]
         allow_unscored = phone in diagnostics and key in ('firstFrameMs', 'seekMs', 'stepBackMs')
-        if ((limit is None and not allow_unscored)
-                or not re.fullmatch(r'-?(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,18})?', sample.value)):
+        if sample.driver == BATTERY_DRIVER:
+            check_battery(sample, batteries)
+        elif sample.battery_pair is not None or sample.screen_ms is not None:
+            raise ValueError('Unexpected battery evidence')
+        elif ((limit is None and not allow_unscored)
+              or not re.fullmatch(r'-?(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,18})?', sample.value)):
             raise ValueError('No approved comparator or invalid decimal')
         value = Decimal(sample.value)
         if value < 0 and key != 'servicesDeltaMs':
@@ -615,6 +700,8 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=(), stress_summ
             status = 'pass' if passed else 'fail'
         by_phone[phone][key] = (sample.value, sample.run, status)
     for phone, values in by_phone.items():
+        if phone in batteries and ('standardDrain' not in values or 'lighterDrain' not in values):
+            raise ValueError('Need both battery readings on the same Floor phone')
         if phone in diagnostics and ('firstFrameMs' not in values or 'droppedPerMin' not in values):
             raise ValueError('Clip diagnostics require both playback readings on the same phone and run')
         if phone in playback and 'firstFrameMs' not in values and 'droppedPerMin' not in values:
@@ -654,7 +741,15 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=(), stress_summ
             lines.append(f'| {key} | {limit} | {value} | {run} | {status} |')
         for key, value in diagnostics.get(phone, {}).items():
             lines.append(f'| {key} | — | {value} | {clip_runs[phone]} | unscored |')
+        if phone in diagnostics and 'skipToLockMs' not in diagnostics[phone]:
+            lines.extend(['', f'Skip time withheld for run {clip_runs[phone]}. No opening observation.'])
         lines.extend(stress.get(phone, ()))
+        if phone in batteries:
+            lines.extend(['', 'Battery observations in mAh per 30 min. Both targets remain unsettled.', '',
+                          '| Mode | Run ID | Brightness | App drain (µAh) | Screen time (ms) |',
+                          '| --- | --- | ---: | ---: | ---: |'])
+            for s in batteries[phone]:
+                lines.append(f'| {s.mode} | {s.run} | {s.brightness} | {s.drain_uah} | {s.screen_ms} |')
         if phone in missed_steps:
             miss = missed_steps[phone]
             result = 'unreadable print' if miss.step_printed is None else f'printed {miss.step_printed}'
