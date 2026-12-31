@@ -3,7 +3,6 @@ package studio.panel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import studio.engine.session.SessionNotice
 import studio.engine.session.SessionState
@@ -35,6 +34,7 @@ public class PanelDesk(
     private val current = MutableStateFlow(load(mark))
     private val shown = MutableStateFlow<PanelLine?>(null)
     private val onDisk = MutableStateFlow(true)
+    private val lying = MutableStateFlow<PanelLine?>(null)
     private var at: PanelLine? = null
     private var watch = watch()
     private var gone = false
@@ -55,6 +55,9 @@ public class PanelDesk(
 
     /** Whether all he said lies on the disk. While it is full, nobody may tell him that something is noted. */
     public val kept: StateFlow<Boolean> = onDisk.asStateFlow()
+
+    /** The line of the tap that he can still take back, as soon as it lies on the disk. */
+    public val noted: StateFlow<PanelLine?> = lying.asStateFlow()
 
     /** The ring, the questions and the counts are there only for somebody who wants to be counted. */
     public val counts: Boolean get() = current.value.yes.counts != null
@@ -78,8 +81,11 @@ public class PanelDesk(
     public fun agree(yes: PanelYes) {
         if (gone || yes.copy(day = null) == current.value.yes.copy(day = null)) return
         val today = yes.copy(day = now().day)
+        val before = current.value.yes
         current.value = current.value.copy(yes = today)
         append(file, PanelFile.lineFor(today))
+        val each = listOf(PanelYes::promise, PanelYes::counts, PanelYes::road)
+        if (each.any { it(before) != null && it(today) == null }) file.letGo(pageText())
     }
 
     public fun see(state: SessionState) {
@@ -131,13 +137,6 @@ public class PanelDesk(
 
     private fun paused(): PanelPause? = pause.read(PanelPause.serializer())
 
-    private fun <T> File.read(serializer: KSerializer<T>): T? =
-        try {
-            textOrNull()?.let { Json.decodeFromString(serializer, it) }
-        } catch (_: IllegalArgumentException) {
-            null
-        }
-
     /**
      * He taps the ring. The app may be ended in the same second, so the tap lies on the disk before he lifts his finger
      * again, and the next start writes it down. Until it is [lost] he can add a reason, and null takes it back: also
@@ -166,7 +165,12 @@ public class PanelDesk(
 
     /** The tap leaves the disk only when the page has it. */
     private fun settle() {
-        held?.let(::write)
+        held?.let { tap ->
+            // The app may have been ended between the two steps of a second tap at one line.
+            val earlier = records.filter { it is PanelRecord.Lost && it.at == tap.at && it != tap }
+            if (earlier.isNotEmpty()) keep(records - earlier.toSet())
+            write(tap)
+        }
         held = null
         attempt(::writeTap)
     }
@@ -174,6 +178,7 @@ public class PanelDesk(
     private fun writeTap() {
         val tap = held
         if (tap == null) tapped.delete() else tapped.replace(Json.encodeToString(PanelRecord.Lost.serializer(), tap))
+        lying.value = tap?.at
     }
 
     /** One of the three questions about an episode that is over. No [answer] means he passed it by. */
@@ -196,13 +201,16 @@ public class PanelDesk(
     /** His own words. They stay here until he ticks them. An empty text takes back what he wrote. */
     public fun say(words: PanelWords) {
         if (gone) return
-        val others = current.value.words.filterNot { it.at == words.at }
+        val (before, others) = current.value.words.partition { it.at == words.at }
         val all = if (words.text.isBlank()) others else others + words
         current.value = current.value.copy(words = all)
         attempt(::writeWords)
+        if (words.text.isBlank() || (!words.ticked && before.any { it.ticked })) notes.letGo(wordsText())
     }
 
-    private fun writeWords() = notes.replace(current.value.words.joinToString("", transform = PanelFile::lineFor))
+    private fun writeWords() = notes.replace(wordsText())
+
+    private fun wordsText() = current.value.words.joinToString("", transform = PanelFile::lineFor)
 
     /** The replies of this build to what he himself said or wrote, except those he has read. */
     public fun replies(build: List<PanelReply>): List<PanelReply> {
@@ -219,8 +227,10 @@ public class PanelDesk(
     public fun erase() {
         current.value = current.value.copy(paper = PanelPaper(skipped = NONE))
         keep(emptyList())
+        file.letGo(pageText())
         watch = watch()
         held = null
+        lying.value = null
         for (open in listOf(pause, fallen, tapped)) open.delete()
     }
 
@@ -230,7 +240,9 @@ public class PanelDesk(
         attempt(::writePage)
     }
 
-    private fun writePage() = file.replace(current.value.copy(words = emptyList()).text())
+    private fun writePage() = file.replace(pageText())
+
+    private fun pageText() = current.value.copy(words = emptyList()).text()
 
     /** He leaves the panel. Nothing can be written any more. True when nothing of it is left on this phone. */
     public fun forget(): Boolean {
@@ -257,12 +269,8 @@ public class PanelDesk(
         }
     }
 
-    /** Whole or not at all: a phone that dies here keeps the older file. */
-    private fun File.replace(text: String) {
-        drawer.mkdirs()
-        val half = File(drawer, "$name.half")
-        half.writeText(text)
-        if (!half.renameTo(this)) throw IOException("Cannot replace $name")
+    private fun File.letGo(text: String) {
+        if (!onDisk.value) shrinkTo(text)
     }
 
     /** On a full disk the page in memory goes on, and the next time everything that is missing is written first. */
@@ -277,13 +285,6 @@ public class PanelDesk(
                 false
             }
     }
-
-    private fun File.textOrNull(): String? =
-        try {
-            if (isFile) readText() else null
-        } catch (_: IOException) {
-            null
-        }
 
     /** Another sentence at the same line is another reply. */
     private fun PanelReply.key() = "${at.season}/${at.episode}/${at.line}/${at.edition}/${text.hashCode()}"

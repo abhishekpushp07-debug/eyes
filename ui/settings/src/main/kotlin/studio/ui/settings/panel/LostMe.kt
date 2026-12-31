@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import studio.panel.LostWhy
+import studio.panel.PanelLine
 import studio.script.model.words.P57Words
 import studio.ui.kit.Studio
 import studio.ui.kit.a11y.liveRegion
@@ -42,8 +43,8 @@ import studio.ui.kit.components.Text
 /**
  * A small open ring in the status bar that belongs to no app of the story. A tap closes it, and for six seconds four
  * reasons lie under it. It stays closed as long as he stands at a line where he was [lost], also after the app was ended,
- * so that he sees that it is noted. While the disk is full nothing is [kept], and then neither the ring nor the reasons
- * say so. Lay it over the phone as a sibling, at the top edge of the phone: nothing below it
+ * so that he sees that it is noted. A new tap is noted when it lies on the disk, which is when its line is [held], and not
+ * before. While the disk is full nothing is [kept], and then neither the ring nor the reasons say so. Lay it over the phone as a sibling, at the top edge of the phone: nothing below it
  * reads its state, only the ring and the reasons take a touch, and the story goes on.
  */
 @Composable
@@ -52,6 +53,7 @@ public fun LostMe(
     modifier: Modifier = Modifier,
     lost: Boolean = false,
     kept: Boolean = true,
+    held: PanelLine? = state.report?.at,
 ) {
     val report = state.report
     val words = Studio.lexicon
@@ -62,9 +64,11 @@ public fun LostMe(
     }
     DisposableEffect(state) { onDispose(state::settle) }
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        ring(state, noted = kept && (lost || report != null))
+        val lies = report != null && report.at == held
+        ring(state, noted = kept && (lost || lies))
         val fade = Studio.motion.pillIn.spec
-        AnimatedVisibility(report != null && report.why == null, enter = fadeIn(fade), exit = fadeOut(fade)) {
+        val asks = report != null && report.why == null && (lies || !kept)
+        AnimatedVisibility(asks, enter = fadeIn(fade), exit = fadeOut(fade)) {
             reasons(state, words.text(if (kept) P57Words.LOST_ASK else P57Words.LOST_FULL))
         }
     }
