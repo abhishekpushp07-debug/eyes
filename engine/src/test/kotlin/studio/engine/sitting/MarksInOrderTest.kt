@@ -126,6 +126,19 @@ internal class MarksInOrderTest {
         )
     }
 
+    /** It answers one thing that he can lay down, and nothing else. */
+    @Test
+    fun theirPaperComesOnlyAfterWhatItAnswers() {
+        val answers = listOf(Sitting.Answer("Slip", nell, line))
+        val book = OptionDef("Book", targets = listOf(Target.File(register)))
+        val marks =
+            listOf(FIRST, ONE).map { option ->
+                val room = hearing(exhibit(book, paper, answers = answers), showActions = false)
+                room.answer(FIRST, option).marks().map { it.substringBefore('|') }
+            }
+        assertEquals(listOf(listOf("D-1"), listOf("D-1", "P-1")), marks)
+    }
+
     @Test
     fun aMarkHasTheMinuteAtWhichItFell() {
         val bell = Op.Sys(SysEvent("event", mapOf("text" to "A bell")), at("10:05"))
