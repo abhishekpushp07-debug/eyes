@@ -1,0 +1,39 @@
+base cc89494ac. RED by its own first line, not a fault of the code. P52.22, the break "hour" still lives: on this frame the clock of the story equals the hour of the change. First step: take a frame after the message that comes an hour later, then run it whole and with the break (HandOverVoice.kt, val hour = frame.view.storyClock).
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/PhoneVoiceRoadsTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/PhoneVoiceRoadsTest.kt
+index eb867d122..5875224c8 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/PhoneVoiceRoadsTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/PhoneVoiceRoadsTest.kt
+@@ -12,6 +12,7 @@ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
+ import org.robolectric.annotation.GraphicsMode
+ import studio.engine.phone.Phones
++import studio.engine.social.Social
+ import studio.engine.session.Intent
+ import studio.engine.session.SessionState
+ import studio.engine.session.TitleSession
+@@ -31,12 +32,15 @@ import studio.ui.phone.NoticePlayback.Companion.sender
+ import studio.ui.phone.ThreePhones.Companion.SETTLE
+ import studio.ui.phone.phone.HandOverPlay
+ import studio.ui.phone.phone.PhoneTurn
++import studio.ui.phone.phone.handOver
+ import studio.ui.phone.phone.phoneName
+ import studio.ui.phone.shell.PhoneLook
+ import studio.ui.phone.shell.PhoneSet
+ import studio.ui.phone.shell.ShellCueOverrides
++import kotlin.test.assertContains
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
++import kotlin.test.assertNotEquals
+ import kotlin.test.assertNotNull
+ import kotlin.test.assertTrue
+ 
+@@ -164,6 +168,9 @@ internal class PhoneVoiceRoadsTest {
+                     it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                 }
+             assertEquals(emptyList(), said.filter { "This is" in it })
++            // Whoever says it late says the hour of the change, and the story has gone on since.
++            assertNotEquals(Phones.inHand(now)?.at, now.view.storyClock)
++            assertContains(Words.of(null).handOver(rig.title, now, Social.Past.None, null), "It is 09:05.")
+         }
+     }
+ 
