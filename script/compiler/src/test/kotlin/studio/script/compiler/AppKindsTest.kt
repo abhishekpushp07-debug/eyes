@@ -52,7 +52,7 @@ internal class AppKindsTest {
 
     /** Only the chapters of this release count. The gallery of a later one may come with it. */
     @Test fun picturesOfAChapterThatIsNotInTheBuildAskForNoGallery() {
-        val source = assertNotNull(ManifestReader.read(copy { it.replace(GALLERY, "") }).getOrNull())
+        val source = assertNotNull(ManifestReader.read(copy({ it }) { it.replace(GALLERY, "") }).getOrNull())
         val seasons = source.manifest.seasons.map { checkSeason(source, it) }
         assertEquals(emptyList(), appKinds(source, seasons, release = true) { false })
         assertEquals(1, appKinds(source, seasons, release = true) { true }.size)
