@@ -132,8 +132,11 @@ internal class ToolTableTest {
             player.owner.saveInstanceState(kept)
             val alone = kept.weight()
             val place = checkNotNull(kept.place(TOOLS)) { "$kept" }
-            val (name, table) = (place.single() as Map<*, *>).entries.single()
-            val many = listOf(LinkedHashMap((0 until 32).associate { "$name:thread:$it" to table })).weight()
+            // A question goes by its number. What else is saved, such as the app that lies open, weighs beside the tables.
+            val saved = (place.single() as Map<*, *>).entries.associate { "${it.key}" to it.value }
+            val (name, table) = saved.entries.single { it.key.endsWith("/0") }
+            val beside = saved - name
+            val many = listOf(LinkedHashMap((0 until 32).associate { "$name:thread:$it" to table } + beside)).weight()
             val whole = alone - place.weight() + many
             System.out.appendLine("The activity with one table $alone bytes, with thirty-two $whole, their own $many")
             assertTrue(whole < 100_000, "$whole bytes")
