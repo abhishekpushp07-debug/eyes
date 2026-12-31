@@ -158,12 +158,7 @@ public class BindingFile private constructor(
                     continue
                 }
                 if (child in keys) {
-                    val raw = block.data[key]
-                    if (raw !is JsonArray ||
-                        raw.any { it !is JsonObject }
-                    ) {
-                        problems.add(invalid(block.ref, "Expected tables for $child"))
-                    }
+                    if (!block.holdsTables(key)) problems.add(invalid(block.ref, "Expected tables for $child"))
                     block.children(key).forEach { validate(child, it, problems) }
                 } else if (!clockValue(key, block.data.getValue(key)) { validValue(key, it) }) {
                     val message = "This cannot be read. $child is written like ${example(key)}"
@@ -171,6 +166,8 @@ public class BindingFile private constructor(
                 }
             }
         }
+
+        private fun BindingBlock.holdsTables(key: String) = (data[key] as? JsonArray)?.all { it is JsonObject } == true
 
         private val rules = listOf("missLimit", "optionPolicy", "optionDelayMs")
         private const val ONE_RULE = 1

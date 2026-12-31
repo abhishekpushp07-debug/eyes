@@ -9,6 +9,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
+@Suppress("MagicNumber")
 internal class ArtBindingTest {
     @Test
     fun comparedImagesAndBounds() {

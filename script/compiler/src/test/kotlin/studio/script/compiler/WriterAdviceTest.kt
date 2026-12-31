@@ -1,5 +1,6 @@
 package studio.script.compiler
 
+import org.junit.Rule
 import studio.kernel.ContactId
 import studio.kernel.Severity
 import studio.kernel.SourceRef
@@ -11,7 +12,11 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 
 /** What the compiler says to somebody who writes a story and knows no code. The message names the word to mend. */
+@Suppress("MagicNumber")
 internal class WriterAdviceTest {
+    @get:Rule
+    val rig = PhoneRig()
+
     private val ref = SourceRef("e1.bind.toml", 1)
 
     /** The form is right and the name is not. Whoever reads "looks like contact(anna)" has typed just that. */
@@ -44,6 +49,27 @@ internal class WriterAdviceTest {
         assertContains(answer("set(pin(P01), contact(tov))"), "Nobody in the cast is called 'tov'")
         assertContains(answer("set(1 of pin(P09), contact(tove))"), "No paper is called 'P09'")
         assertContains(answer("phrase(message(tov, 06:05, \"The key\"), \"key\")"), "No chat is called 'tov'")
+    }
+
+    /** The paper is there and the form is right. Only its chapter has not come yet. */
+    @Test
+    fun aPaperOfALaterChapterIsNamedWithItsChapter() {
+        val first = "@ Tove\n06:05 Tove: Hm\n? Which?\n- [ok] This => Yes."
+        val story = SmallTitle(first, "@ Tove\n06:05 Tove: Look\n+ P02 | Key | A key.")
+        val row = "[[choice.option]]\nat = \"This\"\ntargets = [\"pin(P02)\"]\n"
+        val says = faults(story.bind(1, "[[choice]]\nat = \"Which?\"\npresent = \"proof\"\n$row")).single()
+        assertEquals("4: P02 is first found in episode 2, nobody can show it here", says)
+    }
+
+    /** Ash and Kit are both in the group, each on a phone of their own. The names to choose from stand in the message. */
+    @Test
+    fun aConversationThatIsOnTwoPhonesAsksWhichOne() {
+        val row = "[[choice.option]]\nat = \"Yes\"\ntargets = [\"thread(crew)\"]\n"
+        val typed = "[[choice]]\nat = \"Reply\"\npresent = \"card\"\n$row"
+        val (day, end) = PhoneRig.HOUR.split("\n! ")
+        val asked = "$day\n@ Kit\n09:16 Kit: Well?\n${PhoneRig.REPLY}! $end"
+        val says = rig.errors(asked, bind = typed).map { it.message }
+        assertEquals(listOf("Several phones have this conversation. Say which: kit-crew, ash-crew"), says)
     }
 
     @Test

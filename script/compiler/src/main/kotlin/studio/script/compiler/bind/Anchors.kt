@@ -138,7 +138,21 @@ public class Anchors internal constructor(
         }
         // "What now" is one question and "What now, Ona?" another, and no more words could tell the first from the second.
         val found = matched.singleOrNull() ?: matched.singleOrNull { it.second == start }
-        if (found != null) return Outcome.Ok(found.first)
+        return if (found ==
+            null
+        ) {
+            Outcome.Err(listOf(unclear(start, candidates, matched, ref)))
+        } else {
+            Outcome.Ok(found.first)
+        }
+    }
+
+    private fun unclear(
+        start: String,
+        candidates: List<Pair<Item, String>>,
+        matched: List<Pair<Item, String>>,
+        ref: SourceRef?,
+    ): Problem {
         val miss = matched.isEmpty()
         val possible =
             if (miss) {
@@ -153,7 +167,7 @@ public class Anchors internal constructor(
         val previews = possible.joinToString { it.second.take(PREVIEW) }
         val code = if (miss) ProblemCode.BIND_ANCHOR_NOT_FOUND else ProblemCode.BIND_ANCHOR_AMBIGUOUS
         val advice = if (miss) "Anchor not found. Nearest candidates" else "Lengthen the anchor to distinguish"
-        return Outcome.Err(listOf(Problem(code, Severity.ERROR, "$advice $lines\n$previews", ref)))
+        return Problem(code, Severity.ERROR, "$advice $lines\n$previews", ref)
     }
 
     private fun occurrence(

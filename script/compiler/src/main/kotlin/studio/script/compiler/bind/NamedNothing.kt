@@ -6,6 +6,7 @@ import studio.script.model.lettersApart
 import studio.script.model.nearestKey
 
 private const val PAIR = 2
+private const val OUTSIDE = 0
 private const val SHOWN = 8
 private val AMOUNT = Regex("""^\d{1,3} of """)
 
@@ -14,7 +15,7 @@ internal tailrec fun TargetScope.culprit(
     raw: String,
     ref: SourceRef,
 ): String {
-    val parts = TargetCall(raw, ref, this, 0).parts.map { it.replace(AMOUNT, "") }
+    val parts = TargetCall(raw, ref, this, OUTSIDE).parts.map { it.replace(AMOUNT, "") }
     val wrong = parts.find { it != raw && it.substringBefore('(', "") in TargetHeads.all && target(it, ref) == null }
     return if (wrong == null) raw else culprit(wrong, ref)
 }
@@ -24,23 +25,29 @@ internal fun TargetScope.namesNothing(
     raw: String,
     ref: SourceRef,
 ): String? {
-    val call = TargetCall(raw, ref, this, 0)
+    val call = TargetCall(raw, ref, this, OUTSIDE)
     if (!raw.endsWith(')') || call.arg.isEmpty()) return null
     val first = call.parts.first()
-    return when (raw.substringBefore('(')) {
-        "contact" -> nobody("Nobody in the cast is", first, anchors.tree.contacts.map { it.value })
-        "thread" -> nobody("No chat is", first, chats())
-        "app" -> nobody("No app of this phone is", first, apps.map { it.value })
-        "pin" -> nobody("No paper is", first, pins.keys.map { it.value })
-        "file" -> nobody("No file is", first, papers { true })
-        "line" -> nobody("No file with pages is", first, papers { it == "doc" })
-        "row" -> nobody("No file with rows is", first, papers { it == "log" })
+    return when (val head = raw.substringBefore('(')) {
         "hotspot" -> nobody("No place in a picture is", call.parts.joinToString(), places())
         "message" -> message(raw, first, ref)
         "phrase" -> phrase(call)
-        else -> null
+        else -> named(head)?.let { (who, known) -> nobody(who, first, known) }
     }
 }
+
+/** The heads that hold one name and nothing else, and every name there is for them. */
+private fun TargetScope.named(head: String): Pair<String, List<String>>? =
+    when (head) {
+        "contact" -> "Nobody in the cast is" to anchors.tree.contacts.map { it.value }
+        "thread" -> "No chat is" to chats()
+        "app" -> "No app of this phone is" to apps.map { it.value }
+        "pin" -> "No paper is" to pins.keys.map { it.value }
+        "file" -> "No file is" to papers { true }
+        "line" -> "No file with pages is" to papers { it == "doc" }
+        "row" -> "No file with rows is" to papers { it == "log" }
+        else -> null
+    }
 
 private fun nobody(
     who: String,

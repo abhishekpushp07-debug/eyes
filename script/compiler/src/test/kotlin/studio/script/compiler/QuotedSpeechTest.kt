@@ -19,6 +19,7 @@ import kotlin.test.assertNotNull
 
 /** One small title that writes speech in quotes, from its files to its pack. */
 @OptIn(kotlin.io.path.ExperimentalPathApi::class)
+@Suppress("MagicNumber")
 internal class QuotedSpeechTest {
     @Test
     fun aTitleThatWritesSpeechInQuotesSaysThoseAnswersOnly() {

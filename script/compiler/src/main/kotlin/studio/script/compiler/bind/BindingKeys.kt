@@ -138,18 +138,26 @@ private val numbers =
     setOf("yaw", "pitch", "distance", "nearest", "farthest", "bottom", "top", "radiusMm", "hold", "pause", "tension")
 private val counts = setOf("missLimit", "deadline", "seconds", "ring", "nth", "forwardedCount")
 
+private const val WHOLE = ", a whole number without quotes"
+private val ofTheirOwn =
+    mapOf(
+        "coords" to "coords = [0.1, 0.2, 0.3, 0.4]",
+        "optionDelayMs" to "optionDelayMs = 12$WHOLE",
+        "missCost" to "missCost = 1$WHOLE",
+        "index" to "index = 1$WHOLE",
+        "visibleFrom" to "visibleFrom = 1$WHOLE",
+        "typing" to "typing = 1.5 or typing = \"none\"",
+        "optionPolicy" to "optionPolicy = \"always\" or optionPolicy = \"never\"",
+        "say" to "say = true or say = \"...\"",
+    )
+
 /** How a value of this key looks, for a writer who has forgotten a bracket or a quote. */
 internal fun example(key: String): String =
-    when (key) {
+    ofTheirOwn[key] ?: when (key) {
         in switches -> "$key = true"
-        "coords" -> "$key = [0.1, 0.2, 0.3, 0.4]"
         in lists -> "$key = [\"...\"], nothing in it empty"
         in numbers -> "$key = 1.5"
-        in counts, "optionDelayMs" -> "$key = 12, a whole number without quotes"
-        "missCost", "index", "visibleFrom" -> "$key = 1, a whole number without quotes"
-        "typing" -> "$key = 1.5 or $key = \"none\""
-        "optionPolicy" -> "$key = \"always\" or $key = \"never\""
-        "say" -> "$key = true or $key = \"...\""
+        in counts -> "$key = 12$WHOLE"
         else -> "$key = \"...\", in quotes and not empty"
     }
 
