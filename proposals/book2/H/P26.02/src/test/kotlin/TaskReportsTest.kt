@@ -170,4 +170,53 @@ class TaskReportsTest {
             check(!consume(run))
         }
     }
+
+    @Test fun finishedReportsMustSurviveUntilLedgerRead() {
+        for (mode in 0..4) listener(true).use { run ->
+            fun pass(task: Any, path: String): java.nio.file.Path {
+                val file = checkNotNull(run.start(task, path)).resolve("TEST-Suite.xml")
+                Files.writeString(file, xml)
+                check(run.beforeTest(task, path, task, "Suite", "case"))
+                check(run.afterTest(task, path, task, true))
+                check(run.finish(task, path, fresh))
+                return file
+            }
+            val first = pass(a, ":a")
+            val second = pass(b, ":b")
+            when (mode) {
+                0 -> Files.writeString(first, xml.replace("Suite", "Stale"))
+                1 -> Files.delete(first)
+                2 -> Files.copy(first, first.resolveSibling("TEST-extra.xml"))
+                3 -> {
+                    val saved = Files.move(first, first.resolveSibling("saved"))
+                    Files.move(second, first)
+                    Files.move(saved, second)
+                }
+                4 -> Files.writeString(second, xml.replace("failures", "unknown"))
+            }
+            check(!run.complete(true, { error("read after report change $mode") }) { error("credit") })
+            check(!consume(run))
+        }
+    }
+
+    @Test fun lateCopyDuringReadCannotReachEffect() {
+        listener().use { run ->
+            val file = checkNotNull(run.start(a, ":a")).resolve("TEST-Suite.xml")
+            Files.writeString(file, xml)
+            check(run.beforeTest(a, ":a", a, "Suite", "case"))
+            check(run.afterTest(a, ":a", a, true))
+            check(run.finish(a, ":a", fresh))
+            var credited = false
+            val result = runCatching {
+                run.complete(true, {
+                    Files.writeString(file, xml.replace("Suite", "Stale"))
+                    ProducerSwitch.Inputs(
+                        listOf(listOf(LedgerEligibility.Definition("item", setOf("JVM")))),
+                        listOf(LedgerEligibility.Row("item", "done")),
+                    )
+                }) { credited = true }
+            }
+            check(result.exceptionOrNull() is IllegalStateException && !credited && !consume(run))
+        }
+    }
 }

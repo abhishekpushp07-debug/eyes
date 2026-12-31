@@ -47,7 +47,14 @@ Keep each task’s XML files in place until completion. On a filesystem with
 hard links, TaskReportsTest.oneXmlFileCannotProveTwoProducers links one report
 into two task directories. The second drain must reject the shared file key
 and retire the build. Separate files with identical bytes still count.
-File identity alone cannot detect copied stale content or prove who wrote it.
+After finish, retain the directory, filenames, file keys and bytes through consumption.
+TaskReports rechecks these before reading inputs and before applying the effect.
+To reproduce, finish two tasks with identical results and swap their report files.
+The ledger read must never start. An in-place overwrite during the read must abort
+before the effect. See TaskReportsTest.finishedReportsMustSurviveUntilLedgerRead
+and lateCopyDuringReadCannotReachEffect. These checks detect persistent changes
+between observations. They cannot identify copied stale content present at first
+drain, transient edits between observations or who originally wrote a file.
 Gradle registration and device evidence remain open.
 
 TaskReports admits a leaf under the checkout lock before recording its descriptor.

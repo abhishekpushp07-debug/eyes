@@ -2,6 +2,8 @@ import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.attribute.BasicFileAttributes
+import java.security.MessageDigest
+import java.util.HexFormat
 import java.util.IdentityHashMap
 
 /** One listener per build. The supervisor owns scratch and all report writers. */
@@ -16,6 +18,8 @@ internal class TaskReports(
     private val running = IdentityHashMap<Any, Started>()
     private val seen = java.util.Collections.newSetFromMap(IdentityHashMap<Any, Boolean>())
     private val reportKeys = mutableSetOf<Any>()
+    private data class Report(val key: Any, val digest: String)
+    private val finished = mutableMapOf<Directory, Map<Path, Report>>()
     private val outputs = IdentityHashMap<Any, Directory>()
 
     private fun directoryKey(path: Path): Any {
@@ -59,22 +63,45 @@ internal class TaskReports(
         return run.result(task, path, started.case, passed)
     }
 
+    private fun snapshot(dir: Directory): Map<Path, Report> {
+        require(directoryKey(dir.path) == dir.key)
+        return Files.newDirectoryStream(dir.path).use { entries ->
+            entries.associateWith { file ->
+                val name = file.fileName.toString()
+                require(name.startsWith("TEST-") && name.endsWith(".xml"))
+                val attrs = Files.readAttributes(file, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+                require(attrs.isRegularFile)
+                val digest = MessageDigest.getInstance("SHA-256")
+                Files.newInputStream(file, NOFOLLOW_LINKS).use { input ->
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        digest.update(buffer, 0, count)
+                    }
+                }
+                Report(requireNotNull(attrs.fileKey()), HexFormat.of().formatHex(digest.digest()))
+            }
+        }
+    }
+
+    private fun unchanged(): Boolean = try {
+        finished.all { (dir, files) -> snapshot(dir) == files }
+    } catch (_: Exception) {
+        false
+    }
+
     // Called after the task's event stream and XML writer have both closed.
     @Synchronized
     fun finish(task: Any, path: String, outcome: ProducerSwitch.Outcome): Boolean {
         val files = try {
             require(running.values.none { it.task === task })
             val dir = requireNotNull(outputs.remove(task))
-            require(outcome == ProducerSwitch.Outcome.FRESH && directoryKey(dir.path) == dir.key)
-            Files.newDirectoryStream(dir.path).use { entries ->
-                entries.map { file ->
-                    val name = file.fileName.toString()
-                    require(name.startsWith("TEST-") && name.endsWith(".xml"))
-                    val attrs = Files.readAttributes(file, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
-                    require(attrs.isRegularFile && reportKeys.add(requireNotNull(attrs.fileKey())))
-                    file
-                }
-            }
+            require(outcome == ProducerSwitch.Outcome.FRESH)
+            val reports = snapshot(dir)
+            require(reports.values.all { reportKeys.add(it.key) })
+            finished[dir] = reports
+            reports.keys
         } catch (_: Exception) {
             run.cancel()
             return false
@@ -89,7 +116,10 @@ internal class TaskReports(
         readInputs: () -> ProducerSwitch.Inputs,
         effect: (List<LedgerEligibility.Row>) -> Unit,
     ): Boolean = try {
-        succeeded && run.consume(readInputs, effect)
+        succeeded && unchanged() && run.consume(readInputs) { rows ->
+            check(unchanged()) { "Test reports changed during ledger validation" }
+            effect(rows)
+        }
     } finally {
         close()
     }
@@ -99,6 +129,7 @@ internal class TaskReports(
         run.cancel()
         running.clear()
         seen.clear()
+        finished.clear()
         outputs.clear()
         reportKeys.clear()
     }
