@@ -73,13 +73,25 @@ internal fun finishSeasons(
         if (books == null || season.isBroken) {
             return@map season.with(read.problemsOrEmpty())
         }
-        val input = SeasonInput(source, season.tree, season.episodes, books, times)
+        val input = SeasonInput(source, season.tree, season.episodes, books, times, asked.before(season, source))
         val made = rules.make(input, tables)
         val episodes = season.episodes.map { it.with(made.getOrNull()?.of(it.pack.header.episode) ?: it.tables) }
         val named = made.problemsOrEmpty() + rules.check(input.with(episodes))
         val problems = season.problems.besides(named) + named
         season.copy(episodes = episodes, problems = problems.distinct().withoutEchoes(), books = books)
     }
+}
+
+private fun List<CheckedSeason>.before(
+    season: CheckedSeason,
+    source: TitleSource,
+): List<LoweredEpisode>? {
+    val ids =
+        source.manifest.seasons
+            .map { it.id }
+            .takeWhile { it != season.tree.season.id }
+    val there = filter { it.tree.season.id in ids }
+    return there.flatMap { it.episodes }.takeIf { there.size == ids.size }
 }
 
 private fun CheckedSeason.with(more: List<Problem>) = copy(problems = (problems + more).distinct())

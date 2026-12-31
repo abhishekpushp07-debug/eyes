@@ -89,20 +89,19 @@ internal class Things(
         }
     }
 
-    /** Null when he knew it before the story began. */
+    /** Null when he knew it before the story began, or has it from an earlier season (SeasonFacts.kt of the engine). */
     private fun conversation(id: ThreadId): Thing? {
-        if (input.tree.cast.threads
-                .any { it.id == id && it.preexisting }
-        ) {
-            return null
-        }
-        val from =
-            input.episodes.flatMapIndexed { index, episode ->
+        fun List<LoweredEpisode>.rows() =
+            flatMapIndexed { index, episode ->
                 episode.spots(index) { pc, op ->
                     op.leavesARow && episode.thread(pc) == id && (op as? Op.Sys)?.event?.kind !in ALERTS
                 }
             }
-        return Thing("the chat $id", from.toSet())
+        val old =
+            input.tree.cast.threads
+                .any { it.id == id && it.preexisting }
+        if (old || input.earlier?.rows()?.isEmpty() != true) return null
+        return Thing("the chat $id", input.episodes.rows().toSet())
     }
 
     private fun Target.leaves(): List<Target> = parts().ifEmpty { return listOf(this) }.flatMap { it.leaves() }

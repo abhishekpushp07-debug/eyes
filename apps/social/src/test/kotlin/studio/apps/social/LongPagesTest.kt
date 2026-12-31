@@ -3,13 +3,19 @@ package studio.apps.social
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.text.AnnotatedString
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import studio.apps.social.reel.ReelSamples
+import studio.engine.session.Intent
+import studio.script.model.StreamCount
+import studio.script.model.StreamDef
+import studio.script.model.StreamTable
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.SysEvent
 import studio.script.model.story.Account
 import studio.script.model.story.Comment
 import studio.script.model.story.Post
@@ -86,10 +92,47 @@ internal class LongPagesTest(
         audit.verify(emptyMap())
     }
 
+    @Test
+    fun whatHeLooksForDoesToo() {
+        val found = JourneyAudit(setOf("search"), print)
+        played(evening) {
+            turnTo(OpContext.InApp(square))
+            touch("Search")
+            val field = screen.nodes().single { SemanticsActions.SetText in it.config }
+            assertTrue(checkNotNull(field.config[SemanticsActions.SetText].action)(AnnotatedString("lamp")))
+            settle()
+            holds("search", HOME, "Back", audit = found)
+        }
+        found.verify(emptyMap())
+    }
+
+    @Test
+    fun theRoomDoesToo() {
+        val room = JourneyAudit(setOf("room"), print)
+        val live = SysEvent("app.notice", mapOf("app" to "Beam", "text" to "Ann is live · 61 watching"))
+        val pack =
+            evening(
+                Op.Enter(OpContext.InThread(booth)),
+                Op.Sys(live, at(23, 30)),
+                say(ben, ASKS, 23, 31),
+                say(ben, SHOWS, 23, 32),
+                say(me, MINE, 23, 33),
+                Op.Lock("Night", true),
+                streams = StreamTable(listOf(StreamDef(beam, lineAt(1), counts = listOf(StreamCount(lineAt(1), 61))))),
+            )
+        played(pack, beam) {
+            time.director.intent(Intent.Focus(OpContext.InApp(beam)))
+            settle()
+            holds("room", SHOWS, audit = room)
+        }
+        room.verify(emptyMap())
+    }
+
     private fun RunningPhone.holds(
         page: String,
         last: String,
         vararg ways: String,
+        audit: JourneyAudit = this@LongPagesTest.audit,
     ) {
         audit.observe(page, screen.view, dark = true)
         inPlace(page, ways)

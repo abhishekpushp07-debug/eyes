@@ -13,6 +13,7 @@ import studio.script.compiler.book.SmallTitle
 import studio.script.compiler.checkSeason
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.emit.RoundEnd
+import studio.script.compiler.read.ManifestReader
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -85,6 +86,33 @@ internal class StandStillTest {
         }
         val early = EARLY.replace(COMES, line)
         assertEquals(emptyList(), told(early, ACTION, first = kit, release = true))
+    }
+
+    /** Whoever wrote to him in the first season stands in his list from the first evening of the second. */
+    @Test
+    fun aChatOfTheSeasonBeforeIsThere() {
+        val row = "@ SMS · Kit\n10:01 Kit: Not yet.\n@ Nell\n"
+        for ((first, told) in listOf(row to emptyList(), "" to listOf(ERROR to STORY_ANSWER_WAITS))) {
+            val folder = temp.newFolder().toPath()
+            SmallTitle(folder, listOf(HEAD + HELLO + first + END))
+            val evening = "{id=\"n1\", number=1, file=\"n1.story\"}"
+            val more = "[[seasons]]\nid = \"s2\"\nname = \"Later\"\nepisodes = [$evening]"
+            val manifest = folder.resolve("title.toml")
+            Files.writeString(manifest, Files.readString(manifest).replace("[vocab]", "$more\n\n[vocab]"))
+            Files.createDirectories(folder.resolve("seasons/s2"))
+            Files.writeString(folder.resolve("seasons/s2/n1.story"), "$EARLY\n")
+            Files.writeString(
+                folder.resolve("seasons/s2/n1.bind.toml"),
+                "$ACTION\n[[choice.option]]\nat = \"The gate\"\ntargets = ['thread(sms-kit)']\n" +
+                    "[[choice.option]]\nat = \"The lamp\"\n$LAMP",
+            )
+            val source = checkNotNull(ManifestReader.read(folder).getOrNull())
+            val all = Emitter.emit(source, temp.newFolder().toPath(), CompileOptions(release = true)).problemsOrEmpty()
+            assertEquals(told, all.about().map { it.severity to it.code }, first)
+            // Whoever checks the second season alone does not see the first, so nobody is accused of it.
+            val alone = checkSeason(source, source.manifest.seasons.last())
+            assertEquals(emptyList(), alone.problems.about())
+        }
     }
 
     /** A chapter that was out before the rule goes free with what was found in it then, and never with this. */

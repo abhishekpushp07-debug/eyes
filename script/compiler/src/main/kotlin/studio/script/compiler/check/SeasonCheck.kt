@@ -29,14 +29,17 @@ import java.io.IOException
  * A season with everything the studio knows about it: what was written ([tree]), what each episode plays ([episodes], with
  * the line of every instruction and the tables beside it) and the [books] of the title. Every episode of the season is here.
  */
+@Suppress("LongParameterList") // Whoever has only the season itself leaves the others out.
 public class SeasonInput internal constructor(
     public val source: TitleSource,
     public val tree: SeasonTree,
     public val episodes: List<LoweredEpisode>,
     public val books: StoryData = StoryData(),
     internal val times: TimelineBook? = null,
+    /** The evenings of the seasons before this one. Null when somebody checks one season alone and they are not at hand. */
+    internal val earlier: List<LoweredEpisode>? = null,
 ) {
-    internal fun with(episodes: List<LoweredEpisode>) = SeasonInput(source, tree, episodes, books, times)
+    internal fun with(episodes: List<LoweredEpisode>) = SeasonInput(source, tree, episodes, books, times, earlier)
 }
 
 /** One rule of the story. It sees the whole season at once, with the tables of the makers in each pack, and names the line that breaks it. */
