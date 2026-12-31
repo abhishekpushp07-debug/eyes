@@ -43,6 +43,11 @@ and remove scratch after writers stop.
 Abort on false, null or exception. This assumes trusted writers, stable file
 keys, no external modification and bounded reports. It rejects unexpected
 entries, directory substitution with a different key and symbolic links.
+Keep each task’s XML files in place until completion. On a filesystem with
+hard links, TaskReportsTest.oneXmlFileCannotProveTwoProducers links one report
+into two task directories. The second drain must reject the shared file key
+and retire the build. Separate files with identical bytes still count.
+File identity alone cannot detect copied stale content or prove who wrote it.
 Gradle registration and device evidence remain open.
 
 TaskReports admits a leaf under the checkout lock before recording its descriptor.

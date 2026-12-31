@@ -15,6 +15,7 @@ internal class TaskReports(
     private class Started(val task: Any, val path: String, val case: String)
     private val running = IdentityHashMap<Any, Started>()
     private val seen = java.util.Collections.newSetFromMap(IdentityHashMap<Any, Boolean>())
+    private val reportKeys = mutableSetOf<Any>()
     private val outputs = IdentityHashMap<Any, Directory>()
 
     private fun directoryKey(path: Path): Any {
@@ -69,7 +70,8 @@ internal class TaskReports(
                 entries.map { file ->
                     val name = file.fileName.toString()
                     require(name.startsWith("TEST-") && name.endsWith(".xml"))
-                    require(Files.isRegularFile(file, NOFOLLOW_LINKS))
+                    val attrs = Files.readAttributes(file, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+                    require(attrs.isRegularFile && reportKeys.add(requireNotNull(attrs.fileKey())))
                     file
                 }
             }
@@ -98,5 +100,6 @@ internal class TaskReports(
         running.clear()
         seen.clear()
         outputs.clear()
+        reportKeys.clear()
     }
 }

@@ -40,6 +40,22 @@ class TaskReportsTest {
         }
     }
 
+    @Test fun oneXmlFileCannotProveTwoProducers() {
+        listener(true).use { run ->
+            val first = checkNotNull(run.start(a, ":a")).resolve("TEST-Suite.xml")
+            val second = checkNotNull(run.start(b, ":b")).resolve("TEST-Suite.xml")
+            Files.writeString(first, xml)
+            Files.createLink(second, first)
+            for ((task, path) in listOf(a to ":a", b to ":b")) {
+                check(run.beforeTest(task, path, task, "Suite", "case"))
+                check(run.afterTest(task, path, task, true))
+            }
+            check(run.finish(a, ":a", fresh))
+            check(!run.finish(b, ":b", fresh))
+            check(!consume(run))
+        }
+    }
+
     @Test fun previousAndLinkedReportsNeverCount() {
         val stale = Files.writeString(temp.root.toPath().resolve("TEST-old.xml"), xml)
         for (mode in 0..3) listener().use { run ->
