@@ -1,0 +1,123 @@
+base 112ce77dd (book3/round18-trial). GREEN. The four reds of S02 in round eighteen: git apply this file on the trial. It is a patch because this crew may push only to book3/s02.
+1. TableWordsTest: Device.folders are ids, so @Words(false). (Phones.kt)
+2. StoryFormsTest: the id of a phone allows no hyphen, since the id of a conversation begins with its phone, up to the first hyphen. The message says so and names an example; the test still expected the general form. (StoryFormsTest.kt)
+3. MoveInTest was right and is unchanged. The warning is right too: phones that a move in has just written have no picture yet, so they look alike. But it wore STORY_PHONE_UNSURE, which asks the writer whose phone it is and holds the season back until that is answered. It is about phones.toml, so it is now a warning BIND_PHONE_INVALID, and the page lists it under what the studio wonders about. (PhoneLooks.kt, PhoneFaultsTest.kt)
+4. ktlint: six places of chain-method-continuation, layout only. (HandOverVoiceTest.kt)
+Ran on 112ce77dd with this patch: TableWordsTest, StoryFormsTest, PhoneFaultsTest, MoveInTest 22 tests, 0 failed; HandOverVoiceTest 8, 0 failed; :script:model:apiCheck; ktlint without repair on the five files, 0. Not run: any module whole, the task ktlintCheck, HostileChaptersTest, EngineApiTest, ToolsTwoShotsTest (not known whose).
+Not mended here: detekt FileLength in HandOverVoiceTest.kt, over 300 lines on the trial already.
+
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneLooks.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneLooks.kt
+index f20556e02..c8ff42806 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneLooks.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/PhoneLooks.kt
+@@ -55,7 +55,8 @@ internal object PhoneLooks {
+             val message =
+                 "The phone '${device.id}' has the same lock screen as '$first', so the player cannot see whose phone " +
+                     "he holds. Give it a 'wallpaper' of its own under [phone.profile]"
+-            Problem(ProblemCode.STORY_PHONE_UNSURE, Severity.WARNING, message, file.at("phone[$index]"))
++            // Not STORY_PHONE_UNSURE: that one asks the writer whose phone it is, and until it is answered no season moves in.
++            Problem(ProblemCode.BIND_PHONE_INVALID, Severity.WARNING, message, file.at("phone[$index]"))
+                 .takeIf { first != device.id }
+         }
+     }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt
+index d812779c5..f2429c915 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/PhoneFaultsTest.kt
+@@ -157,7 +157,7 @@ internal class PhoneFaultsTest {
+             return Emitter
+                 .prepare(rig.source(PhoneRig.HOUR, phones), CompileOptions())
+                 .compilation.problems
+-                .filter { it.ref?.file == "book/phones.toml" && it.code != ProblemCode.STORY_PHONE_UNSURE }
++                .filter { it.ref?.file == "book/phones.toml" && !it.isAlike }
+                 .map { it.ref?.line to it.message }
+         }
+         assertEquals(emptyList(), told("case = \"#B8683C\"\ntokens = { accent = \"#8FD3FF\" }"))
+@@ -196,9 +196,9 @@ internal class PhoneFaultsTest {
+             kit: String,
+         ) = rig
+             .problems(PhoneRig.HOUR, phone("ash", ash) + phone("kit", kit))
+-            .filter { it.code == ProblemCode.STORY_PHONE_UNSURE }
++            .filter { it.isAlike }
+         val plain = alike("", "carrier = 'Net'").single()
+-        assertEquals(Severity.WARNING, plain.severity)
++        assertEquals(ProblemCode.BIND_PHONE_INVALID to Severity.WARNING, plain.code to plain.severity)
+         assertEquals("book/phones.toml" to 6, plain.ref?.file to plain.ref?.line)
+         assertContains(plain.message, "'kit' has the same lock screen as 'ash'")
+         assertContains(plain.message, "'wallpaper' of its own under [phone.profile]")
+@@ -216,11 +216,13 @@ internal class PhoneFaultsTest {
+         look: String,
+     ) = "[[phone]]\nid = '$id'\nowner = '$id'\n[phone.profile]\n$look\n"
+ 
++    private val Problem.isAlike get() = "same lock screen" in message
++
+     /** But for phones that look alike, which have a test of their own. */
+     private fun faults(phones: String): List<Pair<ProblemCode, Int?>> =
+         rig
+             .problems(PhoneRig.HOUR, phones)
+-            .filter { it.ref?.file == "book/phones.toml" && it.code != ProblemCode.STORY_PHONE_UNSURE }
++            .filter { it.ref?.file == "book/phones.toml" && !it.isAlike }
+             .map { it.code to it.ref?.line }
+ 
+     private fun assertClock(
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/StoryFormsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/StoryFormsTest.kt
+index 213994d59..3fc73b23a 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/StoryFormsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/StoryFormsTest.kt
+@@ -76,7 +76,9 @@ internal class StoryFormsTest {
+             mapOf(
+                 CLOCK to "Expected a time of day, as in \"23.49\"",
+                 ASSET to name,
+-                PHONE to name,
++                // One word, for the id of a conversation begins with its phone, up to the first hyphen.
++                PHONE to "'Red Phone' cannot be the id of a phone. Write one word of small letters from a to z and " +
++                    "digits, like 'asha'.",
+                 MADE to "Expected a moment, as in \"28 Feb 2028, 23.49\"",
+                 FLAGS to "Expected flags, as in \"LEFT\", \"-LEFT\" for not, or \"LEFT+KEPT\" for both",
+             )
+diff --git a/script/model/src/main/kotlin/studio/script/model/story/Phones.kt b/script/model/src/main/kotlin/studio/script/model/story/Phones.kt
+index bd46eb3d1..029739866 100644
+--- a/script/model/src/main/kotlin/studio/script/model/story/Phones.kt
++++ b/script/model/src/main/kotlin/studio/script/model/story/Phones.kt
+@@ -76,7 +76,7 @@ public data class Device(
+     val guests: List<ContactId> = emptyList(),
+     @EncodeDefault(EncodeDefault.Mode.NEVER)
+     @Serializable(with = FrozenListSerializer::class)
+-    val folders: List<String> = emptyList(),
++    @Words(false) val folders: List<String> = emptyList(),
+ )
+ 
+ /** A keypad phone has no apps beside messages, calls and contacts, and its reader walks with keys. */
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/HandOverVoiceTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/HandOverVoiceTest.kt
+index a0257ac57..f424668ff 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/HandOverVoiceTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/HandOverVoiceTest.kt
+@@ -94,7 +94,13 @@ internal class HandOverVoiceTest {
+             episodes,
+             { frame, past, _ ->
+                 val phone = Phones.inHand(frame)?.phone
+-                val held = PhonesTable.TABLE.of(title)?.devices?.single { it.id == phone }?.look(title)?.title
++                val held =
++                    PhonesTable.TABLE
++                        .of(title)
++                        ?.devices
++                        ?.single { it.id == phone }
++                        ?.look(title)
++                        ?.title
+                 words.phoneName(title, checkNotNull(held), frame, past)
+             },
+             known,
+@@ -180,7 +186,12 @@ internal class HandOverVoiceTest {
+     private fun ThreePhones.his() = title.with(devices.map { it.copy(owner = ContactId("player")) })
+ 
+     private fun VirtualDirector<TitleSession, SessionState>.unlock() {
+-        director.intent(Intent.Unlock(director.state.value.director.notices.lastOrNull()))
++        director.intent(
++            Intent.Unlock(
++                director.state.value.director.notices
++                    .lastOrNull(),
++            ),
++        )
+         advance(1)
+     }
+ 
