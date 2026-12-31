@@ -18,7 +18,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -38,6 +37,7 @@ import studio.script.model.story.PaperBar
 import studio.script.model.words.P59Words
 import studio.surfaces.answer.answerBar
 import studio.ui.kit.Studio
+import studio.ui.phone.shell.writtenList
 
 /** Which bar is touched, on which copy, and which word lies over it. Only names are kept, so it survives a closed screen. */
 @Stable
@@ -72,9 +72,11 @@ internal class BarChoice(
     companion object {
         const val FIRST = 0
         val Saver =
-            listSaver<BarChoice, String?>({ listOf("${it.copy}", it.bar, it.word) }) { (copy, bar, word) ->
+            writtenList<BarChoice>({ listOf("${it.copy}", it.bar, it.word) }) { kept ->
+                val (copy, bar, word) = List(PARTS) { kept.getOrNull(it) as? String }
                 BarChoice(copy?.toIntOrNull() ?: FIRST, bar, word)
             }
+        private const val PARTS = 3
     }
 }
 

@@ -61,8 +61,14 @@ public class BackLamp(
         public const val DARK: Int = 0
         public const val BRIGHT: Int = 100
 
-        public fun saver(sheet: PaperLayers?): Saver<BackLamp, IntArray> =
-            Saver({ intArrayOf(it.strength, it.most) }) { (strength, most) -> BackLamp(sheet, strength, most) }
+        /** What another build of the app wrote may be no lamp at all. Then it is dark behind the page, as on the first day. */
+        public fun saver(sheet: PaperLayers?): Saver<BackLamp, *> =
+            Saver<BackLamp, Any>({ intArrayOf(it.strength, it.most) }) { kept ->
+                val lit = (kept as? IntArray)?.takeIf { it.size == LIT }?.map { it.coerceIn(DARK, BRIGHT) }
+                lit?.let { (strength, most) -> BackLamp(sheet, strength, most) }
+            }
+
+        private const val LIT = 2
     }
 }
 

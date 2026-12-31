@@ -59,7 +59,13 @@ internal fun PaperDesk.machineSurface(opened: List<String> = emptyList()) {
                 }
             }
         }
-        val proof = kept.map { Target.Hotspot(later.file, it) }.toImmutableList()
+        // An update of the title may have taken a habit away that he had kept.
+        val proof =
+            kept
+                .filter { habit ->
+                    rows.any { it.id == habit }
+                }.map { Target.Hotspot(later.file, it) }
+                .toImmutableList()
         verdict(proof, P59Words.ONE_MACHINE, P59Words.TWO_MACHINES, P59Words.START_MACHINE)
     }
 }

@@ -7,9 +7,9 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import studio.script.model.story.PaperSize
+import studio.ui.phone.shell.writtenList
 
 /** The envelope on the table, the creases that are turned, and whether the packet has been pushed in, when the page opens. */
 @Immutable
@@ -82,8 +82,8 @@ internal class FoldTable(
         fun saver(
             sheet: FoldedSheet,
             laid: PaperSize?,
-        ): Saver<FoldTable, Any> =
-            listSaver(
+        ): Saver<FoldTable, *> =
+            writtenList(
                 { table -> listOf(table.stopped) + table.pose.turned.map(sheet.creases::indexOf) },
                 { kept ->
                     val turned = kept.mapNotNull { (it as? Int)?.let(sheet.creases::getOrNull) }

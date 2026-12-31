@@ -5,7 +5,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import kotlinx.collections.immutable.ImmutableList
@@ -15,6 +14,7 @@ import studio.script.model.ir.Target
 import studio.script.model.story.PaperBox
 import studio.ui.phone.paper.Cut
 import studio.ui.phone.paper.PairStrip
+import studio.ui.phone.shell.writtenList
 
 /** What lies on the strip, and which place of its page each cut is. It never knows whether two hands are one. */
 @Stable
@@ -77,7 +77,7 @@ internal class HandTable(
     }
 
     private fun lay(row: String) {
-        val (page, index, trait) = row.split(' ', limit = ROW)
+        val (page, index, trait) = row.split(' ', limit = ROW).takeIf { it.size == ROW } ?: return
         val second = page.toBoolean()
         spots(second).firstOrNull { it.trait == trait && "${it.index}" == index }?.let { lift(it, second) }
     }
@@ -86,7 +86,9 @@ internal class HandTable(
         private const val ROW = 3
 
         fun saver(question: Papers.Question): Saver<HandTable, *> =
-            listSaver<HandTable, String>({ it.rows() }) { rows -> HandTable(question).apply { rows.forEach(::lay) } }
+            writtenList({ it.rows() }) { rows ->
+                HandTable(question).apply { rows.filterIsInstance<String>().forEach(::lay) }
+            }
     }
 }
 

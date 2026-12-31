@@ -121,11 +121,16 @@ public class LampState(
 
     public companion object {
         private const val NONE = 0
+        private const val PLACE = 2
         private const val START = 0f
         private const val END = 1f
 
-        public val Saver: Saver<LampState, FloatArray> =
-            Saver({ floatArrayOf(it.at.x, it.at.y) }) { (x, y) -> LampState(Offset(x, y)) }
+        /** What another build of the app wrote may be no place at all. Then the lamp hangs overhead, as on the first day. */
+        public val Saver: Saver<LampState, *> =
+            Saver<LampState, Any>({ floatArrayOf(it.at.x, it.at.y) }) { kept ->
+                val place = (kept as? FloatArray)?.takeIf { it.size == PLACE && it.all(Float::isFinite) }
+                place?.let { (x, y) -> LampState(Offset(x, y)) }
+            }
 
         private fun Offset.inRim(): Offset = getDistance().let { if (it > END) this / it else this }
     }

@@ -11,7 +11,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -24,7 +23,9 @@ import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.Job
+import studio.ui.phone.shell.writtenList
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -131,15 +132,28 @@ internal class TornTable(
         private const val START = 0f
         private const val FORWARD = 1f
 
-        /** The piece lies where it lay when the game is opened again. */
+        /** The piece lies where it lay when the game is opened again, if that is on the table. */
         fun saver(
             held: TornPiece,
             loose: TornPiece,
-        ): Saver<TornTable, Any> =
-            listSaver(
-                save = { table -> table.pose.let { listOf(it.slip, it.away, it.lean) } },
-                restore = { (slip, away, lean) -> TornTable(held, loose, TornPose(slip, away, lean)) },
+        ): Saver<TornTable, *> =
+            writtenList(
+                { table -> table.pose.let { listOf(it.slip, it.away, it.lean) } },
+                { kept -> kept.pose()?.let { TornTable(held, loose, it) } },
             )
+
+        private fun List<Any?>.pose(): TornPose? {
+            val (slip, away, lean) =
+                filterIsInstance<Float>().takeIf { it.size == PARTS && it.size == size }
+                    ?: return null
+            return TornPose(slip, away, lean).takeIf { abs(slip) <= FAR && abs(away) <= FAR && abs(lean) <= HALF_TURN }
+        }
+
+        private const val PARTS = 3
+
+        /** In lengths of the tear. Farther off than this the piece is on no phone. */
+        private const val FAR = 4f
+        private const val HALF_TURN = 180f
     }
 }
 
