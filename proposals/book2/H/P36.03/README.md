@@ -239,3 +239,23 @@ The clean case previously failed on reserved tool and date keys. A changed
 index, missing null or nested tool must still fail. A stale Grant cannot
 authorize a pin even if the file ID matches. Check the complete original
 tree independently of these projections. Keep the source inputs immutable.
+
+### Check original payloads before object construction
+
+The decode callback for scanPackFields must validate the pack envelope and
+inflate its single bounded member first. Feed that exact payload to
+originalPackTree before a typed decode or any map projection. Keep the
+normal codec integrity checks and spoiler scan independent. This draft
+does not register a production caller.
+
+For example, in an array item, a second "meta" could previously overwrite
+a first "meta" containing "maker". Even an escaped spelling of the same
+key must fail. Sibling items may each have one "meta". The reader rejects
+malformed UTF-8, unpaired surrogates and inputs nested beyond its conservative
+128-segment path limit below the root. It retains unknown keys. Non-Int numeric tokens cannot
+match an Int or string field. Use the scan compile command above and run
+just the new methods with the same output and classpath.
+
+```bash
+java -cp "$out:$cp" org.junit.runner.JUnitCore studio.script.compiler.report.OriginalPackTreeTest
+```
