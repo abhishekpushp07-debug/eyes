@@ -203,15 +203,24 @@ class ArtStatusTest {
     @Test fun malformedAltAndRegionLabelsBlockDevelopmentWithoutRevealingTheirText() {
         for (finding in listOf("ASSET_ALT_PREFIX", "ASSET_ALT_TOO_LONG", "ASSET_ALT_NOT_DECORATIVE",
             "BIND_REGION_LABEL_LEAKS")) {
-            val invalid = AltCheck(chat, "fr", listOf(finding))
+            val invalid = AltCheck(chat, "fr", listOf(finding), missing = false)
             val alt = complete.copy(checks = complete.checks.dropLast(1) + invalid)
             val report = run(shared, args = devArgs, alt = alt)
             check(report.code == 1 && "Correct the compiler errors" in report.text)
             check(""""noAlt":1""" !in report.json)
         }
-        val blank = AltCheck(chat, "fr", listOf("ASSET_ALT_NOT_DECORATIVE"), missing = true)
-        val report = run(shared, args = devArgs, alt = complete.copy(checks = complete.checks.dropLast(1) + blank))
-        check(report.code == 1 && """"noAlt":1""" in report.json && """"seasonProblems":2""" in report.json)
+    }
+
+    @Test fun rejectedDecorationRequiresExplicitTextStatus() {
+        val omitted = complete.checks.last().copy(errors = listOf("ASSET_ALT_NOT_DECORATIVE"))
+        fun report(row: AltCheck) = run(shared, args = devArgs,
+            alt = complete.copy(checks = complete.checks.dropLast(1) + row))
+        val unknown = report(omitted)
+        check(unknown.code == 1 && unknown.json.isEmpty())
+        val supplied = report(omitted.copy(missing = false))
+        check(supplied.code == 1 && """"noAlt":1""" !in supplied.json && """"seasonProblems":1""" in supplied.json)
+        val blank = report(omitted.copy(missing = true))
+        check(blank.code == 1 && """"noAlt":1""" in blank.json && """"seasonProblems":2""" in blank.json)
     }
 
     @Test fun unresolvedCoverageCannotPassWithAnOtherwiseCleanInventory() {

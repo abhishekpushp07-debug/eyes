@@ -31,6 +31,10 @@ when every picture is fileless or approved.
   mark, place, translated alt and region answers for that occurrence.
   Pass one `AltCheck(use, language, result.errors.map { it.code.name },
   result.writingBrief.any { it.required })`, including successes.
+  A decorative backdrop with a blank localized place name produces
+  `ASSET_ALT_NOT_DECORATIVE` whether or not its alt is present. For this
+  code, omitting the flag rejects the inventory without writing JSON.
+  Expect one binding problem with text and a second problem without it.
   The compiler owns this conversion. Keep all writing and answers private.
 - The CLI rejects incomplete, duplicate, stale-source or unknown evidence in
   either mode. It merges missing alt and malformed bindings once per issue per

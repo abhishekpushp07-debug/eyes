@@ -24,7 +24,7 @@ internal object ArtStatus {
         val use: Use,
         val language: String,
         val errors: List<String>,
-        val missing: Boolean = "ASSET_ALT_MISSING" in errors,
+        val missing: Boolean? = null,
     )
     // Capture once per resolution, before checking translations. Identity separates otherwise identical editions.
     class Script(languages: Set<String>, visibleIds: Map<Int, List<String>>) {
@@ -91,12 +91,15 @@ internal object ArtStatus {
             val use = check.use
             if (use !in alt.uses || check.language !in alt.languages || !seen.add(use to check.language)) return null
             val row = issues.getOrPut(use.episode to use.id) { mutableSetOf() }
-            if (check.missing) {
+            // A rejected decorative mark has the same code with or without text.
+            if (check.missing == null && "ASSET_ALT_NOT_DECORATIVE" in check.errors) return null
+            val missing = check.missing ?: ("ASSET_ALT_MISSING" in check.errors)
+            if (missing) {
                 if ("ASSET_ALT_MISSING" !in check.errors && "ASSET_ALT_NOT_DECORATIVE" !in check.errors) return null
                 row += Issue.ALT
             }
             for (code in check.errors) when (code) {
-                "ASSET_ALT_MISSING" -> if (!check.missing) return null
+                "ASSET_ALT_MISSING" -> if (!missing) return null
                 "ASSET_ALT_NOT_DECORATIVE", "ASSET_ALT_TOO_LONG", "ASSET_ALT_PREFIX", "BIND_REGION_LABEL_LEAKS" ->
                     row += Issue.INVALID_BINDING
                 else -> return null
