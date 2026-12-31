@@ -1,6 +1,7 @@
 package studio.script.compiler.check
 
 import studio.kernel.FlagId
+import studio.kernel.Outcome
 import studio.kernel.PinId
 import studio.kernel.Problem
 import studio.kernel.Severity
@@ -93,7 +94,8 @@ internal class SealLeaks(
         val told = beside + readings(own).asSequence().mapNotNull { (place, flag) -> read(place, flag, "is read") }
         val open = mutableListOf<Problem>()
         val sure = told.onEach(open::add).firstOrNull { it.severity == Severity.ERROR }
-        return listOfNotNull(sure ?: open.firstOrNull())
+        // Where the seal itself cannot be proved the writer has heard it already.
+        return listOfNotNull(sure ?: open.firstOrNull()?.takeIf { seal.roads() is Outcome.Ok })
     }
 
     private fun beside(
