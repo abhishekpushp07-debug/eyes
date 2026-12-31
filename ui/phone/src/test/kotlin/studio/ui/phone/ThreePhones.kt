@@ -30,6 +30,7 @@ import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.kernel.AppId
 import studio.kernel.AssetId
+import studio.kernel.Lexicon
 import studio.kernel.PhoneId
 import studio.kernel.StoryInstant
 import studio.script.model.LockWidgetDef
@@ -76,6 +77,7 @@ import kotlin.test.assertTrue
 internal class ThreePhones(
     opening: Int = 540,
     taken: Int = opening + 5,
+    later: (StoryInstant) -> List<Op> = { emptyList() },
 ) {
     private val midnight = StoryInstant(20_000L * 1_440L)
     private val first = midnight + opening.toLong()
@@ -115,7 +117,7 @@ internal class ThreePhones(
             Op.Sys(turn, change),
             Op.Say(sender, Body.Text("I am here"), change + -3),
             Op.Say(sender, Body.Text("Where are you?"), change),
-        )
+        ) + later(change)
 
     /** The first line after the change has waited for it. */
     private val away = PhoneTurns.Away(PhoneId("kit"), 3, 3)
@@ -123,6 +125,13 @@ internal class ThreePhones(
     val title =
         program.title.copy(lexicon = program.title.lexicon + ("due" to "Due {value}")).with(devices)
     val heard = mutableListOf<String>()
+
+    /** Every title for which apps and tools were made. */
+    val installed = mutableListOf<TitlePack>()
+
+    /** The language in which he plays, and what each phone looks and sounds like. */
+    var words: Lexicon = Words.of(null)
+    var sets: @Composable (PhoneProfile) -> PhoneSet = { set(it) }
 
     lateinit var installation: PhoneInstallation
 
@@ -145,11 +154,12 @@ internal class ThreePhones(
             val shown = listOf(Icons.ChatBubble, Icons.Send, Icons.Folder, Icons.Grid)
             val plugins = Plugins(apps.zip(shown) { app, icon -> Talk(app.value, icon) }, listOf(Card))
             val tools = PhoneTools(time.clock, button = button)
-            installation = PhoneInstallation(time.director, title, plugins, tools) { Handle }
+            val install = { phone: TitlePack -> plugins.also { installed += phone } }
+            installation = PhoneInstallation(time.director, title, install, tools) { Handle }
             withShell({
                 CompositionLocalProvider(
-                    LocalPhoneSets provides { set(it) },
-                    LocalStudioLexicon provides Words.of(null),
+                    LocalPhoneSets provides sets,
+                    LocalStudioLexicon provides words,
                 ) {
                     StudioTheme(title.manifest.phone, reduceMotion = reduced) {
                         StoryPhone(installation, { null }, {
@@ -167,7 +177,7 @@ internal class ThreePhones(
     }
 
     @Composable
-    private fun set(look: PhoneProfile): PhoneSet =
+    fun set(look: PhoneProfile): PhoneSet =
         remember(look) {
             heard += "set of ${look.owner}"
             val picture = wall(look.wallpaper?.value)
