@@ -9,7 +9,7 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The 45 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
+The 50 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
 A standalone preview labels its inventory unchecked. For the inventory check, use run.sh or
 set BOOK1_REF to the absolute reference root before invoking the same dry run.
 The checked plan reads literal driver names in order, scored row keys and host labels from
@@ -55,6 +55,33 @@ prove provenance, device identity or completion. The eventual collector must ver
 keep the raw run beside each ID, including all 50 clip seeks. Unsettled targets reject scored
 input. Keep raw observations separately, including both P47.19 brightness and drain records.
 Do not overwrite that pocket's report with this empty template.
+
+## Keep the six P47.16 routes together
+
+Previously, a bare Lite chat reading of 16.600000 ms could pass with no run evidence.
+Use `numbers(phones, readings, stress_summaries=rows)` and omit stress from `readings`.
+For each P47.16 Run, keep one fresh `StressRun(phone, run_id, lighter)` object. Reuse
+that object by identity throughout its six summaries and original end samples.
+Keep retries and different modes in separate reports. Lite requires lighter mode.
+
+    end = StressEnd(source, route_key, pss_bytes, charges)
+    row = StressSummary(source, route_key, frame_count, p50_ns, p95_ns, p99_ns,
+                        end_pss_bytes, within_budget, report_ms, end)
+
+Take the end from the original trace and all other fields from the corresponding
+P47.16 Summary. Use the route's exact key and the original positive process PSS in
+bytes. For optional charges use a tuple of picture, picture peak, pool and pool peak
+bytes or None. The peaks have independent sampling windows. Zero differs from absent.
+The detail table keeps all percentiles in nanoseconds and every route's final memory.
+Only scored chat carries a boolean and the exact six-place millisecond string. Keep
+both fields None for Mid chat and all other routes. Their budget rows remain open.
+
+Individual stress readings, a missing route, a substituted end sample or a rounded
+chat result now reject the batch. The check trusts the host's mapping from the original
+run and trace to these records. It cannot authenticate replaced records or verify raw
+frames, milestones, workload, device or collector. Preserve those separately.
+
+## Other routes
 
 P37.14 permits two live objects only on Reference. For pairMb, supply object_route='two-live'
 and a positive measured delta strictly below 110 MB to pass. For objectSwitchMs require

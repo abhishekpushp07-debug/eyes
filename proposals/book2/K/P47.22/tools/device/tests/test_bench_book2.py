@@ -8,7 +8,7 @@ import tomllib
 import unittest
 
 from bench_book2 import BUDGETS, DRIVERS, OTHER, TIERS, Phone, PlaybackTrace, Reading, SeekTrace, StepTrace
-from bench_book2 import claims, numbers, plan
+from bench_book2 import STRESS_DRIVER, StressEnd, StressRun, StressSummary, claims, numbers, plan
 
 ROOT = Path(__file__).resolve().parents[3]
 REF = Path(os.environ['BOOK1_REF'])
@@ -35,6 +35,21 @@ def with_step(row, ns):
 
 STEP = with_step(replace(CLIP, key='stepBackMs', value='200', key_frame=48, step_from=49, step_printed=48),
                  200_000_000)
+
+
+STRESS = ('stressChatP95Ms', 'stressBoardMs', 'stressSearchMs', 'stressPapersMs', 'stressSceneMs', 'stressAudioMs')
+
+
+def stress(phone=FLOOR, run_id='R02', lighter=True, delta=0):
+    source = StressRun(phone, run_id, lighter)
+    rows = []
+    for index, key in enumerate(STRESS):
+        end = StressEnd(source, key, 100, None if index == 1 else (288, 545, 320, 352))
+        scored = index == 0 and phone.tier != 'Mid'
+        ns = (8_300_000 if phone.tier == 'Reference' else 16_600_000) + delta + index
+        value = '%d.%06d' % divmod(ns, 1_000_000) if scored else None
+        rows.append(StressSummary(source, key, 100, 1, ns, ns + 1, 100, delta <= 0 if scored else None, value, end))
+    return rows
 
 
 class BenchPlanTest(unittest.TestCase):
@@ -75,28 +90,88 @@ class BenchPlanTest(unittest.TestCase):
     def test_keep_three_phones_separate_and_do_not_round_a_miss(self):
         lite = replace(FLOOR, label='entry', tier='Lite')
         mid = replace(FLOOR, label='ordinary', tier='Mid')
-        readings = [SAMPLE, Reading(lite, 'P47.16/bench-stress.sh', 'R02', 'stressChatP95Ms', '16.600000000000000001')]
-        report = numbers([lite, mid, FLOOR], readings)
+        rows = stress(lite, delta=1)
+        sample = replace(SAMPLE, value='16.600000000000000001')
+        report = numbers([lite, mid, FLOOR], [sample], stress_summaries=reversed(rows))
         entry, ordinary, budget, other = report.split('\n## ')[1:]
-        self.assertIn('| 16.600000000000000001 | R02 | fail |', entry)
-        self.assertIn('| 16.6 | R01 | pass |', budget)
+        self.assertIn('| 16.600001 | R02 | fail |', entry)
+        self.assertIn('| 16.600000000000000001 | R01 | fail |', budget)
         self.assertNotIn('R01', entry + ordinary + other)
         self.assertNotIn('R02', budget + ordinary + other)
         self.assertEqual(len(BUDGETS), ordinary.count('not yet measured'))
         self.assertEqual(len(OTHER), other.count('not yet measured'))
+
+    def test_stress_score_needs_complete_evidence_even_for_a_pass(self):
         for tier in TIERS:
             phone = replace(FLOOR, tier=tier)
-            for value in ('0', '-0', '0.000000'):
+            for key in STRESS:
+                for value in ('0', '-0', '0.000000', '1', '16.600000'):
+                    with self.assertRaises(ValueError):
+                        numbers([phone], [Reading(phone, STRESS_DRIVER, 'R02', key, value)])
+            for delta in (-1, 0, 1):
+                rows = stress(phone, lighter=tier == 'Lite', delta=delta)
+                text = numbers([phone], [], stress_summaries=iter(rows))
+                self.assertIn('run R02 (' + ('lighter' if tier == 'Lite' else 'standard') + ')', text)
+                self.assertEqual(int(tier != 'Mid'), text.count(' | pass |') + text.count(' | fail |'))
+                if tier != 'Mid':
+                    expected = 'pass' if delta <= 0 else 'fail'
+                    self.assertIn(f'| {rows[0].report_ms} | R02 | {expected} |', text)
+                for row in rows:
+                    if row.report_ms is None:
+                        self.assertIn(f'| {row.key} | unsettled | — | — | not yet measured |', text)
+                    self.assertIn(f'| {row.key} | R02 | 100 | 1 | {row.p95_ns} | {row.p99_ns} | 100 |', text)
+                self.assertEqual(5, text.count('| 288 | 545 | 320 | 352 |'))
+                self.assertIn('| 100 | — | — | — | — |', text)
+
+    def test_stress_rejects_equal_sized_substitutions_and_retries(self):
+        rows = stress()
+        changed = stress(replace(FLOOR, tier='Mid'))
+        retry = stress()
+        for i, row in enumerate(rows):
+            rest = rows[:i] + rows[i + 1:]
+            for batch in (rest, rows + [row], rest + [changed[i]], rest + [retry[i]]):
                 with self.assertRaises(ValueError):
-                    numbers([phone], [replace(readings[1], phone=phone, value=value)])
-            if tier == 'Mid':
+                    numbers([FLOOR], [], stress_summaries=batch)
+            for stale in [changed[i], retry[i], *rest]:
                 with self.assertRaises(ValueError):
-                    numbers([phone], [replace(readings[1], phone=phone, value='1')])
-                continue
-            edge = '8.300000' if tier == 'Reference' else '16.600000'
-            for value, status in ((edge, 'pass'), (edge[:-1] + '1', 'fail')):
-                row = replace(readings[1], phone=phone, value=value)
-                self.assertIn(f'| {value} | R02 | {status} |', numbers([phone], [row]))
+                    numbers([FLOOR], [], stress_summaries=rest + [replace(row, end=stale.end)])
+            with self.assertRaises(ValueError):
+                numbers([FLOOR], [], stress_summaries=rest + [replace(row, end_pss_bytes=288)])
+
+    def test_stress_never_accepts_a_mismatched_score_or_impossible_sample(self):
+        rows = stress(delta=1)
+        chat, board, *rest = rows
+        for changes in (dict(report_ms='16.600000'), dict(within_budget=True), dict(within_budget=0),
+                        dict(frame_count=1), dict(frame_count=True), dict(frame_count=1 << 31),
+                        dict(p50_ns=0), dict(p95_ns=16_600_000), dict(p99_ns=1 << 63), dict(p99_ns=1),
+                        dict(end_pss_bytes=0, end=replace(chat.end, pss_bytes=0))):
+            with self.assertRaises(ValueError):
+                numbers([FLOOR], [], stress_summaries=[replace(chat, **changes), board, *rest])
+        for bad in (replace(board, report_ms='16.600002'), replace(board, within_budget=False)):
+            with self.assertRaises(ValueError):
+                numbers([FLOOR], [], stress_summaries=[chat, bad, *rest])
+
+    def test_stress_charge_peaks_have_independent_windows(self):
+        chat, *rest = stress()
+        for charges in ((0, 0, 0, 0), (0, (1 << 63) - 1, 1, 1)):
+            row = replace(chat, end=replace(chat.end, charges=charges))
+            text = numbers([FLOOR], [], stress_summaries=[row, *rest])
+            self.assertIn('| 100 | ' + ' | '.join(map(str, charges)) + ' |', text)
+        for bad in ((0,), (0, 0, False, 0), (1, 0, 1, 1), (2, 2, 1, 2), (1, 1, 1, 0),
+                    (-1, 0, 0, 0), (0, 0, 0, 1 << 63)):
+            with self.assertRaises(ValueError):
+                row = replace(chat, end=replace(chat.end, charges=bad))
+                numbers([FLOOR], [], stress_summaries=[row, *rest])
+
+    def test_stress_requires_a_distinct_run_and_valid_mode_per_phone(self):
+        lite = replace(FLOOR, tier='Lite', label='Entry')
+        for batch in (stress(lite, lighter=False), stress(lite, lighter=1), stress(run_id='R01'),
+                      stress() + stress(lite), stress() + stress(run_id='R03'), stress(run_id='x|y')):
+            with self.assertRaises(ValueError):
+                numbers([FLOOR, lite], [SAMPLE], stress_summaries=batch)
+        text = numbers([FLOOR, lite], [SAMPLE], stress_summaries=stress() + stress(lite, 'R03', delta=1))
+        self.assertIn('| 16.600000 | R02 | pass |', text)
+        self.assertIn('| 16.600001 | R03 | fail |', text)
 
     def test_strict_limit_and_signed_startup_delta(self):
         for value, expected in (('40', 'fail'), ('39.999', 'pass'), ('-1', 'pass')):

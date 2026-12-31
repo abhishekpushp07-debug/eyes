@@ -10,6 +10,7 @@ import re
 import sys
 
 # Keep P25.07 in order. These are claims for future adapters, never shell commands.
+STRESS_DRIVER = 'P47.16/bench-stress.sh'
 CLIP_DRIVER = 'P48.24/bench-clips.sh'
 DRIVERS = (
     ('cold-start.sh', 'coldMs lockMs decodeMs loadMs'),
@@ -35,7 +36,7 @@ DRIVERS = (
     ('P43.24/bench-delivery.sh', 'verify12MbMs deliveredOpenMs'),
     ('P45.24/bench-services.sh', 'servicesDeltaMs storeDrops'),
     ('P47.07/profiles.sh', 'profileColdMs profileFirstOpenMs'),
-    ('P47.16/bench-stress.sh',
+    (STRESS_DRIVER,
      'stressChatP95Ms stressBoardMs stressSearchMs stressPapersMs stressSceneMs stressAudioMs'),
     ('P47.19/battery.sh', 'standardDrain lighterDrain'),
     (CLIP_DRIVER, 'firstFrameMs seekMs stepBackMs droppedPerMin wrongSeeksOf50'),
@@ -380,7 +381,98 @@ def check_seeks(sample, plan, value):
     return trace.key_frame, misses
 
 
-def numbers(phones, readings, *, clip_plan=None, playback_traces=()):
+@dataclass(frozen=True, eq=False)
+class StressRun:
+    phone: Phone
+    run: str
+    lighter: bool
+
+
+@dataclass(frozen=True)
+class StressEnd:
+    run: StressRun
+    key: str
+    pss_bytes: int
+    charges: tuple[int, int, int, int] | None = None
+
+
+@dataclass(frozen=True)
+class StressSummary:
+    run: StressRun
+    key: str
+    frame_count: int
+    p50_ns: int
+    p95_ns: int
+    p99_ns: int
+    end_pss_bytes: int
+    within_budget: bool | None
+    report_ms: str | None
+    end: StressEnd
+
+
+def check_stress(summaries, by_phone, owners, runs):
+    # P47.16 emits all six routes together. Unknown targets have no reportMs.
+    keys = [key for key, owner in owners.items() if owner == STRESS_DRIVER]
+    stress = {}
+    for row in summaries:
+        if type(row) is not StressSummary or type(row.run) is not StressRun or row.key not in keys:
+            raise ValueError('Need a P47.16 summary with a known route')
+        run = row.run
+        phone = run.phone
+        if (type(phone) is not Phone or phone not in by_phone or type(run.lighter) is not bool
+                or (phone.tier == 'Lite' and not run.lighter)):
+            raise ValueError('Unexpected stress phone or mode')
+        if type(run.run) is not str or not re.fullmatch('[A-Za-z0-9][A-Za-z0-9.-]{0,63}', run.run):
+            raise ValueError('Missing stress run ID')
+        context = phone, STRESS_DRIVER
+        source, rows = stress.setdefault(phone, (run, {}))
+        if runs.setdefault(run.run, context) != context or source is not run or row.key in rows:
+            raise ValueError('Repeated or mixed stress run or route')
+        end = row.end
+        if (type(end) is not StressEnd or end.run is not run or end.key != row.key
+                or type(end.pss_bytes) is not int or end.pss_bytes != row.end_pss_bytes):
+            raise ValueError('Stress end sample disagrees with run, route or PSS')
+        if end.charges is not None:
+            if (type(end.charges) is not tuple or len(end.charges) != 4
+                    or any(type(n) is not int or not 0 <= n < 1 << 63 for n in end.charges)):
+                raise ValueError('Need four signed Long byte counts')
+            picture, picture_peak, pool, pool_peak = end.charges
+            if picture > pool or picture > picture_peak or pool > pool_peak:
+                raise ValueError('Inconsistent stress charges')
+        times = row.p50_ns, row.p95_ns, row.p99_ns
+        if (type(row.frame_count) is not int or not 0 < row.frame_count < 1 << 31
+                or any(type(n) is not int or not 0 < n < 1 << 63 for n in (*times, row.end_pss_bytes))):
+            raise ValueError('Need positive frame count, durations and process PSS')
+        ranks = [(row.frame_count * p - 1) // 100 for p in (50, 95, 99)]
+        if times != tuple(sorted(times)) or len(set(zip(ranks, times))) != len(set(ranks)):
+            raise ValueError('Inconsistent stress percentiles')
+        limit = BUDGETS[row.key][TIERS.index(phone.tier)]
+        value = None if limit is None else f'{row.p95_ns // 1_000_000}.{row.p95_ns % 1_000_000:06d}'
+        passed = None if limit is None else Decimal(value) <= Decimal(limit)
+        if row.within_budget is not passed or row.report_ms != value:
+            raise ValueError('Stress score disagrees with P47.16')
+        if limit is not None:
+            by_phone[phone][row.key] = value, run.run, 'pass' if passed else 'fail'
+        rows[row.key] = row
+    details = {}
+    for phone, (run, rows) in stress.items():
+        if len(rows) != len(keys):
+            raise ValueError('Need all six stress routes')
+        mode = 'lighter' if run.lighter else 'standard'
+        lines = ['', f'Stress observations for run {run.run} ({mode}). Only chat with a target is scored above.',
+                 '', '| Route | Run ID | Frames | P50 ns | P95 ns | P99 ns | End PSS bytes | '
+                 'Picture bytes | Picture peak bytes | Pool bytes | Pool peak bytes |',
+                 '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |']
+        for key in keys:
+            row = rows[key]
+            charges = row.end.charges or ('—',) * 4
+            fields = (key, run.run, row.frame_count, row.p50_ns, row.p95_ns, row.p99_ns, row.end_pss_bytes, *charges)
+            lines.append('| ' + ' | '.join(map(str, fields)) + ' |')
+        details[phone] = lines
+    return details
+
+
+def numbers(phones, readings, *, clip_plan=None, playback_traces=(), stress_summaries=()):
     """Return Markdown after validating the whole batch. Callers own physical provenance."""
     owners = claims()
     by_phone = {}
@@ -420,6 +512,7 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=()):
             diagnostics[trace.phone] = bound.values.readings()
         playback[trace.phone] = trace, millis(trace.first_moving_ns)
     runs = {}
+    stress = check_stress(stress_summaries, by_phone, owners, runs)
     clip_runs = {}
     clip_fixture = None
     clip_key = None
@@ -427,6 +520,8 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=()):
         phone, key = sample.phone, sample.key
         if phone not in by_phone or key not in owners or sample.driver != owners[key] or key in by_phone[phone]:
             raise ValueError('Unexpected context, claim or duplicate reading')
+        if sample.driver == STRESS_DRIVER:
+            raise ValueError('Use the six P47.16 summaries instead of individual stress readings')
         context = phone, sample.driver
         if (not re.fullmatch('[A-Za-z0-9][A-Za-z0-9.-]{0,63}', sample.run)
                 or runs.setdefault(sample.run, context) != context):
@@ -446,7 +541,7 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=()):
             raise ValueError('Wrong or missing object route')
         if not value and key in ('coldMs', 'lockMs', 'scrollP95Ms', 'touchFrames', 'chatPssMb', 'viewerPssMb',
                                   'decodeMs', 'loadMs', 'pairMb', 'objectSwitchMs',
-                                  'stressChatP95Ms', 'firstFrameMs', 'seekMs', 'stepBackMs'):
+                                  'firstFrameMs', 'seekMs', 'stepBackMs'):
             raise ValueError('Missing positive timing, memory or count')
         if key == 'wrongSeeksOf50':
             if type(sample.attempts) is not int or sample.attempts != 50 or value > 50:
@@ -559,6 +654,7 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=()):
             lines.append(f'| {key} | {limit} | {value} | {run} | {status} |')
         for key, value in diagnostics.get(phone, {}).items():
             lines.append(f'| {key} | — | {value} | {clip_runs[phone]} | unscored |')
+        lines.extend(stress.get(phone, ()))
         if phone in missed_steps:
             miss = missed_steps[phone]
             result = 'unreadable print' if miss.step_printed is None else f'printed {miss.step_printed}'
