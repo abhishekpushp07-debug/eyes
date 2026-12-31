@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -85,6 +86,8 @@ public class HearingPlugin(
         val view = remember(state) { reader.view(state) } ?: return
         val asked = state.interaction
         val words = rememberAnswers(state.playback, asked?.index)
+        val drawn = choices.rowsFor(state)
+        SideEffect { words.rows = drawn }
         val breath = rememberBreath(state, view, words)
         val rows =
             when {
@@ -107,7 +110,7 @@ public class HearingPlugin(
     private fun rememberAnswers(
         playback: Long,
         ask: Int?,
-    ): SurfaceHost<Target> {
+    ): Answers {
         val scope = rememberCoroutineScope()
         val lexicon by rememberUpdatedState(Studio.lexicon)
         return remember(this, playback, ask) {

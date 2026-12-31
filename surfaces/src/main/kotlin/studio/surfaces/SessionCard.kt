@@ -52,8 +52,9 @@ private class SessionCard(
         val frame = owner.state.collectAsState().value
         val prompt = request.interaction
         val origin = frame.outcomeOrigin(prompt) ?: return
-        val extra = if (prompt.options.isEmpty()) options?.invoke(frame) else null
-        val visible = if (extra.isNullOrEmpty()) request else request.copy(interaction = prompt.copy(options = extra))
+        // In a room some rows stand there from the beginning, and his misses add the others.
+        val extra = options?.invoke(frame)?.takeIf { it.size > prompt.options.size }
+        val visible = if (extra == null) request else request.copy(interaction = prompt.copy(options = extra))
         val info = remember(frame.view, prompt) { frame.decisionInfo(prompt) }
         val remaining = info?.remaining ?: NO_HINTS
         val sheet = remember(owner, origin, prompt, remaining) { HintSheet(remaining, info?.revealed) }

@@ -6,6 +6,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import studio.engine.query.OptionView
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
@@ -38,19 +39,22 @@ internal class Answers(
     private var way: Job? = null
     private var heard = false
 
+    /** The rows under his finger, as they were drawn. The list may be a longer one by the time his touch arrives. */
+    var rows: List<OptionView> = emptyList()
+
     override fun submit(target: Target) =
         give { now, done -> session.playFrom(now, Input.Submit(ask, target)) { taken, _ -> done(taken) } }
 
     override fun choose(optionIndex: Int) {
-        if (room.quiet()) return
+        val touched = rows.getOrNull(optionIndex)
+        if (room.quiet() || touched == null) return
         give { now, done ->
             // After his misses the rows are the phone's, and only the phone knows what each of them hands in.
-            val rows = room.choices?.takeIf { now.interaction?.options.isNullOrEmpty() }?.options(now)
-            val row = rows?.getOrNull(optionIndex)
-            if (row == null) {
-                session.playFrom(now, Input.Choose(ask, optionIndex)) { taken, _ -> done(taken) }
-            } else if (!room.choices.confirm(now, row, done)) {
-                done(false)
+            val phones = room.choices?.beyond(now)
+            val row = phones?.firstOrNull { it.index == touched.index }
+            when {
+                phones == null -> session.playFrom(now, Input.Choose(ask, touched.index)) { taken, _ -> done(taken) }
+                row == null || !room.choices.confirm(now, row, done) -> done(false)
             }
         }
     }
@@ -82,3 +86,17 @@ internal class Answers(
         return heard || session.state.value === now
     }
 }
+
+/** The list of the phone when it holds more than the question itself. In a room it grows with his misses. */
+private fun ToolChoices.beyond(now: SessionState): List<OptionView>? =
+    options(now).takeIf {
+        it.size >
+            now.interaction
+                ?.options
+                .orEmpty()
+                .size
+    }
+
+/** What stands there in words for this question. */
+internal fun ToolChoices?.rowsFor(now: SessionState): List<OptionView> =
+    this?.beyond(now) ?: now.interaction?.options.orEmpty()
