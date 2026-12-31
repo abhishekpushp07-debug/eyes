@@ -84,7 +84,7 @@ internal class LastHandsTest : WalkCase() {
     @Test fun `after a night a page comes first and then the last words`() = backAfter(9)
 
     private fun WalkStage.shot(name: String) {
-        val file = File("build/walk/LastHands/$name.png").also { it.parentFile.mkdirs() }
+        val file = File("build/walk/LastHands/$name.png").also { it.parentFile?.mkdirs() }
         file.outputStream().use { player.root.photo().compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 

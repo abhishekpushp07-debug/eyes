@@ -8,5 +8,6 @@ BREAKS = [
     ('q-chip-is-dead', L, 'waitForUpOrCancellation() != null', 'waitForUpOrCancellation().let { false }'),
     ('q-chip-off', L, 'LocalLastLines provides on', '(LocalLastLines provides false)'),
     ('q-frozen-again', S, PAGE, 'if (window.readingHold) frozenScreen(screen) else screen()'),
-    ('q-moved', S, PAGE, 'if (window.readingHold) Box(Modifier.fillMaxSize()) { lastLines(session, true, screen) } else lastLines(session, false, screen)'),
+    ('q-under-the-lock-too', S, '!director.locked', 'true'),
+    ('q-asleep-in-a-pause', S, 'director.mode == DirectorMode.PAUSED', 'false'),
 ]

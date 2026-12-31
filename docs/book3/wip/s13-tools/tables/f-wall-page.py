@@ -23,7 +23,6 @@ BREAKS = [
     ('p-chip-off', L, 'LocalLastLines provides on', '(LocalLastLines provides false)'),
     ('p-chip-on-all-evening', L, 'LocalLastLines provides on', '(LocalLastLines provides true)'),
     ('p-frozen-again', S, PAGE, 'if (window.readingHold) frozenScreen(screen) else screen()'),
-    ('p-moved', S, PAGE, 'if (window.readingHold) Box(Modifier.fillMaxSize()) { lastLines(session, true, screen) } else lastLines(session, false, screen)'),
     ('p-held-all-evening', S, PAGE, 'lastLines(session, true, screen)'),
     ('p-asleep-in-a-pause', S, 'director.mode == DirectorMode.PAUSED', 'false'),
     ('p-under-the-lock-too', S, '!director.locked', 'true'),

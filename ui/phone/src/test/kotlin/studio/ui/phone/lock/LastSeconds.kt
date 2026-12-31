@@ -25,10 +25,11 @@ private const val TICK = 10L
 private const val PATIENCE = 10_000L
 private const val SETTLED = 10
 
-/** Two messages and the lock. [begun] is called while the second is still to come, [check] when it stands there and he may read it. */
+/** Two messages and the lock. [begun] is called while the second is still to come, and [rests] while the app sleeps then, [check] when it stands there and he may read it. */
 internal fun lastSeconds(
     page: @Composable (TitleSession) -> Unit,
     begun: (ComposeView) -> Unit = {},
+    rests: ((ComposeView) -> Unit)? = null,
     check: (ComposeView, VirtualDirector<TitleSession, SessionState>) -> Unit,
 ) {
     val said = listOf("Before", "Last").map { Op.Say(NoticePlayback.sender, Body.Text(it)) }
@@ -56,6 +57,7 @@ internal fun lastSeconds(
                 view.settleShell()
                 begun(view)
                 view.settleShell()
+                if (rests != null) time.rest(view, rests)
                 val limit = time.nowMs + PATIENCE
                 while (!session.state.value.view.ended && time.nowMs < limit) time.advance(TICK)
                 assertTrue(session.state.value.let { it.view.ended && it.director.ending == null })
@@ -63,5 +65,17 @@ internal fun lastSeconds(
                 check(view, time)
             }
         }
+    }
+}
+
+private fun VirtualDirector<TitleSession, SessionState>.rest(
+    view: ComposeView,
+    rests: (ComposeView) -> Unit,
+) {
+    for (intent in listOf(Intent.Pause, Intent.Resume)) {
+        director.intent(intent)
+        advance(NOW)
+        view.settleShell()
+        if (intent == Intent.Pause) rests(view)
     }
 }

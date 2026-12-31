@@ -28,6 +28,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowDialog
+import studio.engine.session.Intent
 import studio.ui.phone.glass.GlassWindow
 import studio.ui.phone.glass.LocalGlass
 import studio.ui.phone.settleShell
@@ -186,6 +187,23 @@ internal class LastTouchTest {
         }) { view, _ ->
             view.back()
             assertEquals(listOf("picture"), pressed)
+        }
+
+    /** The app may rest at any time. Only in the last seconds a press gets nowhere then. */
+    @Test
+    fun whileTheAppRestsOnlyTheLastSecondsTakeThePresses() =
+        lastSeconds({ page() }, ::begun, { view ->
+            view.back()
+            view.stroke(50f, 50f)
+            assertEquals(listOf("back", "click"), pressed)
+            pressed.clear()
+        }) { view, time ->
+            time.director.intent(Intent.Pause)
+            time.advance(0L)
+            view.settleShell()
+            view.back()
+            view.key()
+            assertEquals(emptyList(), pressed)
         }
 
     /** A photo has a window of its own. A finger closes it as ever, however long he looks at it, and then he has his time. */
