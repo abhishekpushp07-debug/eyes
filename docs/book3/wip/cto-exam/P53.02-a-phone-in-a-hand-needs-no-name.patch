@@ -1,0 +1,17 @@
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/check/WatchRowsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/check/WatchRowsTest.kt
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/check/WatchRowsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/check/WatchRowsTest.kt
+@@ -108,6 +108,13 @@
+         assertEquals(emptyList(), title.with("watch" to good.joinToString("\n")).bookFaults())
+     }
+ 
++    /** Nobody looks for a phone in somebody's hand on the page of devices, so it needs no name. */
++    @Test
++    fun aPhoneInSomebodysHandNeedsNoName() {
++        val hand = "[[watch]]\nid = 'hand'\nreader = 'rask'\nthrough = 'ona'\nway = 'in-hand'\nover = ['tove']"
++        assertEquals(emptyList(), title.with("watch" to hand).bookFaults())
++    }
++
+     private companion object {
+         const val GOOD =
+             """

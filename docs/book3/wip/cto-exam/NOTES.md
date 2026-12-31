@@ -250,3 +250,61 @@ ROW TO REWORD
 HOLD: P67.04 P68.08 P68.18 P51.01 P51.04 P51.07 P52.05 P53.01 P53.05 P53.11 P53.12 P54.05 P55.06 P56.07 (no title asks for a standard yet) P57.01 P57.03 P57.04 P57.07 P58.02 P58.06 P58.19 P59.02 P59.04 P60.01 P61.04 P61.06 P61.07 P61.17 P62.02 P66.15 P67.01 P67.02 P67.03 P67.19
 The road of unmounted-allow.txt: 17 lines, two of them belong to a done pocket: P70.22 (back) and P56.02 (OpeningPlay, its order asks for the clock only, and no other pocket's row leans on it).
 Rows whose order names a kind of check that the row does not name (kinds.py): P51.04 BUILD, P51.05 SIM, P67.10 SHOT, P67.22 SIM, P70.13 .14 .15 .17 SHOT (pictures are named in words), P72.06 SIM. Look when they come.
+
+### Lap 8 (28 pockets), joined b4e39d2b8 and book3/s15 8ca8b84a9, by reading, nothing run
+FALLS (the road)
+- P70.16 (S14): the order wants a dull knock and the sound of the room sinking to nothing in 120 ms. HearingPlugin.kt:48 takes `RoomSound`, whose default does nothing, no class in the tree implements it and P70Wiring.kt:9 hands none in. The player hears neither. phase-70.md says so under "Left open by P70.13 to P70.16", the row does not. The quiet itself, the same for right and wrong, holds.
+FALLS (the ground)
+- P61.15, P61.20: stand on P61.14 (reject). In themselves both hold.
+TO MEND
+- P72.09 (S15): the order refuses "a flag that is read before the opening". SealLeaks reads the branches of the script, indicators, widgets and promises. It does not read `given` of a [[watch]] or [[device]] (book/watch.toml; WatchWindows.kt:37, page of devices) nor `when` of an outcome of a sitting (SittingBook.outcome). With given = "SAID_T" a device appears in his list the moment he gave that one answer. Patch P72.09-a-device-gives-a-sealed-answer-away (on book3/s15).
+- P72.10 (S15): SealSilenceTest cannot see it: SessionState.told() asks neither Watch.devices nor the sitting, and the practice season has neither table. Holds as ordered, goes with P72.09.
+- P72.14 (S15): ThreadsReader takes `words` from anywhere in the evening, also a later line, or one that is said only after the other answer (aPromiseMayBeAReply: the promise is made by "I will tell nobody", the words come from the branch of the other reply, and the test wants no fault). The case file then shows as a promise what he never read. The order is met word for word.
+ROW TO REWORD
+- P71.03 (S14): "open with S02 ... decision 52" is closed: 414e177f4, test ComposedJournalTest.anUpdateChangesWhatIsOfferedAndNotWhatWasSigned.
+- P73.02: the order writes `chose e4 · <question> · <option>`, the reader and docs/bindings/endings.md `chose e4 <question> · <answer>`.
+161, the corrected form, elsewhere: InteractionView.kt activeTargets returns nothing when the live session is not the drawn frame, and pages ask it while they draw: Answering.kt:44 (S09, posts and comments, keeps it under `remember(frame, this)`), and through rememberAsked the first drawing in EpisodeFiles.kt:173, PictureAnswers.kt:45, HomeAnswer.kt:29. LastWord keeps a word it already has, but not a first "nothing".
+SMALL
+- Envelope.kt (surfaces/grounds, P72.11, built): the button that puts the envelope away scrolls with the words, so at 360 x 568 and 2.0 it lies below the edge. Back leads out. Rule 167.
+HOLD: P72.20 P73.02 P73.12 P69.01 P69.07 P70.03 P70.04 P70.08 P70.13 P70.18 P71.01 P71.03 P71.06 P71.08 P71.09 P72.01 P72.03 P72.04 P72.05 P72.06 P75.15 P67.22
+NEXT: P66.01 P66.02, then order.txt from P68.12.
+
+### Lap 9 (50 pockets), joined 8b6ee347c, by reading, nothing run
+FALLS (the ground)
+- P61.21: stands on P61.15, which is built since P61.14 went back. In itself it holds: four worlds, one actor in one.
+HOLDS ONLY AS A NUMBER
+- P68.14: PlaceTiersTest writes its own copy of the picking (inModel, inPicture), because :sim cannot see the page. It proves names -> target -> hash, not what a finger does. The finger is proved in surfaces (PlaceSession, PlaceAnswerTest) and in app (PlaceWalkTest).
+- P53.02: its row says 1 of 2 breaks noticed. The unnoticed one is still open: nobody writes a phone in a hand over the player's own phone without a name (WatchRows.kt, `row.way != IN_HAND`). Patch P53.02-a-phone-in-a-hand-needs-no-name (applies to joined, not run). P53.14 says which tests catch its unnoticed break; that of P61.10 (a short number alone) falls now by SharedWordsTest line 64 (₹500 alone is three signs), by reading; P53.03 (2 of 3) does not say which one it was: the row should name it. P61.11 comes in lap 10.
+ROWS TO REWORD
+- P55.05: its proof is "2342 tests, 5 failed, not run again, :sim did not compile". The later run bf4f2eb92 (264 of the command line green) covers PeopleTest; the row should name it.
+- P54.07: the order wants a film with a place in its header and one with two lengths "refused by name" by intake.py. intake.py makes both sizes itself and takes the notes out; the compiler refuses the two (BIND_FILM_NOTES, BIND_FILM_PAIR, P54.08). Good for the player, but the row should say it.
+- P61.22: "the verb of the cli is asked of S01": it is there, PrivatePages.kt:30.
+SMALL
+- P52.03: "nothing else in the engine names a kind": casefile/Given.kt:222 names case and cross in a set of its own, 101 and 139 use it. By the order of P72.13 right; so a right paper laid down in a hearing (exhibit, chain) is in no case file. A question for S15, not a fault of P52.03.
+HOLD: all others, see draw.txt.
+
+### Lap 10 (the last 39 pockets), joined 25d7bfdae, by reading, nothing run. ALL 221 ARE READ.
+FALLS: none. P58.20 is pending-device since decision 152, its ledger row still says done.
+TO MEND, SMALL
+- P58.14 (S06): PictureSheet.kt, `prompt.Show()` is the last row of the scrolled sheet and nothing brings it into sight (AnswerPrompt.kt has no BringIntoViewRequester; CustodyLabel.kt:110 does it for itself).
+  360 x 568, letters 2.0: the first two lines take two rows of digits, five lines are about 600 dp. He touches "Made", the line gets its frame, "Confirm" stands below the edge and nothing tells him so.
+  He can scroll, so he is not stuck. Best mended once, in AnswerPrompt.Show: then every page that uses it is right. Patch P58.14-the-word-that-confirms-comes-into-sight (applies to joined, not compiled, not run).
+- P57.18 (S05, only testers see it): DoorScreen.kt, without the promise the reason stands under the promise, above the code; at 360 x 568 and 2.0 that is more than a screen above the button he has just pressed (by adding up lines, not measured).
+  A screen reader says it, the eye does not see it. DoorShotsTest shows 1.0 and 1.5 on a canvas of 1,400.
+- P61.19 (S09): AlsoTold.kt:55 names the conversation by the written cast (ChannelComposer.kt nameOf): one more place for P52.19.
+ROWS OR ORDERS TO REWORD
+- P71.07: the row names QuotesTest, which left the tree with b289a6f3d; its tests stand in QuotedTest (read: all 24 pages, the line not yet seen, tonight's paper). Nobody in the app calls `quoted` before P71.20, which has no row; say so.
+- P62.11: the order wants the far side later by half a millisecond, LayerMix.kt delays nothing, on purpose and with a good reason (a late copy cuts a hole into the voice on one loudspeaker). Neither order nor row says so.
+- P63.33: the order names StatedFindTest, there is none; ExcerptsTest, PaperFindTest and FindViewTest hold it.
+- P70.14: the wall clock hangs only with P70.20, which has no row; the order of P70.20 says it openly. The row may stay.
+- P60.01: the row still names RoundCommandTest, which is in no folder (AUDIT-5:59). By script (py/rowtests.py) P60.01 and P71.07 are the only two done rows that name a test nobody has.
+READ BY A STRANGER NOW: P68.07, f526c9760 and 8cc36551a, which "nobody else has read yet": right by reading. place.sh has still not run again as a whole.
+HOLD ONLY AS A NUMBER: P58.03 (50 ms only warm). THIN: P59.10 (one rule broken).
+HOLD: all others, see draw.txt.
+NEXT: nothing to read. AUDIT-DONE.md is the page over all ten laps. Runs only when the CTO says so.
+
+## The proof in the pause (30 December, from 20:35 UTC)
+- `proof/proof.py` with its list `proof/plan.py`; table `proof.tsv`, logs `proof-logs/`, what did not run by 00:30 in `proof-did-not-run.tsv`. It first tries P75.14 as soon as nobody else builds, then waits for `/tmp/round17-android.done`, then goes through the list. Not tried before the stop line: the emulator walk ran until then.
+- Go on after an end: `cd /home/user/examiner-out/proof && python3 proof.py`. It goes on where the table ends, on the heads in `proof/heads.json`. A new night: remove `heads.json`.
+- How to read it: a patch that is green shows no fault, so my verdict on that pocket is wrong and is taken back. A red one counts only when the red test is the new one of the patch and CLEAN of its module is green. A break that stays green is a hole in the tests.
+- After 00:41: look at 9942ba597 (decision 168) and 5db436715 (decision 161) too.
