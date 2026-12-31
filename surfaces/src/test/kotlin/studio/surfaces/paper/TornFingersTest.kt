@@ -41,6 +41,27 @@ internal class TornFingersTest {
             assertHeld(at)
         }
 
+    /** Two more fingers turn a piece that lies on the table. This one is in the air and hangs as the first finger took it. */
+    @Test
+    fun twoMoreFingersTurnNothingThatTheFirstOneCarries() =
+        carried { hand, at ->
+            val upright = checkNotNull(loose()).boundsInRoot
+            val left = at + Offset(-60f, 40f)
+            val right = at + Offset(60f, 40f)
+            hand.more(left)
+            hand.more(right)
+            for (turn in listOf(20f, 40f)) {
+                hand.move(listOf(at, left + Offset(0f, turn), right - Offset(0f, turn)))
+                assertHeld(at)
+                val piece = checkNotNull(loose()).boundsInRoot
+                assertEquals("Turned by $turn", upright.width, piece.width, 1f)
+                assertEquals("Turned by $turn", upright.height, piece.height, 1f)
+            }
+            hand.up(2)
+            hand.up(1)
+            assertHeld(at)
+        }
+
     @Test
     fun aSecondFingerOnTheWordLaysNothing() =
         carried { hand, at ->

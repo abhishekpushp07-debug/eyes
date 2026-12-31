@@ -9,6 +9,8 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Recomposer
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.SaverScope
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
@@ -16,7 +18,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -28,6 +32,7 @@ import studio.surfaces.compare.CompareLabels
 import studio.surfaces.compare.CompareState
 import studio.surfaces.compare.ImagePoint
 import studio.surfaces.compare.SharedTransform
+import studio.surfaces.compare.Wipe
 import studio.surfaces.compare.compareSurface
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
@@ -110,6 +115,38 @@ class CompareStateTest {
         assertEquals(RIGHT, state.earlierClip)
         state.holdingEarlier = false
         assertEquals(previous, state.earlierClip)
+    }
+
+    /** He goes back to the talk and opens the pictures again: the edge and the switch are as he left them, and no finger is down. */
+    @Test
+    fun theEdgeAndTheSwitchComeBackAndAFingerDoesNot() {
+        val wipe = Wipe(PAN)
+        wipe.press()
+        assertTrue(wipe.held)
+        assertFalse(wipe.again().held)
+        wipe.release()
+        wipe.switch()
+        val back = wipe.again()
+        assertEquals(PAN, back.fraction)
+        assertTrue(back.held)
+        back.switch()
+        assertFalse(back.again().held)
+    }
+
+    /** Whoever shows the earlier picture by a switch and then holds the word lets go of both, as ever. */
+    @Test
+    fun aFingerThatLetsGoShowsBothAgain() {
+        val wipe = Wipe(initialHold = true)
+        wipe.press()
+        wipe.release()
+        assertFalse(wipe.held)
+    }
+
+    @Suppress("UNCHECKED_CAST") // The registry hands back what it was given.
+    private fun Wipe.again(): Wipe {
+        val saver = Wipe.Saver as Saver<Wipe, Any>
+        val kept = checkNotNull(with(saver) { SaverScope { true }.save(this@again) })
+        return checkNotNull(saver.restore(kept))
     }
 
     @Test

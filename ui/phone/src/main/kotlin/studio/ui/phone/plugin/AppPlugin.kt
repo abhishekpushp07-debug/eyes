@@ -9,6 +9,7 @@ import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.kernel.AppId
 import studio.kernel.ThreadId
+import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 
 @Immutable
@@ -19,6 +20,8 @@ public data class AppRoute(
     val at: Long? = null,
     /** A notice can arrive before its first unread row. This hint is never saved. */
     val openedFromNotice: Boolean = false,
+    /** The one file or pin to open, never saved. The app must find it among its own revealed things. */
+    val target: Target? = null,
 )
 
 /** The installation owns the service set. The shell supplies typed routing and selectors. */

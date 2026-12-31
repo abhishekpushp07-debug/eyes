@@ -23,7 +23,7 @@ import kotlin.coroutines.CoroutineContext
 internal open class FilmApp : InterruptionApp() {
     override val ports by lazy {
         val beside = Beside(tasks.dispatchers.default[ContinuationInterceptor] as TestDispatcher)
-        TestGraph(tasks.dispatchers.copy(default = beside), source(), Frames())
+        TestGraph(tasks.dispatchers.copy(default = beside, io = beside), source(), Frames())
     }
 
     /** A save that waits counts the same milliseconds as the story. */

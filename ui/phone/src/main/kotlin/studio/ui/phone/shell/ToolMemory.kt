@@ -33,14 +33,16 @@ public class ToolMemory {
     private var seen: Pair<WeakReference<TitleSession>, Long>? = null
 
     /** Once, where the activity draws its whole content. Under a name of its own: the place of a composition changes. */
-    @Suppress("UNCHECKED_CAST") // The activity gives back what this very function handed to it.
     @Composable
     public fun SavedWithTheActivity() {
         val activity = LocalSaveableStateRegistry.current
         remember(this, activity) {
-            val things = activity?.consumeRestored(NAME) as? Map<String, Map<String, List<Any?>>>
-            val order = activity?.consumeRestored(ORDER) as? List<String>
-            things?.let { all -> left.putAll(all.entries.sortedBy { order?.indexOf(it.key) }.map { it.toPair() }) }
+            // An older build of the app may have written it, and it is read at every start. What has another shape is laid aside.
+            val order = (activity?.consumeRestored(ORDER) as? List<*>).orEmpty()
+            val tables = (activity?.consumeRestored(NAME) as? Map<*, *>).orEmpty()
+            for (name in tables.keys.filterIsInstance<String>().sortedBy { order.indexOf(it) }) {
+                written(tables[name])?.let { left[name] = it }
+            }
         }
         DisposableEffect(this, activity) {
             val entries =
@@ -52,6 +54,12 @@ public class ToolMemory {
             onDispose { for (entry in entries) entry.unregister() }
         }
     }
+
+    /** What lay on one table, thing by thing. Null when it is no table at all. */
+    private fun written(table: Any?): Map<String, List<Any?>>? =
+        (table as? Map<*, *>)
+            ?.mapNotNull { (name, things) -> (things as? List<*>)?.let { (name as? String)?.to(it) } }
+            ?.toMap()
 
     /** A page on which nothing lies is not written down. */
     private fun all() = (left + shown.mapValues { it.value.performSave().toMap() }).filterValues { it.isNotEmpty() }

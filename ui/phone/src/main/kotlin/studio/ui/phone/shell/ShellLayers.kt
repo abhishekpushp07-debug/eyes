@@ -192,6 +192,16 @@ internal class ShellController<R>(
     /** The page he comes from stays under it, so that Back brings him there. */
     fun openOver(child: PhoneRoute.App<R>) = applyAction(PhoneAction.Push(child.route, child.app))
 
+    /** The page of another app covers this one. One Back uncovers it, as [below] leaves it. */
+    fun cover(
+        page: PhoneRoute.App<R>,
+        below: (R) -> R,
+    ) {
+        val top = state.current as? PhoneRoute.App ?: return applyAction(PhoneAction.OpenApp(page.app, page.route))
+        val left = state.stack.replacingAt(state.stack.lastIndex, top.copy(route = below(top.route)))
+        commit(state.copy(stack = left.adding(page)))
+    }
+
     fun synchronize(frame: SessionState) = commit(state.withDirector(frame))
 
     private fun PhoneUiState<R>.visibleThread(): ThreadId? {

@@ -254,9 +254,14 @@ def region(*parts: float) -> str:
     return "{ " + ", ".join(f"{name} = {part:.4f}" for name, part in zip(("x", "y", "width", "height"), parts)) + " }"
 
 
-def records(file: str, hand: Hand, marks: list, size: tuple) -> str:
+def headed(file: str, lines: list) -> str:
+    """The head of a sheet with the words that every eye reads on it, for whoever hears the picture."""
+    return f"[papers.{file}]\nwords = {json.dumps(' '.join(lines) or 'An empty sheet.', ensure_ascii=False)}\n"
+
+
+def records(file: str, lines: list, hand: Hand, marks: list, size: tuple) -> str:
     """The writer's block for this sheet. Every place is a whole letter, so that a cut letter can be recognised."""
-    out, pad = [f"[papers.{file}]\n"], hand.weight + 3
+    out, pad = [headed(file, lines)], hand.weight + 3
     for trait, (name, look, numbers) in traits(hand).items():
         places = []
         for _, _, x0, y0, x1, y1 in (mark for mark in marks if mark[0] == trait):
@@ -285,7 +290,7 @@ def note(record: dict, known: dict) -> tuple[bytes, str]:
     strokes, marks = write(hand, record["lines"], record["left"], record["top"], record["pitch"], seed, size)
     page = sheet(size, seed, record.get("ruled", 0), record["top"] + 0.12 * hand.size)
     picture = webp(inked(page, ink(hand, strokes, size, seed), hand.ink, seed))
-    return picture, records(Path(record["file"]).stem, hand, marks, size)
+    return picture, records(Path(record["file"]).stem, record["lines"], hand, marks, size)
 
 
 def save(path: Path, data: bytes) -> None:

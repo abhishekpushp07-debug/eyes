@@ -54,6 +54,17 @@ internal class PaperTableTest {
         )
     }
 
+    /** A sheet without them keeps the bytes it had before anybody could write them down. */
+    @Test
+    fun theWordsOfAPictureTravelWithItsSheet() {
+        fun record(json: String) = Json.parseToJsonElement(json).jsonObject
+        val told = record("""{"first":{"words":"Please ask at the counter."},"second":{"words":" "}}""")
+        val sheets = PaperTable.read(told)
+        assertEquals(setOf(first), sheets.keys)
+        assertEquals(told["first"], Json.encodeToJsonElement(PaperSheet.serializer(), sheets.getValue(first)))
+        assertEquals(record("{}"), Json.encodeToJsonElement(PaperSheet.serializer(), PaperSheet()))
+    }
+
     @Test
     fun aLetterThatOnlyOneMachineSpoilsTellsThemApart() {
         val sinks = PaperSheet(machine = TypeHabits(sinks = "e", numbers = "1."))

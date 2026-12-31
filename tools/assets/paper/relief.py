@@ -165,7 +165,7 @@ def block(stem: str, record: dict, boxes: dict, size: tuple) -> str:
     """The writer's block for this sheet."""
     name = Path(stem).name
     pictures = "".join(f'{key} = "{name}-{part}"\n' for key, part in (("map", "heights"), *((side, side) for side in LAMPS)))
-    out = [f"[papers.{name}]\n", f"[papers.{name}.relief]\n{pictures}"]
+    out = [hand.headed(name, record.get("lines", [])), f"[papers.{name}.relief]\n{pictures}"]
     for dent in record["dent"]:
         x0, y0, x1, y1 = boxes[dent["id"]]
         place = (x0 / size[0], y0 / size[1], (x1 - x0) / size[0], (y1 - y0) / size[1])

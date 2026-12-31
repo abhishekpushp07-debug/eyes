@@ -4,6 +4,7 @@ import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
 import studio.engine.director.DirectorMode
 import studio.engine.query.Selectors.PinFacts
@@ -155,7 +156,18 @@ internal fun SessionState.comparisonSource(): AnchorView? {
 /** Even an explicit question override cannot expose options the title disabled. */
 private fun SessionState.openProof(index: Int): EpisodePack? {
     val rules = view.raw.proof
-    if (!rules.showOptions || rules.hint == ProofRules.Hint.None || !readyToAnswer()) return null
+    return if (rules.showOptions && rules.hint != ProofRules.Hint.None) revealedProof(index) else null
+}
+
+/** Somebody asks for this proof in so many words, says the writer. Then the chat shows at once how he answers. */
+public fun SessionState.asksOpenly(index: Int): Boolean {
+    val fields = revealedProof(index)?.choiceDirection(index) ?: return false
+    return (fields["asked"] as? JsonPrimitive)?.booleanOrNull == true
+}
+
+/** The question that he can see, with the line that asks it. */
+private fun SessionState.revealedProof(index: Int): EpisodePack? {
+    if (!readyToAnswer()) return null
     val pending = view.raw.pending
     if (pending.interaction != index && index !in pending.optional) return null
     val pack = view.pack ?: return null

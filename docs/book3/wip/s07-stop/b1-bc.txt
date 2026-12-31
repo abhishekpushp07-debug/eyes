@@ -1,0 +1,18 @@
+-- b: exit 1 · 275 tests, 31 failed, 0 skipped
+GREEN | 13 the table goes while the story shows no question | theTableStandsUntilItIsPutAway
+GREEN | 13 in the app no typed page reaches a table | ?
+red   | 17 in the app the lamp does not follow the hand | theLampGoesWithThePhoneUntilHePutsThePaperDown
+red   | 13 a letter and its envelopes have no tool | aLetterIsFoldedAndPushedIntoBothEnvelopes
+red   | 13 a wrong verdict closes the tool | aVerdictThatNothingProvesLeavesTheMarksOnTheTable
+red   | 13 the enlarged picture cannot be pushed | whatTheFingersBringCloserIsWhatTheyTouch
+red   | 13 after Back the page he chose is gone | aChosenPageIsStillChosenAfterBack
+red   | 13 after Back the enlarged pictures are whole again | whatWasBroughtCloserIsStillCloseAfterBack
+red   | 13 a small phone cannot reach what lies under the pictures | theAnswerUnderTwoPicturesIsWithinReachOnASmallPhone
+red   | 17 after Back the pad that was brought closer is whole again | aSheetThatWasBroughtCloserIsStillCloseAfterBack
+red   | 17 the finger that stays after a pinch throws the lamp | twoFingersMoveTheSheetAndNeverTheLamp
+red   | 17 after Back the mark is not chosen | theLampHangsWhereItHung
+red   | 17 the page has no way to the stops for a reader | thePageItselfSendsTheLampToEveryStop
+red   | 17 the still of the right lies under the lamp on the left | theStillOfAStopIsWhatTheShaderShowsThere
+GREEN | 17 nobody sees which mark is chosen | ?
+   also red: aBarThatBothCopiesHaveCanBeTouchedAndIsAMiss aCreaseSaysWhetherItWillFoldOrOpen aFingerOnACreaseTurnsThatPanelAndTurnsItBack aFingerPushesThePacketInAndFeelsTheBottomOnce aNumberStandsUpOutOfBlankPaper aPacketComesOutBeforeItIsFoldedAgain aPacketThatNeverReachedTheMouthGoesBack aRestoredPickMustStillBeAllowedForThisPlaybackAndQuestion aSheetWithNothingInItIsBrightOnTheSideOfTheLamp aSmallerEnvelopeLooksSmaller allSixFormsAreAnsweredInARowAndTheCoachStaysSilent eachLayerComesAtItsOwnStrength theChosenPaperIsNamedInFullWithLargeLettersOnASmallPhone theRubbedOutLineIsBroughtCloser theSaveIsTheSameWhetherSomebodySeesThePaperOrHearsIt theSmallestPaperHasRoomForAFinger whatWasFoldedIsStillFoldedWhenTheAppComesBack whetherItWentInIsToldWithoutBeingAskedFor withoutMotionTheFoldIsThereAtOnce
+DONE

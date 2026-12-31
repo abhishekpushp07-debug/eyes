@@ -16,7 +16,7 @@ import studio.ui.phone.plugin.rememberAnswerPrompt
 @Stable
 public class EvidenceActions(
     internal val answers: EvidenceAnswers? = null,
-    internal val source: (String) -> (() -> Unit)? = { null },
+    internal val source: @Composable (String) -> (() -> Unit)? = { null },
     internal val history: (String) -> PinFacts? = { null },
     internal val media: EvidenceMedia? = null,
     internal val bookmarks: EvidenceBookmarks? = null,

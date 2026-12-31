@@ -95,14 +95,18 @@ internal class RootHost(
 
     fun play(id: TitleId) = open(id, (current.value as? RootState.Hub)?.failedTitle != id)
 
+    /** Nothing is left to go on with, so the first evening begins anew. What was played goes in the same step. */
+    fun playAgain(id: TitleId) = open(id, advance = false, clear = true)
+
     private fun open(
         id: TitleId,
         advance: Boolean,
+        clear: Boolean = false,
     ) {
         if (current.value !is RootState.Hub || exiting) return
         resetPrompt.value = null
         current.value = current.value.next(RootEvent.Open(id))
-        boot(id, advance = advance)
+        boot(id, clear, advance)
     }
 
     fun openPlayerSettings() {

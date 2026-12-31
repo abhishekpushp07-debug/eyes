@@ -35,12 +35,13 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.ImmutableList
 import studio.engine.paper.Papers
 import studio.kernel.Lexicon
-import studio.script.model.ir.ClaimId
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
+import studio.script.model.story.PaperTable
 import studio.script.model.words.P59Words
 import studio.surfaces.answer.answerAction
 import studio.surfaces.answer.answerBar
@@ -54,6 +55,9 @@ internal class DrawnPaper(
     private val page: ComparisonPaper?,
 ) {
     val title: String = sheet.source.file.details.name
+
+    /** The page for whoever hears it. A typed page has its lines, a picture only the words that its writer put down for it. */
+    val says: String = listOfNotNull(title, sheet.words).joinToString(". ")
     val scan: String? = (sheet.source.file.source as? FileContent.Image)?.id?.value
 
     /** Width by height. A picture has its own, whatever its record says about the size of the sheet. */
@@ -146,7 +150,7 @@ internal fun PaperDesk.answerWith(
 /** What can be laid on the table, side by side. All of it shares one scale, so many points a millimetre, and nothing looks better. */
 @Composable
 internal fun paperTray(
-    papers: List<DrawnPaper>,
+    papers: ImmutableList<DrawnPaper>,
     chosen: String?,
     choose: (String) -> Unit,
     thumb: @Composable (DrawnPaper, scale: Dp) -> Unit,
@@ -176,34 +180,32 @@ internal fun paperTray(
 }
 
 /**
- * What the player says about the places he found. Too few of them cost nothing: the tool says so and nothing is sent.
+ * What the player says about the places he found. Too few of them cost nothing: the tool says how many it takes, and nothing is sent.
  * Before he has any, [start] tells what the hands can do. Its line stays when it is empty, so that nothing jumps.
  */
 @Composable
 internal fun PaperDesk.verdict(
-    proof: List<Target.Hotspot>,
+    proof: ImmutableList<Target.Hotspot>,
     same: String,
     apart: String,
     start: String? = null,
 ) {
     val lex = Studio.lexicon
     val body = Studio.type.body.copy(color = Studio.colors.onSurfaceHigh)
-    var few by remember(proof) { mutableStateOf(false) }
-    val told = if (few) P59Words.FEW else start.takeIf { proof.isEmpty() }
-    BasicText(told?.let { lex.text(it) }.orEmpty(), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, body)
+    var owed by remember(proof) { mutableStateOf<Int?>(null) }
+    val few = owed?.let { lex.text(P59Words.FEW, "count" to "$it") }
+    val told = few ?: start?.takeIf { proof.isEmpty() }?.let { lex.text(it) }
+    BasicText(told.orEmpty(), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, body)
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(TRAY.dp)) {
-        for ((claim, word) in listOf(SAME to same, APART to apart)) {
+        for ((said, word) in listOf(PaperTable.SAME to same, PaperTable.APART to apart)) {
             answerAction(lex.text(word), body) {
-                val said = ClaimId(claim)
-                few = !question.enough(proof.size, said)
-                if (!few) submit(Target.Against(said, SetOf(proof.toSet())))
+                owed = question.owed(said).takeIf { proof.size < it }
+                if (owed == null) submit(Target.Against(said, SetOf(proof.toSet())))
             }
         }
     }
 }
 
-private const val SAME = "same"
-private const val APART = "apart"
 private const val TRAY = 8
 private const val THUMB = 84
 private const val TOUCH = 48

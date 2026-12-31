@@ -61,7 +61,7 @@ def held(record: dict, known: dict) -> dict:
     writer, name, files = replace(known[record["hand"]], **record.get("change", {})), Path(stem).name, {}
     strokes, _ = hand.write(writer, record["lines"], record["left"], record["top"], record["pitch"], record["seed"], size)
     ink = hand.ink(writer, strokes, size, record["seed"])
-    out = [f"[papers.{name}]\n"]
+    out = [hand.headed(name, record["lines"])]
     for layer in record["layer"]:
         cover = cover_of(layer, known, size)
         files[f"{stem}-{layer['id']}.webp"] = hand.webp(picture(layer["kind"], cover))

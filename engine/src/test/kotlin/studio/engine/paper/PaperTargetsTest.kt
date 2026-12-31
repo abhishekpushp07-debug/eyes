@@ -3,7 +3,9 @@ package studio.engine.paper
 import kotlinx.serialization.json.JsonArray
 import studio.engine.query.localToolOptions
 import studio.engine.query.visiblePaperTarget
+import studio.engine.vm.matches
 import studio.kernel.AssetId
+import studio.kernel.PinId
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
@@ -19,7 +21,9 @@ import studio.script.model.story.TornEdge
 import studio.script.model.story.TypeHabits
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 @Suppress("MagicNumber") // Synthetic sheets.
 internal class PaperTargetsTest {
@@ -61,6 +65,57 @@ internal class PaperTargetsTest {
         )
         assertSeen(listOf("machine", "typed", "copied"), proof("apart", "copied", "sinks", "margin"))
         assertRefused(listOf("machine", "typed", "copied"), proof("apart", "copied", "sinks", "worn"), same)
+    }
+
+    /** He lays down all that he saw. What speaks against his word is no fault of his, and it proves nothing either. */
+    @Test
+    fun whatSpeaksAgainstAVerdictNeverRefusesIt() {
+        val alike = SetOf(setOf(place("second", "tail"), place("second", "bar"), place("second", "dot")), 2)
+        val one = Target.Against(ClaimId("same"), alike)
+        assertTrue(one.matches(proof("same", "second", "tail", "bar", "lean", "gap")))
+        assertTrue(one.matches(proof("same", "second", "tail", "bar", "dot", "lean", "gap", "joins")))
+        assertFalse(one.matches(proof("same", "second", "tail", "lean", "gap")), "One place that says it is too few")
+        assertFalse(one.matches(proof("apart", "second", "tail", "bar", "dot")), "The other word")
+        assertFalse(one.matches(Target.Against(ClaimId("same"), place("second", "tail"))))
+        val pins = SetOf(setOf(Target.Pin(PinId("P01")), Target.Pin(PinId("P02"))), 1)
+        val more = pins.copy(items = pins.items + Target.Pin(PinId("P03")))
+        assertFalse(Target.Against(ClaimId("wren"), pins).matches(Target.Against(ClaimId("wren"), more)), "No paper")
+    }
+
+    /** Whoever lays down every mark and is right is right, and that holds for both words. */
+    @Test
+    fun bothVerdictsBearAllThatHeSaw() {
+        val owed = SetOf(setOf(place("second", "tail"), place("second", "bar"), place("second", "dot")), 2)
+        for (word in listOf("same", "apart")) {
+            val asked = Target.Against(ClaimId(word), owed)
+            assertTrue(asked.matches(proof(word, "second", "tail", "bar", "dot", "lean", "gap", "joins")), word)
+            assertFalse(asked.matches(proof(word, "second", "tail", "lean", "gap", "joins")), word)
+        }
+    }
+
+    /** Only the two words about two papers bear more than they owe, and only with places on a paper. Each of the two rules alone. */
+    @Test
+    fun nothingElseBearsMoreThanItOwes() {
+        val places = SetOf(setOf(place("second", "tail"), place("second", "bar")), 1)
+        val seen = places.copy(items = places.items + place("second", "gap"))
+        assertTrue(Target.Against(ClaimId("same"), places).matches(Target.Against(ClaimId("same"), seen)))
+        assertFalse(Target.Against(ClaimId("wren"), places).matches(Target.Against(ClaimId("wren"), seen)), "A name")
+        val pins = SetOf(setOf(Target.Pin(PinId("P01")), Target.Pin(PinId("P02"))), 1)
+        val more = pins.copy(items = pins.items + Target.Pin(PinId("P03")))
+        assertFalse(Target.Against(ClaimId("same"), pins).matches(Target.Against(ClaimId("same"), more)), "Pages")
+    }
+
+    /** To say that they are two can take more than to say that they are one. The word he says counts, not the cheaper one. */
+    @Test
+    fun eachWordTakesItsOwnNumberOfPlaces() {
+        val apart = listOf(listOf("tail", "bar"), listOf("tail", "bar", "dot"))
+        val (few, enough) = apart.map { proof("apart", "second", *it.toTypedArray()) }
+        val asking = PaperDesk(sheets, listOf(same), wrong = listOf(enough))
+        asking.ask("form" to "hand", "earlier" to "first", "later" to "second") { frame ->
+            val prompt = assertNotNull(frame.interaction)
+            val seen = listOf(same, few, enough).map { visiblePaperTarget(frame, prompt, it) }
+            assertEquals(listOf(true, false, true), seen, "Two places say one hand, three say two")
+        }
     }
 
     @Test

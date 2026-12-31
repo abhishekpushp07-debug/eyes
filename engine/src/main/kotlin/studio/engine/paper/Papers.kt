@@ -58,6 +58,8 @@ public object Papers {
         public val folds: PaperFolds? = null,
         public val envelope: Boolean = false,
         bars: List<PaperBar> = emptyList(),
+        /** What stands on a picture for every eye. A page has its words in [source]. */
+        public val words: String? = null,
     ) {
         public val traits: PersistentList<Trait> = traits.toPersistentList()
         public val bars: PersistentList<PaperBar> = bars.toPersistentList()
@@ -79,13 +81,10 @@ public object Papers {
         public val words: PersistentList<Pair<ClaimId, String>> = words.toPersistentList()
 
         /**
-         * Fewer places than an answer holds are not an answer yet, and so they are no miss either. Each verdict owes its own number:
-         * to say one hand can take more than to say two. A verdict that nobody wrote owes the least of all.
+         * How many places an answer takes. Fewer are not an answer yet, and so they are no miss either. Each verdict owes its own
+         * number: to say one hand can take more than to say two. A verdict that nobody wrote owes the least of all.
          */
-        public fun enough(
-            count: Int,
-            said: ClaimId?,
-        ): Boolean = count >= (owed[said] ?: owed.values.minOrNull() ?: ONE_PLACE)
+        public fun owed(said: ClaimId?): Int = owed[said] ?: owed.values.minOrNull() ?: ONE_PLACE
     }
 
     /**
@@ -161,6 +160,7 @@ private class RevealedPapers(
             record.folds,
             record.envelope,
             PaperBar.of(source.passages.map { it.second }),
+            record.words,
         )
     }
 

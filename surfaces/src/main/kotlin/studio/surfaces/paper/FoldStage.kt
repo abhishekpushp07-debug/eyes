@@ -3,7 +3,6 @@ package studio.surfaces.paper
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.animateOffsetAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.Orientation
@@ -39,6 +38,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
 import studio.script.model.story.PaperPoint
 import studio.script.model.story.PaperSize
@@ -57,7 +57,7 @@ internal fun foldTime(): Int = if (Studio.reduceMotion) NOW else FOLD_MS
 internal fun foldStage(
     table: FoldTable,
     letter: DrawnPaper,
-    envelopes: List<PaperSize>,
+    envelopes: ImmutableList<PaperSize>,
     image: @Composable (String) -> ImageBitmap?,
     modifier: Modifier,
 ) {
@@ -73,7 +73,9 @@ internal fun foldStage(
             val ink = Studio.colors.onPaper
             table.envelope?.let { Box(below.size(mm * it.width, mm * it.height).drawBehind { inside(paper, ink) }) }
             letter(table, letter, mm, image, Modifier.align(Alignment.TopCenter))
-            table.envelope?.let { Box(below.size(mm * it.width, mm * it.height).drawBehind { front(paper, ink) }) }
+            // Whoever touches the envelope means the envelope. The letter lies around and under it, and would unfold.
+            val own = below.pointerInput(Unit) { detectTapGestures { } }
+            table.envelope?.let { Box(own.size(mm * it.width, mm * it.height).drawBehind { front(paper, ink) }) }
         }
     }
 }
@@ -128,7 +130,7 @@ private fun letter(
             .lies(table, mm, layFor(table, if (Studio.reduceMotion) snap() else tween(time)))
             .size(mm * size.width, mm * size.height)
             .semantics {
-                contentDescription = paper.title
+                contentDescription = paper.says
                 stateDescription = state
                 customActions = folds
             }.pointerInput(table) {

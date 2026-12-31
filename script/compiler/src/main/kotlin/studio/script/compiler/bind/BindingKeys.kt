@@ -44,6 +44,7 @@ internal val bindingKeys: Map<String, Set<String>> =
                 "reference",
                 "kinds",
                 "claim",
+                "asked",
             ),
         "choice.claim" to setOf("id", "from"),
         "choice.option" to setOf("at", "say", "targets", "onTimeout", "glyph", "call", "role"),
@@ -113,7 +114,7 @@ internal fun validValue(
             raw is JsonPrimitive && raw.isString
         }
 
-        "onTimeout", "lockKeeps", "idleTurn", "kept", "loop" -> {
+        "onTimeout", "lockKeeps", "idleTurn", "kept", "loop", "asked" -> {
             boolean(raw)
         }
 

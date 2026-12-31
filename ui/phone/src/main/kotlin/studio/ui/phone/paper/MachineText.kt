@@ -6,6 +6,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.BaselineShift
 import androidx.compose.ui.unit.em
 import studio.kernel.Graphemes
@@ -36,13 +37,17 @@ public class MachineText(
             else -> emptyList()
         }
 
-    /** A black bar is ink over letters nobody knows. Its cells are kept, but there is no letter in them to be read. */
+    /**
+     * A black bar is ink over letters nobody knows. Its cells are kept, but there is no letter in them to be read. They are those of
+     * a machine in every face, or the same bar would cover two letters on one page and four on another.
+     */
     public fun print(
         text: String,
         ink: Color,
     ): AnnotatedString =
         buildAnnotatedString {
             append(text.replace(PaperBar.BLOCK, CELL))
+            for (bar in PaperBar.of(listOf(text))) bar.range().let { addStyle(CELLS, it.min, it.max) }
             for (place in places(TypeHabits.SINKS, text)) addStyle(SUNK, place.min, place.max)
             for (place in places(
                 TypeHabits.WORN,
@@ -82,6 +87,7 @@ public class MachineText(
         private const val WHOLE = 100f
         private const val SINGLE = 1.15f
 
+        private val CELLS = SpanStyle(fontFamily = FontFamily.Monospace)
         private val SUNK = SpanStyle(baselineShift = BaselineShift(-TWELFTH))
 
         /** A full stop that ends a sentence. "3.45" has none, and neither has "12. " where a paragraph is counted. */

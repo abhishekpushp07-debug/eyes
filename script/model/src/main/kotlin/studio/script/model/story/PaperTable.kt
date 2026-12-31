@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonObject
 import studio.kernel.AssetId
 import studio.script.model.FrozenListSerializer
 import studio.script.model.frozenList
+import studio.script.model.ir.ClaimId
 
 /** Phase 59, table "papers": what a sheet carries besides its words. One record for each file, under the file's id. */
 public object PaperTable {
@@ -13,6 +14,10 @@ public object PaperTable {
 
     /** The forms of the tool `compare` that ask about sheets. Compiler, engine and screens each have an answer for all of them. */
     public val FORMS: Set<String> = setOf("hand", "machine", "light", "layers", "fit", "bars")
+
+    /** What can be said about two hands or two machines. Compiler, engine and screens mean the same two words. */
+    public val SAME: ClaimId = ClaimId("same")
+    public val APART: ClaimId = ClaimId("apart")
 
     /** A record that contradicts itself is left out. The page then opens as a plain page, and the compiler has said why. */
     public fun read(table: JsonObject?): Map<AssetId, PaperSheet> =
@@ -180,6 +185,9 @@ public data class PaperSheet private constructor(
     val folds: PaperFolds? = null,
     /** An envelope takes a folded sheet; [size] is then its inside. */
     val envelope: Boolean = false,
+    /** What stands on a picture for every eye, for whoever hears it. What was pressed into the sheet is not among it. */
+    @property:Words
+    val words: String? = null,
 ) {
     public constructor(
         size: PaperSize = PaperSize(),
@@ -190,7 +198,8 @@ public data class PaperSheet private constructor(
         torn: TornEdge? = null,
         folds: PaperFolds? = null,
         envelope: Boolean = false,
-    ) : this(size, features.frozenList(), machine, relief, layers, torn, folds, envelope)
+        words: String? = null,
+    ) : this(size, features.frozenList(), machine, relief, layers, torn, folds, envelope, words)
 
     /** The first part that contradicts itself, or null for a sound sheet. */
     public fun fault(): Part? =
@@ -202,6 +211,7 @@ public data class PaperSheet private constructor(
             layers?.valid() == false -> Part.LAYERS
             torn?.valid() == false -> Part.TORN
             folds?.valid() == false -> Part.FOLDS
+            words?.isBlank() == true -> Part.WORDS
             else -> null
         }
 
@@ -222,7 +232,7 @@ public data class PaperSheet private constructor(
 
     private fun traits(): Map<String, String> = features.associate { it.id to it.value } + machine?.traits().orEmpty()
 
-    public enum class Part { SIZE, FEATURES, MACHINE, RELIEF, LAYERS, TORN, FOLDS }
+    public enum class Part { SIZE, FEATURES, MACHINE, RELIEF, LAYERS, TORN, FOLDS, WORDS }
 }
 
 internal fun List<String>.distinctOnly(): Boolean = none(String::isBlank) && distinct().size == size

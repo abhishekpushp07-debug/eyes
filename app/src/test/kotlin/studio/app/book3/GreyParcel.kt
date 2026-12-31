@@ -1,5 +1,6 @@
 package studio.app.book3
 
+import android.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import studio.app.RootState
@@ -76,6 +77,20 @@ internal fun SlicePlayer.liftOut(letter: String) {
     settle()
 }
 
+/** The part of the paper with this name that is much darker than the paper itself. A blank one has none, whatever is said of it. */
+@Suppress("MagicNumber") // The corner of a picture, and the middle of its greens.
+internal fun SlicePlayer.ink(paper: String): Float {
+    val seen = draw(nodes().last { node -> node.labels().any { paper in it } }.boundsInWindow)
+    val light = IntArray(seen.width * seen.height)
+    seen.getPixels(light, 0, seen.width, 0, 0, seen.width, seen.height)
+    val greens = light.map(Color::green).sorted()
+    return greens.count { it < greens[greens.size / 2] - DARKER }.toFloat() / greens.size
+}
+
+/** What of a written page is ink at the least. */
+internal const val WRITTEN = 0.01f
+private const val DARKER = 60
+
 /** Waits for it. If it never comes, the test says what stands there instead. */
 private fun SlicePlayer.orSay(
     wanted: String,
@@ -84,8 +99,11 @@ private fun SlicePlayer.orSay(
     advanceUntil(wanted, ready)
 } catch (lost: IllegalStateException) {
     val here = nodes().filter { it.action() != null }.map { it.labels() }
-    throw IllegalStateException(
-        "$wanted. To press there is $here; ${state.director.mode}, question ${state.interaction?.index}",
-        lost,
-    )
+    val story =
+        if (host.state.value is RootState.InTitle) {
+            state.run { "${director.mode}, question ${interaction?.index}" }
+        } else {
+            "${host.state.value}"
+        }
+    throw IllegalStateException("$wanted. To press there is $here; $story", lost)
 }

@@ -46,6 +46,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `choice` | `reference` | item to pair, or the note on the bench | required for pick and bench | `file(receipt)` |
 | `choice` | `kinds` | allowed item kinds | required for pick | `["document", "pin"]` |
 | `choice` | `claim` | table array | empty | `[[choice.claim]]` |
+| `choice` | `asked` | boolean | false | `true` when somebody asks for the page openly; only on a question with `[pin ...]` options |
 | `choice.claim` | `id` | local claim ID | required | `arrival` |
 | `choice.claim` | `from` | message anchor or verbatim quote | required | `text("I found it")` |
 | `choice.option` | `at` | string | required | `Open the notes` |
@@ -94,7 +95,7 @@ Each anchor must match exactly once. Extend the prefix when several items match.
 | `art` | `taken` | string | absent | `06:00` |
 | `art` | `sent` | string | absent | `06:05` |
 | `art` | `device` | string | absent | `Rear camera` |
-| `art` | `regions` | table array | empty | `[[art.regions]]` |
+| `art` | `regions` | table array | empty; a picture in two blocks has the same `regions` and `aspect` in both | `[[art.regions]]` |
 | `art.regions` | `id` | string | required | `folder` |
 | `art.regions` | `shape` | enum | required | `rect` |
 | `art.regions` | `coords` | number array | required | `[0.1,0.2,0.3,0.4]` |
@@ -233,6 +234,16 @@ optionDelayMs = 12000
 Set `showPatience = false` at the top of `title.toml`, before any table header, to hide the patience dots in chat. By default the dots appear after the first lost chance. Hiding them keeps the same budget, replies and haptics.
 
 For proof, `hint` accepts `none`, `subtle` (default) or `explicit`. The proof options are off by default. Enable them with `showOptions = true` and a hint level other than `none`. Only named candidates already held by the player may appear.
+
+Write `asked = true` in the `[[choice]]` of a proof that somebody asks for in so many words, such as "Show me one page." From the first moment a button stands where the player would write, for the eye and for the screen reader. It opens the cards he holds, all of them, and never says which one is right. A title renames it with the lexicon key `paper.show`.
+
+```toml
+[[choice]]
+at = "What do you put on the counter?"
+asked = true
+```
+
+Leave it out when somebody lies and nobody asks. Then the player has to notice it himself, and with `subtle` one quiet line comes after 25 seconds. It is a hint and no button. The compiler cannot tell the two apart, because every proof has a prompt, so the choice is yours. `asked` works with every `hint`, also with `none`.
 
 ## Targets
 

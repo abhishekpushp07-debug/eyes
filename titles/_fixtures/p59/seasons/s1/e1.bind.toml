@@ -6,7 +6,7 @@ tool = "compare"
 form = "hand"
 earlier = "note-a"
 later = "note-c"
-missLine = "These marks do not prove it."
+missLine = "Too few of these marks say that."
 [[choice.option]]
 at = "One person"
 targets = ["same(note-a, note-c, 3)"]
@@ -22,10 +22,10 @@ tool = "compare"
 form = "machine"
 earlier = "slip"
 later = "claim"
-missLine = "These marks do not prove it."
+missLine = "Too few of these marks say that."
 [[choice.option]]
 at = "Two machines"
-targets = ["apart(slip, claim, 3)"]
+targets = ["apart(slip, claim, 2)"]
 [[choice.option]]
 at = "One machine"
 targets = ["same(slip, claim, 2)"]
@@ -73,6 +73,11 @@ at = "The other strip"
 targets = ["file(other-strip)"]
 
 [[choice]]
+at = "What do you put on the counter?"
+resolve = "commit"
+asked = true
+
+[[choice]]
 at = "BARS"
 present = "tool"
 resolve = "commit"
@@ -92,10 +97,6 @@ targets = ["against(wren, paper(night-book, bar-1))"]
 at = "Marlow"
 targets = ["against(marlow, paper(night-book, bar-1))"]
 
-[[choice]]
-at = "What do you put on the counter?"
-resolve = "commit"
-
 [[pin]]
 id = "P01"
 source = "file(slip)"
@@ -103,6 +104,10 @@ source = "file(slip)"
 [[pin]]
 id = "P02"
 source = "file(whole-page)"
+
+[[pin]]
+id = "P03"
+source = "file(night-book)"
 
 [[doc]]
 id = "slip"
@@ -137,7 +142,7 @@ pages = ["Night page.\nTwo parcels in. One parcel out.\nTaken by hand, half past
 [[doc]]
 id = "other-strip"
 template = "plain"
-pages = ["Bread, milk, stamps."]
+pages = ["Left on the shelf, half past five."]
 
 [[doc]]
 id = "night-book"
@@ -145,6 +150,7 @@ template = "plain"
 pages = ["No 3864 was handed to ████ at the back door."]
 
 [papers.note-a]
+words = "The grey parcel came at eight but nobody had signed for this. I kept the list by the counter and told the day shift to get a signature by noon today. The last page was left empty."
 
 [[papers.note-a.features]]
 id = "tail"
@@ -246,9 +252,17 @@ id = "joins"
 name = "Joins between the letters"
 look = "One line runs through the whole word."
 value = "joined"
-places = [{ x = 0.10, y = 0.13, width = 0.30, height = 0.12 }]
+places = [
+  { x = 0.2850, y = 0.1400, width = 0.1267, height = 0.0978 },
+  { x = 0.4467, y = 0.1411, width = 0.1200, height = 0.0611 },
+  { x = 0.6433, y = 0.2444, width = 0.0850, height = 0.1267 },
+  { x = 0.5900, y = 0.4178, width = 0.1183, height = 0.0644 },
+  { x = 0.4400, y = 0.6922, width = 0.1183, height = 0.0656 },
+  { x = 0.4067, y = 0.8289, width = 0.0967, height = 0.0644 },
+]
 
 [papers.note-b]
+words = "Got your line about the parcel. It is not on my shelf today. The book says it left at night but the signature is missing. Try the big tray by the gate. I will tell the depot myself."
 
 [[papers.note-b.features]]
 id = "tail"
@@ -350,6 +364,7 @@ places = [
 ]
 
 [papers.note-c]
+words = "Do not ring the depot again. The grey parcel left today, signed and stamped. Nothing is missing. Stop asking about the signature. It is all in the day book, as always."
 
 [[papers.note-c.features]]
 id = "tail"
@@ -442,9 +457,17 @@ id = "joins"
 name = "Joins between the letters"
 look = "The pen is lifted after every letter."
 value = "apart"
-places = [{ x = 0.10, y = 0.13, width = 0.30, height = 0.12 }]
+places = [
+  { x = 0.3433, y = 0.2733, width = 0.1333, height = 0.1067 },
+  { x = 0.0767, y = 0.1044, width = 0.0867, height = 0.1044 },
+  { x = 0.5650, y = 0.5222, width = 0.0900, height = 0.0956 },
+  { x = 0.3800, y = 0.6922, width = 0.0833, height = 0.0656 },
+  { x = 0.3767, y = 0.7956, width = 0.0917, height = 0.0933 },
+  { x = 0.5033, y = 0.8267, width = 0.0700, height = 0.0667 },
+]
 
 [papers.pad]
+words = "Please ask at the counter."
 
 [papers.pad.relief]
 map = "pad-heights"

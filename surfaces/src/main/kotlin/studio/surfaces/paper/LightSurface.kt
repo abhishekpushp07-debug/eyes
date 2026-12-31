@@ -22,6 +22,7 @@ import studio.ui.phone.paper.LampState
 import studio.ui.phone.paper.LampView
 import studio.ui.phone.paper.LitSheet
 import studio.ui.phone.paper.TouchPlace
+import studio.ui.phone.paper.pageHeard
 import studio.ui.phone.paper.says
 
 /** A page and a lamp. Nothing here says that there is something to find: only the light can. */
@@ -33,11 +34,12 @@ internal fun PaperDesk.lightSurface(
     val relief = question.held.relief ?: return
     var chosen by rememberSaveable(key) { mutableStateOf(first) }
     val shown by remember(relief, lamp) { derivedStateOf { relief.shown(lamp.spot) } }
+    val start = if (pageHeard()) P59Words.START_LAMP else P59Words.START_LIGHT
     val overhead by remember(lamp) { derivedStateOf { lamp.at == Offset.Zero } }
     val light = lampLight(remember(lamp) { Lamp { lamp.at } }, relief.map.value, image)
     val held = drawn(question.held)
     val lex = Studio.lexicon
-    val sheet = remember(held, relief, lex) { LampSheet(held.title, question.held.size) { relief.says(it, lex) } }
+    val sheet = remember(held, relief, lex) { LampSheet(held.says, question.held.size) { relief.says(it, lex) } }
     paperTable {
         LampView(lamp, sheet, Modifier.weight(FILL).fillMaxWidth(), free = reliefRuns()) {
             Box(Modifier.fillMaxSize()) {
@@ -46,7 +48,7 @@ internal fun PaperDesk.lightSurface(
             }
         }
         val dent = shown.firstOrNull { it.id == chosen }
-        answerWith(dent?.id, dent?.text, P59Words.START_LIGHT.takeIf { overhead })
+        answerWith(dent?.id, dent?.text, start.takeIf { overhead })
     }
 }
 

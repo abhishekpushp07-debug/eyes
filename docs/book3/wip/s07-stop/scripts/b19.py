@@ -1,0 +1,77 @@
+P='surfaces/src/main/kotlin/studio/surfaces/paper/'
+BASE={k:P+k+'.kt' for k in ('TornTable','TornHand','TornAside','TornSurface','TornPose','PaperDesk','BarHand','BarSurface','BarRuler')}
+U='ui/phone/src/main/kotlin/studio/ui/phone/paper/'
+BASE|={k:P+k+'.kt' for k in ('LayerSurface','SheetPose')}|{k:U+k+'.kt' for k in ('BackLamp','HeldSheet','TypedLine')}
+BASE['MachineText']='ui/phone/src/main/kotlin/studio/ui/phone/paper/MachineText.kt'
+T=[':surfaces:testDebugUnitTest','--tests','*.paper.*',':ui:phone:testDebugUnitTest','--tests','*.phone.paper.*']
+G=[
+('T1',T,[
+ ('TornSurface','a second finger may settle the piece in the hand','aSecondFingerOnTheWordLaysNothing','        if (hand.holds) return\n',''),
+ ('BarHand','a finger that is still there takes over','whenTheFirstFingerGoesThePieceIsLetGo','firstOrNull { it.id == finger }','let { all -> all.firstOrNull { it.pressed } ?: all.firstOrNull() }'),
+ ('BarHand','the bars of the question before are kept','aNameFindsItsBarWhenTheQuestionIsAskedAgain','remember(this, copy, bar)','remember(copy, bar)'),
+ ('BarHand','a hand that is taken away drops the name','aHandThatIsTakenAwayLaysNothing','if (let && taken)','if (taken)'),
+ ('TornPose','over the other half counts as against it','aPieceOverTheOtherDoesNotLieAgainstIt','abs(pose.away - it.rest) <= TOUCHING','pose.away - it.rest <= TOUCHING'),
+ ('TornTable','a landed piece still passes over paper','aPieceThatHasLandedIsPushedAndDoesNotPassOver','        if (lain == to) over = false\n',''),
+ ('BarSurface','a bar that both copies have is left out','aBarThatBothCopiesHaveCanBeTouchedAndIsAMiss','copy.bars.filter { it.line == row.inc() }','copy.bars.filter { bar -> bar.line == row.inc() && copies.none { it !== copy && it.bars.any { o -> o.letters == bar.letters } } }'),
+ ('TornSurface','a crooked piece speaks of light','ofAPieceThatLiesCrookedOrAsideOnlyThatIsTold','        crooked -> P59Words.PIECE_CROOKED\n',''),
+ ('TornTable','a piece may lie where no phone shows it','aPieceThatLiesNowhereComesBackToTheTable','abs(slip) <= FAR && ',''),
+ ('MachineText','a bar is as wide as the face of its page makes it','aBarIsAsWideAsItsLettersInEveryFace','            for (bar in PaperBar.of(listOf(text))) bar.range().let { addStyle(CELLS, it.min, it.max) }\n',''),
+]),
+('T2',T,[
+ ('TornSurface','a touch on another piece takes away the one in the hand','aSecondFingerThatTouchesTheOtherPieceChangesNothing','{ if (!hand.holds) chosen = it }','{ chosen = it }'),
+ ('TornHand','a second finger takes over before the piece is taken','whenTheFirstFingerGoesBeforeItTookThePieceNothingIsTaken','start.id != down.id || ',''),
+ ('BarHand','a slip on its way home goes on under the finger','aSlipThatIsCaughtOnItsWayHomeStaysWithTheFinger','        going?.cancel()\n',''),
+ ('BarHand','the slip is under the other names','aNameInTheHandIsOverTheOtherNames','.zIndex(if (slip.held) AWAY else THERE)','.zIndex(THERE)'),
+ ('TornSurface','the piece in the hand is under the tray','aPieceInTheHandIsOverTheTray','.zIndex(hand.height)',''),
+ ('BarHand','a slip that loses its finger hangs there','aPaperThatLosesItsFingerGoesHome','} finally {','} catch (gone: kotlin.coroutines.cancellation.CancellationException) {\n                    throw gone\n                }\n                run {'),
+ ('TornSurface','a piece moved along the tear speaks of light','ofAPieceThatLiesCrookedOrAsideOnlyThatIsTold','        abs(pose.slip) > reach -> P59Words.PIECE_ASIDE\n',''),
+ ('TornTable','the place of the piece is not kept','aPieceLiesWhereItLayWhenTheGameIsOpenedAgain','kept.pose()?.let { TornTable(held, loose, it) }','kept.pose()?.let { TornTable(held, loose) }'),
+ ('TornPose','a stranger closes as well','aStrangerLiesAgainstTheTearAndLetsLightThrough','halves && abs(pose.slip) <= reach','abs(pose.slip) <= reach'),
+ ('TornTable','more fingers turn the piece that the first one carries','twoMoreFingersTurnNothingThatTheFirstOneCarries','if (!hand.holds) table.drag','table.drag'),
+]),
+('T3',T,[
+ ('TornHand','two pieces in one hand','aSecondFingerThatDragsTheOtherPieceTakesNothing','takeIf { !holds }','takeIf { true }'),
+ ('TornHand','a thumb that loses its finger hangs there','aPaperThatLosesItsFingerGoesHome','            } finally {\n                slip.home()\n            }','            } catch (gone: kotlin.coroutines.cancellation.CancellationException) {\n                throw gone\n            }\n            slip.home()'),
+ ('TornHand','the next piece goes on from the size of the one before','aHandQuickerThanThePaperHoldsOnlyTheNewPiece','animate(NONE, WHOLE','animate(grown, WHOLE'),
+ ('BarHand','the slip does not follow','theSlipFollowsTheFingerAndLiesInItsPlaceAgain','translationX = slip.way.x','translationX = 0f'),
+ ('TornAside','without motion it slides all the same','theHeldHalfGoesToItsSideInSmallSteps','if (milliseconds == NOW) {','if (milliseconds < NOW) {'),
+ ('TornSurface','how it lies is not told by itself','howThePieceLiesIsToldWithoutBeingAskedFor','        told(state)\n',''),
+ ('TornSurface','the piece of the tray is handed in, not the one on the table','aPieceIsLaidAgainstTheTearAndSaysWhereTheLightIs','submit(Target.File(loose.sheet.file))','submit(Target.File(question.others.last().file))'),
+ ('TornSurface','a closing tear is not felt','aTearThatClosesIsFeltOnceAndAStrangerNever','if (table.closes(move)) haptics','if (!table.closes(move)) haptics'),
+ ('TornPose','a piece that is let go does not turn itself','aPieceThatIsLetGoTurnsUntilItSits','SEATS.map { pose.copy(lean = it) }','listOf(pose)'),
+]),
+('T4',T,[
+ ('BarHand','every step is a drag','theSlipFollowsFromTheFirstStepOfTheFinger','taken = taken || way.getDistance() > viewConfiguration.touchSlop','taken = true'),
+ ('TornSurface','which piece lies there is forgotten','aPieceLiesWhereItLayWhenTheGameIsOpenedAgain','var chosen by rememberSaveable(key)','var chosen by remember(key)'),
+ ('BarSurface','the word laid over is not saved','theWordStaysOverItsBar','listOf("${it.copy}", it.bar, it.word)','listOf("${it.copy}", it.bar, null)'),
+ ('BarSurface','too long is said as too short','aWordSaysByHowManyLettersItIsWrong','over > BarChoice.FIRST -> P59Words.WORD_LONG','over < BarChoice.FIRST -> P59Words.WORD_LONG'),
+ ('BarSurface','a Hindi word is measured in code units','aHindiWordIsMeasuredAsItIsRead','Graphemes.count(word.trim()) - letters','word.trim().length - letters'),
+ ('BarSurface','with two copies the bar is no answer','twoCopiesLetTheBarItselfBeTheAnswerAndCountTheirInk','    if (words.isEmpty()) return place\n',''),
+ ('BarRuler','what stands out beside the ink cannot be seen','whatIsTooLongStandsDarkOnThePaperBesideTheInk','clipPath(ink, ClipOp.Difference) { typed(letters, places, pen) }','clipPath(ink, ClipOp.Difference) { typed(letters, places, paper) }'),
+ ('BarRuler','no line says its copy','everyLineAndEveryBarSaysWhichCopyItIsOn','text else "$name. $text"','text else text'),
+ ('BarRuler','the second row cannot be touched','theSecondRowIsTouchedAsWell','until maxOf(rows().size, ROW)','until ROW'),
+]),
+('T5',T,[
+ ('BarSurface','which copy was touched is not saved','theBarOfTheSecondCopyStaysTheOneOfTheSecondCopy','listOf("${it.copy}", it.bar, it.word)','listOf("0", it.bar, it.word)'),
+ ('BarSurface','a bar that is touched says nothing by itself','aReaderHearsHowTheNameFitsAndWhichOneLiesThere','Modifier.semantics { liveRegion = LiveRegionMode.Polite }','Modifier'),
+ ('BarSurface','both copies say the count of the first','everyLineAndEveryBarSaysWhichCopyItIsOn','head(copy, copies.sheet(index))','head(copies.first(), copies.sheet(index))'),
+ ('MachineText','the reader spells the ink out','whatInkCoversIsNowhereToBeRead','append(text.replace(PaperBar.BLOCK, CELL))','append(text)'),
+ ('TypedLine','a covered word leaves white room','onTheInkTheNameIsLightAndWhereItEndsThereIsBlack','drawRect(ink, box.topLeft, box.size)','Unit'),
+ ('LayerSurface','the lamp and the place are forgotten when he turns the phone','aTurnedPhoneKeepsTheLampAndTheChosenPlace','val lamp = rememberSaveable(key, saver = BackLamp.saver(layers))','val lamp = remember(key)'),
+ ('LayerSurface','the page that was brought closer is whole again after Back','aPageBeforeTheLight','pose: SheetPose = rememberSaveable(key, saver = SheetPose.Saver)','pose: SheetPose = remember(key)'),
+ ('LayerSurface','the first line is not there','theLightBehindNamesWhatLiesInThePaper','P59Words.START_LAYERS.takeIf { dark }','null'),
+ ('LayerSurface','a reader does not hear what comes up','stepsOfTenNameWhatComesUpOnce','Modifier.say(lamp.risen.says(lex))','Modifier.say("")'),
+ ('SheetPose','a pose of nonsense is taken','aPoseThatMakesNoSenseIsNone','filter(Float::isFinite)','filter { true }'),
+ ('HeldSheet','everything in the paper is there at the first glimmer','eachLayerComesAtItsOwnStrength','val alpha = layers[at].strength(strength)','val alpha = if (strength > 0) 1f else 0f'),
+ ('BackLamp','the finger cannot pull the lamp up','theSaveIsTheSameWhetherSomebodySeesThePaperOrHearsIt','                        set(it.position.x)\n',''),
+]),
+('T6',T,[
+ ('LayerSurface','a place that is out of the light is still an answer','aPlaceAnswersFromHalfStrengthOnAndNotBefore','val layer = lamp.shown.firstOrNull { it.id == chosen }','val layer = layers.layers.firstOrNull { it.id == chosen }'),
+ ('LayerSurface','the chosen place is forgotten','aTurnedPhoneKeepsTheLampAndTheChosenPlace','var chosen by rememberSaveable(key)','var chosen by remember(key)'),
+ ('HeldSheet','a rubbed-out line comes up dark','eachLayerComesAtItsOwnStrength','PaperLayer.Kind.WATERMARK, PaperLayer.Kind.RUBBED_OUT -> BlendMode.Screen','PaperLayer.Kind.WATERMARK, PaperLayer.Kind.RUBBED_OUT -> BlendMode.Multiply'),
+ ('SheetPose','the window it lay in is not kept','aSheetThatWasBroughtCloserIsStillClose','it.window = Size(width.coerceAtLeast(START), height.coerceAtLeast(START))','it.window = Size.Zero'),
+ ('BackLamp','what was told is told again after the phone was turned','afterTheTurnOnlyWhatIsNewIsTold','intArrayOf(it.strength, it.most)','intArrayOf(it.strength, it.strength)'),
+ ('BackLamp','a lamp of an older build crashes the page','whateverAnOlderBuildWroteThePaperOpens','?.takeIf { it.size == LIT }',''),
+ ('BackLamp','the reader moves the lamp in steps of five','stepsOfTenNameWhatComesUpOnce','private const val BETWEEN = 9','private const val BETWEEN = 19'),
+]),
+]

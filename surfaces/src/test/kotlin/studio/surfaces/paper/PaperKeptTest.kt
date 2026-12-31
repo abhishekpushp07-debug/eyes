@@ -32,7 +32,7 @@ internal class PaperKeptTest {
 
     @Test
     fun theLampHangsWhereItHung() =
-        opened(PaperSample.pressed, "Use this place", Target.Hotspot(AssetId("pad"), "number")) {
+        opened(PaperSample.pressed, "Use this mark", Target.Hotspot(AssetId("pad"), "number")) {
             press("Low lamp on the left")
             press("Pressed into the paper: No 3864")
         }

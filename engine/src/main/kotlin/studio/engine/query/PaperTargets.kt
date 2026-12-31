@@ -3,10 +3,10 @@ package studio.engine.query
 import studio.engine.paper.Papers
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
-import studio.script.model.ir.ClaimId
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.story.PAPERS
+import studio.script.model.story.PaperTable
 
 /** Everything in the answer lies on a revealed paper of this very question. Whether it is right is asked later. */
 internal fun TitleSession.visiblePaperTarget(
@@ -23,7 +23,7 @@ internal fun TitleSession.visiblePaperTarget(
     val said = if (paired) claim in VERDICTS else claim == null || question.words.any { it.first == claim }
     if (!said || paired != (proof != null)) return false
     val things = proof?.items ?: setOf(given)
-    return question.enough(things.size, claim) && frame.places(question).containsAll(things)
+    return things.size >= question.owed(claim) && frame.places(question).containsAll(things)
 }
 
 private fun SessionState.places(question: Papers.Question): Set<Target> =
@@ -78,4 +78,4 @@ private fun on(
 ): Set<Target> = places.mapTo(mutableSetOf()) { Target.Hotspot(sheet.file, it) }
 
 private val PAIRED = setOf("hand", "machine")
-private val VERDICTS = setOf("same", "apart").map(::ClaimId)
+private val VERDICTS = setOf(PaperTable.SAME, PaperTable.APART)

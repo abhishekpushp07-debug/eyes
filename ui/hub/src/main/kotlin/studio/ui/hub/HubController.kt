@@ -41,8 +41,12 @@ public class HubController(
         refresh()
     }
 
-    public fun open(title: TitleId) {
-        if (installed(title) && opening.compareAndSet(false, true)) onOpen(title)
+    /** [begin] is another way into the same title. Both share the one touch that opens it. */
+    public fun open(
+        title: TitleId,
+        begin: (TitleId) -> Unit = onOpen,
+    ) {
+        if (installed(title) && opening.compareAndSet(false, true)) begin(title)
     }
 
     /** A failed boot can immediately show its error on the existing shelf. */

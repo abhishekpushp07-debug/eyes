@@ -18,6 +18,7 @@ import studio.kernel.PhoneId
 import studio.kernel.ThreadId
 import studio.kernel.TitleId
 import studio.script.model.Cast
+import studio.script.model.CatalogEntry
 import studio.script.model.ThreadDef
 import studio.script.model.ThreadKind
 import studio.script.model.TitleManifest
@@ -123,7 +124,10 @@ internal class Rebound(
             val second = JsonObject(first + mapOf("id" to JsonPrimitive("e2"), "number" to JsonPrimitive(2)))
             val both = JsonObject(season + ("episodes" to JsonArray(listOf(first, second))))
             val manifest = JsonObject(whole + ("seasons" to JsonArray(listOf(both))))
-            return title.copy(manifest = Json.decodeFromJsonElement(form, manifest))
+            // The library counts the evenings in a list of its own, and a real title has the same ones in both.
+            return Json.decodeFromJsonElement(form, manifest).let {
+                title.copy(manifest = it, catalog = CatalogEntry.from(it))
+            }
         }
 
         /** After the first question he holds her phone, writes one line as she, and gets his own back. */

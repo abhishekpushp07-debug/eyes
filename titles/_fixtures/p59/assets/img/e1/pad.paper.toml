@@ -1,4 +1,5 @@
 [papers.pad]
+words = "Please ask at the counter."
 
 [papers.pad.relief]
 map = "pad-heights"

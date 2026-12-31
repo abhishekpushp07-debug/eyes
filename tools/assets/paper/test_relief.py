@@ -57,6 +57,15 @@ class ReliefTest(unittest.TestCase):
                     found = beside(share, box, bare)
                     self.assertGreaterEqual(found, 1.6) if side in sides else self.assertLessEqual(found, 1.2)
 
+    def test_a_still_is_the_page_as_the_shader_lights_it_at_that_stop(self):
+        """A sheet that is darker, or lit from beside its stop, would jump as the lamp comes to rest."""
+        clean = relief.opened(self.files["img/e1/pad.webp"]).mean(axis=2)
+        for side, lamp in relief.LAMPS.items():
+            share = relief.opened(self.files[f"img/e1/pad-{side}.webp"]).mean(axis=2) / clean
+            apart = relief.blur(share - relief.light(self.heights, SIZE, lamp).mean(axis=2), 4)
+            with self.subTest(side):
+                self.assertLess(np.abs(apart).mean(), 0.006)
+
     def test_what_the_finger_finds_the_eye_finds_too(self):
         """On both roads. A touch's slack before that place, 8 dp of a small phone, neither of them finds anything."""
         slack = 8 / (0.4 * 360)  # LampHands: from overhead to the rim in 0.4 of the width
@@ -85,6 +94,13 @@ class ReliefTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "dent 'time', left"):
             relief.pressed(faint, HANDS)
 
+    def test_a_dent_that_only_the_lowest_lamp_shows_is_refused_too(self):
+        """A finger finds a dent from where a lamp begins to be low. There too the eye has to see it."""
+        faint = copy.deepcopy(PAD)
+        faint["dent"][1]["change"]["weight"] = 1.3
+        with self.assertRaisesRegex(ValueError, "dent 'time', right, edge of low"):
+            relief.pressed(faint, HANDS)
+
     def test_a_dent_for_one_side_shows_from_that_side_alone(self):
         single = copy.deepcopy(PAD)
         single["dent"][0]["sides"] = ["left"]
@@ -105,6 +121,33 @@ class ReliefTest(unittest.TestCase):
         found = beside(relief.light(grey, SIZE, (0, -1)).mean(axis=2), box, bare)
         with self.assertRaisesRegex(ValueError, "not named"):
             relief.judge("'time', top", found, False)
+
+    def test_a_dent_is_judged_by_the_numbers_of_its_brief(self):
+        """1.6 times bare paper where it is named, 1.2 where it is not. A little less, and the player tilts the lamp for nothing."""
+        relief.judge("'time', left, still", 1.6, True)
+        relief.judge("'time', top, still", 1.2, False)
+        for found, named in ((1.59, True), (1.21, False)):
+            with self.subTest(found), self.assertRaisesRegex(ValueError, "dent 'time'"):
+                relief.judge("'time'", found, named)
+
+    def test_the_line_written_on_the_sheet_is_pressed_into_it(self):
+        """Ink on a smooth sheet looks printed. Under a low lamp the pen's own line stands out from every side."""
+        empty = {**PAD, "lines": []}
+        bare = relief.opened(relief.pressed(empty, HANDS)["img/e1/pad-heights.webp"])
+        line = (110, 186, 838, 253)  # "Please ask at the counter." in the recipe
+        for side, lamp in relief.LAMPS.items():
+            written, blank = (relief.light(sheet, SIZE, lamp).mean(axis=2) for sheet in (self.heights, bare))
+            with self.subTest(side):
+                self.assertGreater(relief.play(written, line, blank), 1.5)
+
+    def test_a_height_picture_keeps_every_bit(self):
+        """Loss that no eye sees in a photo is a blotch under a low lamp."""
+        self.assertTrue(np.array_equal(self.heights, relief.opened(relief.exact(self.heights))))
+
+    def test_a_height_picture_over_its_limit_is_refused_by_name(self):
+        """The pad three times as long, by its own road. No half of a sheet is ever handed on."""
+        with self.assertRaisesRegex(ValueError, "the height picture needs [0-9]+ of 60000 bytes"):
+            relief.pressed({**PAD, "height": 4000}, HANDS)
 
     def test_the_files_stay_small(self):
         self.assertEqual(relief.MAP, self.heights.shape[1])

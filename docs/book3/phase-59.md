@@ -39,7 +39,8 @@ questions can be asked of paper: same hand, same machine, what is pressed into i
 - **A bar is counted from the text he sees.** The covered word is nowhere in the pack.
 - **Folding and fitting are 2D** with a perspective turn of flat panels. A paper costs no model file. See ASK on the hand page.
 - **Every mark has words.** `look` describes what is seen and never judges, so the screen reader plays the same game.
-- **Too few is not a miss.** Fewer places than any answer holds costs nothing and says so.
+- **Too few is not a miss.** Fewer places than an answer takes cost nothing, and the tool says how many it takes.
+- **What speaks against him refuses nothing.** He may lay down every mark he saw. The right word is right as soon as enough of them say it.
 
 ## P59.01 [U] :script:model: What a sheet of paper carries besides its words
 
@@ -93,7 +94,8 @@ internal fun paperGround(head: String, argument: String, sheets: Map<AssetId, Pa
 ```
 
 Done when:
-- [JVM] PaperGroundTest: four of five agree and n is 3: the target holds the four; the disguised trait is not in it; n 5 is refused; both orders of a and b work
+- [JVM] PaperGroundTest: four of five agree and n is 3: the target holds the four; the disguised trait is not in it; n 5 is refused; the second
+  name is the later paper, on which the places lie, and a question whose answer names them the other way round is told so at its line
 
 ## P59.04 [U] :engine: What a question about paper may see
 
@@ -125,8 +127,10 @@ Files:
 - `engine/src/main/kotlin/studio/engine/query/PaperTargets.kt`
 - `engine/src/test/kotlin/studio/engine/paper/PaperTargetsTest.kt`
 
-Refuse a submitted paper target unless every place in it belongs to a paper of this question that is revealed. Forms: hand and machine take
+Refuse a paper target unless every place in it belongs to a paper of this question that is revealed. Forms: hand and machine take
 `Against(same | apart, SetOf(places))`; light and layers take `Hotspot`; fit takes `File`; bars take `Hotspot` or `Against(word, Hotspot)`.
+The question is put wherever the phone offers an answer by itself. What a table hands in has been counted by the table before: too few places never
+leave it, and it says how many it takes (P59.14, P59.16).
 
 Contract:
 ```kotlin
@@ -134,7 +138,8 @@ internal fun TitleSession.visiblePaperTarget(frame: SessionState, prompt: Intera
 ```
 
 Done when:
-- [JVM] PaperTargetsTest: each form's own answer passes; a place of another paper, a hidden paper, an unknown word and a doubled place are refused
+- [JVM] PaperTargetsTest: each form's own answer passes; a place of another paper, a hidden paper, an unknown word and a doubled place are refused;
+  what speaks against a verdict never refuses it, and one place fewer than it takes does
 
 ## P59.06 [U] titles, :sim: Six papers and a robot
 
@@ -148,7 +153,8 @@ A small story in dull words: a parcel office, a missing signature. Six questions
 torn page grants a pin that the last question needs.
 
 Done when:
-- [SIM] PaperTitleTest: every road ends; the right road holds the pin of the fit; three of the declared traits are enough and two are a miss
+- [SIM] PaperTitleTest: every road ends; the right road holds the pin of the fit; as many of the declared traits as the answer asks for are enough and one fewer is a miss; whoever lays down every mark
+  that both papers show and says what is true is right
 
 ## P59.07 [U] tools: Two hands drawn by numbers
 
@@ -207,6 +213,7 @@ Files:
 A pure state of pairs over any id, and its drawing: a tapped place is cut out of its page, grows a little, and lies down on the strip; the same trait of
 the other page lies beside it. A second tap on the pair lays one cut over the other at half strength while the finger stays. Two cuts of different
 traits do not hold together: the later one goes back. Taking a pair off is one tap. S04 and S14 may use it for frames and clauses.
+Both cuts of a pair are laid at one scale, and one is leaned on the other instead of turned: what is alike lies alike.
 
 Contract:
 ```kotlin
@@ -226,12 +233,14 @@ Files:
 - `ui/phone/src/test/kotlin/studio/ui/phone/paper/LampStateTest.kt`
 
 One finger anywhere on the sheet drags the lamp, two fingers zoom and pan. Tilt adds to where the finger left it and never fights a finger that is
-down. Four named stops (overhead, left, above, right) are buttons of 48 dp and the screen reader's actions, and the only positions where the phone
-shows stills. When a reader user stops at a light, what can be read there is spoken once.
+down. Four named stops (overhead, left, above, right) are buttons of 48 dp and the screen reader's actions. Where the phone shows stills, a finger always
+leaves the lamp at one of them. When a reader user stops at a light, what can be read there is spoken once.
+**Changed by decision 148:** until 30 December the stops were the only positions of a phone with stills, so tilting did nothing on the cheap phones. Now tilt moves the lamp there too.
 
 Done when:
 - [JVM] LampStateTest: a drag past the rim stays on the rim; tilt during a drag does nothing and starts from zero after it; in stills mode every drag
-  ends at a stop; the same path gives the same dents in both modes at every stop
+  ends at a stop and from there the tilt takes it on; the same path gives the same dents in both modes at every stop
+- [JVM] LampHandsTest: tilt shows the same dents on a phone with and without the shader; who only hears the page finds a dent in three touches, in five at most
 
 ## P59.12 [U] :platform: Tilt that stays where you hold it
 
@@ -243,10 +252,13 @@ Files:
 
 Today's `DeviceTilt` glides back to zero in half a second, so a lamp would slide away while the hand is still. `HeldTilt` measures from the pose in which the
 page was lifted: 25 degrees is the rim, 80 ms smoothing, 0.6 degrees of trembling is still. It listens only while a sheet is lifted and the app is
-in front, and never under reduced motion.
+in front, and never under reduced motion. The rotation sensor is made with a gyroscope, which many cheap phones do not have: there the pull of the ground tells the
+tilt (decision 148), and the middle is the way he holds the phone when he takes the page up. The pull is the mean of the last third of a second, taken
+twice, so a bus that shakes three times a second or faster moves nothing. A slower sway moves the light: without a gyroscope nobody can tell it from the hand.
 
 Done when:
 - [JVM] HeldTiltTest: held at 20 degrees for ten seconds it stays within 1 per cent; trembling gives no change; a jump across the half turn does not spin the lamp; no listener after the sheet is put down
+- [JVM] HeldTiltListenerTest: without a gyroscope the same tilt gives the same light in four poses; in a shaking bus it does not flicker; a phone that lies still asks for no frame
 
 ## P59.13 [S] :surfaces: One door for the forms of compare
 
@@ -272,6 +284,7 @@ Files:
 
 Two notes one above the other (side by side from 480 dp), each moved and enlarged on its own, the strip below. A tap finds the nearest declared place
 within 24 dp; a tap on nothing leaves a ring that fades and costs nothing. Two words end it: "One hand", "Two hands". Too few pairs: one line, no miss.
+A touch that lifts nothing says why in a word: nothing there, already on the strip, or another letter waits. After Back the pairs and what he brought closer are as he left them.
 
 Done when:
 - [JVM] HandSurfaceTest: three agreeing pairs and "one hand" submit the declared target; two pairs submit nothing and count no miss; three pairs with the disguised letter among them are a miss
@@ -305,6 +318,7 @@ Files:
 
 Two pages and a list of habits that can be compared. A touched habit is shown on both pages: a ruler at the margin, a marker behind every sunken letter. The
 list shows each habit cut out of both pages, says aloud what each page does, and does not say whether they agree. The player keeps the rows that agree, or that differ, and says "One machine" or "Two machines".
+Two fingers make a page as large as a book, and it stays so after Back.
 
 Done when:
 - [JVM] MachineSurfaceTest: rows come from the drawn habits in a fixed order; the right rows submit the declared target; no row carries a verdict in text or semantics
@@ -354,6 +368,7 @@ The held piece above, other pieces in a tray. A chosen piece lies a little askew
 pushed up until the first teeth touch, and then turns by itself until it sits as well as it can: a hand does that without thinking. The true half closes
 with a small tick and the writing runs across the tear. A stranger stays where the teeth stop it, with light between. One action, "Lay it against the
 tear", does the same as the drag. The confirm word appears for any piece that lies against the held one.
+The words tell first how a piece lies, crooked or beside its place, and only of one that lies straight where the light shows.
 
 Done when:
 - [JVM] TornPoseTest: the true half closes from every start within reach; no stranger ever closes; pieces never overlap; the one action alone reaches the fit

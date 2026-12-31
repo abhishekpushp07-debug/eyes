@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.runtime.staticCompositionLocalOf
+import studio.kernel.PinId
 import studio.ui.phone.plugin.AppPluginHost
 
 /** A viewer may request a part once, after it has bound the current question and display policy. */
@@ -162,13 +163,14 @@ private fun List<*>.selection(): ViewerSelection? {
 internal fun rememberBoardClue(
     host: AppPluginHost,
     board: BoardState,
+    returning: PinId? = null,
 ): MutableState<BoardClue?> {
     val registry = LocalSaveableStateRegistry.current
     val choice =
         remember(registry, host) {
             val scope = host.session.clueScope()
             val saved = scope?.let { registry?.consumeRestored(it) as? List<*> }
-            val clue = BoardClue.restore(saved, board, host.session::clueScope)
+            val clue = BoardClue.restore(saved ?: returning?.let { listOf(it.value) }, board, host.session::clueScope)
             mutableStateOf(clue?.takeIf { it.scope == scope })
         }
     // Capture each tap's question, including a new question that arrives while the board stays mounted.

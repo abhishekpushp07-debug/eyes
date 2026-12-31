@@ -8,8 +8,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,7 +33,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -51,16 +48,19 @@ import studio.kernel.Lexicon
 import studio.script.model.words.P59Words
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Icon
-import studio.ui.kit.components.LocalHapticPlayer
 import studio.ui.kit.components.Text
 import studio.ui.kit.icons.Icons
 
-/** What the empty strip asks for, what a thing is called, and what one cut of it looks like. The words describe, no more. */
+/**
+ * What the empty strip asks for, what a thing is called, and what one cut of it looks like. The words describe, no more.
+ * [wide] is the width of a cut in its own heights: a word takes more room than a letter.
+ */
 @Immutable
 public class PairLooks<T : Any>(
     internal val invite: String,
     internal val name: (T) -> String,
     internal val look: (Cut<T>) -> String,
+    internal val wide: (Cut<T>) -> Float = { ALIKE },
     internal val lay: (T) -> Laid = { Laid() },
 ) {
     internal fun says(
@@ -70,6 +70,20 @@ public class PairLooks<T : Any>(
         val (first, second) = listOf(false, true).map { look(Cut(id, it)).trimEnd('.', '।') }
         return lex.text(P59Words.PAIR, "name" to name(id), "first" to first, "second" to second)
     }
+
+    /** How high the first cut is, so that neither is higher than [high] or wider than [broad]. The second is [tall] times as high. */
+    internal fun height(
+        id: T,
+        tall: Float,
+        high: Int,
+        broad: Int,
+    ): Float = minOf(height(Cut(id, false), high, broad), height(Cut(id, true), high, broad) / tall)
+
+    internal fun height(
+        cut: Cut<T>,
+        high: Int,
+        broad: Int,
+    ): Float = minOf(high.toFloat(), broad / wide(cut))
 }
 
 /**
@@ -99,7 +113,7 @@ public fun <T : Any> PairStripView(
             Arrangement.spacedBy(PAD.dp),
             Alignment.CenterVertically,
         ) {
-            if (open != null) card(open.id, words, takeOff) { openCut(open, words.name(open.id), cut) }
+            if (open != null) card(open.id, words, takeOff) { openCut(open, words, cut) }
             if (open == null && strip.pairs.isEmpty()) {
                 slot()
                 slot()
@@ -111,7 +125,7 @@ public fun <T : Any> PairStripView(
                         val says = words.says(id, Studio.lexicon)
                         Box(
                             Modifier.held(says) { held = if (it) id else null }.padding(BETWEEN.dp),
-                        ) { both(id, cut) }
+                        ) { both(id, words, cut) }
                     }
                 }
             }
@@ -145,10 +159,10 @@ private fun <T : Any> card(
 @Composable
 private fun <T : Any> openCut(
     open: Cut<T>,
-    name: String,
+    words: PairLooks<T>,
     cut: @Composable (Cut<T>, Modifier) -> Unit,
 ) {
-    val waiting = Studio.lexicon.text(P59Words.WAITING, "name" to name)
+    val waiting = Studio.lexicon.text(P59Words.WAITING, "name" to words.name(open.id))
     Row(
         Modifier
             .semantics(mergeDescendants = true) {
@@ -156,9 +170,10 @@ private fun <T : Any> openCut(
                 liveRegion = LiveRegionMode.Polite
             }.padding(BETWEEN.dp),
         Arrangement.spacedBy(BETWEEN.dp),
+        Alignment.CenterVertically,
     ) {
         if (open.second) slot()
-        cut(open, Modifier.height(LOW.dp))
+        cut(open, Modifier.height(words.height(open, LOW, BROAD).dp))
         if (!open.second) slot()
     }
 }
@@ -178,51 +193,20 @@ private fun slot() {
     Box(Modifier.size(SLOT.dp, LOW.dp).drawBehind { drawRect(pen, style = dashes) })
 }
 
+/** Both at one scale. The taller one fills the strip, so its cards are all as high; only a word is lower, or it would push them away. */
 @Composable
 private fun <T : Any> both(
-    id: T,
-    cut: @Composable (Cut<T>, Modifier) -> Unit,
-) {
-    val size = Modifier.height(LOW.dp)
-    CutPair(false, first = { cut(Cut(id, false), size) }, second = { cut(Cut(id, true), size) })
-}
-
-/** The pair above the hand that holds it. The two cuts slide together before the player's eyes; without motion they lie there at once. */
-@Composable
-internal fun <T : Any> BoxScope.pairStage(
     id: T,
     words: PairLooks<T>,
     cut: @Composable (Cut<T>, Modifier) -> Unit,
 ) {
-    val still = Studio.reduceMotion
-    var laid by remember(id) { mutableStateOf(still) }
-    val haptics = LocalHapticPlayer.current
-    val tick = Studio.haptics.tick
-    LaunchedEffect(id) {
-        laid = true
-        haptics?.invoke(tick)
-    }
-    Column(
-        Modifier
-            .align(Alignment.TopCenter)
-            .layout { stage, limits ->
-                val placed = stage.measure(limits.copy(minWidth = NOTHING, minHeight = NOTHING))
-                layout(placed.width, NOTHING) { placed.place(NOTHING, -placed.height - PAD.dp.roundToPx()) }
-            }.background(Studio.colors.surface3, Studio.shapes.card)
-            .padding(STAGE.dp),
-        Arrangement.spacedBy(PAD.dp),
-        Alignment.CenterHorizontally,
-    ) {
-        val lie = words.lay(id)
-        CutPair(
-            laid,
-            Modifier.background(Studio.colors.paper).padding(GROUND.dp),
-            lie,
-            { cut(Cut(id, false), Modifier.height(LARGE.dp)) },
-            { cut(Cut(id, true), Modifier.height((LARGE * lie.height).dp)) },
-        )
-        Text(words.name(id), style = Studio.type.meta, color = Studio.colors.onSurfaceHigh)
-    }
+    val tall = words.lay(id).height
+    val first = words.height(id, tall, LOW, BROAD)
+    CutPair(
+        false,
+        first = { cut(Cut(id, false), Modifier.height(first.dp)) },
+        second = { cut(Cut(id, true), Modifier.height((first * tall).dp)) },
+    )
 }
 
 /** A finger holds the pair as long as it stays; a short tap, or a tap of the screen reader, holds it for a moment. */
@@ -275,15 +259,12 @@ private const val NOTHING = 0
 private const val PAD = 8
 private const val BETWEEN = 4
 private const val LOW = 56
+private const val BROAD = 72
+private const val ALIKE = 1f
 private const val CARD = 64
 
 /** An empty strip is as high as a full one, so nothing around it moves. */
 private const val STRIP = 72
-private const val LARGE = 150
-
-/** Paper around the pair, so that a cut that is turned does not reach over the edge. */
-private const val GROUND = 16
-private const val STAGE = 12
 private const val SLOT = 40
 private const val INVITE = 200
 private const val TOUCH = 48

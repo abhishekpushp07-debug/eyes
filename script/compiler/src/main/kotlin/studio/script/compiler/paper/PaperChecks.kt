@@ -11,7 +11,7 @@ import studio.script.model.story.TornEdge
 /** What a sheet cannot know about itself: whether the other sheets of its episode leave the question fair. */
 internal object PaperChecks {
     fun problems(records: List<PaperRecord>): List<Problem> =
-        looks(records) + names(records) + letters(records) + tears(records) + envelopes(records)
+        looks(records) + names(records) + letters(records) + tears(records) + envelopes(records) + words(records)
 
     /** Whoever hears the page has only the words, so they must differ and agree exactly as the values do. */
     private fun looks(records: List<PaperRecord>): List<Problem> {
@@ -92,6 +92,46 @@ internal object PaperChecks {
         }
     }
 
+    /** Whoever hears a picture has only the words that were written down for it. What the light finds is not among them. */
+    private fun words(records: List<PaperRecord>): List<Problem> =
+        records.mapNotNull { record ->
+            val sheet = record.sheet
+            val written = sheet.words
+            val found =
+                sheet.relief
+                    ?.dents
+                    .orEmpty()
+                    .map { it.text } +
+                    sheet.layers
+                        ?.layers
+                        .orEmpty()
+                        .map { it.text }
+            val early = found.firstOrNull { it saidIn written.orEmpty() }
+            when {
+                record.page.isNotEmpty() -> {
+                    "its page has its words, no others beside them".takeIf { written != null }
+                }
+
+                written == null -> {
+                    UNWRITTEN.takeIf {
+                        sheet !=
+                            PaperSheet(
+                                size = sheet.size,
+                                envelope = sheet.envelope,
+                            )
+                    }
+                }
+
+                else -> {
+                    early?.let { "its words say \"$it\", which is for the light to find" }
+                }
+            }?.let(record::wrong)
+        }
+
+    private infix fun String.saidIn(words: String): Boolean =
+        " ${Fold.normalize(this)} " in " ${Fold.normalize(words)} "
+
+    private const val UNWRITTEN = "it is a picture. Write down in `words` what stands on it, for whoever hears it"
     private const val ONE = 1
     private const val SLIP = 0.005
     private const val SLIPS = 20 // A tenth of the edge to either side.

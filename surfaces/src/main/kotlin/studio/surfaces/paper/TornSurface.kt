@@ -1,22 +1,17 @@
 package studio.surfaces.paper
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -30,9 +25,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
@@ -40,6 +33,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.compose.ui.zIndex
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import studio.script.model.ir.Target
 import studio.script.model.story.TornEdge
@@ -47,9 +41,13 @@ import studio.script.model.words.P59Words
 import studio.surfaces.answer.answerAction
 import studio.surfaces.answer.answerBar
 import studio.ui.kit.Studio
+import studio.ui.kit.a11y.liveRegion
+import studio.ui.kit.a11y.say
 import studio.ui.kit.components.LocalHapticPlayer
+import kotlin.math.abs
 
 /** The piece on the table and where it lies when the page opens. */
+@Immutable
 internal class TornOpening(
     val piece: String? = null,
     val pose: TornPose = TornPose.DROPPED,
@@ -66,7 +64,7 @@ internal fun PaperDesk.tornSurface(
     val hand = remember(key) { TornHand() }
     val scope = rememberCoroutineScope()
     val time = if (Studio.reduceMotion) NOW else SETTLE_MS
-    val pieces = question.others.map { drawn(it) }
+    val pieces = question.others.map { drawn(it) }.toImmutableList()
     val loose = pieces.firstOrNull { it.sheet.file.value == chosen }
     paperTable {
         if (loose == null) {
@@ -99,6 +97,10 @@ internal fun PaperDesk.tornSurface(
     }
 }
 
+/** The button that laid the piece goes away with the touch. How it lies is said wherever the reader stands then. */
+@Composable
+private fun told(state: String) = Box(Modifier.say(state).liveRegion(polite = true).size(DOT.dp))
+
 /** The two pieces share one scale, so that a tear of the same length looks the same. */
 @Composable
 private fun ColumnScope.pair(
@@ -121,19 +123,18 @@ private fun ColumnScope.pair(
         table.moves(scope.launch { if (table.closes(move)) haptics?.invoke(tick) })
     }
     LaunchedEffect(hand) { hand.aside.go(time) }
-    val level = table.held.level
     BoxWithConstraints(
         Modifier.weight(UNIT).fillMaxWidth().zIndex(hand.height),
-        if (level) Alignment.TopCenter else Alignment.CenterStart,
+        if (table.held.level) Alignment.TopCenter else Alignment.CenterStart,
     ) {
         val length = table.held.length(DpSize(maxWidth, maxHeight), table.loose)
         val (px, near) = with(LocalDensity.current) { length.toPx() to REACH.dp.toPx() }
 
         fun letGo() = hands { hand.rest { release(near / px, time) } }
-        val start = if (level) START.dp else (maxWidth - length * table.whole) * MIDDLE
+        val start = if (table.held.level) START.dp else (maxWidth - length * table.whole) * MIDDLE
         val side = Modifier.along(table.held, start + length * table.place(table.held)).then(hand.aside.beside())
         held.cut(table.held, length, image, side)
-        val state = lex.text(table.word())
+        val state = table.says(near / px)
         loose.cut(
             table.loose,
             length,
@@ -147,6 +148,7 @@ private fun ColumnScope.pair(
                 .tornHands(table, px, hand) { reach -> hands { release(reach, time) } }
                 .semantics { stateDescription = state },
         )
+        told(state)
     }
     if (table.lies) {
         answerBar(loose.title, lex.text(P59Words.THIS_PIECE), body, submit)
@@ -173,10 +175,23 @@ private fun TornPiece.length(
     }
 }
 
-private fun TornTable.word(): String =
+/** Read at every step of the finger. Only another word is drawn and said anew. */
+@Composable
+private fun TornTable.says(reach: Float): String {
+    val now by remember(this, reach) { derivedStateOf { word(reach) } }
+    return Studio.lexicon.text(now)
+}
+
+/**
+ * Where the light is says something of a piece that lies straight and in its place. A piece that lies otherwise lets light through
+ * for that alone, the true half as well as a strange one, and then the words tell how it lies. [reach] is how far a hand may miss.
+ */
+private fun TornTable.word(reach: Float): String =
     when {
         !lies -> P59Words.PIECE_APART
         light == TornLight.NONE -> P59Words.EDGES_MEET
+        crooked -> P59Words.PIECE_CROOKED
+        abs(pose.slip) > reach -> P59Words.PIECE_ASIDE
         light == TornLight.MIDDLE -> P59Words.LIGHT_MIDDLE
         light == TornLight.START -> if (loose.level) P59Words.LIGHT_LEFT else P59Words.LIGHT_TOP
         else -> if (loose.level) P59Words.LIGHT_RIGHT else P59Words.LIGHT_BOTTOM
@@ -191,7 +206,7 @@ private fun DrawnPaper.cut(
 ) {
     val across = length * piece.depth
     val box = if (piece.level) DpSize(length, across) else DpSize(across, length)
-    val name = title
+    val name = says
     tornPiece(piece, modifier.semantics { contentDescription = name }.size(box)) { Face(image, Modifier.fillMaxSize()) }
 }
 
@@ -203,3 +218,4 @@ private const val AIR = 0.12f
 private const val HELD = 260
 private const val NOW = 0
 private const val SETTLE_MS = 180
+private const val DOT = 4

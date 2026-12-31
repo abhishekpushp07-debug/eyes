@@ -46,7 +46,7 @@ internal class PairStripTest {
             Words.of("hi-Latn").text(P59Words.SAME_LETTER),
             { "Tail of the $it" },
             { "It hooks." },
-        ) { Laid(turn = -8f) }
+        ) { Laid(lean = -8f) }
 
     @Test
     fun eitherPageMayComeFirst() {

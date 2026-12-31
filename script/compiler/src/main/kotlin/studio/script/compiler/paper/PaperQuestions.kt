@@ -134,7 +134,7 @@ internal class PaperQuestions(
         later: PaperRecord?,
         machine: Boolean,
     ): String? {
-        val claim = answer?.claim?.takeIf { it == PaperGround.SAME || it == PaperGround.APART }
+        val claim = answer?.claim?.takeIf { it == PaperTable.SAME || it == PaperTable.APART }
         if (claim == null || earlier == null || later == null || earlier === later) {
             return "A hand or a machine is proved on two papers, earlier and later, with same(..) or apart(..)"
         }

@@ -2,8 +2,12 @@ package studio.surfaces.paper
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculateCentroid
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,18 +23,21 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
 import studio.script.model.story.PaperBox
 import studio.ui.kit.Studio
@@ -46,7 +53,7 @@ import kotlin.math.roundToInt
 internal fun PaperDesk.sheetView(
     paper: DrawnPaper,
     pose: SheetPose,
-    holes: List<PaperBox>,
+    holes: ImmutableList<PaperBox>,
     modifier: Modifier = Modifier,
     found: (Offset) -> Boolean,
 ) {
@@ -61,7 +68,7 @@ internal fun PaperDesk.sheetView(
             .clipToBounds()
             .background(Studio.colors.surface1)
             .onSizeChanged { pose.lie(it.toSize(), ratio) }
-            .pointerInput(pose) { detectTransformGestures { centre, pan, zoom, _ -> pose.move(centre, pan, zoom) } }
+            .sheetHands(pose)
             .pointerInput(pose) { detectTapGestures { if (!ask(it)) scope.launch { ring.show(it) } } }
             .drawWithContent {
                 drawContent()
@@ -75,19 +82,52 @@ internal fun PaperDesk.sheetView(
             Modifier
                 .wrapContentHeight(Alignment.Top, unbounded = true)
                 .fillMaxWidth()
-                .graphicsLayer {
-                    transformOrigin = TransformOrigin(START, START)
-                    scaleX = pose.scale
-                    scaleY = pose.scale
-                    translationX = pose.at.x
-                    translationY = pose.at.y
-                }.drawWithContent {
+                .brought(pose)
+                .drawWithContent {
                     drawContent()
                     holes.forEach { hole(it, table, shade) }
                 }.aspectRatio(ratio),
         )
     }
 }
+
+/**
+ * Two fingers make the sheet larger and one moves it. Its window may begin at a [corner] of the room that the hands have. A finger
+ * may come down on something that can be touched: detectTransformGestures would let go of the sheet there.
+ */
+internal fun Modifier.sheetHands(
+    pose: SheetPose,
+    corner: () -> Offset = { Offset.Zero },
+): Modifier =
+    pointerInput(pose) {
+        awaitEachGesture {
+            awaitFirstDown(requireUnconsumed = false)
+            var way = Offset.Zero
+            var held = false
+            do {
+                val event = awaitPointerEvent()
+                val pan = event.calculatePan()
+                way += pan
+                held =
+                    held || event.changes.count { it.pressed } > ONE || way.getDistance() > viewConfiguration.touchSlop
+                val centre = event.calculateCentroid(useCurrent = false)
+                if (held && centre.isSpecified) {
+                    pose.move(centre - corner(), pan, event.calculateZoom())
+                    event.changes.forEach { if (it.positionChanged()) it.consume() }
+                }
+            } while (event.changes.any { it.pressed })
+        }
+    }
+
+/** Draws the sheet where the hands have brought it. */
+internal fun Modifier.brought(pose: SheetPose): Modifier =
+    graphicsLayer {
+        transformOrigin = TransformOrigin(START, START)
+        scaleX = pose.scale
+        scaleY = pose.scale
+        translationX = pose.at.x
+        translationY = pose.at.y
+    }
 
 /** One character out of its page, as high as [modifier] makes it and as wide as it is. */
 @Composable
@@ -142,6 +182,7 @@ private class FadingRing {
 /** A finger covers this much on every side of the point it means. */
 internal const val FINGER: Int = 24
 private const val START = 0f
+private const val ONE = 1
 private const val SEEN = 0.8f
 private const val FADE_MS = 700
 private const val RING_LINE = 2

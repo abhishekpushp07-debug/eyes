@@ -32,7 +32,7 @@ internal class PaperWordsTest {
 
     private companion object {
         val BETWEEN = Regex("""[^\p{L}\p{M}\p{N}]+""")
-        val TABLES = setOf("machine", "tear", "fold", "bar", "light", "layers")
+        val TABLES = setOf("machine", "tear", "fold", "bar", "light", "lamp", "layers")
 
         /** A word that a title owns is missing here: checkGenericity keeps it out of every line. */
         val VERDICTS =

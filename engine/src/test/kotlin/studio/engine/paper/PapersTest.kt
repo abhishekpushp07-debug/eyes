@@ -186,14 +186,31 @@ internal class PapersTest {
         val asking = PaperDesk(mapOf("first" to hand("a"), "second" to hand("b")), answers)
         asking.ask("form" to "hand", "earlier" to "first", "later" to "second") { frame ->
             val question = assertNotNull(question(frame))
-            val counts = listOf(2, 3, 4)
-            val owed =
-                listOf("same", "apart", "unwritten").map { word ->
-                    counts.map { question.enough(it, ClaimId(word)) }
-                }
-            assertEquals(listOf(listOf(false, true, true), listOf(false, false, true), listOf(false, true, true)), owed)
+            assertEquals(listOf(3, 4, 3), listOf("same", "apart", "unwritten").map { question.owed(ClaimId(it)) })
         }
-        asked("light dented") { assertTrue(assertNotNull(question(it)).enough(1, null)) }
+        asked("light dented") { assertEquals(1, assertNotNull(question(it)).owed(null)) }
+    }
+
+    /** Two ways to be right with the same word: the shorter one is enough, whichever the writer wrote first. */
+    @Test
+    fun aVerdictWithTwoProofsOwesTheShorterOne() {
+        fun proof(
+            word: String,
+            enough: Int,
+            vararg places: String,
+        ) = Target.Against(ClaimId(word), SetOf(places.map { Target.Hotspot(AssetId("second"), it) }.toSet(), enough))
+        val ways = listOf(proof("same", 3, "tail", "bar", "dot"), proof("same", 2, "gap", "lean"))
+        for (order in listOf(ways, ways.reversed())) {
+            val asking =
+                PaperDesk(
+                    mapOf("first" to hand("a"), "second" to hand("b")),
+                    order + proof("apart", 4, "a", "b", "c", "d"),
+                )
+            asking.ask("form" to "hand", "earlier" to "first", "later" to "second") { frame ->
+                val question = assertNotNull(question(frame))
+                assertEquals(listOf(2, 4), listOf("same", "apart").map { question.owed(ClaimId(it)) }, "$order")
+            }
+        }
     }
 
     @Test

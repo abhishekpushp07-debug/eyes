@@ -8,7 +8,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
 import studio.script.model.story.PaperBox
+import studio.ui.phone.shell.writtenList
 
 /** One place of a trait on its sheet. */
 internal class Spot(
@@ -30,13 +32,17 @@ internal class SheetPose {
     private var window = Size.Zero
     private var ratio = FITS
 
+    /** The eyes rest on the middle of the window, so what lies there stays there when the phone is turned. */
     fun lie(
         window: Size,
         ratio: Float,
     ) {
+        val old = this.window
+        val turned = old.width > START && old.width != window.width
+        val moved = if (turned) window.center - (old.center - at) * (window.width / old.width) else at
         this.window = window
         this.ratio = ratio
-        keep(at)
+        keep(moved)
     }
 
     /** What lies between the fingers stays between them. */
@@ -86,9 +92,29 @@ internal class SheetPose {
         at = Offset(kept(to.x, wide, window.width), kept(to.y, wide / ratio, window.height))
     }
 
-    private companion object {
-        const val FITS = 1f
-        const val LARGEST = 5f
+    companion object {
+        private const val FITS = 1f
+        private const val LARGEST = 5f
+
+        /**
+         * A page that was brought closer is still close when he comes back. The window it lay in is kept beside it, so that the
+         * middle stays the middle on a phone that was turned meanwhile.
+         */
+        val Saver =
+            writtenList<SheetPose>({ it.run { listOf(scale, at.x, at.y, window.width, window.height) } }) { kept ->
+                val lay = kept.filterIsInstance<Float>().filter(Float::isFinite)
+                if (lay.size == kept.size && lay.size == LAY) lay.pose() else null
+            }
+        private const val LAY = 5
+
+        private fun List<Float>.pose(): SheetPose {
+            val (scale, x, y, width, height) = this
+            return SheetPose().also {
+                it.scale = scale.coerceIn(FITS, LARGEST)
+                it.at = Offset(x, y)
+                it.window = Size(width.coerceAtLeast(START), height.coerceAtLeast(START))
+            }
+        }
     }
 }
 

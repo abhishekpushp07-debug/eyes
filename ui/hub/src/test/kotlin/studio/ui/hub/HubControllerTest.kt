@@ -30,6 +30,24 @@ internal class HubControllerTest {
             assertEquals(listOf(id, id), opens)
         }
 
+    /** Going on and playing again lie on one page. A second touch opens nothing behind the first. */
+    @Test
+    fun twoWaysIntoATitleShareOneTouch() =
+        runTest {
+            val source = Shelf()
+            val ways = mutableListOf<String>()
+            val hub = HubController(this, source) { ways += "on" }
+            testScheduler.runCurrent()
+            val id = source.item.id
+            hub.open(id) { ways += "again" }
+            hub.open(id)
+            assertEquals(listOf("again"), ways)
+            hub.returned()
+            testScheduler.runCurrent()
+            hub.open(id)
+            assertEquals(listOf("again", "on"), ways)
+        }
+
     @Test
     fun returningWaitsForPendingWritesAndPublishesOneFreshReadBeforeReopening() =
         runTest {

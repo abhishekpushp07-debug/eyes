@@ -5,14 +5,16 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import studio.engine.paper.Papers
 import studio.script.model.ir.Target
 import studio.script.model.story.PaperBox
 import studio.ui.phone.paper.Cut
 import studio.ui.phone.paper.PairStrip
+import studio.ui.phone.shell.writtenList
 
 /** What lies on the strip, and which place of its page each cut is. It never knows whether two hands are one. */
 @Stable
@@ -29,6 +31,12 @@ internal class HandTable(
     fun trait(cut: Cut<String>): Papers.Trait = traits(cut.second).first { it.id == cut.id }
 
     fun box(cut: Cut<String>): PaperBox = trait(cut).places[places.getValue(cut)]
+
+    /** The width of a cut in its own heights, on [sheets] that are so many times as wide as high. */
+    fun wide(
+        cut: Cut<String>,
+        sheets: List<Float>,
+    ): Float = box(cut).run { width / height }.toFloat() * if (cut.second) sheets.last() else sheets.first()
 
     fun spots(second: Boolean): List<Spot> =
         traits(second).flatMap { trait -> trait.places.mapIndexed { index, box -> Spot(trait.id, index, box) } }
@@ -58,7 +66,11 @@ internal class HandTable(
     }
 
     /** The places always lie on the later paper. */
-    fun proof(): List<Target.Hotspot> = strip.pairs.map { Target.Hotspot(sheets.last().file, it) }
+    fun proof(): ImmutableList<Target.Hotspot> =
+        strip.pairs
+            .map {
+                Target.Hotspot(sheets.last().file, it)
+            }.toImmutableList()
 
     private fun laid(cut: Cut<String>) = strip.tap(cut.id, cut.second)
 
@@ -71,7 +83,7 @@ internal class HandTable(
     }
 
     private fun lay(row: String) {
-        val (page, index, trait) = row.split(' ', limit = ROW)
+        val (page, index, trait) = row.split(' ', limit = ROW).takeIf { it.size == ROW } ?: return
         val second = page.toBoolean()
         spots(second).firstOrNull { it.trait == trait && "${it.index}" == index }?.let { lift(it, second) }
     }
@@ -80,7 +92,9 @@ internal class HandTable(
         private const val ROW = 3
 
         fun saver(question: Papers.Question): Saver<HandTable, *> =
-            listSaver<HandTable, String>({ it.rows() }) { rows -> HandTable(question).apply { rows.forEach(::lay) } }
+            writtenList({ it.rows() }) { rows ->
+                HandTable(question).apply { rows.filterIsInstance<String>().forEach(::lay) }
+            }
     }
 }
 

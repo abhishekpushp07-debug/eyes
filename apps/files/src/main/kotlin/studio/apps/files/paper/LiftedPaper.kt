@@ -11,10 +11,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -129,7 +129,8 @@ private fun ColumnScope.held(
         Box(Modifier.aspectRatio(size.width.toFloat() / size.height).semantics { contentDescription = paper.name }) {
             HeldSheet(lamp, image) { paper.face(it) }
         }
-        Box(Modifier.say(lamp.risen.says(lex)).liveRegion(polite = true).size(DOT.dp))
+        // No place can be touched on this sheet, so after the phone was turned nothing else says what shows through.
+        Box(Modifier.say(lamp.risen.ifEmpty { lamp.shown }.says(lex)).liveRegion(polite = true).size(DOT.dp))
     }
     BackLampSlider(lamp, Modifier.fillMaxWidth())
 }
@@ -146,8 +147,8 @@ private fun word(
         Modifier
             .semantics { selected = on }
             .clickable(role = Role.Button, onClick = press)
-            .heightIn(min = TOUCH.dp)
-            .wrapContentHeight()
+            .sizeIn(minWidth = TOUCH.dp, minHeight = TOUCH.dp)
+            .wrapContentSize()
             .padding(horizontal = SIDE.dp),
         Studio.type.label.copy(color = if (on) colors.accent else colors.onSurfaceMedium),
     )

@@ -138,18 +138,21 @@ internal object PaperSample {
 
     /** A sheet from under the pad: `tools/assets/paper/relief.py` pressed the two lines into it. */
     val pressed: Papers.Question by lazy {
-        val dents =
-            listOf(
-                PaperDent("number", "No 3864", PaperBox(0.1475, 0.2987, 0.5258, 0.15)),
-                PaperDent(
-                    "time",
-                    "at 18:30",
-                    PaperBox(0.3467, 0.5213, 0.4583, 0.1147),
-                    listOf(PaperLight.LEFT, PaperLight.RIGHT),
-                ),
-            )
+        pressed(
+            number,
+            PaperDent(
+                "time",
+                "at 18:30",
+                PaperBox(0.3467, 0.5213, 0.4583, 0.1147),
+                listOf(PaperLight.LEFT, PaperLight.RIGHT),
+            ),
+        )
+    }
+    val number = PaperDent("number", "No 3864", PaperBox(0.1475, 0.2987, 0.5258, 0.15))
+
+    fun pressed(vararg dents: PaperDent): Papers.Question {
         val stills = PaperLight.entries.associateWith { AssetId("pad-${it.name.lowercase()}") }
-        Papers.Question("light", scan("pad", "Pad", PaperRelief(AssetId("pad-heights"), stills, dents)))
+        return Papers.Question("light", scan("pad", "Pad", PaperRelief(AssetId("pad-heights"), stills, dents.toList())))
     }
 
     /** `tools/assets/paper/layers.py` put the three things into it. */
@@ -190,10 +193,11 @@ internal object PaperSample {
     fun desk(
         question: Papers.Question,
         key: String = question.held.file.value,
+        prompt: String = "Which one belongs to it?",
         submit: (Target) -> Unit = {},
     ): PaperDesk =
         PaperDesk(
-            "Which one belongs to it?",
+            prompt,
             key,
             question,
             { picture(it) },

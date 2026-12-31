@@ -1,0 +1,12 @@
+-- a: exit 1 · 254 tests, 14 failed, 0 skipped
+red   | 13 a paper tool without its papers is blank: he stands still for good | aPaperFormWithoutItsPapersIsAnsweredOnTheCard
+red   | 13 two fingers bring the wrong place closer | whatTheFingersBringCloserIsWhatTheyTouch
+GREEN | 13 the table goes while the story shows no question | allSixFormsAreAnsweredInARowAndTheCoachStaysSilent
+red   | 13 an answer that comes too late is given to the next question | aYesThatComesTooLateIsSaidToNobody
+red   | 13 after Back his ring is gone | theNewScreenShowsTheRingButStillRequiresConfirmation
+red   | 17 a trembling finger draws the lamp and finds nothing | aFingerThatTremblesStillFindsTheMark
+red   | 17 the reader is not told which mark is chosen | theChosenMarkIsToldAsChosen
+red   | 17 after Back the lamp hangs between two stills | aLampLeftBetweenTwoStillsComesBackAtAStop
+red   | 17 a mark out of the light is still an answer | bothRoadsOfferTheSamePlacesAtTheSameStops
+   also red: aFingerFindsAPlaceWhereItIsSeen ofTwoPlacesOverOneAnotherTheSmallerIsMeant theAnswerOverTwoPagesIsWithinReachOnASmallPhone theChosenPlaceStaysChosenUntilItIsUsed theReaderHasTheSameWordsAndActionsOnALargerPage theRubbedOutLineIsBroughtCloser
+DONE

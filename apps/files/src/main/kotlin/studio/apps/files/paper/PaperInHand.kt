@@ -59,7 +59,7 @@ internal fun EpisodePack.LiftableImage(
     images: ImageSlot,
 ) = Liftable(file.id.value, { inHand(file, asset, images) }) { lift ->
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        images.Whole(asset, file.details.name, Modifier.weight(FILL).fillMaxWidth())
+        images.Whole(asset, told(file), Modifier.weight(FILL).fillMaxWidth())
         LiftWord { lift(FIRST) }
     }
 }
@@ -71,12 +71,16 @@ private fun EpisodePack.inHand(
 ): PaperInHand {
     val record = PAPERS.of(this)?.get(file.id)
     return PaperInHand(
-        file.details.name,
+        told(file),
         asset.shape(),
         record?.relief,
         record?.layers,
     ) { images.Whole(asset, null, it) }
 }
+
+/** A picture for whoever hears it: its name, and what every eye reads on it. */
+private fun EpisodePack.told(file: FileDef): String =
+    listOfNotNull(file.details.name, PAPERS.of(this)?.get(file.id)?.words).joinToString(". ")
 
 @Composable
 private fun ImageSlot.Whole(

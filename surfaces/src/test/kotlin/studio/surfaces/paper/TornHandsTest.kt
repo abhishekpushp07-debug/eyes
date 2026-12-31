@@ -66,13 +66,14 @@ internal class TornHandsTest {
         for ((name, meets) in listOf("near" to true, "far" to false)) {
             play(PaperSample.torn, name) {
                 assertFalse(says(USE))
-                // Straight up against the held piece: it lies there, a little beside its place, and light comes through.
+                // Straight up against the held piece: it lies there, a little beside its place, and that is told first.
                 drag(piece().center, Offset(0f, -160f))
                 assertTrue(says(USE))
-                assertTrue("Light shows" in state(), state())
+                assertTrue("moved along the tear" in state(), state())
                 drag(piece().center, Offset(-22f, 24f))
                 drag(piece().center, Offset(3f, -40f))
                 assertEquals(meets, "The edges meet" in state(), "$name: ${state()}")
+                assertEquals(!meets, "Light shows" in state(), "$name: ${state()}")
                 assertTrue(says(USE))
             }
         }
@@ -108,9 +109,11 @@ internal class TornHandsTest {
             advance(LONG)
             drag(piece().center, Offset(70f, 0f))
             turn(35f)
+            val (top, foot) = ends()
+            assertTrue(foot < top - 20f, "Top at $top, foot at $foot")
             drag(piece().center, Offset(-120f, 0f))
             assertTrue(says(USE))
-            assertTrue("top" in state(), state())
+            assertTrue("crooked" in state(), state())
         }
 
     @Test
@@ -229,6 +232,19 @@ internal class TornHandsTest {
         }
 
     private fun SpokenScreen.piece(): Rect = loose().boundsInRoot
+
+    /** How far to the right the uppermost and the lowest point of the loose piece are drawn. */
+    private fun SpokenScreen.ends(): List<Float> {
+        val (piece, held) = piece() to held()
+        val glass = drawn()
+        val bare = glass.getPixel(1, held.center.y.toInt())
+        val rows =
+            (piece.top.toInt() until piece.bottom.toInt()).mapNotNull { y ->
+                val ink = (held.right.toInt() + 1 until glass.width).filter { glass.getPixel(it, y) != bare }
+                ink.takeIf { it.isNotEmpty() }?.average()?.toFloat()
+            }
+        return listOf(rows.first(), rows.last())
+    }
 
     private fun SpokenScreen.held(): Rect = nodes().single { "Upper half" in it.description }.boundsInRoot
 

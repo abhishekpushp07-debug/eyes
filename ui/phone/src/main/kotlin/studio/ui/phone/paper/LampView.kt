@@ -16,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,7 +63,7 @@ public val LocalHandTilt: ProvidableCompositionLocal<HandTilt?> = staticComposit
 
 /**
  * A sheet and the lamp over it. One finger anywhere drags the lamp, two fingers zoom and pan. [free] says that [page] draws
- * every place of the lamp; without it the lamp rests at its four stops only.
+ * every place of the lamp alike; without it a finger leaves the lamp at one of its four stops.
  */
 @Composable
 public fun LampView(
@@ -75,6 +76,7 @@ public fun LampView(
     val scope = rememberCoroutineScope()
     val motion = if (Studio.reduceMotion) null else Studio.motion.pinDrop.spec
     val lex = Studio.lexicon
+    val near = rememberSaveable(lamp, saver = Nearness.Saver) { Nearness() }
     LaunchedEffect(lamp, free) {
         if (free == lamp.free) return@LaunchedEffect
         lamp.free = free
@@ -83,7 +85,7 @@ public fun LampView(
     }
     // Whoever hears the page would hear another one at every turn of the wrist. For them the lamp goes where it is sent and stays.
     val steady = Studio.reduceMotion || pageHeard()
-    tilted(lamp, LocalHandTilt.current.takeIf { free && !steady })
+    tilted(lamp, LocalHandTilt.current.takeIf { !steady })
 
     fun go(stop: PaperLight?) {
         scope.launch { lamp.go(stop, motion) }
@@ -93,8 +95,7 @@ public fun LampView(
             val ratio = sheet.size.width.toFloat() / sheet.size.height
             val width = minOf(maxWidth, maxHeight * ratio)
             val stage = IntSize(constraints.maxWidth, constraints.maxHeight)
-            val zoom =
-                remember(stage, ratio) { ZoomState(IntSize((stage.height * ratio).toInt(), stage.height), stage) }
+            val zoom = remember(near, stage, ratio) { near.on(stage, ratio) }
             val said = listOf(lex.text(lamp.rest.word()), sheet.says(lamp.rest)).filter(String::isNotBlank)
             Box(Modifier.say(said.joinToString(". ")).liveRegion(polite = true).size(DOT.dp))
             Box(

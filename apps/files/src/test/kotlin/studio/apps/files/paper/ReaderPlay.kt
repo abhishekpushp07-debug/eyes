@@ -19,6 +19,7 @@ import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
 import studio.ui.testkit.ShotConfig
 import studio.ui.testkit.ViewFrames
+import studio.ui.testkit.audit.readAloud
 import kotlin.test.assertTrue
 
 /** A phone on which only a screen reader plays: it hears every word that is on the glass and presses by name. */
@@ -59,6 +60,9 @@ internal class ReaderPlay(
         }
         spoken()
     }
+
+    /** What the phone's own reader is told. */
+    fun heard(): List<String> = nodes().let { view.readAloud() }
 
     fun spoken(): List<String> = nodes().map { it.words().joinToString() }.filter(String::isNotEmpty)
 

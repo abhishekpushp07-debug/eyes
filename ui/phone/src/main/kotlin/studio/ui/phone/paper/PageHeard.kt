@@ -11,7 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 
 /** Whether a screen reader reads this page to somebody now. It can be turned on and off while a sheet is in the hand. */
 @Composable
-internal fun pageHeard(): Boolean {
+public fun pageHeard(): Boolean {
     val manager = LocalContext.current.getSystemService(AccessibilityManager::class.java) ?: return false
     var on by remember(manager) { mutableStateOf(manager.isTouchExplorationEnabled) }
     DisposableEffect(manager) {

@@ -29,6 +29,13 @@ internal class CompareFormsTest {
     @Test
     fun aFormThatNobodyDrawsIsAnsweredOnTheCard() =
         assertTrue(CARD in asked("unheard of") { session, card -> ComparePlugin(session, card) })
+
+    /** The question asks about a paper that the player does not have, or one that lacks what this form shows. */
+    @Test
+    fun aPaperFormWithoutItsPapersIsAnsweredOnTheCard() =
+        PaperTable.FORMS.forEach { form ->
+            assertTrue(form, CARD in asked(form) { session, card -> ComparePlugin(session, card) })
+        }
 }
 
 /** What the screen says when a comparison is asked in this [form]. */
@@ -44,7 +51,8 @@ internal fun asked(
         said
     }
 
-private object Card : SurfacePlugin {
+/** Says that it has been called. One that throws only stops the screen, and the test would look at the last good one. */
+internal object Card : SurfacePlugin {
     override val kind = "compare"
 
     @Composable

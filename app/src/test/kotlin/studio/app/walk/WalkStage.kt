@@ -106,7 +106,8 @@ internal class WalkStage(
         while (player.host.state.value !is RootState.InTitle) {
             val before = player.host.detail.value
             val name = installed.manifest.name
-            glass.press(glass.await("the way into the title") { button("Play") ?: button("Continue") ?: button(name) })
+            val ways = listOf("Play", "Continue", "Play again", name)
+            glass.press(glass.await("the way into the title") { ways.firstNotNullOfOrNull { button(it) } })
             player.advanceUntil("the next page") {
                 player.host.state.value is RootState.InTitle ||
                     player.host.detail.value != before

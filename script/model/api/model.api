@@ -8722,8 +8722,8 @@ public final class studio/script/model/story/PaperRelief$Companion {
 
 public final class studio/script/model/story/PaperSheet {
 	public static final field Companion Lstudio/script/model/story/PaperSheet$Companion;
-	public fun <init> (Lstudio/script/model/story/PaperSize;Ljava/util/Collection;Lstudio/script/model/story/TypeHabits;Lstudio/script/model/story/PaperRelief;Lstudio/script/model/story/PaperLayers;Lstudio/script/model/story/TornEdge;Lstudio/script/model/story/PaperFolds;Z)V
-	public synthetic fun <init> (Lstudio/script/model/story/PaperSize;Ljava/util/Collection;Lstudio/script/model/story/TypeHabits;Lstudio/script/model/story/PaperRelief;Lstudio/script/model/story/PaperLayers;Lstudio/script/model/story/TornEdge;Lstudio/script/model/story/PaperFolds;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Lstudio/script/model/story/PaperSize;Ljava/util/Collection;Lstudio/script/model/story/TypeHabits;Lstudio/script/model/story/PaperRelief;Lstudio/script/model/story/PaperLayers;Lstudio/script/model/story/TornEdge;Lstudio/script/model/story/PaperFolds;ZLjava/lang/String;)V
+	public synthetic fun <init> (Lstudio/script/model/story/PaperSize;Ljava/util/Collection;Lstudio/script/model/story/TypeHabits;Lstudio/script/model/story/PaperRelief;Lstudio/script/model/story/PaperLayers;Lstudio/script/model/story/TornEdge;Lstudio/script/model/story/PaperFolds;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstudio/script/model/story/PaperSize;
 	public final fun component2 ()Ljava/util/List;
 	public final fun component3 ()Lstudio/script/model/story/TypeHabits;
@@ -8732,6 +8732,7 @@ public final class studio/script/model/story/PaperSheet {
 	public final fun component6 ()Lstudio/script/model/story/TornEdge;
 	public final fun component7 ()Lstudio/script/model/story/PaperFolds;
 	public final fun component8 ()Z
+	public final fun component9 ()Ljava/lang/String;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun fault ()Lstudio/script/model/story/PaperSheet$Part;
 	public final fun getEnvelope ()Z
@@ -8742,6 +8743,7 @@ public final class studio/script/model/story/PaperSheet {
 	public final fun getRelief ()Lstudio/script/model/story/PaperRelief;
 	public final fun getSize ()Lstudio/script/model/story/PaperSize;
 	public final fun getTorn ()Lstudio/script/model/story/TornEdge;
+	public final fun getWords ()Ljava/lang/String;
 	public fun hashCode ()I
 	public final fun shared (Lstudio/script/model/story/PaperSheet;)Ljava/util/Map;
 	public fun toString ()Ljava/lang/String;
@@ -8770,6 +8772,7 @@ public final class studio/script/model/story/PaperSheet$Part : java/lang/Enum {
 	public static final field RELIEF Lstudio/script/model/story/PaperSheet$Part;
 	public static final field SIZE Lstudio/script/model/story/PaperSheet$Part;
 	public static final field TORN Lstudio/script/model/story/PaperSheet$Part;
+	public static final field WORDS Lstudio/script/model/story/PaperSheet$Part;
 	public static fun getEntries ()Lkotlin/enums/EnumEntries;
 	public static fun valueOf (Ljava/lang/String;)Lstudio/script/model/story/PaperSheet$Part;
 	public static fun values ()[Lstudio/script/model/story/PaperSheet$Part;
@@ -8811,7 +8814,9 @@ public final class studio/script/model/story/PaperSize$Companion {
 public final class studio/script/model/story/PaperTable {
 	public static final field INSTANCE Lstudio/script/model/story/PaperTable;
 	public static final field NAME Ljava/lang/String;
+	public final fun getAPART-o6sfVKc ()Ljava/lang/String;
 	public final fun getFORMS ()Ljava/util/Set;
+	public final fun getSAME-o6sfVKc ()Ljava/lang/String;
 	public final fun read (Lkotlinx/serialization/json/JsonObject;)Ljava/util/Map;
 	public final fun sheet (Lkotlinx/serialization/json/JsonObject;)Lstudio/script/model/story/PaperSheet;
 }

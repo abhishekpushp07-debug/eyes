@@ -14,6 +14,8 @@ Review a new subpackage separately before opting it in.
   into immutable storage and never expose a mutable backing object.
 - `FloorPlan`, `PlanPoint` and the parts of `FieldBrief` are in by name, class by class:
   the pack makes them once, and nobody holds the lists inside them.
+- `PaperBox`, `PaperFolds`, `PaperRelief`, `PaperSize`, `TornEdge`, `TypeHabits` and `Papers.Sheet` are in by name too: the pack
+  or the engine makes them once for a question, and nobody holds the lists inside them.
 - Keep mutable services outside these packages. Publish a new value for each
   change so that equality and the rendered result stay in sync.
 

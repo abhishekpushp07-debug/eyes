@@ -58,7 +58,9 @@ internal fun CompareImages.zoomableComparison(
                 transform.value = transform.value.change(zoom, pan.x / size.width, pan.y / size.height, center)
             }
         }
-    compareSurface(labels, style, tap, frame.onSizeChanged { size = it }.transformable(gestures))
+    // Whole pictures have nowhere to go: one finger on them moves the page they lie on.
+    val hands = Modifier.transformable(gestures, canPan = { transform.value.scale > ONE })
+    compareSurface(labels, style, tap, frame.onSizeChanged { size = it }.then(hands))
 }
 
 internal fun SharedTransform.change(

@@ -41,12 +41,13 @@ internal class LayerSurfaceTest {
     fun aPlaceAnswersFromHalfStrengthOnAndNotBefore() =
         play {
             val halves = mapOf(24 to emptyList(), 25 to listOf(wheel), 57 to listOf(wheel), 58 to listOf(wheel, note))
-            for ((strength, places) in halves + mapOf(79 to listOf(wheel, note), 80 to listOf(wheel, note, line))) {
+            // The largest place lies at the bottom, so that a smaller one can always be touched.
+            for ((strength, places) in halves + mapOf(79 to listOf(wheel, note), 80 to listOf(wheel, line, note))) {
                 lamp(strength)
                 assertEquals("$strength per cent", places, places())
             }
             nodes().last { it.clickable && it.description == note }.activate()
-            pick("Use this place")
+            pick("Use this mark")
             assertEquals(listOf(Target.Hotspot(AssetId("slip"), "note")), sent)
             lamp(50)
             assertEquals(listOf(wheel), places())
@@ -82,7 +83,7 @@ internal class LayerSurfaceTest {
             open = true
             assertEquals(listOf(wheel, note), places())
             assertEquals("", spoken())
-            pick("Use this place")
+            pick("Use this mark")
             assertEquals(listOf(Target.Hotspot(AssetId("slip"), "note")), sent)
         }
     }

@@ -100,7 +100,7 @@ internal class PaperFixture(
             },
             { it.state },
         )
-    private val owner = time.director
+    val owner = time.director
 
     init {
         owner.intent(Intent.SetPace(Pace.INSTANT))
