@@ -27,6 +27,8 @@ import androidx.lifecycle.LifecycleRegistry
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
+import studio.ui.phone.glass.GlassWindow
 import studio.ui.phone.glass.LocalGlass
 import studio.ui.phone.settleShell
 import studio.ui.phone.shell.homePill
@@ -43,6 +45,7 @@ internal class LastTouchTest {
     private val pressed = mutableListOf<String>()
     private val focus = FocusRequester()
     private var open by mutableStateOf(false)
+    private var viewer by mutableStateOf(false)
 
     /** From above: the way to the newest line, a page that takes keys, and the pill of the phone. */
     @Composable
@@ -69,6 +72,17 @@ internal class LastTouchTest {
         if (open) {
             LocalGlass.current?.Covered {}
             BackHandler { pressed.add("picture") }
+        }
+        if (viewer) {
+            LocalGlass.current?.Tells()
+            GlassWindow({ viewer = false }) {
+                Box(
+                    Modifier.fillMaxSize().clickable {
+                        pressed.add("close")
+                        viewer = false
+                    },
+                )
+            }
         }
     }
 
@@ -172,5 +186,28 @@ internal class LastTouchTest {
         }) { view, _ ->
             view.back()
             assertEquals(listOf("picture"), pressed)
+        }
+
+    /** A photo has a window of its own. A finger closes it as ever, however long he looks at it, and then he has his time. */
+    @Test
+    fun aFingerClosesThePictureAndTheLastLinesBeginAnew() =
+        lastSeconds({ page() }, {
+            begun(it)
+            viewer = true
+        }) { view, time ->
+            time.advance(60_000L)
+            assertNull(time.director.state.value.director.ending)
+            val window = checkNotNull(ShadowDialog.getLatestDialog()?.window).decorView
+            val down = SystemClock.uptimeMillis()
+            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+                window.dispatchTouchEvent(MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, 150f, 300f, 0))
+                view.settleShell(1)
+            }
+            view.settleShell()
+            assertEquals(listOf("close"), pressed)
+            time.advance(1_900L)
+            assertNull(time.director.state.value.director.ending)
+            time.advance(200L)
+            assertNotNull(time.director.state.value.director.ending)
         }
 }

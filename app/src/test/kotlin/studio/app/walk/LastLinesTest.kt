@@ -60,7 +60,9 @@ internal class LastLinesTest : WalkCase() {
                     if (stage.player.state.committedInputs < plan.beats.size) return stage.glass.pause(ms)
                     repeat((ms / FRAME).toInt()) {
                         stage.glass.pause(FRAME)
-                        if (lastSeconds() && ++frames == HALF_A_SECOND) look(stage)
+                        if (!lastSeconds() || ++frames != HALF_A_SECOND) return@repeat
+                        stage.glass.picture("last seconds")
+                        look(stage)
                     }
                 }
             }

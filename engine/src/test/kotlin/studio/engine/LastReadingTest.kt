@@ -108,6 +108,20 @@ internal class LastReadingTest {
         assertEquals(slowly(SHORT + SHORT), stays(evening(said(LONG), mine, then)))
     }
 
+    /** The phone rests in the middle of an evening. He comes back to the same chat and reads on there, so nothing waits for him. */
+    @Test
+    fun aLockInTheMiddleWaitsForNoReading() =
+        (title to evening(said(LONG), Op.Lock("Later", false), said(SHORT))).sessionClock().use { time ->
+            time.at(Intent.Unlock())
+            time.at(Intent.Focus(chat))
+            val words = "x".repeat(LONG)
+            val state = { time.director.state.value }
+            time.passes({ ((state().last as? Item.Bubble)?.body as? Body.Text)?.text == words })
+            val from = time.nowMs
+            time.passes({ state().director.locked })
+            assertEquals(HOLD_MS, time.nowMs - from)
+        }
+
     /** Something happens in the house. It stands under the message that he still reads. */
     @Test
     fun whatHappensAfterItCountsToo() {
