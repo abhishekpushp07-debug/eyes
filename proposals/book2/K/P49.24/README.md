@@ -4,7 +4,10 @@ From the checkpoint run `bash K/P49.24/run.sh lib build-timing /path/to/referenc
 In a checkout use `proposals/book2/K` for `K`. Supply Bash 4+, sha256sum, awk, JDK 17+
 with java.desktop, existing Kotlin 2.5.0, JUnit 4.13.2 and supporting jars.
 
-The runner verifies eight neighboring sources and P49.14's runner and comparison code.
+Before launching P49.14 the runner verifies eight timing inputs, P49.14's runner,
+DiffSince.kt, DiffSinceTest.kt and the P49.23 Handoff.kt used by that test.
+Run `bash K/P49.24/verification/check-pins.sh` to exercise this boundary without a JVM.
+It checks a clean copy reaches the nested command and each of twelve one-file changes stops before it.
 Use the P49.14 technical reference 5318a2bce38e7d2a08aaed51390d89613e977155.
 After the separate P49.14 tests, four timing tests run in a scratch JVM module. ToolTimingTest contains the timing and budget rules without cross-module imports.
 It checks both profiles at nanosecond boundaries, missing values, an invalid clock and an
