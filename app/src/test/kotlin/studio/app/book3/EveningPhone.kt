@@ -75,7 +75,7 @@ internal class EveningPhone(
         owner.intent(Intent.SetPace(Pace.INSTANT))
     }
 
-    /** From now on she needs her time to answer. */
+    /** From now on she needs her time to write. */
     fun asInLife() = owner.intent(Intent.SetPace(Pace.NORMAL))
 
     /** Answers quietly until the question with this number stands there. */

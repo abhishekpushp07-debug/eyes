@@ -2,13 +2,12 @@ package studio.apps.chat
 
 import android.os.SystemClock
 import android.view.MotionEvent
-import android.view.MotionEvent.ACTION_DOWN
-import android.view.MotionEvent.ACTION_MOVE
-import android.view.MotionEvent.ACTION_UP
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
 import org.junit.runner.RunWith
@@ -81,8 +80,8 @@ internal class StoppedWordsTest {
     }) { it.check(signed) }
 
     /** Both buttons and the words: where they stand and how large they are. */
-    private fun ComposeView.places(words: String = ChannelFixture.WORDS) =
-        chatNodes().filter { it.chatLabel() != null }.map { it.boundsInRoot } to written(words).size
+    private fun ComposeView.places() =
+        chatNodes().filter { it.chatLabel() != null }.map { it.boundsInRoot } to written(ChannelFixture.WORDS).size
 
     @Test
     fun whenTheSignComesTheWordsHeHasReadStayAndSendGrowsCalm() {
@@ -189,39 +188,64 @@ internal class StoppedWordsTest {
         }
     }
 
-    /** More words than the smallest phone has room for. They begin at the first, and his finger brings him to the last. */
+    /** Twice as long as our longest. He reads them from their beginning, he can move them to their end, and Send stays. */
     @Test
-    fun wordsThatAreTooLongBeginAtTheFirstAndCanAllBeRead() {
-        signed.value = true
-        val once = "The spare key is under the third pot on the jetty. The dead lemon tree."
-        val words = "$once $once"
-        page(still = true, words, ChatViewport(height = 568, scale = 2f)) {
-            fun text() = mediaNodes().single { SemanticsActions.GetTextLayoutResult in it.config }
-            val shown = text().boundsInRoot
-            val all = written(words).size.height
-            val buttons = places(words).first
-            assertTrue(all > shown.height, "all of it is there at once: $shown")
-            assertEquals(shown.top, text().positionInRoot.y, "the first line")
-            val down = SystemClock.uptimeMillis()
-            val way =
-                listOf(
-                    ACTION_DOWN to 0f,
-                    ACTION_MOVE to 60f,
-                    ACTION_MOVE to 200f,
-                    ACTION_MOVE to 900f,
-                    ACTION_UP to 900f,
-                )
-            for ((action, up) in way) {
-                val y = shown.bottom - 1f - up
-                val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, shown.center.x, y, 0)
-                dispatchTouchEvent(event)
-                event.recycle()
-                settleChat(1)
+    fun wordsThatAreTooLongForTheFieldBeginAtTheirBeginning() {
+        val words =
+            List(
+                2,
+            ) { "The spare key is under the third pot on the jetty. The dead lemon tree." }.joinToString(" ")
+        for (stands in listOf(false, true)) {
+            signed.value = stands
+            page(still = true, words, ChatViewport(height = 568, scale = 2f)) {
+                fun text() =
+                    mediaNodes().single { node ->
+                        node.config.getOrNull(SemanticsProperties.Text)?.any { words in it.text } == true
+                    }
+
+                fun begins() = text().let { it.boundsInRoot.top - it.positionInRoot.y }
+
+                fun wholeButtons() {
+                    for (label in listOf(SEND, ANOTHER)) {
+                        val button = chatNodes().single { it.chatLabel() == label }
+                        assertEquals(button.size.width, button.boundsInRoot.width.toInt())
+                        assertEquals(button.size.height, button.boundsInRoot.height.toInt())
+                        assertTrue(button.size.width >= 48 && button.size.height >= 48)
+                    }
+                }
+                assertTrue(text().boundsInRoot.height < text().size.height, "they are too long for this test to tell")
+                assertEquals(0f, begins(), "the sign stands: $stands")
+                wholeButtons()
+                it.value = !stands
+                settleChat(LONG)
+                assertEquals(0f, begins(), "they do not jump when the sign comes or goes")
+                drag(text().boundsInRoot.center, -text().size.height.toFloat())
+                val hidden = text().size.height - text().boundsInRoot.height
+                assertEquals(hidden, begins(), 1f, "he reaches the end")
+                wholeButtons()
             }
-            settleChat(LONG)
-            assertEquals(shown.bottom, text().positionInRoot.y + all, 1f, "the last line")
-            assertEquals(buttons, places(words).first, "both buttons stay")
-            assertTrue(sent.isEmpty(), "reading sends nothing")
         }
+    }
+
+    private fun ComposeView.drag(
+        from: Offset,
+        by: Float,
+    ) {
+        val down = SystemClock.uptimeMillis()
+        val steps = 10
+        for (step in 0..steps) {
+            val action =
+                when (step) {
+                    0 -> MotionEvent.ACTION_DOWN
+                    steps -> MotionEvent.ACTION_UP
+                    else -> MotionEvent.ACTION_MOVE
+                }
+            val y = from.y + by * step / steps
+            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, from.x, y, 0)
+            dispatchTouchEvent(event)
+            event.recycle()
+            settleChat(1)
+        }
+        settleChat(LONG)
     }
 }

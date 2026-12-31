@@ -36,7 +36,6 @@ import studio.ui.phone.plugin.isAnonymousNumber
 import studio.ui.phone.plugin.maskedNumber
 
 private const val ICON = 22
-private const val ALL_LINES = 8
 
 /** The question "which way" looks like any message that waits to be sent. [strip] is for words that cannot go out here. */
 @Composable
@@ -78,8 +77,7 @@ internal class TwoButtons(
     another: String?,
     openWays: () -> Unit,
 ) : ComposerActions(send, reduceMotion) {
-    /** He decides about these words, so he reads all of them, and beside two buttons they need more lines. */
-    override val lines: Int = ALL_LINES
+    override val reads: Boolean = true
     override val beside: @Composable () -> Unit = {
         if (another != null) waysButton(another, studioComposerStyle().accent, openWays)
     }
