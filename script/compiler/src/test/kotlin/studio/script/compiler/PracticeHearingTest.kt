@@ -3,6 +3,7 @@ package studio.script.compiler
 import studio.kernel.FlagId
 import studio.script.compiler.ast.Item
 import studio.script.compiler.bind.written
+import studio.script.model.ir.Op
 import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 import studio.script.model.story.Sitting
@@ -72,6 +73,23 @@ internal class PracticeHearingTest {
                 "Nothing to hold her with" to "released",
             )
         assertEquals(rulings.values.toSet(), endings(SECOND, rulings))
+    }
+
+    /** The record counts down to the minute at which the clock on the wall says six, and whoever has not signed goes. */
+    @Test
+    fun theClockOnTheWallAndTheOneInTheRecordAreOne() {
+        val (room, sitting) = sitting(SECOND)
+        val six = room.pack.ops[room.pc("The clock over the door says six")] as Op.Narrate
+        assertEquals(checkNotNull(six.at), checkNotNull(sitting.custody).until)
+        val branches =
+            room.anchors.items
+                .filterIsInstance<Item.BranchOpen>()
+                .associate { it.description to it.expr }
+        val signed = setOf(FlagId("SIGNED"))
+        for (others in listOf("CHAIR", "TALKED").toSet().subsets().map { it.map(::FlagId).toSet() }) {
+            assertEquals(true, branches.getValue("Time").holds(others), "$others: the sergeant opens the door")
+            assertEquals(false, branches.getValue("Time").holds(others + signed), "$others: she has signed")
+        }
     }
 
     /** Three papers of hers and two that the driver speaks through: six ways, and never two of hers. */
