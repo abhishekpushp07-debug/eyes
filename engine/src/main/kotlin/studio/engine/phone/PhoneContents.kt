@@ -75,7 +75,11 @@ internal class PhoneContents(
             else -> false
         }
 
-    private val examined: Boolean by lazy { frame.examination(title, frame.looks) != null }
+    private val examination: Examination? by lazy { frame.examination(title, frame.looks) }
+
+    /** Which time this is that he examines this phone. With its minute: every episode counts its rows from one. */
+    val visit: Phones.Hand?
+        get() = Phones.inHand(frame)?.takeIf { it.phone == phone }?.let { examination?.run { it.copy(at = since) } }
 
     /**
      * Whether it lies open to him for nothing: whatever is on his own phone, and on one he examines only what he has
@@ -83,7 +87,7 @@ internal class PhoneContents(
      */
     fun opens(target: Target): Boolean {
         val thing = target.thing() ?: return false
-        return holds(thing) && (!examined || frame.lookAt(thing) in frame.looks)
+        return holds(thing) && (examination == null || frame.lookAt(thing) in frame.looks)
     }
 
     fun openPapers(): List<FileDef> = files?.files.orEmpty().filter { opens(Target.File(it.id)) }

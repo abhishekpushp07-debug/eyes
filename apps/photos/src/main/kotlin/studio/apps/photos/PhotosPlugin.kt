@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import studio.apps.photos.view.clips
 import studio.apps.photos.view.rememberStoryLinks
+import studio.engine.phone.Phones
 import studio.engine.query.galleries
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
@@ -68,33 +69,42 @@ private class PhotosPlugin(
         val run by remember { session.state.map { it.playback }.distinctUntilChanged() }
             .collectAsState(session.state.value.playback)
         val galleries =
-            remember(run) { session.galleries(title).map { it.phone to Gallery(it, clips) }.flowOn(background) }
-        val (phone, gallery) = galleries.collectAsState(null).value ?: return
-        photosScreen(gallery, seats.of(run, phone).kept(), media.images, rememberStoryLinks(session, host))
+            remember(run) { session.galleries(title).map { it to Gallery(it, clips) }.flowOn(background) }
+        val (view, gallery) = galleries.collectAsState(null).value ?: return
+        photosScreen(
+            gallery,
+            seats.of(run, view.phone, view.visit).kept(),
+            media.images,
+            rememberStoryLinks(session, host),
+        )
     }
 }
 
-/** The settings, the library and an ended app take the whole app away. The picture that lay open comes back by its name. */
+/** The settings, the library and an ended app take the whole app away. The picture and the row come back by their names. */
 @Composable
 private fun Seat.kept(): Seat {
     val saver =
         remember(this) {
-            listSaver<Seat, Any?>({ it.visit.names() }, { names -> also { it.move { visit -> visit.found(names) } } })
+            listSaver<Seat, Any?>({ it.now().names() }, { names -> also { it.move { visit -> visit.found(names) } } })
         }
     return rememberSaveable(this, saver = saver) { this }
 }
 
-/** A visit outlives the screen, but not the playback it belongs to. Each phone in the player's hand keeps its own. */
+/**
+ * A visit outlives the screen, but not the playback it belongs to. Each phone in the player's hand keeps its own, and an
+ * examined one a new one each time: a picture that opens by itself would cost him a minute.
+ */
 internal class Seats {
-    private val seats = mutableMapOf<PhoneId, Seat>()
+    private val seats = mutableMapOf<Pair<PhoneId, Phones.Hand?>, Seat>()
     private var playback: Long? = null
 
     fun of(
         run: Long,
         phone: PhoneId,
+        visit: Phones.Hand? = null,
     ): Seat {
         if (playback != run) seats.clear()
         playback = run
-        return seats.getOrPut(phone, ::Seat)
+        return seats.getOrPut(phone to visit, ::Seat)
     }
 }

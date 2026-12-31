@@ -2,6 +2,7 @@ package studio.engine.query
 
 import kotlinx.collections.immutable.PersistentList
 import studio.engine.phone.PhoneContents
+import studio.engine.phone.Phones
 import studio.engine.phone.phone
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
@@ -26,6 +27,8 @@ public data class GalleryView(
     val albums: PersistentList<Album>,
     /** What was thrown away and is still kept. */
     val bin: PersistentList<Picture>,
+    /** The visit of an examined phone. What lay open in it is not open in the next one. Null on every other phone. */
+    val visit: Phones.Hand? = null,
 ) {
     /** One press of the shutter. A burst has several frames, everything else has one. */
     @Suppress("LongParameterList")

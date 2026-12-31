@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.unit.IntSize
@@ -93,7 +94,9 @@ internal fun pictureDeck(
     val sheet = if (details) detailsSheet(shown, frame, table.links) else null
     OverlayHost(sheet, { details = false }) {
         val ground = Studio.colors.surface0
-        Column(Modifier.fillMaxSize().drawBehind { drawRect(ground, alpha = flight.cover) }) {
+        // The page under it lies there still, and no finger falls through to it.
+        val whole = Modifier.fillMaxSize().pointerInput(Unit) {}
+        Column(whole.drawBehind { drawRect(ground, alpha = flight.cover) }) {
             deckBar(flight) {
                 details = true
                 table.links.read(frame.asset)

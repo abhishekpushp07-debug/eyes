@@ -50,6 +50,7 @@ internal class GalleryPictures(
             there.unlocked(),
             albums(there).toPersistentList(),
             thrown.unlocked(),
+            contents.visit,
         )
     }
 
