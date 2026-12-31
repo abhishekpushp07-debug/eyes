@@ -81,14 +81,17 @@ internal class ScenesA11yTest {
     }
 
     private fun checkShutter(semantics: ScenesA11y) {
-        val shutter = assertNotNull(CameraShutter.open(layer, room.id))
+        val pin = PinId("p1")
+        val shutter = assertNotNull(CameraShutter.open(layer, visit, room.id, pin))
         var requests = 0
         shutter.bind { requests++ }
         val button = Button("Shutter", assertNotNull(shutter.button)::press)
         assertTrue(button.press())
         assertFalse(button.press())
         assertEquals(1, requests)
-        val shot = assertNotNull(shutter.grant(PinId("p1"), null, noFlashes = false, reduced = semantics.reducedMotion))
+        assertNull(shutter.grant(PinId("p2"), null, noFlashes = false, reduced = semantics.reducedMotion))
+        val shot = assertNotNull(shutter.grant(pin, null, noFlashes = false, reduced = semantics.reducedMotion))
+        assertEquals(pin, shot.pin)
         assertEquals(CameraShutter.Light.DIM, shot.light)
         assertFalse(shot.fly)
     }
