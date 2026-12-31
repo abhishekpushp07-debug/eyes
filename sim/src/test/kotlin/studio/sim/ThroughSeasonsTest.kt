@@ -94,7 +94,13 @@ internal class ThroughSeasonsTest {
         val open = listOf(say, say, Op.Ask(0), end)
         val one = play(evening(shut), evening(open, never, 2)).episodes
         assertEquals(listOf(listOf(30), emptyList()), one.map { it.unseen })
-        assertEquals(listOf(emptyList(), listOf(OpenAnswer(30, 2))), one.map { it.unanswered }, "asked where nobody came before")
+        assertEquals(
+            listOf(emptyList(), listOf(OpenAnswer(30, 2))),
+            one.map {
+                it.unanswered
+            },
+            "asked where nobody came before",
+        )
         val two = play(evening(shut), evening(shut, number = 2), closed = setOf("s1.e1:30"))
         assertEquals(listOf("s1.e2:30 is never entered"), two.unfinished)
     }
@@ -127,9 +133,13 @@ internal class ThroughSeasonsTest {
         val again = EpisodeRef(EpisodeId("s2-1"), 1, "s2e1.txt")
         val seasons = listOf(first, SeasonDef(SeasonId("s2"), "Two", listOf(again)))
         val old = title.manifest
-        val longer = title.copy(manifest = TitleManifest(old.id, old.name, old.version, old.engineApi, seasons = seasons))
+        val longer =
+            title.copy(
+                manifest = TitleManifest(old.id, old.name, old.version, old.engineApi, seasons = seasons),
+            )
         val closed = setOf("s2.e1:30", "s2.e2:30", "s1.e1:30")
-        val round = RobotRound(longer, listOf(evening(listOf(Op.Ask(0), say, end)), evening(listOf(say, end), number = 2)))
+        val round =
+            RobotRound(longer, listOf(evening(listOf(Op.Ask(0), say, end)), evening(listOf(say, end), number = 2)))
         assertEquals(
             listOf(
                 "s2.e2:30 is said to be closed, and it is no line of an episode that was played",
@@ -160,7 +170,17 @@ internal class ThroughSeasonsTest {
         assertEquals(60L to 1_000, through.seed to through.seasons)
         val seeds = List(1_000) { Rng(through.seed).fork("$it").state }
         val alone = seeds.filter { playtest.replay(it).single().stop == Stop.SOFT_LOCK }
-        assertEquals(alone, through.episodes.single().stuck.map { it.seed })
+        assertEquals(
+            alone,
+            through.episodes
+                .single()
+                .stuck
+                .map { it.seed },
+        )
+        val both = evenings + evening(listOf(say, end), number = 2)
+        val again = Playtest(title, both, emptyList()).again(alone.first(), both, null, folder.newFile().toPath())
+        assertEquals(listOf("s1.e1"), again.evenings, "he never came to the second")
+        assertEquals(alone.first() to 30, again.stuck?.seed to again.stuck?.line)
     }
 
     /** On several phones it may matter which one he takes up first. A title in which one order comes to no end says so. */
@@ -172,14 +192,22 @@ internal class ThroughSeasonsTest {
         assertEquals(SimulationFailures(), assertNotNull(SimStudio(folder.root.toPath()).seasons(request)).open.broken)
         val none =
             pack.interactions.map {
-                val options = it.options.map { one -> OptionDef(one.label, one.say, ChoiceResult.WRONG, targets = one.targets) }
+                val options =
+                    it.options.map { one ->
+                        OptionDef(one.label, one.say, ChoiceResult.WRONG, targets = one.targets)
+                    }
                 InteractionDef(it.present, it.tool, Resolution.RETRY, it.prompt, it.anchor, options, it.closesAt)
             }
-        val changed = with(pack) { EpisodePack(header, ops, none, pages, pins, places, assets, direction, infoPages, tables) }
+        val changed =
+            with(pack) { EpisodePack(header, ops, none, pages, pins, places, assets, direction, infoPages, tables) }
         Files.write(file, PackCodec.V1.encode(changed))
         val studio = SimStudio(folder.root.toPath())
         assertEquals(1, assertNotNull(studio.seasons(request)).open.broken.rules)
-        assertEquals(1, assertNotNull(studio.round(request)).seasons.open.broken.rules)
+        assertEquals(
+            1,
+            assertNotNull(studio.round(request))
+                .seasons.open.broken.rules,
+        )
     }
 
     @Test
@@ -192,7 +220,16 @@ internal class ThroughSeasonsTest {
     @Test
     fun anAnswerInABookIsNamedByTheLineItIsOpenedFor() {
         val ops = listOf(say, Op.Ask(0), say, end)
-        val laid = evening(ops, never, lines = listOf(10, 5, 30, 40)) { if (it == 1) "book/suspects.toml" else "e1.txt" }
+        val laid =
+            evening(ops, never, lines = listOf(10, 5, 30, 40)) {
+                if (it ==
+                    1
+                ) {
+                    "book/suspects.toml"
+                } else {
+                    "e1.txt"
+                }
+            }
         assertEquals(listOf("s1.e1:30, option 2 is never given"), play(laid).unfinished)
     }
 
