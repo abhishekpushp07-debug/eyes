@@ -131,8 +131,8 @@ Depends on: P23.01, P13.12
 
 Files:
 - `ui/hub/src/main/kotlin/studio/ui/hub/settings/SoundSettings.kt`
-- `ui/hub/src/test/kotlin/studio/ui/hub/SoundSettingsTest.kt`
-- `ui/hub/src/test/kotlin/studio/ui/hub/SoundSettingsShotsTest.kt`
+- `ui/settings/src/test/kotlin/studio/ui/settings/SoundSettingsTest.kt`
+- `ui/settings/src/test/kotlin/studio/ui/settings/SoundSettingsShotsTest.kt`
 
 In settings: a master sound switch, sliders for interface, voices, and atmosphere (bed and tension together), a vibration switch with an intensity of light or full, and a "play in silence" explanation: with sound off every voice note opens with its transcript shown and every cue that matters has a visual or haptic twin. Each slider plays its bus's sample on release. Values are stored in app settings, not per title, and apply at once through the engine. The game uses the media volume; it never changes the ringer and never plays through the notification stream.
 

@@ -11254,7 +11254,7 @@
   "files": [
    "apps/chat/src/main/kotlin/studio/apps/chat/media/PhotoViewer.kt",
    "apps/chat/src/main/kotlin/studio/apps/chat/media/ZoomState.kt",
-   "apps/chat/src/test/kotlin/studio/apps/chat/ZoomStateTest.kt",
+   "ui/phone/src/test/kotlin/studio/ui/phone/ZoomStateTest.kt",
    "apps/chat/src/test/kotlin/studio/apps/chat/PhotoViewerShotsTest.kt"
   ],
   "tests": [
@@ -11307,7 +11307,7 @@
   ],
   "files": [
    "apps/chat/src/main/kotlin/studio/apps/chat/media/Regions.kt",
-   "apps/chat/src/test/kotlin/studio/apps/chat/RegionsTest.kt"
+   "ui/phone/src/test/kotlin/studio/ui/phone/RegionsTest.kt"
   ],
   "tests": [
    "RegionsTest"
@@ -13938,8 +13938,8 @@
   ],
   "files": [
    "ui/hub/src/main/kotlin/studio/ui/hub/settings/SoundSettings.kt",
-   "ui/hub/src/test/kotlin/studio/ui/hub/SoundSettingsTest.kt",
-   "ui/hub/src/test/kotlin/studio/ui/hub/SoundSettingsShotsTest.kt"
+   "ui/settings/src/test/kotlin/studio/ui/settings/SoundSettingsTest.kt",
+   "ui/settings/src/test/kotlin/studio/ui/settings/SoundSettingsShotsTest.kt"
   ],
   "tests": [
    "SoundSettingsShotsTest",

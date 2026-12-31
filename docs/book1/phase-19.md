@@ -80,7 +80,7 @@ Depends on: P19.04, P12.06
 Files:
 - `apps/chat/src/main/kotlin/studio/apps/chat/media/PhotoViewer.kt`
 - `apps/chat/src/main/kotlin/studio/apps/chat/media/ZoomState.kt`
-- `apps/chat/src/test/kotlin/studio/apps/chat/ZoomStateTest.kt`
+- `ui/phone/src/test/kotlin/studio/ui/phone/ZoomStateTest.kt`
 - `apps/chat/src/test/kotlin/studio/apps/chat/PhotoViewerShotsTest.kt`
 
 Full-screen viewing on black. The image flies from its bubble to centre (shared bounds on one layer) and back on close. Gestures: pinch to zoom from 1 to 3 times around the pinch centre; drag to pan with edges clamped and a little rubber-band; double tap toggles between 1 and 2 times at the tap point; a vertical drag at zoom 1 dismisses with the image following the finger and the background fading. All gesture state is in `ZoomState`, a plain class with pure functions for clamp and fling targets, and is applied in `graphicsLayer`, so a 120 Hz gesture recomposes nothing. A top bar shows sender and time; actions are "Save as evidence" and "Info".
@@ -113,7 +113,7 @@ Depends on: P19.05, P06.05
 
 Files:
 - `apps/chat/src/main/kotlin/studio/apps/chat/media/Regions.kt`
-- `apps/chat/src/test/kotlin/studio/apps/chat/RegionsTest.kt`
+- `ui/phone/src/test/kotlin/studio/ui/phone/RegionsTest.kt`
 
 Bindings declare named regions on an image in coordinates from 0 to 1. Provide the mapping both ways between image coordinates and screen coordinates under any zoom and pan, and hit-testing with a slop of 12 dp for rectangles, circles and polygons; when regions overlap the smallest wins. The viewer exposes `onRegionTap(regionId)`; with nothing listening, taps do nothing and regions are invisible. A debug-only overlay outlines regions with their ids. This is the foundation of the compare tool and of pinning a detail of a photograph, and it never reveals where the regions are.
 

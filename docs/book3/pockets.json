@@ -10563,11 +10563,13 @@
   "module": ":script:compiler",
   "deps": [],
   "files": [
-   "script/compiler/src/main/kotlin/studio/script/compiler/report/Settled.kt",
-   "script/compiler/src/test/kotlin/studio/script/compiler/report/SettledTest.kt"
+   "script/compiler/src/test/kotlin/studio/script/compiler/WaitsForRowsTest.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/KnownFindingsTest.kt",
+   "script/compiler/src/test/kotlin/studio/script/compiler/WaitsFor.kt"
   ],
   "tests": [
-   "SettledTest"
+   "KnownFindingsTest",
+   "WaitsForRowsTest"
   ],
   "checks": [
    {

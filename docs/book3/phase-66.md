@@ -228,7 +228,7 @@ Files: `tools/book3/walk.sh`, `docs/book3/walk.md`
 
 ## P66.18 [U] :script:compiler: Every beat has a home
 
-Files: `script/compiler/src/main/kotlin/studio/script/compiler/report/Settled.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/report/SettledTest.kt`
+Files: `script/compiler/src/test/kotlin/studio/script/compiler/WaitsForRowsTest.kt`, `script/compiler/src/test/kotlin/studio/script/compiler/KnownFindingsTest.kt`. The check itself is `WaitsFor.kt` of S01 (decision 96).
 
 Over S01's needs: each beat is bound, or left as plain text with a reason that somebody wrote. A picture, voice or film that is a placeholder is counted and named by row.
 - [JVM] a beat without a home stops the gate; a reason with no name under it is not a reason
