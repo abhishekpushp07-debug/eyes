@@ -88,3 +88,20 @@ a North message and the pin सूचना‘North road’ and 「Blue」, the 
 used to pass release because the first quote disappeared. Run the grant command to
 verify the order error, the clean North road Blue page without a supporting message,
 and the late-grant rejection at the original binding line.
+
+### Positioned parser and binding check
+
+Run `bash P31.04/positioned.sh /path/to/jars /path/to/reference` from the parent of
+P31.02 through P31.04. Use technical revision 5318a2bce38e7d2a08aaed51390d89613e977155
+and the same JVM compiler and test jars as grant.sh, plus the Kotlin 2.5.0 embeddable
+serialization plugin, serialization core and JSON JVM 1.13.0 and Tomlj 2.2.0.
+The runner uses the lexer, parser, AST, branch intervals, TOML positions and
+grant checks from that revision. Season indexes, flag registry, title source
+and directory model remain test fixtures. This does not compile a full season.
+
+Given the message amber, an earlier event in the same branch and a manual
+paper pin with description 注‘amber’と「teal」, the reversed page teal amber
+previously passed release. Single quotation marks beside Han, Hiragana or
+Katakana can delimit passages without spaces. Preserve internal apostrophes.
+A late event or an event in a sibling branch must fail at the pin binding
+before any word comparison.

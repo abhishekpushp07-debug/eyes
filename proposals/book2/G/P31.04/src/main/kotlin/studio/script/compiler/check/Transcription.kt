@@ -80,27 +80,38 @@ internal object Transcription {
     )
 
     // Inspect the base letter without normalizing the spelling used in diagnostics.
-    private fun String.afterWord(index: Int): Boolean {
+    private fun String.baseBefore(index: Int): Int {
         var end = index
         while (end > 0) {
             val point = codePointBefore(end)
             when (Character.getType(point)) {
                 Character.NON_SPACING_MARK.toInt(), Character.COMBINING_SPACING_MARK.toInt(),
                 Character.ENCLOSING_MARK.toInt() -> end -= Character.charCount(point)
-                else -> return Character.isLetterOrDigit(point)
+                else -> return point
             }
         }
-        return false
+        return -1
     }
+
+    private fun String.afterWord(index: Int) = Character.isLetterOrDigit(baseBefore(index))
 
     private fun String.beforeWord(index: Int) =
         index + 1 < length && Character.isLetterOrDigit(codePointAt(index + 1))
+
+    // These scripts can resume prose immediately after a quote, without a space.
+    private fun joinsProse(point: Int): Boolean =
+        when (Character.UnicodeScript.of(point)) {
+            Character.UnicodeScript.HAN, Character.UnicodeScript.HIRAGANA, Character.UnicodeScript.KATAKANA -> true
+            else -> false
+        }
+
+    private fun String.endsQuote(index: Int) = !beforeWord(index) || joinsProse(codePointAt(index + 1))
 
     // An attached opening mark can also be an apostrophe. Never borrow the next quote's closer.
     private fun String.hasClosingQuote(start: Int): Boolean {
         for (at in start + 1 until length) {
             val mark = this[at]
-            if (mark == '’' && !beforeWord(at)) return true
+            if (mark == '’' && endsQuote(at)) return true
             if (mark in pairs && !(mark == '\'' && afterWord(at))) return false
         }
         return false
@@ -135,14 +146,15 @@ internal object Transcription {
                 continue
             }
             val insideWord = afterWord && text.beforeWord(i)
-            if ((text[i] == '\'' && afterWord) || (text[i] == '‘' && insideWord && !text.hasClosingQuote(i))) {
+            val apostrophe = text[i] == '\'' && afterWord && !joinsProse(text.baseBefore(i))
+            if (apostrophe || (text[i] == '‘' && insideWord && !text.hasClosingQuote(i))) {
                 i++
                 continue
             }
             prose(text.substring(start, i))
             start = ++i
             while (i < text.length) {
-                if (text[i] == close && !(close in "'’" && text.beforeWord(i))) break
+                if (text[i] == close && (close !in "'’" || text.endsQuote(i))) break
                 i++
             }
             add(Part(text.substring(start, i), true, i < text.length))
