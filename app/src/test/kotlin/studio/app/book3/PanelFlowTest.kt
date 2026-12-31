@@ -24,8 +24,10 @@ import studio.panel.AfterAnswer
 import studio.panel.AfterQuestion
 import studio.panel.LostWhy
 import studio.panel.PanelDay
+import studio.panel.PanelFile
 import studio.panel.PanelLine
 import studio.panel.PanelNow
+import studio.panel.PanelPaper
 import studio.panel.PanelRecord
 import studio.panel.PanelReply
 import studio.panel.PanelYes
@@ -91,7 +93,10 @@ internal class PanelFlowTest {
             today = PanelNow(PanelDay(FIRST_DAY + ONE), (FIRST_DAY + ONE) * DAY_MS)
             val next = evening(packs)
             comesBack(next.host, reply, line)
+            readsToTheEnd(next.session)
+            assertTrue("\"finished\"" in pages, pages)
             next.end()
+            saysWhatHeThoughtAndSaves(next.host, line)
 
             assertTrue(next.host.leave(MINI_ID))
             assertFalse(File(folder, MINI_ID.value).exists())
@@ -185,6 +190,39 @@ internal class PanelFlowTest {
         assertTrue(AfterQuestion.HARDEST in desk.open(line))
     }
 
+    /** What is left of the three questions, and then the file for the writer: all of the two evenings, and its day. */
+    private suspend fun TestScope.saysWhatHeThoughtAndSaves(
+        host: PanelHost,
+        line: PanelLine,
+    ) {
+        host.ask(MINI_ID)
+        testScheduler.runCurrent()
+        val questions = assertIs<PanelStep.Questions>(host.steps.now.value)
+        host.atDesk(MINI_ID) {
+            it.answered(line, AfterQuestion.HARDEST, AfterAnswer.TASK)
+            it.answered(line, AfterQuestion.REMEMBER, null)
+        }
+        host.steps.done(questions)
+        testScheduler.runCurrent()
+        host.ask(MINI_ID)
+        testScheduler.runCurrent()
+        assertNull(host.steps.now.value, "nobody is asked twice")
+        var saved = ""
+        assertTrue(
+            host.save(MINI_ID) {
+                saved = it
+                true
+            },
+        )
+        val file = assertNotNull(PanelFile.read(saved))
+        assertEquals(assertNotNull(PanelFile.read(pages)).copy(paper = PanelPaper(today.day)), file)
+        val kinds = file.records.map { it::class }.toSet()
+        val all = setOf(PanelRecord.Lost::class, PanelRecord.Stop::class, PanelRecord.Finished::class)
+        assertTrue(kinds.containsAll(all), "$kinds")
+        assertEquals(QUESTIONS, file.records.count { it is PanelRecord.Solved }, "one of them only a sound can tell")
+        assertEquals(AfterQuestion.entries, file.records.filterIsInstance<PanelRecord.Answer>().map { it.question })
+    }
+
     @Test
     fun aTitleWithoutDoorsBesideOneWithADoorIsLeftAlone() =
         runTest {
@@ -230,5 +268,6 @@ internal class PanelFlowTest {
         const val LAST_LINE = 999
         const val DAY_MS = 86_400_000L
         const val A_WHILE_MS = 60_000L
+        const val QUESTIONS = 6
     }
 }
