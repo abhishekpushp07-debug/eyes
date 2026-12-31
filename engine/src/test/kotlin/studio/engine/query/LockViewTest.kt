@@ -89,6 +89,20 @@ internal class LockViewTest {
         }
     }
 
+    /** The pad says what a mistake costs. Where the clock takes nothing it must not say that it does. */
+    @Test
+    fun aTryHasAPriceOnlyWhereSomebodyCountsTheMinutes() {
+        val prices =
+            listOf(sample.exam(minutes = 40), sample.exam(minutes = null), Exam(sample.own, 40)).map { exam ->
+                sample.open(sample.episode(exam, lock)).use { time ->
+                    time.director.state.value
+                        .lockView(emptyList())
+                        ?.minutes
+                }
+            }
+        assertEquals(listOf<Int?>(4, 0, 0), prices)
+    }
+
     /** A folder on the player's own phone. Nobody counts his minutes there, but his tries are kept. */
     @Test
     fun aLockWithoutAnExaminationKeepsItsTriesToo() {
@@ -137,6 +151,17 @@ internal class LockViewTest {
             time.advanceUntilIdle()
             assertEquals(listOf(true), receipts)
             assertTrue(session.state.value.opened(lock))
+        }
+    }
+
+    /** A line of the list that this pad cannot type would be a key without a lock. */
+    @Test
+    fun onlyWhatThePadCanTypeIsACode() {
+        sample.open(sample.episode(lock = lock)).use { time ->
+            val frame = time.director.state.value
+            val typed = listOf(ExamSample.RIGHT, "0000", "25", "25800", "abcd").map(Target::Text)
+            assertEquals(listOf(true, true, false, false, false), typed.map(frame::acceptsCode))
+            assertFalse(frame.acceptsCode(sample.paper))
         }
     }
 

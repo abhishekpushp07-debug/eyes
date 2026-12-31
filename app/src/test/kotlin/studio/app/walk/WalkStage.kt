@@ -1,5 +1,6 @@
 package studio.app.walk
 
+import android.content.res.Configuration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
@@ -158,6 +159,13 @@ internal class WalkStage(
             },
         )
         player.advanceUntil("the library") { player.host.title.value == null }
+    }
+
+    /** Android gives the running app letters of another size. */
+    fun letters(scale: Float) {
+        val config = Configuration(player.activity.resources.configuration).apply { fontScale = scale }
+        player.owner.configurationChange(config).visible()
+        player.settle()
     }
 
     private fun word(
