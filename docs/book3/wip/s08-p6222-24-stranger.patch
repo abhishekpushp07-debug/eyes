@@ -1,0 +1,678 @@
+Base 9234defd3, belongs to P62.22 to .24: HourRail.kt lets the words over the hours take two lines with large letters; tests BenchLifeTest, BenchWalk*, BenchA11yTest, BenchBudgetTest, BenchShotsTest. First step: apply, record the 14 new and 7 changed pictures again (:surfaces:recordShots --tests *bench.BenchShotsTest) and look at each; not run as a whole.
+diff --git a/app/src/test/kotlin/studio/app/book3/BenchFilesTest.kt b/app/src/test/kotlin/studio/app/book3/BenchFilesTest.kt
+index e5064849b..649ee1c83 100644
+--- a/app/src/test/kotlin/studio/app/book3/BenchFilesTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/BenchFilesTest.kt
+@@ -3,6 +3,9 @@ package studio.app.book3
+ import android.app.Application
+ import android.graphics.Bitmap
+ import android.graphics.Color
++import kotlinx.coroutines.CoroutineDispatcher
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.Runnable
+ import kotlinx.coroutines.flow.first
+ import kotlinx.coroutines.runBlocking
+ import org.junit.Test
+@@ -13,14 +16,17 @@ import org.robolectric.annotation.Config
+ import org.robolectric.annotation.GraphicsMode
+ import studio.engine.bench.Bench
+ import studio.kernel.AssetId
++import studio.kernel.TitleId
+ import studio.media.bench.BenchSide
+ import studio.media.bench.benchPair
+ import studio.media.bench.benchPlayer
++import studio.script.model.pack.PackReader
+ import studio.script.model.story.LayerKind
+ import studio.script.model.story.SoundBench
+ import studio.script.model.story.SoundLayer
+ import studio.testkit.Fixtures
+ import java.io.ByteArrayOutputStream
++import kotlin.coroutines.CoroutineContext
+ import kotlin.io.path.readBytes
+ import kotlin.test.assertEquals
+ import kotlin.test.assertNotNull
+@@ -81,6 +87,27 @@ internal class BenchFilesTest {
+         assertEquals(true, columns.isNotEmpty() && columns.max() < 14_000 / 20, "Fourteen seconds are 700 columns")
+     }
+ 
++    /** To unpack a row takes as long as some frames. On the thread that draws the strip would stand still under the finger. */
++    @Test
++    fun aPictureIsReadAwayFromTheThreadThatDraws() {
++        val folder = Fixtures.repoRoot().resolve("build/titles/p62")
++        val id = assertNotNull(TitleId.of("p62").getOrNull())
++        val title = assertNotNull(PackReader.readTitle(folder.resolve("title.pack").readBytes(), id).getOrNull())
++        var turns = 0
++        val away =
++            object : CoroutineDispatcher() {
++                override fun dispatch(
++                    context: CoroutineContext,
++                    block: Runnable,
++                ) {
++                    turns++
++                    Dispatchers.IO.dispatch(context, block)
++                }
++            }
++        assertNull(runBlocking { BenchFiles(title, null, away).piece(AssetId("nowhere"), 0..0, 1) })
++        assertEquals(1, turns)
++    }
++
+     /** A pulled plug or a call: the title gives no sound away, and the page must hear of it. */
+     @Test
+     fun whoeverGetsNoSoundFromTheTitleTellsThePage() =
+diff --git a/app/src/test/kotlin/studio/app/book3/BenchLifeTest.kt b/app/src/test/kotlin/studio/app/book3/BenchLifeTest.kt
+new file mode 100644
+index 000000000..4795674a5
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/BenchLifeTest.kt
+@@ -0,0 +1,96 @@
++package studio.app.book3
++
++import android.content.Intent
++import android.media.AudioDeviceInfo
++import android.media.AudioManager
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.annotation.Config
++import org.robolectric.annotation.GraphicsMode
++import org.robolectric.shadows.AudioDeviceInfoBuilder
++import org.robolectric.util.ReflectionHelpers
++import studio.app.ActivityFrames
++import studio.app.SlicePlayer
++import studio.app.labels
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/** What a plug and another app do to a bench that runs, in the whole app: it stops, stays where it is, and nothing bursts out. */
++@Suppress("MagicNumber")
++@RunWith(RobolectricTestRunner::class)
++@Config(
++    sdk = [Config.NEWEST_SDK],
++    application = WalkPhone::class,
++    qualifiers = "w360dp-h640dp-mdpi",
++    shadows = [SilentFile::class, SilentCodec::class, SteadyTrack::class],
++)
++@GraphicsMode(GraphicsMode.Mode.NATIVE)
++internal class BenchLifeTest {
++    @get:Rule val frames = ActivityFrames()
++    private val phone get() = RuntimeEnvironment.getApplication()
++    private val audio get() = phone.getSystemService(AudioManager::class.java)
++
++    private fun bench(steps: BenchWalk.() -> Unit) {
++        audio.setStreamVolume(AudioManager.STREAM_MUSIC, 5, 0)
++        SlicePlayer(frames).use { player ->
++            BenchWalk(player, "life").run {
++                enter()
++                ask("rumble")
++                steps()
++            }
++        }
++    }
++
++    private fun BenchWalk.key(name: String) = player.nodes().any { name in it.labels() }
++
++    private fun BenchWalk.runs(muted: Boolean) {
++        touch("Play")
++        wait(0.6)
++        assertTrue(key("Pause"))
++        assertEquals(muted, shows("No sound: headphones are out"))
++    }
++
++    private fun BenchWalk.stands(why: String) {
++        assertTrue(key("Play"), why)
++        val here = place
++        wait(0.6)
++        assertEquals(here, place, why)
++    }
++
++    @Test
++    fun aPulledPlugAndAnotherAppStopItAndOnePressBringsItBack() =
++        bench {
++            runs(muted = false)
++            phone.sendBroadcast(Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
++            wait(0.2)
++            stands("the plug was pulled")
++
++            runs(muted = true)
++            player.owner.pause().stop()
++            wait(1.0)
++            player.owner.start().resume()
++            wait(0.2)
++            stands("another app lay over it, and nobody saw it run")
++            assertTrue(place < 3.0, "$place")
++
++            runs(muted = true)
++            val plug = AudioDeviceInfoBuilder.newBuilder().setType(AudioDeviceInfo.TYPE_WIRED_HEADPHONES).build()
++            // The builder leaves the role open, and only a device that sound goes out of is a headphone for the app.
++            ReflectionHelpers.setField(ReflectionHelpers.getField(plug, "mPort"), "mRole", SINK)
++            shadowOf(audio).addOutputDevice(plug, true)
++            wait(0.8)
++            stands("the plug is back, and nothing bursts out")
++            assertFalse(shows("No sound: headphones are out"))
++            runs(muted = false)
++        }
++
++    private companion object {
++        /** AudioPort.ROLE_SINK */
++        const val SINK = 2
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/BenchWalk.kt b/app/src/test/kotlin/studio/app/book3/BenchWalk.kt
+index 33168825f..5fea8268a 100644
+--- a/app/src/test/kotlin/studio/app/book3/BenchWalk.kt
++++ b/app/src/test/kotlin/studio/app/book3/BenchWalk.kt
+@@ -9,6 +9,7 @@ import android.os.SystemClock
+ import android.view.InputDevice
+ import android.view.MotionEvent
+ import android.view.accessibility.AccessibilityNodeInfo
++import androidx.compose.ui.geometry.Rect
+ import androidx.compose.ui.platform.ViewRootForTest
+ import androidx.compose.ui.semantics.SemanticsNode
+ import androidx.compose.ui.semantics.SemanticsProperties
+@@ -118,10 +119,24 @@ internal class BenchWalk(
+ 
+     /** A finger on the middle of what is written there. */
+     fun touch(label: String) {
+-        val at = find(label).boundsInWindow.center
++        val at = reach { find(label) }.center
+         drag(at.x, at.y, at.x, at.y)
+     }
+ 
++    /** What lies below the edge he brings up with a finger, there where the thumb rests, and what went out above he brings back. */
++    private fun reach(node: () -> SemanticsNode): Rect {
++        repeat(12) {
++            val seen = node().boundsInWindow
++            val whole = node().size.height
++            if (seen.height >= minOf(whole, 40)) return seen
++            val thumb = if (seen.height > 8) seen.center.y else player.root.height * 0.8f
++            val way = if (node().positionInWindow.y + whole / 2 > thumb) -60f else 60f
++            drag(180f, thumb, 180f, thumb + way)
++        }
++        see("cannot be brought up")
++        error("Nothing brings ${node().labels()} up")
++    }
++
+     fun drag(
+         x: Float,
+         y: Float,
+@@ -159,7 +174,7 @@ internal class BenchWalk(
+         from: Float,
+         to: Float,
+     ) {
+-        val plate = slider(label).boundsInWindow
++        val plate = reach { slider(label) }
+         drag(plate.left + 6 + (plate.width - 12) * from, plate.center.y, plate.left + 6 + (plate.width - 12) * to)
+     }
+ 
+diff --git a/app/src/test/kotlin/studio/app/book3/BenchWalkTest.kt b/app/src/test/kotlin/studio/app/book3/BenchWalkTest.kt
+index 6821d356a..48814b9d8 100644
+--- a/app/src/test/kotlin/studio/app/book3/BenchWalkTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/BenchWalkTest.kt
+@@ -61,45 +61,51 @@ internal class BenchWalkTest {
+         }
+ 
+     @Test
+-    fun withTheSoundOff() =
+-        walk("silent", loud = false) {
+-            readsTheRumble()
++    fun withTheSoundOff() = walk("silent", loud = false) { goesByTheWords() }
+ 
+-            ask("cut")
+-            touch("Play")
+-            wait(15.0)
+-            wonder(
+-                "Heard to the end. Something behind the voice, it says from the first " +
+-                    "second to the last, and nothing of a gap.",
+-            )
+-            pull("Voice", 1f, 0f)
+-            playUntil("The hum trips")
+-            see("the gap stands to the left of the line")
+-            under(6.4)
+-            answerWithThePin("Then somebody took it out.")
++    /** The same on the smallest phone there is, with the largest letters it has. */
++    @Test
++    @Config(qualifiers = "w360dp-h568dp-mdpi", fontScale = 2f)
++    fun withTheSoundOffInTheLargestLettersOnTheSmallestPhone() = walk("smallest", loud = false) { goesByTheWords() }
+ 
+-            ask("side")
+-            playUntil("A deep voice")
+-            see("the words stand on the left")
+-            answerFromTheLeft()
++    private fun BenchWalk.goesByTheWords() {
++        readsTheRumble()
+ 
+-            ask("hour")
+-            pull("Voice", 1f, 0f)
+-            playUntil("One heavy stroke")
+-            layTheBell()
++        ask("cut")
++        touch("Play")
++        wait(15.0)
++        wonder(
++            "Heard to the end. Something behind the voice, it says from the first " +
++                "second to the last, and nothing of a gap.",
++        )
++        pull("Voice", 1f, 0f)
++        playUntil("The hum trips")
++        see("the gap stands to the left of the line")
++        under(6.4)
++        answerWithThePin("Then somebody took it out.")
+ 
+-            ask("rooms")
+-            touch("Una, 3 Mar, 17:05")
+-            wait(0.6)
+-            see("another hum, in words")
+-            touch("Una, 3 Mar, 17:03")
+-            wait(0.6)
+-            see("the same hum, in words")
+-            touch("This is it")
+-            answered("On the porch. Not in any mill.")
++        ask("side")
++        playUntil("A deep voice")
++        see("the words stand on the left")
++        answerFromTheLeft()
+ 
+-            last()
+-        }
++        ask("hour")
++        pull("Voice", 1f, 0f)
++        playUntil("One heavy stroke")
++        layTheBell()
++
++        ask("rooms")
++        touch("Una, 3 Mar, 17:05")
++        wait(0.6)
++        see("another hum, in words")
++        touch("Una, 3 Mar, 17:03")
++        wait(0.6)
++        see("the same hum, in words")
++        touch("This is it")
++        answered("On the porch. Not in any mill.")
++
++        last()
++    }
+ 
+     private fun kept() =
+         (RuntimeEnvironment.getApplication() as StudioApp)
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/HourRail.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/HourRail.kt
+index d462adfd1..ef295fc10 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/bench/HourRail.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/bench/HourRail.kt
+@@ -8,9 +8,8 @@ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.Spacer
+-import androidx.compose.foundation.layout.fillMaxHeight
+ import androidx.compose.foundation.layout.fillMaxWidth
+-import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.layout.heightIn
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.widthIn
+ import androidx.compose.foundation.rememberScrollState
+@@ -20,6 +19,7 @@ import androidx.compose.runtime.SideEffect
+ import androidx.compose.runtime.remember
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.alpha
+ import androidx.compose.ui.draw.clipToBounds
+ import androidx.compose.ui.draw.drawWithCache
+ import androidx.compose.ui.geometry.CornerRadius
+@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.text.TextLayoutResult
+ import androidx.compose.ui.text.drawText
+ import androidx.compose.ui.text.rememberTextMeasurer
++import androidx.compose.ui.text.style.TextAlign
+ import androidx.compose.ui.unit.dp
+ import kotlinx.collections.immutable.PersistentList
+ import studio.script.model.story.SoundClock
+@@ -94,16 +95,15 @@ internal fun hourAxis(
+             Studio.type.label.lineHeight
+                 .toDp()
+         }
+-    Box(modifier.fillMaxWidth().height(line + AXIS.dp + AXIS.dp), Alignment.Center) {
+-        if (clock == null) {
+-            Text(
+-                Studio.lexicon.text(P62Words.HOURS),
+-                style = Studio.type.label,
+-                color = Studio.colors.onSurfaceMedium,
+-                maxLines = NEXT,
+-            )
+-        }
+-        times(clock, lengthMs)
++    Box(modifier.fillMaxWidth().heightIn(min = line + AXIS.dp + AXIS.dp), Alignment.Center) {
++        // Large letters take two lines. They keep their place under a laid slip, or everything would jump as it is laid.
++        Text(
++            Studio.lexicon.text(P62Words.HOURS),
++            if (clock == null) Modifier else Modifier.alpha(ORIGIN).clearAndSetSemantics { },
++            style = Studio.type.label.copy(textAlign = TextAlign.Center),
++            color = Studio.colors.onSurfaceMedium,
++        )
++        times(clock, lengthMs, Modifier.matchParentSize())
+     }
+ }
+ 
+@@ -142,6 +142,7 @@ private fun slip(
+ private fun times(
+     clock: SoundClock?,
+     lengthMs: Long,
++    modifier: Modifier,
+ ) {
+     val wave = rememberArrival(clock, WAVE_MS)
+     if (clock == null) return
+@@ -153,9 +154,7 @@ private fun times(
+     val style = Studio.type.label.copy(color = Studio.colors.onSurfaceHigh)
+     val light = Studio.colors.accent
+     Spacer(
+-        Modifier
+-            .fillMaxWidth()
+-            .fillMaxHeight()
++        modifier
+             .clearAndSetSemantics {
+                 contentDescription = span
+                 liveRegion = LiveRegionMode.Polite
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchA11yTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchA11yTest.kt
+index 799a46f77..add8df13e 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchA11yTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchA11yTest.kt
+@@ -16,6 +16,7 @@ import studio.script.model.story.SoundTable
+ import studio.script.model.words.P62Words
+ import studio.surfaces.SpokenScreen
+ import studio.surfaces.activate
++import studio.surfaces.clickable
+ import studio.surfaces.description
+ import studio.surfaces.label
+ import studio.surfaces.spokenScreen
+@@ -89,6 +90,33 @@ internal class BenchA11yTest {
+             tried(words, P62Words.ANSWER, Target.File(officeAgain.bench.note))
+         }
+ 
++    /** The words name a side, the key answers with one, and the head turns to one. In each language it has to be the same. */
++    @Test
++    fun leftIsLeftInEveryLanguage() {
++        for ((language, words) in languages) {
++            for ((side, key) in listOf(P62Words.LEFT to P62Words.FROM_LEFT, P62Words.RIGHT to P62Words.FROM_RIGHT)) {
++                assertTrue(words.text(side) in words.text(key).lowercase(), "$language: ${words.text(side)}")
++            }
++        }
++    }
++
++    /** Which recording lies beside this one, and whether the words are asked for: the eye sees a plate, the reader is told. */
++    @Test
++    fun theReaderIsToldWhatIsChosen() {
++        fun SpokenScreen.plate(name: String) =
++            nodes().single { it.clickable && it.description.ifEmpty { it.label }.startsWith(name) }
++
++        fun SpokenScreen.chosen(name: String) = plate(name).config.getOrNull(SemanticsProperties.Selected)
++        roomsInLanguages { words ->
++            val (one, two) = listOf(garage, officeAgain).map { checkNotNull(sentBy(it.bench.note)).name }
++            plate(one).activate()
++            assertEquals(listOf(true, false), listOf(chosen(one), chosen(two)))
++            plate(two).activate()
++            assertEquals(listOf(false, true), listOf(chosen(one), chosen(two)))
++            assertEquals(true, chosen(words.text(P62Words.WRITTEN)))
++        }
++    }
++
+     /** Recording and place, what sounds here, faders, and last what answers. */
+     @Test
+     fun theReaderGoesFromTheRecordingToTheAnswer() {
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchBudgetTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchBudgetTest.kt
+index 17c81feb2..3d3868eed 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchBudgetTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchBudgetTest.kt
+@@ -1,6 +1,7 @@
+ package studio.surfaces.bench
+ 
+ import android.graphics.Bitmap
++import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.SideEffect
+@@ -9,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.drawWithCache
+ import androidx.compose.ui.geometry.Size
+ import androidx.compose.ui.graphics.Canvas
+ import androidx.compose.ui.graphics.Color
+@@ -174,6 +176,54 @@ internal class BenchBudgetTest {
+         }
+     }
+ 
++    /** The strip as the page has it, through its own view. What the signs of the running time and the view itself cost is taken off. */
++    @Test
++    fun theStripOnThePageMakesNoGarbageEither() {
++        desk.set(Hands(voice = 40f).turned(30f))
++        desk.pin()
++        val bare =
++            drawn {
++                val figures = rememberFigures()
++                Spacer(
++                    Modifier.fillMaxSize().drawWithCache {
++                        onDrawBehind { with(figures) { write(desk.reel.placeMs, size.width / 2) } }
++                    },
++                )
++            }
++        val strip = drawn { strips() }
++        val map =
++            drawn {
++                val shown = rememberScene(desk.bench, desk.reel, phone.pictures)
++                stripMap(shown, desk.reel, { desk.hands }) { desk.mark }
++            }
++        assertTrue(strip - bare < SMALLEST_THING * DRAWS, "the strip: $strip bytes, and $bare without it")
++        assertTrue(map - bare < SMALLEST_THING * DRAWS, "the map: $map bytes, and $bare without it")
++    }
++
++    /** What [DRAWS] frames of a pull leave behind, in the best of many rounds. */
++    private fun drawn(content: @Composable () -> Unit): Long {
++        var least = Long.MAX_VALUE
++        val frames = ViewFrames()
++        frames.mount { view ->
++            view.setContent { benchWords { StudioTheme(dark = true) { content() } } }
++            frames.advance(100)
++            val canvas = android.graphics.Canvas(Bitmap.createBitmap(720, 1_280, Bitmap.Config.ARGB_8888))
++            val counting = -allocated() + allocated()
++            repeat(6) {
++                var made = 0L
++                for (step in 0L until DRAWS) {
++                    desk.reel.follow(step * 1_000L)
++                    frames.advance(16)
++                    val before = allocated()
++                    view.draw(canvas)
++                    made += allocated() - before - counting
++                }
++                least = minOf(least, made)
++            }
++        }
++        return least
++    }
++
+     /**
+      * What twenty draws leave behind while a finger pulls, once everything is ready. The desktop now and then puts a lump of its
+      * own between them, so the smallest of ten rounds counts. The rounds are short: after hundreds of draws its compiler takes
+@@ -213,6 +263,13 @@ internal class BenchBudgetTest {
+         assertTrue(rule < 0.1, "$rule ms")
+         assertTrue(page < 1, "$page ms")
+     }
++
++    private companion object {
++        const val DRAWS = 20L
++
++        /** Bytes. Nothing that a draw could leave behind is smaller. */
++        const val SMALLEST_THING = 16L
++    }
+ }
+ 
+ /** By name, because the classes of Android do not know the memory counter of the desktop. */
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchShotsTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchShotsTest.kt
+index e43efc7bd..7c94404e4 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchShotsTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchShotsTest.kt
+@@ -26,12 +26,15 @@ internal class BenchShotsTest {
+         "strip strip-voice-gone words-smudge words-clear hours-laid bench-pin bench-turned-left rooms-different"
+     private val large =
+         "words-smudge words-clear words-two-sides hours-laid bench-pin bench-began bench-turned-left " +
+-            "rooms-different rooms-page rooms-page-miss rooms-page-open"
++            "rooms-different rooms-page rooms-page-miss rooms-page-open bench-first bench-no-sound"
++
++    /** The words of the bench itself, on keys, plates and lines. One of them may be twice as long in another language. */
++    private val spoken = "bench-first bench-no-sound bench-pin bench-began bench-turned-left rooms-page-miss"
+     private val twice =
+         "words-smudge bench-half bench-no-sound bench-pin bench-began bench-turned-right bench-first-hinglish " +
+             "rooms-different rooms-page rooms-page-miss rooms-page-open"
+ 
+-    /** Every picture once, small and dark. The others only where they can go wrong: light, tall, large letters. */
++    /** Every picture once, small and dark. The others only where they can go wrong: light, tall, large letters, other words. */
+     @Test
+     fun smallAndTallDarkAndLightAndLargeLetters() =
+         onOwnClock {
+@@ -43,7 +46,11 @@ internal class BenchShotsTest {
+                 capture(name, ShotConfig.PhoneTall.copy(dark = true))
+                 capture(name, ShotConfig.PhoneTall.copy(dark = false))
+             }
+-            for (name in large.split(' ')) capture(name, small.copy(fontScale = ShotConfig.ACCESSIBLE_FONT))
++            val accessible = small.copy(fontScale = ShotConfig.ACCESSIBLE_FONT)
++            for (name in large.split(' ')) capture(name, accessible)
++            for (language in listOf("hi", "hi-Latn")) {
++                for (name in spoken.split(' ')) capture("$name-$language", accessible, name, language = language)
++            }
+             for (name in twice.split(' ')) capture("$name-twice", small, name, letters = 2f)
+         }
+ 
+@@ -52,9 +59,10 @@ internal class BenchShotsTest {
+         config: ShotConfig,
+         frame: String = name,
+         letters: Float = config.fontScale,
++        language: String = "en",
+     ) = Shot.capture("bench-$name", config) {
+         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, letters)) {
+-            benchWords {
++            benchWords(language) {
+                 StudioTheme(dark = config.dark) {
+                     Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) { frames.getValue(frame)() }
+                 }
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LargeLettersTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LargeLettersTest.kt
+index d0023441d..35d94ba2a 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LargeLettersTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/LargeLettersTest.kt
+@@ -10,6 +10,7 @@ import androidx.compose.ui.draw.clipToBounds
+ import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.semantics.SemanticsActions
+ import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.text.TextLayoutResult
+ import androidx.compose.ui.unit.Density
+ import androidx.compose.ui.unit.dp
+ import kotlinx.collections.immutable.toPersistentList
+@@ -31,6 +32,7 @@ import studio.surfaces.spokenScreen
+ import studio.ui.phone.shell.questionFrame
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
++import kotlin.test.assertFalse
+ import kotlin.test.assertTrue
+ 
+ /** Whoever needs large letters and hears nothing has only the words: on the smallest phone they stand there whole. */
+@@ -41,13 +43,18 @@ internal class LargeLettersTest {
+     private val bench = BenchFixture.bench
+ 
+     @Test
+-    fun aPieceCutOut() = everywhere(Bench.Form.MOMENT, P62Words.ANSWER) { follow(it).pin() }
++    fun aPieceCutOut() = onBoth { everywhere(Bench.Form.MOMENT, P62Words.ANSWER, tall = it) { at -> follow(at).pin() } }
+ 
+     @Test
+-    fun aSide() = everywhere(Bench.Form.SIDE, P62Words.FROM_RIGHT) { set(Hands(turn = 100)) }
++    fun aSide() = onBoth { everywhere(Bench.Form.SIDE, P62Words.FROM_RIGHT, tall = it) { set(Hands(turn = 100)) } }
+ 
+     @Test
+-    fun anHour() = everywhere(Bench.Form.CLOCK, P62Words.ANSWER) { if (clock == null) lay(knownHours.first()) }
++    fun anHour() =
++        onBoth {
++            everywhere(Bench.Form.CLOCK, P62Words.ANSWER, tall = it) { if (clock == null) lay(knownHours.first()) }
++        }
++
++    private fun onBoth(play: (tall: Int) -> Unit) = listOf(TALL, SMALLEST).forEach(play)
+ 
+     /** A recording that cannot be played leaves him the words alone. The line that says why takes nothing from them. */
+     @Test
+@@ -157,6 +164,27 @@ internal class LargeLettersTest {
+         }
+     }
+ 
++    /** The line that says what an hour is for is all that stands there to tell him. Cut off, it tells him nothing. */
++    @Test
++    fun whatToDoWithAnHourIsSaidWhole() {
++        for ((scale, language) in letters) {
++            loudPhone()
++            val desk = BenchDesk(bench)
++            small(scale, language, {
++                questionFrame("When did the recording begin?", "bench") {
++                    askedBench(desk, BenchFixture.phone(), Bench.Form.CLOCK, SoundTable(emptyList(), knownHours)) {}
++                }
++            }, SMALLEST) {
++                val says = Words.of(language).text(P62Words.HOURS)
++                val line = nodes().single { it.label == says }
++                val laid = mutableListOf<TextLayoutResult>()
++                assertTrue(line.config[SemanticsActions.GetTextLayoutResult].action?.invoke(laid) == true)
++                val cut = laid.single().run { didOverflowHeight || (0 until lineCount).any(::isLineEllipsized) }
++                assertFalse(cut, "$language at $scale: $says")
++            }
++        }
++    }
++
+     private fun BenchDesk.follow(ms: Long) = apply { reel.follow(ms) }
+ 
+     /** Every sound under the line, with the voice up, half down and gone: no line of its words is cut. */
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/SilenceTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/SilenceTest.kt
+index f6a14b7f0..d110964ed 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/SilenceTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/SilenceTest.kt
+@@ -16,6 +16,7 @@ import studio.engine.bench.Bench
+ import studio.script.model.Words
+ import studio.script.model.story.SoundTable
+ import studio.script.model.words.P62Words
++import studio.surfaces.description
+ import studio.surfaces.label
+ import studio.surfaces.spokenScreen
+ import kotlin.test.Test
+@@ -54,6 +55,37 @@ internal class SilenceTest {
+         }
+     }
+ 
++    /** His reader comes on in the middle: the words stand there without a wish, and no key is left that would take them away. */
++    @Test
++    fun aReaderThatIsSwitchedOnWhileTheRecordingRunsBringsTheWordsAndDoesNotTalkOverIt() {
++        volume(5)
++        val audio = QuietAudio(BenchFixture.TONE)
++        val desk = BenchDesk(BenchFixture.bench, BenchFixture.TONE)
++        val asked = SoundTable(emptyList(), emptyList())
++        val quiet = BenchFixture.phone({ _, _ -> audio }, wish = false, coach = PullCoach(true) {})
++        val reader = shadowOf(phone.getSystemService(AccessibilityManager::class.java))
++        val words = Words.of("en")
++        spokenScreen({ benchWords { askedBench(desk, quiet, Bench.Form.MOMENT, asked) {} } }) {
++            fun here(key: String) = nodes().filter { words.text(key) in it.description.ifEmpty { it.label } }
++            press(words.text(P62Words.PLAY))
++            assertEquals(listOf(0, 1), listOf(P62Words.SOMETHING, P62Words.WRITTEN).map { here(it).size })
++            reader.setTouchExplorationEnabled(true)
++            assertEquals(listOf(1, 0), listOf(P62Words.SOMETHING, P62Words.WRITTEN).map { here(it).size })
++            assertEquals(
++                0,
++                here(P62Words.SOMETHING).count {
++                    SemanticsProperties.LiveRegion in it.config
++                },
++                "it runs, and he hears it",
++            )
++            assertEquals(emptyList(), here(P62Words.SLIDE), "the reader says itself how a fader is moved")
++            press(words.text(P62Words.PAUSE))
++            assertEquals(1, here(P62Words.SOMETHING).count { SemanticsProperties.LiveRegion in it.config })
++            reader.setTouchExplorationEnabled(false)
++            assertEquals(listOf(0, 1), listOf(P62Words.SOMETHING, P62Words.WRITTEN).map { here(it).size })
++        }
++    }
++
+     /** Without volume the running words are all there is, so the reader says each new one at once. */
+     @Test
+     fun aMutePhoneSaysNewWordsWhileTheRecordingRuns() {

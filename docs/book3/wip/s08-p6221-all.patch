@@ -1,4 +1,4 @@
-base 66398daef (on book3/s08). With it on that commit the tree is c57a2a50a, the base of s08-p6221.patch. Not to be merged without that second one: the desk build needs its stand-in for PageBackHandler.kt
+Base 1b3546b85, belongs to P62.21: Back over the page, the slow pull, tests, ADR-3064 as a draft. It takes the place of s08-p6221-code.patch and s08-p6221.patch. First step: apply, then :surfaces bench and :app Bench* on Android; the last run was cut off by the stop and nobody has read it.
 diff --git a/app/src/test/kotlin/studio/app/book3/BenchLifeTest.kt b/app/src/test/kotlin/studio/app/book3/BenchLifeTest.kt
 new file mode 100644
 index 000000000..4795674a5
@@ -216,6 +216,852 @@ index 000000000..64142ac74
 +            .filter { it.label == Words.of("en").text(P62Words.APART) }
 +            .map { it.action }
 +}
+diff --git a/app/src/test/kotlin/studio/app/book3/BenchPullTest.kt b/app/src/test/kotlin/studio/app/book3/BenchPullTest.kt
+new file mode 100644
+index 000000000..3d58010ff
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/BenchPullTest.kt
+@@ -0,0 +1,130 @@
++package studio.app.book3
++
++import android.media.AudioManager
++import androidx.compose.ui.semantics.SemanticsProperties.StateDescription
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import org.robolectric.annotation.GraphicsMode
++import studio.app.ActivityFrames
++import studio.app.SlicePlayer
++import studio.app.StudioApp
++import studio.app.labels
++import studio.app.visibleAtCheckpoint
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/** A finger on the handle of a voice note, in the whole app and before anybody has asked: in, out, and in again. */
++@Suppress("MagicNumber")
++@RunWith(RobolectricTestRunner::class)
++@Config(
++    sdk = [Config.NEWEST_SDK],
++    application = WalkPhone::class,
++    qualifiers = "w360dp-h640dp-mdpi",
++    shadows = [SilentFile::class, SilentCodec::class, SteadyTrack::class],
++)
++@GraphicsMode(GraphicsMode.Mode.NATIVE)
++internal class BenchPullTest {
++    @get:Rule val frames = ActivityFrames()
++
++    /** What he does then is there when somebody asks, and what he has done once is not taught again. */
++    @Test
++    fun whatHeFindsBeforeAnybodyAsksIsThereWhenTheQuestionComes() =
++        atTheFirstNote("handle") {
++            pullTheHandle()
++            assertEquals(listOf(true, false, false), knows())
++            touch("Show sounds in words")
++            wait(0.3)
++            assertEquals(true, kept().soundWords)
++            pull("Voice", 1f, 0f)
++            assertEquals(listOf(true, true, false), knows())
++            under(3.0)
++            back()
++            assertFalse(shows(PLACE), "back in the chat")
++            pullTheHandle()
++            assertEquals(3.0, place, 0.2, "as it was left")
++            val voice = player.nodes().first { "Voice" in it.labels() && StateDescription in it.config }
++            assertEquals("0 percent", voice.config[StateDescription], "and the voice is still down")
++            touch("Play")
++            wait(0.5)
++            assertTrue(shows("Pause"))
++            player.owner.pause().stop()
++            wait(0.3)
++            player.owner.start().resume()
++            wait(0.3)
++            assertFalse(shows("Pause"), "nothing sounds behind another app")
++            under(3.0)
++            back()
++        }
++
++    /** As fast as a hand can, and again after a while. No pull may be lost. */
++    @Test
++    fun everyPullOpensThePageAndEveryBackClosesIt() =
++        atTheFirstNote("again") {
++            for (rest in listOf(0.02, 0.1, 0.5)) {
++                pullTheHandle()
++                player.activity.onBackPressedDispatcher.onBackPressed()
++                wait(rest)
++                assertFalse(shows(PLACE), "Back after $rest")
++            }
++            pullTheHandle()
++            under(3.0)
++            back()
++        }
++
++    private fun atTheFirstNote(
++        name: String,
++        play: BenchWalk.() -> Unit,
++    ) {
++        val phone = RuntimeEnvironment.getApplication()
++        phone.getSystemService(AudioManager::class.java).setStreamVolume(AudioManager.STREAM_MUSIC, 5, 0)
++        SlicePlayer(frames).use { player ->
++            BenchWalk(player, name).run {
++                enter()
++                var came = false
++                player.progress = {
++                    if (!came && handle() != null) {
++                        came = true
++                        // The chat has to lie still first, or the finger comes down beside it.
++                        wait(1.0)
++                        play()
++                    }
++                }
++                ask("rumble")
++                assertTrue(came, "the first note has a handle")
++                assertEquals(3.0, place, 0.2, "the question finds the recording where he left it")
++            }
++        }
++    }
++
++    /** The first note is the highest one. Others come under it while he pulls. */
++    private fun BenchWalk.handle() =
++        player
++            .nodes()
++            .filter { node -> node.visibleAtCheckpoint() && node.labels().any { HANDLE in it } }
++            .minByOrNull { it.boundsInWindow.top }
++
++    private fun BenchWalk.pullTheHandle() {
++        see("before the pull")
++        val at = checkNotNull(handle()) { "no handle on the glass" }.boundsInWindow.center
++        drag(at.x, at.y, at.x, at.y + 80)
++        wait(0.4)
++        see("pulled down in the chat")
++        assertTrue(shows(PLACE), "the pull is lost")
++    }
++
++    private fun kept() =
++        (RuntimeEnvironment.getApplication() as StudioApp)
++            .graph.settings.state.value
++
++    private fun knows() = kept().run { listOf(knowsPull, knowsFaders, knowsHead) }
++
++    private companion object {
++        const val HANDLE = "Hear its sounds apart"
++        const val PLACE = "Place in the recording"
++    }
++}
+diff --git a/docs/book3/wip/s08-p6221-breaks.json b/docs/book3/wip/s08-p6221-breaks.json
+index 5938a8426..f8462eb00 100644
+--- a/docs/book3/wip/s08-p6221-breaks.json
++++ b/docs/book3/wip/s08-p6221-breaks.json
+@@ -6,9 +6,9 @@
+    "val pulled = remember(desk) { playing == null }"
+   ],
+   [
+-   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+-   "key(playing, frame.director.focus) {",
+-   "key(desk) {"
++   "ui/phone/src/main/kotlin/studio/ui/phone/shell/PageBackHandler.kt",
++   "NavigationEventDispatcher.PRIORITY_OVERLAY",
++   "NavigationEventDispatcher.PRIORITY_DEFAULT"
+   ],
+   [
+    "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+diff --git a/docs/book3/wip/s08-p6221.patch b/docs/book3/wip/s08-p6221.patch
+deleted file mode 100644
+index 8c6a324a7..000000000
+--- a/docs/book3/wip/s08-p6221.patch
++++ /dev/null
+@@ -1,687 +0,0 @@
+-base c57a2a50a8dff858be106e4ad091b57d3691a12d
+-P62.21, 22, 24: what is open. THIS FORM HAS NOT RUN (the run was stopped at the stop line, 30 December 20:38 UTC); lint 0.
+-1. tools/book3/compose/instead/.../PageBackHandler.kt: the desk does not compile without it since the base commit. Not compiled yet: do this first (desk.sh BenchScreenTest).
+-2. BenchLeaveTest.aSlowPullIsNotLostToTheChat, and a chat there that can roll. The same test ran green once inside BenchDoorTest (too long a file there). Its red without the mend was seen only in the whole app.
+-3. BenchPullTest, the walk with a finger: 2 of 2 RED in its last run, by its own faults. It pulled another note than the first (now the highest one), and the question came during the fifth pull (now four).
+-4. s08-w3-breaks.json (new) and s08-p6221-breaks.json: the break of the Back key names its new line. Groups mends-ran-all-noticed (ran) and mends-not-run; desk1 to 4 and x1 to x3 have never run.
+-diff --git a/app/src/test/kotlin/studio/app/book3/BenchPullTest.kt b/app/src/test/kotlin/studio/app/book3/BenchPullTest.kt
+-new file mode 100644
+-index 000000000..3d58010ff
+---- /dev/null
+-+++ b/app/src/test/kotlin/studio/app/book3/BenchPullTest.kt
+-@@ -0,0 +1,130 @@
+-+package studio.app.book3
+-+
+-+import android.media.AudioManager
+-+import androidx.compose.ui.semantics.SemanticsProperties.StateDescription
+-+import org.junit.Rule
+-+import org.junit.Test
+-+import org.junit.runner.RunWith
+-+import org.robolectric.RobolectricTestRunner
+-+import org.robolectric.RuntimeEnvironment
+-+import org.robolectric.annotation.Config
+-+import org.robolectric.annotation.GraphicsMode
+-+import studio.app.ActivityFrames
+-+import studio.app.SlicePlayer
+-+import studio.app.StudioApp
+-+import studio.app.labels
+-+import studio.app.visibleAtCheckpoint
+-+import kotlin.test.assertEquals
+-+import kotlin.test.assertFalse
+-+import kotlin.test.assertTrue
+-+
+-+/** A finger on the handle of a voice note, in the whole app and before anybody has asked: in, out, and in again. */
+-+@Suppress("MagicNumber")
+-+@RunWith(RobolectricTestRunner::class)
+-+@Config(
+-+    sdk = [Config.NEWEST_SDK],
+-+    application = WalkPhone::class,
+-+    qualifiers = "w360dp-h640dp-mdpi",
+-+    shadows = [SilentFile::class, SilentCodec::class, SteadyTrack::class],
+-+)
+-+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+-+internal class BenchPullTest {
+-+    @get:Rule val frames = ActivityFrames()
+-+
+-+    /** What he does then is there when somebody asks, and what he has done once is not taught again. */
+-+    @Test
+-+    fun whatHeFindsBeforeAnybodyAsksIsThereWhenTheQuestionComes() =
+-+        atTheFirstNote("handle") {
+-+            pullTheHandle()
+-+            assertEquals(listOf(true, false, false), knows())
+-+            touch("Show sounds in words")
+-+            wait(0.3)
+-+            assertEquals(true, kept().soundWords)
+-+            pull("Voice", 1f, 0f)
+-+            assertEquals(listOf(true, true, false), knows())
+-+            under(3.0)
+-+            back()
+-+            assertFalse(shows(PLACE), "back in the chat")
+-+            pullTheHandle()
+-+            assertEquals(3.0, place, 0.2, "as it was left")
+-+            val voice = player.nodes().first { "Voice" in it.labels() && StateDescription in it.config }
+-+            assertEquals("0 percent", voice.config[StateDescription], "and the voice is still down")
+-+            touch("Play")
+-+            wait(0.5)
+-+            assertTrue(shows("Pause"))
+-+            player.owner.pause().stop()
+-+            wait(0.3)
+-+            player.owner.start().resume()
+-+            wait(0.3)
+-+            assertFalse(shows("Pause"), "nothing sounds behind another app")
+-+            under(3.0)
+-+            back()
+-+        }
+-+
+-+    /** As fast as a hand can, and again after a while. No pull may be lost. */
+-+    @Test
+-+    fun everyPullOpensThePageAndEveryBackClosesIt() =
+-+        atTheFirstNote("again") {
+-+            for (rest in listOf(0.02, 0.1, 0.5)) {
+-+                pullTheHandle()
+-+                player.activity.onBackPressedDispatcher.onBackPressed()
+-+                wait(rest)
+-+                assertFalse(shows(PLACE), "Back after $rest")
+-+            }
+-+            pullTheHandle()
+-+            under(3.0)
+-+            back()
+-+        }
+-+
+-+    private fun atTheFirstNote(
+-+        name: String,
+-+        play: BenchWalk.() -> Unit,
+-+    ) {
+-+        val phone = RuntimeEnvironment.getApplication()
+-+        phone.getSystemService(AudioManager::class.java).setStreamVolume(AudioManager.STREAM_MUSIC, 5, 0)
+-+        SlicePlayer(frames).use { player ->
+-+            BenchWalk(player, name).run {
+-+                enter()
+-+                var came = false
+-+                player.progress = {
+-+                    if (!came && handle() != null) {
+-+                        came = true
+-+                        // The chat has to lie still first, or the finger comes down beside it.
+-+                        wait(1.0)
+-+                        play()
+-+                    }
+-+                }
+-+                ask("rumble")
+-+                assertTrue(came, "the first note has a handle")
+-+                assertEquals(3.0, place, 0.2, "the question finds the recording where he left it")
+-+            }
+-+        }
+-+    }
+-+
+-+    /** The first note is the highest one. Others come under it while he pulls. */
+-+    private fun BenchWalk.handle() =
+-+        player
+-+            .nodes()
+-+            .filter { node -> node.visibleAtCheckpoint() && node.labels().any { HANDLE in it } }
+-+            .minByOrNull { it.boundsInWindow.top }
+-+
+-+    private fun BenchWalk.pullTheHandle() {
+-+        see("before the pull")
+-+        val at = checkNotNull(handle()) { "no handle on the glass" }.boundsInWindow.center
+-+        drag(at.x, at.y, at.x, at.y + 80)
+-+        wait(0.4)
+-+        see("pulled down in the chat")
+-+        assertTrue(shows(PLACE), "the pull is lost")
+-+    }
+-+
+-+    private fun kept() =
+-+        (RuntimeEnvironment.getApplication() as StudioApp)
+-+            .graph.settings.state.value
+-+
+-+    private fun knows() = kept().run { listOf(knowsPull, knowsFaders, knowsHead) }
+-+
+-+    private companion object {
+-+        const val HANDLE = "Hear its sounds apart"
+-+        const val PLACE = "Place in the recording"
+-+    }
+-+}
+-diff --git a/docs/book3/wip/s08-p6221-breaks.json b/docs/book3/wip/s08-p6221-breaks.json
+-index 5938a8426..f8462eb00 100644
+---- a/docs/book3/wip/s08-p6221-breaks.json
+-+++ b/docs/book3/wip/s08-p6221-breaks.json
+-@@ -6,9 +6,9 @@
+-    "val pulled = remember(desk) { playing == null }"
+-   ],
+-   [
+--   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+--   "key(playing, frame.director.focus) {",
+--   "key(desk) {"
+-+   "ui/phone/src/main/kotlin/studio/ui/phone/shell/PageBackHandler.kt",
+-+   "NavigationEventDispatcher.PRIORITY_OVERLAY",
+-+   "NavigationEventDispatcher.PRIORITY_DEFAULT"
+-   ],
+-   [
+-    "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+-diff --git a/docs/book3/wip/s08-w3-breaks.json b/docs/book3/wip/s08-w3-breaks.json
+-new file mode 100644
+-index 000000000..9c42a13e9
+---- /dev/null
+-+++ b/docs/book3/wip/s08-w3-breaks.json
+-@@ -0,0 +1,435 @@
+-+{
+-+ "desk1": [
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/NextSound.kt",
+-+   "heard.firstOrNull { it > atMs }",
+-+   "heard.firstOrNull { it >= atMs }"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/WrittenSound.kt",
+-+   "        if (scroll.canScrollForward) more(ground, light)\n",
+-+   ""
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
+-+   "if (LocalDensity.current.fontScale > WHOLE) Studio.dimens.minTouchTarget else HEIGHT.dp",
+-+   "if (LocalDensity.current.fontScale > WHOLE) HEIGHT.dp else HEIGHT.dp"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt",
+-+   "val aloud = desk.run != BenchRun.RUNS || reasons.unheard",
+-+   "val aloud = desk.run != BenchRun.RUNS"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
+-+   "set(hands().stepped(kind, to))",
+-+   "set(hands().moved(kind, to))"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Strip.kt",
+-+   "told.coerceIn(TENTH_MS, maxOf(TENTH_MS, lengthMs - TENTH_MS))",
+-+   "told"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Turn.kt",
+-+   "semantics { traversalIndex = WHOLE }",
+-+   "semantics { traversalIndex = -WHOLE }"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchPlugin.kt",
+-+   "    LaunchedEffect(desk, form) { if (form != Bench.Form.SIDE) desk.set(desk.hands.turned(Hands.NONE)) }\n",
+-+   ""
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt",
+-+   "if (now != BenchRun.RUNS) reel.stand()",
+-+   "reel.stand()"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/HourRail.kt",
+-+   "semantics { selected = laid }",
+-+   "semantics { selected = !laid }"
+-+  ]
+-+ ],
+-+ "desk2": [
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt",
+-+   "CustomAccessibilityAction(next, desk::next)",
+-+   "CustomAccessibilityAction(next) { false }"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/MarkBar.kt",
+-+   "if (wrong) stateDescription = tried",
+-+   "if (!wrong) stateDescription = tried"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/NextSound.kt",
+-+   "mapNotNull { clearFrom(it, mix) }.sorted()",
+-+   "map { clearFrom(it, mix) ?: it.fromMs }.sorted()"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Strip.kt",
+-+   "if (abs(swipe) <= SWIPE_MS) reel.placeMs + swipe else asked",
+-+   "if (abs(swipe) <= SWIPE_MS) stands + swipe else asked"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt",
+-+   "        if (asksHour) hourRail(hours, desk.clock, desk::lay, space)\n        faders()\n",
+-+   "        faders()\n        if (asksHour) hourRail(hours, desk.clock, desk::lay, space)\n"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt",
+-+   "if (runs) P62Words.PAUSE else P62Words.PLAY",
+-+   "if (runs) P62Words.PLAY else P62Words.PAUSE"
+-+  ],
+-+  [
+-+   "script/model/src/main/kotlin/studio/script/model/words/P62Words.kt",
+-+   "            SoundSide.LEFT -> LEFT\n",
+-+   "            SoundSide.LEFT -> RIGHT\n"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
+-+   "if (level > FIRST) P62Words.MUTE else P62Words.BRING_BACK",
+-+   "if (level > FIRST) P62Words.BRING_BACK else P62Words.MUTE"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt",
+-+   "if (page.something) said + text(P62Words.SOMETHING) else said",
+-+   "if (page.something && said.isEmpty()) said + text(P62Words.SOMETHING) else said"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/HourRail.kt",
+-+   "                liveRegion = LiveRegionMode.Polite\n",
+-+   ""
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
+-+   "val still = reader || Studio.reduceMotion",
+-+   "val still = Studio.reduceMotion"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/MarkBar.kt",
+-+   "\"place\" to words.spokenPlace(pin)",
+-+   "\"place\" to written(pin)"
+-+  ]
+-+ ],
+-+ "desk3": [
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
+-+   "if (!coach.due || still) return",
+-+   "if (still) return"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Turn.kt",
+-+   "if (next.turn != FIRST) coach.known()",
+-+   "if (next.turn == FIRST) coach.known()"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Hands.kt",
+-+   "val held = copy(former = back, lean = NONE)",
+-+   "val held = copy(former = back)"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt",
+-+   "SWAY = 25f",
+-+   "SWAY = 60f"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt",
+-+   "mark = mark.set(began ?: reel.placeMs, bench.lengthMs)",
+-+   "mark = mark.set(reel.placeMs, bench.lengthMs)"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/TwoRooms.kt",
+-+   "elapsedMs / TURN_MS % entries.size",
+-+   "(elapsedMs / TURN_MS + 1) % entries.size"
+-+  ]
+-+ ],
+-+ "desk4": [
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
+-+   "says = coach.due && Studio.reduceMotion && !reader",
+-+   "says = coach.due && Studio.reduceMotion"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt",
+-+   "        } finally {\n            lean(ORIGIN)\n            sways = false",
+-+   "        } finally {\n            sways = false"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Hands.kt",
+-+   "with(leaning(NONE)) { moved(kind",
+-+   "with(this) { moved(kind"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt",
+-+   "val now = left + desks.mapValues { it.value.left() }",
+-+   "val now = desks.mapValues { it.value.left() }"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/TwoRooms.kt",
+-+   "if (waits()) Waiting else RoomOnly",
+-+   "RoomOnly"
+-+  ]
+-+ ],
+-+ "x1": [
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+-+   "val pulled = remember(desk) { playing != null }",
+-+   "val pulled = remember(desk) { playing == null }"
+-+  ],
+-+  [
+-+   "ui/phone/src/main/kotlin/studio/ui/phone/shell/PageBackHandler.kt",
+-+   "NavigationEventDispatcher.PRIORITY_OVERLAY",
+-+   "NavigationEventDispatcher.PRIORITY_DEFAULT"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+-+   "seen.firstOrNull() === target",
+-+   "seen.lastOrNull() === target"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt",
+-+   "if (sitting == this.sitting) playback == now.playback else inputs <= now.inputs",
+-+   "playback == now.playback"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+-+   "playing?.back(desk.reel.placeMs, runs)",
+-+   "if (runs) playing?.back(desk.reel.placeMs, true)"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt",
+-+   "open?.value.orEmpty()",
+-+   "\"\""
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+-+   "            once.known()\n",
+-+   ""
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/NoteHandle.kt",
+-+   "REACH = 24",
+-+   "REACH = 240"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
+-+   "CLOSE_MS = 25L",
+-+   "CLOSE_MS = 250L"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
+-+   "if (done || layers == BenchRun.BROKEN) layers",
+-+   "if (done) layers"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
+-+   "        if (!done.value) play()\n        layers.under(atMs)",
+-+   "        layers.under(atMs)"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
+-+   "if (runs && !known) slot.seek(target, atMs)",
+-+   "if (runs && !known) Unit"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt",
+-+   "mute && !titleSilent && !phone.silent ->",
+-+   "mute && !titleSilent ->"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Silence.kt",
+-+   "    manager?.addCaptioningChangeListener(listener)\n",
+-+   ""
+-+  ],
+-+  [
+-+   "app/src/main/kotlin/studio/app/book3/P62Wiring.kt",
+-+   "{ it.knowsHead }) { it.copy(knowsHead = true) }",
+-+   "{ it.knowsHead }) { it.copy(knowsFaders = true) }"
+-+  ],
+-+  [
+-+   "app/src/main/kotlin/studio/app/book3/BenchVoice.kt",
+-+   "private const val UNUSED = 0",
+-+   "private const val UNUSED = 100"
+-+  ],
+-+  [
+-+   "app/src/main/kotlin/studio/app/book3/BenchVoice.kt",
+-+   "override val mute: Flow<Boolean> = pair.mute",
+-+   "override val mute: Flow<Boolean> = pair.broken"
+-+  ]
+-+ ],
+-+ "x2": [
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+-+   "if (shown != null && desk == null) memory.open = null",
+-+   "if (shown != null && desk == null && playing != null) memory.open = null"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+-+   "if (playing == null && memory.open",
+-+   "if (playing != null && memory.open"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt",
+-+   "if (sitting == this.sitting) playback == now.playback else inputs <= now.inputs",
+-+   "inputs <= now.inputs"
+-+  ],
+-+  [
+-+   "ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt",
+-+   "setOf(SessionStatus.PLAYING, SessionStatus.CLOSED)",
+-+   "setOf(SessionStatus.PLAYING)"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+-+   "if (note.status.selected) desk.reel.jump(note.placeMs)",
+-+   "desk.reel.jump(note.placeMs)"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
+-+   "PATIENCE_MS = 1_000L",
+-+   "PATIENCE_MS = 30_000L"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
+-+   "if (runs && !known) slot.seek(target, atMs)",
+-+   "if (runs && !known) slot.seek(target, START)"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/NoteHandle.kt",
+-+   "const val FAR = 32",
+-+   "const val FAR = 10"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
+-+   "            layers.seek(at)\n",
+-+   ""
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Silence.kt",
+-+   "    manager?.addTouchExplorationStateChangeListener(listener)\n",
+-+   ""
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt",
+-+   "shown && (phone.captions || asked == true) -> By.BOTH",
+-+   "shown && phone.captions -> By.BOTH"
+-+  ],
+-+  [
+-+   "app/src/main/kotlin/studio/app/book3/P62Wiring.kt",
+-+   "if (event == Lifecycle.Event.ON_STOP) rest()",
+-+   "if (event == Lifecycle.Event.ON_DESTROY) rest()"
+-+  ],
+-+  [
+-+   "app/src/main/kotlin/studio/app/book3/P62Wiring.kt",
+-+   "{ it.knowsPull }) { it.copy(knowsPull = true) }",
+-+   "{ it.knowsPull }) { it.copy(knowsFaders = true) }"
+-+  ]
+-+ ],
+-+ "x3": [
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+-+   "LocalToolMemory.current ?: return memory.keep(played)",
+-+   "LocalToolMemory.current.takeIf { false } ?: return memory.keep(played)"
+-+  ],
+-+  [
+-+   "app/src/main/kotlin/studio/app/book3/P62Wiring.kt",
+-+   "(known?.second?.again() ?: BenchMemory())",
+-+   "BenchMemory()"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
+-+   "        if (known) slot.seek(target, atMs)\n",
+-+   ""
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
+-+   ".let { if (it > START) it else last }",
+-+   ""
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+-+   "target.asset.id !in benches || asked",
+-+   "target.asset.id !in benches"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
+-+   "ahead -= apart",
+-+   "ahead += apart"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Silence.kt",
+-+   "?.isTouchExplorationEnabled == true",
+-+   "?.isEnabled == true"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt",
+-+   "modifier.semantics { liveRegion = LiveRegionMode.Polite },",
+-+   "modifier.semantics { },"
+-+  ],
+-+  [
+-+   "app/src/main/kotlin/studio/app/book3/P62Wiring.kt",
+-+   "{ it.knowsFaders }) { it.copy(knowsFaders = true) }",
+-+   "{ it.knowsHead }) { it.copy(knowsHead = true) }"
+-+  ],
+-+  [
+-+   "app/src/main/kotlin/studio/app/book3/P62Wiring.kt",
+-+   "{ it.copy(soundWords = on) }",
+-+   "{ it.copy(soundWords = !on) }"
+-+  ],
+-+  [
+-+   "app/src/main/kotlin/studio/app/book3/BenchFiles.kt",
+-+   "if (part.bottom > source.height) return null",
+-+   "if (part.top > source.height) return null"
+-+  ],
+-+  [
+-+   "app/src/main/kotlin/studio/app/book3/BenchVoice.kt",
+-+   "channel == layer.left -> BenchSide.LEFT",
+-+   "channel == layer.left -> BenchSide.RIGHT"
+-+  ],
+-+  [
+-+   "app/src/main/kotlin/studio/app/book3/BenchFiles.kt",
+-+   "read.extractAlpha()",
+-+   "read.copy(Bitmap.Config.ARGB_8888, false)"
+-+  ]
+-+ ],
+-+ "mends-ran-all-noticed": [
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+-+   "        if (playing != null && memory.open != null) return\n",
+-+   ""
+-+  ],
+-+  [
+-+   "ui/phone/src/main/kotlin/studio/ui/phone/shell/PageBackHandler.kt",
+-+   "NavigationEventDispatcher.PRIORITY_OVERLAY",
+-+   "NavigationEventDispatcher.PRIORITY_DEFAULT"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
+-+   "if (gone) Studio.colors.onSurfaceLow else Studio.colors.onSurfaceHigh",
+-+   "if (gone) Studio.colors.onSurfaceHigh else Studio.colors.onSurfaceHigh"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+-+   "LaunchedEffect(this, target)",
+-+   "LaunchedEffect(target)"
+-+  ]
+-+ ],
+-+ "mends-not-run": [
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
+-+   "DisposableEffect(this, target)",
+-+   "DisposableEffect(target)"
+-+  ],
+-+  [
+-+   "ui/phone/src/main/kotlin/studio/ui/phone/shell/PageBackHandler.kt",
+-+   "page.isBackEnabled = enabled",
+-+   "page.isBackEnabled = enabled.or(true)"
+-+  ],
+-+  [
+-+   "surfaces/src/main/kotlin/studio/surfaces/bench/NoteHandle.kt",
+-+   "if (change.positionChange().y > ORIGIN) change.consume()",
+-+   "if (over > ORIGIN) change.consume()"
+-+  ]
+-+ ]
+-+}
+-diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchLeaveTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchLeaveTest.kt
+-index 91b4deb87..f5dac776d 100644
+---- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchLeaveTest.kt
+-+++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchLeaveTest.kt
+-@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Box
+- import androidx.compose.foundation.layout.Column
+- import androidx.compose.foundation.layout.fillMaxWidth
+- import androidx.compose.foundation.layout.height
+-+import androidx.compose.foundation.rememberScrollState
+-+import androidx.compose.foundation.verticalScroll
+- import androidx.compose.runtime.Composable
+- import androidx.compose.runtime.getValue
+- import androidx.compose.runtime.mutableStateOf
+-@@ -26,6 +28,7 @@ import studio.script.model.words.P62Words
+- import studio.surfaces.spokenScreen
+- import studio.ui.phone.plugin.VoicePlayback
+- import studio.ui.phone.shell.PageBackHandler
+-+import kotlin.math.abs
+- import kotlin.test.Test
+- import kotlin.test.assertEquals
+- import kotlin.test.assertTrue
+-@@ -70,21 +73,23 @@ internal class BenchLeaveTest {
+-         back = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
+-         door.Around {
+-             if (late) PageBackHandler { under++ }
+--            Column {
+-+            Column(Modifier.verticalScroll(rememberScrollState())) {
+-                 for (note in notes) {
+-                     // The chat makes the address of a note once, so a new door meets the same one.
+-                     door.Handle(remember(note) { story.target(note) }, voices.getValue(note)) {
+-                         Box(Modifier.fillMaxWidth().height(48.dp).pointerInput(Unit) { detectTapGestures { taps++ } })
+-                     }
+-                 }
+-+                Box(Modifier.height(2_000.dp))
+-             }
+-         }
+-     }
+- 
+--    private fun FingerScreen.pull() {
+-+    /** Always 80 dp in all, or the same way up. */
+-+    private fun FingerScreen.pull(step: Int = 10) {
+-         down(180f, 24f)
+--        for (step in 1..8) to(180f, 24f + 10 * step)
+--        up(180f, 104f)
+-+        for (part in 1..80 / abs(step)) to(180f, 24f + step * part)
+-+        up(180f, if (step > 0) 104f else -56f)
+-     }
+- 
+-     private fun FingerScreen.leave() {
+-@@ -169,6 +174,19 @@ internal class BenchLeaveTest {
+-             assertEquals(1, under, "and then the phone has it")
+-         }
+- 
+-+    /** A slow finger stands still at the very point where a pull begins, and the chat under it begins to roll there too. */
+-+    @Test
+-+    fun aSlowPullIsNotLostToTheChat() =
+-+        fingerScreen({ chat() }) {
+-+            for ((times, step) in listOf(1, 2, 4, 8, 16).withIndex()) {
+-+                pull(step)
+-+                assertEquals(times + 1, opened.size, "$step dp at a time")
+-+                leave()
+-+            }
+-+            pull(-1)
+-+            assertEquals(5, opened.size, "up is the way of the chat")
+-+        }
+-+
+-     /** The page lies over the wave. A tap that went through it would play the note below. */
+-     @Test
+-     fun noFingerReachesThroughThePage() =
+-diff --git a/tools/book3/compose/instead/ui/phone/studio/ui/phone/shell/PageBackHandler.kt b/tools/book3/compose/instead/ui/phone/studio/ui/phone/shell/PageBackHandler.kt
+-new file mode 100644
+-index 000000000..2d09aba46
+---- /dev/null
+-+++ b/tools/book3/compose/instead/ui/phone/studio/ui/phone/shell/PageBackHandler.kt
+-@@ -0,0 +1,12 @@
+-+package studio.ui.phone.shell
+-+
+-+import androidx.compose.runtime.Composable
+-+
+-+/** A picture has no back key. */
+-+@Composable
+-+@Suppress("UNUSED_PARAMETER")
+-+public fun PageBackHandler(close: () -> Unit): Unit = Unit
+-+
+-+@Composable
+-+@Suppress("UNUSED_PARAMETER")
+-+public fun PageBackHandler(enabled: Boolean, close: () -> Unit): Unit = Unit
 diff --git a/docs/book3/wip/s08-w3-app.patch b/docs/book3/wip/s08-w3-app.patch
 deleted file mode 100644
 index 3193ab71a..000000000
@@ -1336,6 +2182,558 @@ index b4423e871..000000000
 -+        assertFalse(story.session.state.value.director.locked)
 -+    }
 - }
+diff --git a/docs/book3/wip/s08-w3-breaks.json b/docs/book3/wip/s08-w3-breaks.json
+new file mode 100644
+index 000000000..6bd3790ee
+--- /dev/null
++++ b/docs/book3/wip/s08-w3-breaks.json
+@@ -0,0 +1,494 @@
++{
++ "desk1": [
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/NextSound.kt",
++   "heard.firstOrNull { it > atMs }",
++   "heard.firstOrNull { it >= atMs }"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/WrittenSound.kt",
++   "        if (scroll.canScrollForward) more(ground, light)\n",
++   ""
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
++   "if (LocalDensity.current.fontScale > WHOLE) Studio.dimens.minTouchTarget else HEIGHT.dp",
++   "if (LocalDensity.current.fontScale > WHOLE) HEIGHT.dp else HEIGHT.dp"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt",
++   "val aloud = desk.run != BenchRun.RUNS || reasons.unheard",
++   "val aloud = desk.run != BenchRun.RUNS"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
++   "set(hands().stepped(kind, to))",
++   "set(hands().moved(kind, to))"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Strip.kt",
++   "told.coerceIn(TENTH_MS, maxOf(TENTH_MS, lengthMs - TENTH_MS))",
++   "told"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Turn.kt",
++   "semantics { traversalIndex = WHOLE }",
++   "semantics { traversalIndex = -WHOLE }"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchPlugin.kt",
++   "    LaunchedEffect(desk, form) { if (form != Bench.Form.SIDE) desk.set(desk.hands.turned(Hands.NONE)) }\n",
++   ""
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt",
++   "if (now != BenchRun.RUNS) reel.stand()",
++   "reel.stand()"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/HourRail.kt",
++   "semantics { selected = laid }",
++   "semantics { selected = !laid }"
++  ]
++ ],
++ "desk2": [
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt",
++   "CustomAccessibilityAction(next, desk::next)",
++   "CustomAccessibilityAction(next) { false }"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/MarkBar.kt",
++   "if (wrong) stateDescription = tried",
++   "if (!wrong) stateDescription = tried"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/NextSound.kt",
++   "mapNotNull { clearFrom(it, mix) }.sorted()",
++   "map { clearFrom(it, mix) ?: it.fromMs }.sorted()"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Strip.kt",
++   "if (abs(swipe) <= SWIPE_MS) reel.placeMs + swipe else asked",
++   "if (abs(swipe) <= SWIPE_MS) stands + swipe else asked"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt",
++   "        if (asksHour) hourRail(hours, desk.clock, desk::lay, space)\n        faders()\n",
++   "        faders()\n        if (asksHour) hourRail(hours, desk.clock, desk::lay, space)\n"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt",
++   "if (runs) P62Words.PAUSE else P62Words.PLAY",
++   "if (runs) P62Words.PLAY else P62Words.PAUSE"
++  ],
++  [
++   "script/model/src/main/kotlin/studio/script/model/words/P62Words.kt",
++   "            SoundSide.LEFT -> LEFT\n",
++   "            SoundSide.LEFT -> RIGHT\n"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
++   "if (level > FIRST) P62Words.MUTE else P62Words.BRING_BACK",
++   "if (level > FIRST) P62Words.BRING_BACK else P62Words.MUTE"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt",
++   "if (page.something) said + text(P62Words.SOMETHING) else said",
++   "if (page.something && said.isEmpty()) said + text(P62Words.SOMETHING) else said"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/HourRail.kt",
++   "                liveRegion = LiveRegionMode.Polite\n",
++   ""
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
++   "val still = reader || Studio.reduceMotion",
++   "val still = Studio.reduceMotion"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/MarkBar.kt",
++   "\"place\" to words.spokenPlace(pin)",
++   "\"place\" to written(pin)"
++  ]
++ ],
++ "desk3": [
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
++   "if (!coach.due || still) return",
++   "if (still) return"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Turn.kt",
++   "if (next.turn != FIRST) coach.known()",
++   "if (next.turn == FIRST) coach.known()"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Hands.kt",
++   "val held = copy(former = back, lean = NONE)",
++   "val held = copy(former = back)"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt",
++   "SWAY = 25f",
++   "SWAY = 60f"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt",
++   "mark = mark.set(began ?: reel.placeMs, bench.lengthMs)",
++   "mark = mark.set(reel.placeMs, bench.lengthMs)"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/TwoRooms.kt",
++   "elapsedMs / TURN_MS % entries.size",
++   "(elapsedMs / TURN_MS + 1) % entries.size"
++  ]
++ ],
++ "desk4": [
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
++   "says = coach.due && Studio.reduceMotion && !reader",
++   "says = coach.due && Studio.reduceMotion"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDesk.kt",
++   "        } finally {\n            lean(ORIGIN)\n            sways = false",
++   "        } finally {\n            sways = false"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Hands.kt",
++   "with(leaning(NONE)) { moved(kind",
++   "with(this) { moved(kind"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt",
++   "val now = left + desks.mapValues { it.value.left() }",
++   "val now = desks.mapValues { it.value.left() }"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/TwoRooms.kt",
++   "if (waits()) Waiting else RoomOnly",
++   "RoomOnly"
++  ]
++ ],
++ "x1": [
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
++   "val pulled = remember(desk) { playing != null }",
++   "val pulled = remember(desk) { playing == null }"
++  ],
++  [
++   "ui/phone/src/main/kotlin/studio/ui/phone/shell/PageBackHandler.kt",
++   "NavigationEventDispatcher.PRIORITY_OVERLAY",
++   "NavigationEventDispatcher.PRIORITY_DEFAULT"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
++   "seen.firstOrNull() === target",
++   "seen.lastOrNull() === target"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt",
++   "if (sitting == this.sitting) playback == now.playback else inputs <= now.inputs",
++   "playback == now.playback"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
++   "playing?.back(desk.reel.placeMs, runs)",
++   "if (runs) playing?.back(desk.reel.placeMs, true)"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt",
++   "open?.value.orEmpty()",
++   "\"\""
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
++   "            once.known()\n",
++   ""
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/NoteHandle.kt",
++   "REACH = 24",
++   "REACH = 240"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
++   "CLOSE_MS = 25L",
++   "CLOSE_MS = 250L"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
++   "if (done || layers == BenchRun.BROKEN) layers",
++   "if (done) layers"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
++   "        if (!done.value) play()\n        layers.under(atMs)",
++   "        layers.under(atMs)"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
++   "if (runs && !known) slot.seek(target, atMs)",
++   "if (runs && !known) Unit"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt",
++   "mute && !titleSilent && !phone.silent ->",
++   "mute && !titleSilent ->"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Silence.kt",
++   "    manager?.addCaptioningChangeListener(listener)\n",
++   ""
++  ],
++  [
++   "app/src/main/kotlin/studio/app/book3/P62Wiring.kt",
++   "{ it.knowsHead }) { it.copy(knowsHead = true) }",
++   "{ it.knowsHead }) { it.copy(knowsFaders = true) }"
++  ],
++  [
++   "app/src/main/kotlin/studio/app/book3/BenchVoice.kt",
++   "private const val UNUSED = 0",
++   "private const val UNUSED = 100"
++  ],
++  [
++   "app/src/main/kotlin/studio/app/book3/BenchVoice.kt",
++   "override val mute: Flow<Boolean> = pair.mute",
++   "override val mute: Flow<Boolean> = pair.broken"
++  ]
++ ],
++ "x2": [
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
++   "if (shown != null && desk == null) memory.open = null",
++   "if (shown != null && desk == null && playing != null) memory.open = null"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
++   "if (playing == null && memory.open",
++   "if (playing != null && memory.open"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt",
++   "if (sitting == this.sitting) playback == now.playback else inputs <= now.inputs",
++   "inputs <= now.inputs"
++  ],
++  [
++   "ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt",
++   "setOf(SessionStatus.PLAYING, SessionStatus.CLOSED)",
++   "setOf(SessionStatus.PLAYING)"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
++   "if (note.status.selected) desk.reel.jump(note.placeMs)",
++   "desk.reel.jump(note.placeMs)"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
++   "PATIENCE_MS = 1_000L",
++   "PATIENCE_MS = 30_000L"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
++   "if (runs && !known) slot.seek(target, atMs)",
++   "if (runs && !known) slot.seek(target, START)"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/NoteHandle.kt",
++   "const val FAR = 32",
++   "const val FAR = 10"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
++   "            layers.seek(at)\n",
++   ""
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Silence.kt",
++   "    manager?.addTouchExplorationStateChangeListener(listener)\n",
++   ""
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Page.kt",
++   "shown && (phone.captions || asked == true) -> By.BOTH",
++   "shown && phone.captions -> By.BOTH"
++  ],
++  [
++   "app/src/main/kotlin/studio/app/book3/P62Wiring.kt",
++   "if (event == Lifecycle.Event.ON_STOP) rest()",
++   "if (event == Lifecycle.Event.ON_DESTROY) rest()"
++  ],
++  [
++   "app/src/main/kotlin/studio/app/book3/P62Wiring.kt",
++   "{ it.knowsPull }) { it.copy(knowsPull = true) }",
++   "{ it.knowsPull }) { it.copy(knowsFaders = true) }"
++  ]
++ ],
++ "x3": [
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
++   "LocalToolMemory.current ?: return memory.keep(played)",
++   "LocalToolMemory.current.takeIf { false } ?: return memory.keep(played)"
++  ],
++  [
++   "app/src/main/kotlin/studio/app/book3/P62Wiring.kt",
++   "(known?.second?.again() ?: BenchMemory())",
++   "BenchMemory()"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
++   "        if (known) slot.seek(target, atMs)\n",
++   ""
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
++   ".let { if (it > START) it else last }",
++   ""
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
++   "target.asset.id !in benches || asked",
++   "target.asset.id !in benches"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
++   "ahead -= apart",
++   "ahead += apart"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Silence.kt",
++   "?.isTouchExplorationEnabled == true",
++   "?.isEnabled == true"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt",
++   "modifier.semantics { liveRegion = LiveRegionMode.Polite },",
++   "modifier.semantics { },"
++  ],
++  [
++   "app/src/main/kotlin/studio/app/book3/P62Wiring.kt",
++   "{ it.knowsFaders }) { it.copy(knowsFaders = true) }",
++   "{ it.knowsHead }) { it.copy(knowsHead = true) }"
++  ],
++  [
++   "app/src/main/kotlin/studio/app/book3/P62Wiring.kt",
++   "{ it.copy(soundWords = on) }",
++   "{ it.copy(soundWords = !on) }"
++  ],
++  [
++   "app/src/main/kotlin/studio/app/book3/BenchFiles.kt",
++   "if (part.bottom > source.height) return null",
++   "if (part.top > source.height) return null"
++  ],
++  [
++   "app/src/main/kotlin/studio/app/book3/BenchVoice.kt",
++   "channel == layer.left -> BenchSide.LEFT",
++   "channel == layer.left -> BenchSide.RIGHT"
++  ],
++  [
++   "app/src/main/kotlin/studio/app/book3/BenchFiles.kt",
++   "read.extractAlpha()",
++   "read.copy(Bitmap.Config.ARGB_8888, false)"
++  ]
++ ],
++ "mends-ran-all-noticed": [
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
++   "        if (playing != null && memory.open != null) return\n",
++   ""
++  ],
++  [
++   "ui/phone/src/main/kotlin/studio/ui/phone/shell/PageBackHandler.kt",
++   "NavigationEventDispatcher.PRIORITY_OVERLAY",
++   "NavigationEventDispatcher.PRIORITY_DEFAULT"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Faders.kt",
++   "if (gone) Studio.colors.onSurfaceLow else Studio.colors.onSurfaceHigh",
++   "if (gone) Studio.colors.onSurfaceHigh else Studio.colors.onSurfaceHigh"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
++   "LaunchedEffect(this, target)",
++   "LaunchedEffect(target)"
++  ]
++ ],
++ "ran-31-december-a": [
++  [
++   "ui/phone/src/main/kotlin/studio/ui/phone/shell/PageBackHandler.kt",
++   "page.isBackEnabled = enabled",
++   "page.isBackEnabled = enabled.or(true)"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/NoteHandle.kt",
++   "if (change.positionChange().y > ORIGIN) change.consume()",
++   "if (over > ORIGIN) change.consume()"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt",
++   "drawer.goesOn(scroll).verticalScroll(scroll)",
++   "drawer.goesOn(scroll)"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
++   "            once.known()\n",
++   ""
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
++   "playing?.back(desk.reel.placeMs, runs)",
++   "if (runs) playing?.back(desk.reel.placeMs, true)"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchMemory.kt",
++   "open?.value.orEmpty()",
++   "\"\""
++  ]
++ ],
++ "ran-31-december-b": [
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt",
++   "private const val LEAST = 40",
++   "private const val LEAST = 220"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
++   "if (note.status.selected) desk.reel.jump(note.placeMs)",
++   "desk.reel.jump(note.placeMs)"
++  ],
++  [
++   "app/src/main/kotlin/studio/app/book3/P62Wiring.kt",
++   "{ it.knowsPull }) { it.copy(knowsPull = true) }",
++   "{ it.knowsPull }) { it.copy(knowsFaders = true) }"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/Handover.kt",
++   "        if (known) slot.seek(target, atMs)\n",
++   ""
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
++   "seen.firstOrNull() === target",
++   "seen.lastOrNull() === target"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
++   "if (shown != null && desk == null) memory.open = null",
++   "if (shown != null && desk == null && playing != null) memory.open = null"
++  ]
++ ],
++ "ran-31-december-c": [
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt",
++   "DisposableEffect(this, target)",
++   "DisposableEffect(target)"
++  ],
++  [
++   "surfaces/src/main/kotlin/studio/surfaces/bench/BenchScreen.kt",
++   "drawer.goesOn(scroll).verticalScroll(scroll)",
++   "drawer.goesOn(scroll)"
++  ]
++ ]
++}
+diff --git a/docs/decisions/ADR-3064-back-over-the-phone.md b/docs/decisions/ADR-3064-back-over-the-phone.md
+new file mode 100644
+index 000000000..bb677ff02
+--- /dev/null
++++ b/docs/decisions/ADR-3064-back-over-the-phone.md
+@@ -0,0 +1,34 @@
++# ADR-3064 · A page over the whole phone is asked for Back first
++
++Draft by crew S08 on 31 December 2026, for the CTO to accept.
++
++## Context
++
++The page of a voice note lies over the phone. While it is open Back belongs to it. `BackHandler` knows no order but the one of
++asking: among equals the last one who asked gets Back. After the library, the settings or an ended app the page is there at
++once and the phone under it is built later, so the phone asked last. Back then moved the chat behind the page, and the page
++stayed (BenchLyingRoadTest, the way over the library, red on 30 December).
++
++## Decision
++
++`PageBackHandler(enabled, close)` in `:ui:phone` registers with `NavigationEventDispatcher.PRIORITY_OVERLAY` from
++`androidx.navigationevent`. Handlers of that rank are asked before all others, whenever they came. It is one file and one
++caller, `BenchDoor`. Every other page keeps `BackHandler`.
++
++`androidx.navigationevent` is what `BackHandler` itself runs on. `activity-compose` 1.13.1, which we have, brings it as part of
++its own interface, so it is in the app already: no new line in a build file, no byte more in the package.
++
++## What else was tried
++
++- `BackHandler` that asks again when the note or the front page changes. That was the code before. It failed on a phone that is
++  built anew while neither changes, and a page cannot see who asks below it.
++- A flag that puts to sleep whatever lies under the page. The shell, the keyboard, the sheets of the kit, the tools and every
++  later page would have to read it, and each one that forgets it brings the fault back.
++- A dispatcher of its own for the phone under the page. It is the same library, and more of it.
++
++## Consequences
++
++- An update of `activity-compose` may move the version of `navigationevent`. BenchLeaveTest and BenchLyingRoadTest turn red
++  when the rank no longer counts (tried with `PRIORITY_DEFAULT`: the library, the settings and the ended app go wrong).
++- Two pages of this rank would again go by the order of asking. There is one. A second one needs a rule first.
++- The desk under `tools/book3/compose` has no Back key and draws the page with a stand-in for this file.
+diff --git a/docs/decisions/README.md b/docs/decisions/README.md
+index 192175182..eb852c0a5 100644
+--- a/docs/decisions/README.md
++++ b/docs/decisions/README.md
+@@ -22,6 +22,7 @@ Before breaking a law, record the proposal here and stop for the owner's approva
+ - [ADR-3051](ADR-3051-room-for-book-3.md) gives every Book 3 phase one table in a pack and raises the ceiling of engine types to 120.
+ - [ADR-3052](ADR-3052-save-format-3.md) says what save format 3 keeps of an answer, by which names, and what waits for format 4.
+ - [ADR-3062](ADR-3062-sound-bench.md) plays the sound bench from decoded layers and its own track, without Media3.
++- [ADR-3064](ADR-3064-back-over-the-phone.md) asks a page that lies over the whole phone for Back before everything under it.
+ - [ADR-3065](ADR-3065-book3-modules.md) adds seven empty modules for the crews of Book 3.
+ - [ADR-3065B](ADR-3065B-words-of-book3.md) gives each phase of Book 3 its own file of words in three languages.
+ - [ADR-3067](ADR-3067-timeline.md) lets the player lay a timeline himself and names a silence by both its ends.
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt b/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt
 index f8138fdf7..d48cbd810 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/bench/BenchDoor.kt
@@ -1389,10 +2787,18 @@ index bd6a80db1..9eec031ec 100644
          } ?: return@awaitEachGesture
      val far = FAR.dp.toPx()
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/bench/DoorStory.kt b/surfaces/src/test/kotlin/studio/surfaces/bench/DoorStory.kt
-index e3be7d9ee..1c522f281 100644
+index e3be7d9ee..344d094d0 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/bench/DoorStory.kt
 +++ b/surfaces/src/test/kotlin/studio/surfaces/bench/DoorStory.kt
-@@ -50,9 +50,16 @@ import kotlin.coroutines.ContinuationInterceptor
+@@ -35,6 +35,7 @@ import studio.script.model.ir.Presentation
+ import studio.script.model.ir.Resolution
+ import studio.script.model.pack.TitlePack
+ import studio.script.model.story.SoundBench
++import studio.script.model.story.SoundHour
+ import studio.script.model.story.SoundTable
+ import studio.testkit.VirtualDirector
+ import studio.ui.phone.glass.Glass
+@@ -50,9 +51,18 @@ import kotlin.coroutines.ContinuationInterceptor
  @Suppress("MagicNumber")
  internal class DoorStory(
      bench: SoundBench,
@@ -1401,6 +2807,8 @@ index e3be7d9ee..1c522f281 100644
      private val dark: Boolean = false,
 +    /** The note called "plain" gets a bench too. */
 +    both: Boolean = false,
++    /** What he can know of the time. An hour that lies in the notes themselves has the words "Words". */
++    hours: List<SoundHour> = emptyList(),
  ) : AutoCloseable {
 +    private val benches =
 +        listOf(bench) +
@@ -1410,7 +2818,7 @@ index e3be7d9ee..1c522f281 100644
      private val me = Contact(ContactId("me"), "B", kind = ContactKind.ME)
      private val sender = Contact(ContactId("sender"), "Kit")
      private val chat = OpContext.InThread(ThreadId("chat"))
-@@ -83,17 +90,19 @@ internal class DoorStory(
+@@ -83,17 +93,19 @@ internal class DoorStory(
                  Op.Ask(1).takeUnless { dark },
                  Op.Ask(2).takeUnless { dark },
                  voice("late").takeIf { dark },
@@ -1428,16 +2836,16 @@ index e3be7d9ee..1c522f281 100644
                  mapOf(
                      SoundTable.TABLE.name to
 -                        SoundTable.TABLE.encode(SoundTable(listOf(bench), emptyList())),
-+                        SoundTable.TABLE.encode(SoundTable(benches, emptyList())),
++                        SoundTable.TABLE.encode(SoundTable(benches, hours)),
                  ),
          )
      val time: VirtualDirector<TitleSession, SessionState> =
 diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchLeaveTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchLeaveTest.kt
 new file mode 100644
-index 000000000..91b4deb87
+index 000000000..f5dac776d
 --- /dev/null
 +++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchLeaveTest.kt
-@@ -0,0 +1,259 @@
+@@ -0,0 +1,277 @@
 +package studio.surfaces.bench
 +
 +import androidx.activity.OnBackPressedDispatcher
@@ -1447,6 +2855,8 @@ index 000000000..91b4deb87
 +import androidx.compose.foundation.layout.Column
 +import androidx.compose.foundation.layout.fillMaxWidth
 +import androidx.compose.foundation.layout.height
++import androidx.compose.foundation.rememberScrollState
++import androidx.compose.foundation.verticalScroll
 +import androidx.compose.runtime.Composable
 +import androidx.compose.runtime.getValue
 +import androidx.compose.runtime.mutableStateOf
@@ -1466,6 +2876,7 @@ index 000000000..91b4deb87
 +import studio.surfaces.spokenScreen
 +import studio.ui.phone.plugin.VoicePlayback
 +import studio.ui.phone.shell.PageBackHandler
++import kotlin.math.abs
 +import kotlin.test.Test
 +import kotlin.test.assertEquals
 +import kotlin.test.assertTrue
@@ -1510,21 +2921,23 @@ index 000000000..91b4deb87
 +        back = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
 +        door.Around {
 +            if (late) PageBackHandler { under++ }
-+            Column {
++            Column(Modifier.verticalScroll(rememberScrollState())) {
 +                for (note in notes) {
 +                    // The chat makes the address of a note once, so a new door meets the same one.
 +                    door.Handle(remember(note) { story.target(note) }, voices.getValue(note)) {
 +                        Box(Modifier.fillMaxWidth().height(48.dp).pointerInput(Unit) { detectTapGestures { taps++ } })
 +                    }
 +                }
++                Box(Modifier.height(2_000.dp))
 +            }
 +        }
 +    }
 +
-+    private fun FingerScreen.pull() {
++    /** Always 80 dp in all, or the same way up. */
++    private fun FingerScreen.pull(step: Int = 10) {
 +        down(180f, 24f)
-+        for (step in 1..8) to(180f, 24f + 10 * step)
-+        up(180f, 104f)
++        for (part in 1..80 / abs(step)) to(180f, 24f + step * part)
++        up(180f, if (step > 0) 104f else -56f)
 +    }
 +
 +    private fun FingerScreen.leave() {
@@ -1607,6 +3020,19 @@ index 000000000..91b4deb87
 +            assertEquals(0, under)
 +            back.onBackPressed()
 +            assertEquals(1, under, "and then the phone has it")
++        }
++
++    /** A slow finger stands still at the very point where a pull begins, and the chat under it begins to roll there too. */
++    @Test
++    fun aSlowPullIsNotLostToTheChat() =
++        fingerScreen({ chat() }) {
++            for ((times, step) in listOf(1, 2, 4, 8, 16).withIndex()) {
++                pull(step)
++                assertEquals(times + 1, opened.size, "$step dp at a time")
++                leave()
++            }
++            pull(-1)
++            assertEquals(5, opened.size, "up is the way of the chat")
 +        }
 +
 +    /** The page lies over the wave. A tap that went through it would play the note below. */
@@ -1698,7 +3124,7 @@ index 000000000..91b4deb87
 +    }
 +}
 diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchUnderLockTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchUnderLockTest.kt
-index 0d4063e02..805cf3219 100644
+index 9e85c318b..a8a240bc0 100644
 --- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchUnderLockTest.kt
 +++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchUnderLockTest.kt
 @@ -49,9 +49,7 @@ internal class BenchUnderLockTest {
@@ -1712,7 +3138,7 @@ index 0d4063e02..805cf3219 100644
              pause(700)
              val layers = opened.single()
              layers.play()
-@@ -65,5 +63,32 @@ internal class BenchUnderLockTest {
+@@ -65,6 +63,18 @@ internal class BenchUnderLockTest {
              assertEquals(BenchRun.RESTS, layers.now, "The recording goes on under the lock")
              assertTrue("closed" !in layers.told, "The bench is gone")
              assertFalse(back.hasEnabledCallbacks(), "Back on the lock closes a page that nobody sees")
@@ -1729,6 +3155,12 @@ index 0d4063e02..805cf3219 100644
 +            assertEquals("closed", layers.told.last())
 +            assertFalse(back.hasEnabledCallbacks(), "One Back is enough")
          }
+ 
+     /** The app was ended while the phone lay there locked. Nobody knows yet what he has got, and the page waits. */
+@@ -86,4 +96,19 @@ internal class BenchUnderLockTest {
+             assertEquals(BenchFixture.bench.note to 1, memory.open to opened.size)
+         }
+     }
 +
 +    private fun FingerScreen.pull() {
 +        down(180f, 24f)
@@ -1745,6 +3177,160 @@ index 0d4063e02..805cf3219 100644
 +        assertFalse(story.session.state.value.director.locked)
 +    }
  }
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/NoteLettersTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/NoteLettersTest.kt
+new file mode 100644
+index 000000000..aeeda431c
+--- /dev/null
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/NoteLettersTest.kt
+@@ -0,0 +1,130 @@
++package studio.surfaces.bench
++
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.size
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clipToBounds
++import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.getOrNull
++import androidx.compose.ui.unit.Density
++import androidx.compose.ui.unit.dp
++import org.junit.After
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.kernel.ThreadId
++import studio.script.model.LexKeys
++import studio.script.model.Words
++import studio.script.model.ir.Target
++import studio.script.model.story.LayerKind
++import studio.script.model.words.P62Words
++import studio.surfaces.SpokenScreen
++import studio.surfaces.clickable
++import studio.surfaces.description
++import studio.surfaces.label
++import studio.surfaces.spokenScreen
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** He pulls a note open long before anybody asks. The lowest phone with the largest letters has the whole of it too. */
++@Suppress("MagicNumber")
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class NoteLettersTest {
++    private val bench = BenchFixture.bench
++    private val hours = knownHours.map { it.copy(source = Target.Message(ThreadId("chat"), "Words")) }
++    private val story = DoorStory(bench, hours = hours)
++    private val voice = ChatVoice()
++
++    @After
++    fun over() = story.close()
++
++    @Test
++    fun theWordsOfEverySoundAreWhole() =
++        everywhere { desk, seen ->
++            for (mark in bench.marks) {
++                desk.reel.follow(mark.fromMs)
++                for (voice in listOf(100f, 40f, 0f)) {
++                    desk.set(desk.hands.moved(LayerKind.VOICE, voice))
++                    nodes()
++                    assertEquals(0, desk.said.maxValue, "$seen, ${mark.id} with the voice at $voice")
++                }
++            }
++        }
++
++    @Test
++    fun everythingThatHeCanTouchIsWholeOrOnePullAway() =
++        everywhere { _, seen ->
++            val words = Words.of(seen.substringBefore(' '))
++            val layers = listOf(P62Words.VOICE, P62Words.ROOM, P62Words.BEHIND)
++            val always = listOf(LexKeys.CHAT_BACK, P62Words.PLAY, P62Words.PLACE, P62Words.TURN).map(words::text)
++            val first = whole()
++            for (name in always) assertTrue(first.any { name in it }, "$seen: $name is not whole in $first")
++            val strip = nodes().first { words.text(P62Words.PLACE) in it.description }.boundsInRoot
++            assertTrue(strip.height >= 40f, "$seen: $strip")
++            val pulled = first + List(72) { pull().let { whole() } }.flatten()
++            for (name in layers.map(words::text) + hours.map { it.text }) {
++                assertTrue(pulled.any { name in it }, "$seen: $name is not whole in $pulled")
++            }
++        }
++
++    /** What can be touched and is neither cut nor pressed flat. */
++    private fun SpokenScreen.whole(): Set<String> =
++        nodes()
++            .filter { (it.clickable || SemanticsActions.SetProgress in it.config) && it.uncut }
++            .map { it.description.ifEmpty { it.label } }
++            .toSet()
++
++    private val SemanticsNode.uncut: Boolean
++        get() {
++            val there = boundsInRoot
++            return size.height >= THUMB && there.height == size.height.toFloat() && there.top >= 0f &&
++                there.bottom <= LOWEST
++        }
++
++    /** The drawer comes up a little further. A card of large letters is hardly lower than the drawer. */
++    private fun SpokenScreen.pull() {
++        val drawers = nodes().mapNotNull { it.config.getOrNull(SemanticsActions.ScrollBy)?.action }
++        for (drawer in drawers) check(drawer(0f, 4f))
++    }
++
++    private fun everywhere(play: SpokenScreen.(BenchDesk, String) -> Unit) {
++        for (scale in listOf(1f, 1.5f, 2f)) {
++            for (language in listOf("en", "hi", "hi-Latn")) {
++                loudPhone()
++                val memory = BenchMemory()
++                val door = BenchDoor(story.session, story.pack, BenchFixture.phone(), memory) { PullCoach(false) {} }
++                spokenScreen({ lowest(scale) { benchWords(language) { chat(door) } } }) {
++                    custom(Words.of(language).text(P62Words.APART))
++                    play(assertNotNull(memory.desk(bench.note)), "$language at $scale")
++                }
++            }
++        }
++    }
++
++    @Composable
++    private fun chat(door: BenchDoor) =
++        door.Around { door.Handle(story.target("note"), voice) { Box(Modifier.size(360.dp, 48.dp)) } }
++
++    /** The first box gets the size of the screen of the tests, whatever it asks for. */
++    @Composable
++    private fun lowest(
++        scale: Float,
++        page: @Composable () -> Unit,
++    ) = CompositionLocalProvider(LocalDensity provides Density(1f, scale)) {
++        Box(Modifier.fillMaxSize()) { Box(Modifier.size(360.dp, LOWEST.dp).clipToBounds()) { page() } }
++    }
++
++    private companion object {
++        /** The lowest phone there is, without the bars of the system. */
++        const val LOWEST = 568
++        const val THUMB = 48
++    }
++}
+diff --git a/tools/book3/compose/instead/ui/phone/studio/ui/phone/shell/PageBackHandler.kt b/tools/book3/compose/instead/ui/phone/studio/ui/phone/shell/PageBackHandler.kt
+new file mode 100644
+index 000000000..2d09aba46
+--- /dev/null
++++ b/tools/book3/compose/instead/ui/phone/studio/ui/phone/shell/PageBackHandler.kt
+@@ -0,0 +1,12 @@
++package studio.ui.phone.shell
++
++import androidx.compose.runtime.Composable
++
++/** A picture has no back key. */
++@Composable
++@Suppress("UNUSED_PARAMETER")
++public fun PageBackHandler(close: () -> Unit): Unit = Unit
++
++@Composable
++@Suppress("UNUSED_PARAMETER")
++public fun PageBackHandler(enabled: Boolean, close: () -> Unit): Unit = Unit
 diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/PageBackHandler.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/PageBackHandler.kt
 index 3af721b26..809527754 100644
 --- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/PageBackHandler.kt
