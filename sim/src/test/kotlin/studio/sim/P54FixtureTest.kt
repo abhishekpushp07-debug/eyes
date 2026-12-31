@@ -5,6 +5,7 @@ import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import studio.engine.director.Pace
 import studio.engine.query.FilmQuestion.Ask
+import studio.engine.query.argumentMessage
 import studio.engine.query.filmQuestion
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
@@ -149,6 +150,7 @@ internal class P54FixtureTest {
             is RegionAt -> listOf(copy(clip = yard))
             is SpanTarget -> listOf(copy(from = from + -1), copy(to = to + 1))
             is Target.Sequence -> ways(items.dropLast(1), items + items.first(), items.reversed())
+            is Target.Message -> listOf(copy(fragment = "One of the clocks is wrong"))
             is Target.Against -> target.beside().map { copy(target = it) }
             else -> error("no answer of this title: $this")
         }
@@ -164,12 +166,12 @@ internal class P54FixtureTest {
         assertEquals(emptyList(), WallLanes(clock).holes)
         val hole = wall.gap(WallLanes(clock.right()).holes.single())
         assertEquals(wall.span.starts.let { SpanTarget(it + 10, it + 14, wall.id) }, hole)
-        val won =
-            pack.interactions
-                .last()
-                .options
-                .single { it.result == ChoiceResult.RIGHT }
-        assertEquals(hole, (won.targets.single() as? Target.Against)?.target, "the proof is won with the kept hole")
+        val asked =
+            pack.interactions.single { question ->
+                question.options.all { option -> option.targets.all { it is SpanTarget } }
+            }
+        val won = asked.options.single { it.result == ChoiceResult.RIGHT }
+        assertEquals(listOf<Target>(hole), won.targets, asked.prompt)
     }
 
     /** What a page may show is there at every question, in the same frame that asks it. */
@@ -196,8 +198,14 @@ internal class P54FixtureTest {
             val bot =
                 LiveSession(session, inputs.title, pack, time::advance) { input ->
                     val question = (input as? Input.Submit)?.interaction ?: return@LiveSession
-                    if (pack.interactions[question].tool == "film") {
-                        asks += assertNotNull(session.filmQuestion(session.state.value), asked(question)).asks
+                    when (pack.interactions[question].tool) {
+                        "film" -> {
+                            asks += assertNotNull(session.filmQuestion(session.state.value), asked(question)).asks
+                        }
+
+                        "exhibit" -> {
+                            session.layable(question)
+                        }
                     }
                 }
             assertEquals(Stop.ENDED, bot.run(Random(), Rng(seed)).stop)
@@ -205,6 +213,17 @@ internal class P54FixtureTest {
             time.advance(0)
         }
         return asks
+    }
+
+    /** The table takes papers and messages from his phone. A film he kept has no way onto it. */
+    private fun TitleSession.layable(question: Int) {
+        val frame = state.value
+        for (option in pack.interactions[question].options) {
+            val laid = (option.targets.single() as Target.Against).target
+            assertTrue(laid is Target.Message, "${option.label}: no hand lays down $laid")
+            val found = (0..LINES).mapNotNull { argumentMessage(frame, laid.thread, it) }
+            assertEquals(1, found.count { laid.fragment in it.fragment }, "${option.label}: he has to find $laid")
+        }
     }
 
     private fun walk(answer: (Step, Int) -> Step): World {
@@ -229,5 +248,6 @@ internal class P54FixtureTest {
         const val OPTIONS = 2
         const val MISSES = 3
         const val SEEDS = 5L
+        const val LINES = 99
     }
 }

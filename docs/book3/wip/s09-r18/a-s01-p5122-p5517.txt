@@ -1,0 +1,25 @@
+S01's P51.22 and P55.17 on 42c496d6a, with S01-tests.patch in place; first pass without it, lived ones again with it
+unbroken: FairPlayTest,FairPlayFilesTest,FairPlayOldChatTest,ShutLockTest,OldChatClueTest,RoadPapersTest 47 tests
+unbroken: ProofInHandTest,EveningTest,RoadHandTest,DeskHandTest 21 tests
+GREEN | P51.22 the same words in another chat are the answer | 
+GREEN | P51.22 a paper behind something he may do comes with every answer | 
+RED | P51.22 a wrong answer that he can give makes the question fair | aRoadWithoutTheAnswerStopsAReleaseUnlessItIsMeant: java.util.NoSuchElementException: List is empty.; everyTitleInTheTreeIsFairOrItsFindingsAreListed
+RED | P51.22 what comes one line too late is in time | aQuestionOnTooManyFlagsIsNeverPassedOverInSilence: java.util.NoSuchElementException: List is empty.; aRoadIsSaidWithNoMoreWordsThanItNeeds: java.util.NoSuchElementException: List is empty.; aPaperThatComesLaterInTheSameEpisodeIsTooLate: java.util.NoSuchElementException: List
+GREEN | P51.22 a picture on the card of a pin is on no phone | 
+GREEN | P51.22 what a voice note says is no answer | 
+RED | P51.22 the row of a list is always there | aFileThatOpensAtALaterLineIsTooLate: java.util.NoSuchElementException: List is empty.
+RED | P55.17 a paper that no longer lies there was never there | aPaperThatHeLeftLyingWasNoSecret: java.lang.AssertionError: expected:<[]> but was:<[AskedProof(place=s1.e2:3, asked=20, always=[], without=10, road=[s1.e1:5, answer 2])]>
+RED | P55.17 what he left lying last night was never there | aPaperThatHeLeftLyingWasNoSecret: java.lang.AssertionError: expected:<[]> but was:<[AskedProof(place=s1.e2:3, asked=20, always=[], without=10, road=[s1.e1:5, answer 2])]>
+RED | P55.17 whoever guesses is not told of | aLockThatStayedShutHidesWhatLiesBehindIt: java.util.NoSuchElementException: List is empty.
+RED | P55.17 a comparison lacks its own two pictures | aComparisonLaysItsOwnTwoPicturesOnTheTable: java.lang.AssertionError: expected:<[1]> but was:<[]>
+RED | P55.17 he needs all the proofs at once | ofTwoRightAnswersTheOneIsNamedThatEveryRoadProves: java.lang.AssertionError: expected:<AskedProof(place=s1.e1:10, asked=20, always=[2], without=0, road=null)> but was:<AskedProof(place=s1.e1:10, asked=
+NO BUILD | P55.17 a proof he had while it was open is forgotten | error: assignment type mismatch: actual type is 'List<Int>', but 'Set<Int>' was expected.
+-- again, with the new tests
+unbroken: FairPlayTest,FairPlayFilesTest,FairPlayOldChatTest,ShutLockTest,OldChatClueTest,RoadPapersTest 51 tests
+unbroken: ProofInHandTest,EveningTest,RoadHandTest,DeskHandTest 22 tests
+RED | P51.22 the same words in another chat are the answer | theWordsOfAnotherChatAreNotTheMessage: java.util.NoSuchElementException: List is empty.
+RED | P51.22 a paper behind something he may do comes with every answer | theWrongAnswerToAnOfferBringsNoPaper: java.util.NoSuchElementException: List is empty.
+RED | P51.22 a picture on the card of a pin is on no phone | aPictureOnAPaperComesWithThePaper: java.lang.AssertionError: expected:<[]> but was:<[Problem(code=STORY_ANSWER_ABSENT, severity=WARNING, message=On every road this question can come bef
+GREEN | P51.22 what a voice note says is no answer | 
+RED | P55.17 a proof he had while it was open is forgotten | aProofThatCameDownWhileTheQuestionWaitedWasThere: java.lang.AssertionError: expected:<[AskedProof(place=s1.e1:4, asked=20, always=[1], without=0, road=null)]> but was:<[AskedProof(place=s1.e1:4, asked
+-- S01-red.patch: aVoiceNoteIsAnAnswer red, wordsUnderAPictureAreJudgedAlikeByAllFour red; with the words of the model in FairPlay.kt (import, own copy taken out) all 52 tests of the six classes green

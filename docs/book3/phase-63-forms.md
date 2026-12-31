@@ -44,7 +44,7 @@ Done when:
 Builder B. Depends on: P63.26. Table `later`: `at` (a message), `set` (a clock, or a date with a clock). Files: `script/compiler/src/main/kotlin/studio/script/compiler/bind/LaterBinding.kt`, test.
 
 Done when:
-- [JVM] LaterBindingTest: set the same day, the day before, over midnight; refused: set after it was sent, on a line without a minute, on an event, on a
+- [JVM] `script/compiler/src/test/kotlin/studio/script/compiler/LaterBindingTest.kt`: set the same day, the day before, over midnight; refused: set after it was sent, on a line without a minute, on an event, on a
   dated line, together with a typing time; the typing time of the line is none
 
 ## P63.28 [U] :apps:chat: The mark and the sheet
@@ -52,15 +52,16 @@ Done when:
 Builder C. Depends on: P63.26. A small clock before the minute, hollow, of our own drawing. The message sheet: "Set at 14.10", "Sent by itself at 23.52".
 
 Done when:
-- [JVM] SetForLaterUiTest: the mark is spoken as words; the sheet for own and other lines; a line without it is unchanged
+- [JVM] `apps/chat/src/test/kotlin/studio/apps/chat/SetForLaterUiTest.kt`: the mark is spoken as words; the sheet for own and other lines; a line without it is unchanged
 - [SHOT] both sides, dark and light, 1.0 and 1.5
 
 ## P63.29 [U] :script:compiler: Which line changes which
 
-Builder B. Table `edits`: `at` (the line with the new words), `of` (the line that changes).
+Builder B. Depends on: P63.05. Files: `script/model/src/main/kotlin/studio/script/model/story/Edits.kt`
+Table `edits`: `at` (the line with the new words), `of` (the line that changes).
 
 Done when:
-- [JVM] EditBindingTest: a chain of two edits; refused: another writer, another thread, a later line, itself, a voice message onto a text
+- [JVM] `script/compiler/src/test/kotlin/studio/script/compiler/EditRulesTest.kt`: a chain of two edits; refused: another writer, another thread, a later line, itself, a voice message onto a text
 
 ## P63.30 [U] :engine: Everybody reads the last words
 
@@ -68,7 +69,7 @@ Builder A. Depends on: P63.05. Thread rows, the row in the list of chats, search
 A pin kept before the edit keeps its words. A thread's unread count does not move.
 
 Done when:
-- [JVM] EditedRowsTest: six readers before and after one edit and after two; a pin from before; an edit of a line the player never saw; an edit that comes in
+- [JVM] `engine/src/test/kotlin/studio/engine/edit/EditedRowsTest.kt`, `engine/src/test/kotlin/studio/engine/edit/EditedSeasonTest.kt`: six readers before and after one edit and after two; a pin from before; an edit of a line the player never saw; an edit that comes in
   another episode than its line
 
 ## P63.31 [U] :apps:chat: Words that change where they stand
@@ -77,7 +78,7 @@ Builder C. Depends on: P63.30. The bubble keeps its place; the words change in 1
 reader hears it once and only with the thread open.
 
 Done when:
-- [JVM] EditInPlaceTest: scroll position and focus stay; height grows downward; no second announcement
+- [JVM] `apps/chat/src/test/kotlin/studio/apps/chat/EditInPlaceTest.kt`: scroll position and focus stay; height grows downward; no second announcement
 - [SHOT] before and after
 
 ## P63.32 [U] :engine: A word in one paper
@@ -100,7 +101,7 @@ Done when:
 Builder B. Depends on: P63.33. Table `finds` and the head `found("words", file)` for an answer.
 
 Done when:
-- [JVM] FindBindingTest: refused: a number below what the shown pages hold; a number for a whole paper; two numbers for one word; a question whose word is not stated and not in the paper
+- [JVM] `script/compiler/src/test/kotlin/studio/script/compiler/FindRulesTest.kt`: refused: a number below what the shown pages hold; a number for a whole paper; two numbers for one word; a question whose word is not stated and not in the paper
 
 **Decided: an absence is a proof.** `targets = ['found("insulin", harbour-report)']`, the target `FoundTarget(file, words)` beside `LogRowTarget`, on the same road: kept,
 saved, handed in, without a new input. The engine looks again itself and accepts only what the paper says: nowhere, or a stated number. What stands on a page is
@@ -113,20 +114,24 @@ Builder C, in a folder of its own `apps/files/.../find/`; S06 mounts it. One fie
 *where* in the book a name stands and where it stops. Nothing found: an empty rail and one sentence. That sentence can be kept.
 
 Done when:
-- [JVM] FindStripTest: next and previous with keys and by voice; count spoken; keep on nothing found
+- [JVM] `apps/files/src/test/kotlin/studio/apps/files/find/FindStripTest.kt`: next and previous with keys and by voice; count spoken; keep on nothing found
 - [SHOT] seven places, none, a stated number, dark and light, 1.5
 
 ## P63.36 [U] titles/_fixtures/p63: The four forms, played
 
-Builder A. Depends on: P63.26 to P63.34. One evening in the fixture: a message goes by itself, a comment is changed, a name stands nowhere in the book.
+Builder A. Depends on: P63.26, P63.27, P63.28, P63.29, P63.30, P63.31, P63.32, P63.33, P63.34. Files: `titles/_fixtures/p63/seasons/s2/e1.story`, `sim/src/test/kotlin/studio/sim/FourFormsTest.kt`
+One evening in the fixture: a message goes by itself, a comment is changed, a name stands nowhere in the book.
 
 Done when:
-- [SIM] the robot plays every road; the question that asks for nothing found is answered with nothing found
-- [JVM] the replay after a kill at every line gives the same state
+- [SIM] `sim/src/test/kotlin/studio/sim/FourFormsTest.kt`: the robot plays every road; the question that asks for nothing found is answered with nothing found
+- [JVM] `sim/src/test/kotlin/studio/sim/FourFormsTest.kt`: the replay after a kill at every line gives the same state
 
 ## P63.37 [S] docs: The writer's page and the report
 
-Builder L. The four tables in `docs/bindings.md` with one example each; the numbers in `docs/book3/phase-63-report.md`.
+Builder L. Depends on: P63.36. Files: `docs/bindings.md`, `docs/book3/phase-63-report.md`
+
+Done when:
+- [DOC] `docs/bindings.md` has the four tables with one example each, and `docs/book3/phase-63-report.md` the numbers of the runs
 
 # Found on the way
 
@@ -139,8 +144,8 @@ same days, newest first. A row has the writer, the words with every place marked
 What is gone stands nowhere, and the page says no more than that. The search works away from the screen.
 
 Done when:
-- [JVM] FoundRowTest; PageFacesTest: what was found leads to where it stands, also a comment under a story that only he still has
-- [JVM] SocialFindRoadTest: letter by letter; to a comment and back to the same list; a story that is up and one that ended; a line that comes while he looks
+- [JVM] `apps/social/src/test/kotlin/studio/apps/social/find/FoundRowTest.kt`, `apps/social/src/test/kotlin/studio/apps/social/PageFacesTest.kt`: what was found leads to where it stands, also a comment under a story that only he still has
+- [JVM] `apps/social/src/test/kotlin/studio/apps/social/find/SocialFindRoadTest.kt`: letter by letter; to a comment and back to the same list; a story that is up and one that ended; a line that comes while he looks
 - [SHOT] found, nowhere, empty, Hindi; dark and light, 1.0 and 1.5
 
 ## P63.39 [U] :apps:social: What people write under a story
@@ -149,5 +154,5 @@ Builder L, checked by B. Depends on: P63.15. The compiler lets a story have comm
 They stand under it as under a post, can be kept while the story is up, and go with it.
 
 Done when:
-- [JVM] StoryScreenTest: read, kept, and only read once the story has ended; SocialRoadsTest: a link to such a comment leads to the story
+- [JVM] `apps/social/src/test/kotlin/studio/apps/social/story/StoryScreenTest.kt`, `apps/social/src/test/kotlin/studio/apps/social/SocialRoadsTest.kt`: read, kept, and only read once the story has ended; a link to such a comment leads to the story
 - [SHOT] a story with a comment
