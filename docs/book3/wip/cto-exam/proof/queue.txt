@@ -1,0 +1,10 @@
+road+turn
+s14
+s05
+s14b
+s03
+s13
+s11
+first+turn
+s03typing+turn
+s03chat+turn

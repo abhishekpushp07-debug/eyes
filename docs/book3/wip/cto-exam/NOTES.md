@@ -308,3 +308,29 @@ NEXT: nothing to read. AUDIT-DONE.md is the page over all ten laps. Runs only wh
 - Go on after an end: `cd /home/user/examiner-out/proof && python3 proof.py`. It goes on where the table ends, on the heads in `proof/heads.json`. A new night: remove `heads.json`.
 - How to read it: a patch that is green shows no fault, so my verdict on that pocket is wrong and is taken back. A red one counts only when the red test is the new one of the patch and CLEAN of its module is green. A break that stays green is a hole in the tests.
 - After 00:41: look at 9942ba597 (decision 168) and 5db436715 (decision 161) too.
+
+
+## 31 December, 01:12 to 02:02 UTC: the lines marked NO, and the first hand-ins
+Every run is a line in proof/after.tsv, with its commit. A break counts only when it was compiled.
+
+Falls: P57.20 for three sentences in English at 360 x 568 and letters 2.0 (longer text: probe not run) | P65.03, P65.17 to .19 | P71.05 (KeptNameTest, ExamSessionTest, ViewStateTest notice it) |
+P52.13 (green in 1,824 tests, by reading that case cannot arise on a phone).
+No fault, but nobody notices the break without my test: P53.02 (S03), P65.08/.09, P65.13, P75.14 (S11).
+Stands: P65.14 (S11, red twice: a deadline before the first window, an order of three that ends with no option) | P58.14 in Hindi (S06 mended it, SmallSheetTest is the test to keep) |
+P58.03 cold and alone 47 to 55 ms against 50 (S06) | P69.08 the walk may be compared with itself (S13) | P73.19 two points (S15).
+Mended by the crews with my test: P65.04 (S11), P72.09 (S15; its hand-in is not judged by me).
+
+Hand-ins
+P58.12 eba669bb8: accept, 2,000 pictures on a phone pending. Two breaks noticed by PhotoRowsTest and VisitTest, a third did not compile.
+P70.06 cdcc2c607: the yes stands. P70RoadsTest and P70ErrandTest of `:app` (Robolectric, no phone), 9 green, afterThreeMissesEveryWordCanBeReached among them; 152 in the engine green before the breaks.
+  X2 the floor that is his counts as an interruption: TenderTest.whoeverHasTheFloorIsNotInterrupted. X3 no answer for empty hands: RoomWayOutTest, two tests.
+  X1 a paper that he has tried still counts as one that fits: GREEN, nobody notices it. Not a dead end: a paper that moves nobody counts as a miss, so the list comes after his misses.
+  P70.06.patch is the test for it. It has NOT been compiled or run (proof/s14b.py does both).
+P69.13 8d771fa37: 32 green; X1 FairMediaTest.aQuestionThatMayStayOpenHasToBeFairToo; X2 CartStoryTest and FairMediaTest, three tests. X3 not run. Not asked: whether S13 has mended the five that S04 found.
+P60.02 124a9165d: 12 green, no break run. No verdict.
+Read, nothing run, no complaint by reading: P53.15 9d0d9817d, P53.17 bea5e73cd, P61.14 1d2da8538, and the roots 9942ba597 (168) and 5db436715 (161).
+
+Not run, because Gradle rests on this computer since 02:00 UTC. One command each in proof/, `python3 <name>.py`; a step that has its line in after.tsv is skipped. `python3 queue.py` takes them in the order of queue.txt.
+pure: s14b (P70.06) | s05 (P60.02, three) | s03 (P61.14, three) | s13 (P69.13, X3) | s11 (P65.01 .05 .07 .16, P75.03 .18 pure; P65.17 .18 .19 Android)
+Android: first (P54.12 and P70.18 wider, probes P57.20 and P58.14, P65.02 mended) | s03typing (P53.15, P53.17) | s03chat (P53.18)
+Not looked at: P57.06 .10 .11 .23, P54.17, P52.12, P52.18, P55.01, P55.08, P51.06 to .17; p59, p62, p63 and p64 are not played.

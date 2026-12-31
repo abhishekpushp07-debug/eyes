@@ -3,11 +3,12 @@ new file mode 100644
 index 000000000..7a9ebaca5
 --- /dev/null
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/ExaminerFieldTest.kt
-@@ -0,0 +1,71 @@
+@@ -0,0 +1,72 @@
 +package studio.script.compiler
 +
 +import studio.kernel.Severity
 +import studio.script.compiler.bind.WrittenTitle
++import studio.script.compiler.bind.shown
 +import studio.testkit.Fixtures
 +import kotlin.test.Test
 +import kotlin.test.assertEquals

@@ -12,7 +12,7 @@ index d9773ef39..7f38deac5 100644
 +        val names =
 +            (FIRST..LAST).flatMap { phase ->
 +                val fields = Class.forName("studio.script.model.words.P${phase}Words").declaredFields
-+                fields.filter { it.type == String::class.java }.map { it.get(null) as String }
++                fields.filter { it.type == String::class.java }.map { it.get(null) as String }.filter { name -> Regex("[a-z0-9]+([.][a-zA-Z0-9]+)+").matches(name) }
 +            }
 +        assertTrue(P65Words.AT in names)
 +        assertEquals(emptyList(), names - Words.keys)
