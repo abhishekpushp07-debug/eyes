@@ -86,7 +86,8 @@ One who hears nothing must find every answer by reading, and nobody may be hande
 - no mark begins at the moment, lies on the side or describes the rooms that are the answer, or that mark has no layer;
 - the hum of the room breaks and no mark begins within 0.1 s of it;
 - no hour laid on the mark with its `id` gives the minute that is the answer, or half a second off it is another minute;
-- the player has not surely seen the source of that hour when the question comes, or the source of any hour is something the phone does not look for;
+- the player has not surely seen the source of that hour when the question comes: a pin that some road does not give, or a file behind a `[[lock]]` that may have
+  stayed shut. Or the source of any hour is something the phone does not look for;
 - an option of its question has no target, because one such option lays the whole list open;
 - an option of its question, a wrong one too, has a target of another form: the phone chooses the keys for the answer by the options;
 - an option in the form `rooms`, a wrong one too, names only recordings that he cannot lay beside this one: the recording of the question

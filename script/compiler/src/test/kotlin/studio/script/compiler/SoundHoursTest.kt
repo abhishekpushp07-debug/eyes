@@ -39,6 +39,8 @@ internal class SoundHoursTest : SoundFaults() {
         assertEquals(emptyList(), told(changed(CLOCK, PIN + AWAY + CLOCK, SCRIPT)), "This one was put into his hand")
         assertEquals(LOST, told(changed(CLOCK, WAITS + on("LATE", PIN) + CLOCK, SCRIPT), offered))
         assertEquals(LOST, told(changed(CLOCK, CLOCK + PIN, SCRIPT), offered), "It comes too late")
+        val again = told(changed(CLOCK, PIN + CLOCK, SCRIPT), offered, before = PIN, first = MANUAL)
+        assertEquals(emptyList(), again, "He left it lying there yesterday, and it lies there again")
     }
 
     /** Whoever does not hold it gives the other answer, and nobody asks him again. */
@@ -79,6 +81,23 @@ internal class SoundHoursTest : SoundFaults() {
         assertEquals(emptyList(), told(changed(CLOCK, PIN + CLOCK, SCRIPT), offered, opens = "\"P01\""))
     }
 
+    /** What lies in a shut folder is in no list of his. He may have left the lock as it was, or not come to it yet. */
+    @Test
+    fun aPaperBehindALockIsHisOnceItIsOpen() {
+        val asks = "? UNLOCK · What opens the papers?\n- [ok] It was in the note => Open. {OPEN}\n- [x] Never => No.\n"
+        val must = asks.replace(" {OPEN}", "").replace("- [x] Never", "- [ok] It hangs on the wall")
+
+        fun behind(
+            script: String,
+            folder: String = "papers",
+        ) = told(script, PINNED + LOCK.replace("papers\" }", "$folder\" }"), opens = "\"always\"")
+        assertEquals(LOST, behind(changed(CLOCK, asks + CLOCK, SCRIPT)), "He has left it shut")
+        assertEquals(LOST, behind(changed(CLOCK, CLOCK + must, SCRIPT)), "It opens too late")
+        assertEquals(emptyList(), behind(changed(CLOCK, must + CLOCK, SCRIPT)))
+        assertEquals(emptyList(), behind(changed(CLOCK, asks + on("OPEN", CLOCK), SCRIPT)))
+        assertEquals(emptyList(), behind(changed(CLOCK, asks + CLOCK, SCRIPT), "letters"), "Another folder")
+    }
+
     private fun on(
         flags: String,
         text: String,
@@ -115,8 +134,12 @@ internal class SoundHoursTest : SoundFaults() {
         const val PIN = "+ P01 | The card on the wall | The gong goes at 16:12.\n"
         const val AWAY = "* 16:25 · You are at West Library\n@ Nell\n"
         const val MANUAL = "[[pin]]\nid = \"P01\"\ngrant = \"manual\"\nsource = \"scene\"\n"
+        const val LOCK =
+            "[[lock]]\nid = \"case\"\npad = { kind = \"digits\", length = 4 }\nminutes = 1\n" +
+                "before = { folder = \"papers\" }\nat = \"UNLOCK\"\nclues = []\n"
         const val REGISTER =
-            "[[folder]]\nid = \"papers\"\nname = \"Papers\"\n[[file]]\nid = \"register\"\nfolder = \"papers\"\n" +
+            "[[folder]]\nid = \"letters\"\nname = \"Letters\"\n" +
+                "[[folder]]\nid = \"papers\"\nname = \"Papers\"\n[[file]]\nid = \"register\"\nfolder = \"papers\"\n" +
                 "name = \"Register\"\nkind = \"document\"\ndate = \"2 Feb 2028\"\ndoc = \"register\"\nvisibleFrom = "
         val PINNED = BINDING.replace("'message(nell, \"The gong\")'", "\"pin(P01)\"")
         val LOST = listOf("The player has not surely seen the source of this hour in time")

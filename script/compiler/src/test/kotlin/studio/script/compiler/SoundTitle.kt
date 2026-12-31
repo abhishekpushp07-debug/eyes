@@ -31,7 +31,7 @@ internal class SoundTitle(
     ): TitleSource {
         plain()
         val manifest = root.resolve("title.toml")
-        val whole = manifest.readText().replace("tools = {", "tools = { TAPE=\"bench\",")
+        val whole = manifest.readText().replace("tools = {", "tools = { TAPE=\"bench\", UNLOCK=\"unlock\",")
         manifest.writeText(whole.lineSequence().filterNot { "e2.story" in it }.joinToString("\n"))
         for (second in listOf("e2.story", "e2.bind.toml")) root.resolve("seasons/s1/$second").deleteExisting()
         root.resolve("seasons/s1/e1.story").writeText(script)

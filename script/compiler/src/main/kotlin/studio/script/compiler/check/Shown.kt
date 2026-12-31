@@ -4,12 +4,16 @@ import studio.kernel.AssetId
 import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.FileGate
 import studio.script.compiler.bind.fileDeclarations
+import studio.script.compiler.bind.story.lockRows
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.player
 import studio.script.model.ir.Body
+import studio.script.model.ir.ChoiceResult
 import studio.script.model.ir.LogRowTarget
 import studio.script.model.ir.Op
 import studio.script.model.ir.Target
+import studio.script.model.story.EndingTable
+import studio.script.model.story.LockDef.Door
 
 /** What the player has seen when he comes to an instruction: on every road through the season, or at least on one of them. */
 internal class Shown(
@@ -113,6 +117,35 @@ internal class Shown(
     ): Boolean = surely(before, sources.of(paper, Fact.Passed(number, before)).orEmpty().map { it.fact })
 
     private fun opened(
+        file: AssetId,
+        before: Int,
+    ): Boolean = came(file, before) && locks(file).all { surely(before, it) }
+
+    /** For every lock before the folder of [file]: the answers that open it. A locked folder names nothing that lies in it. */
+    private fun locks(file: AssetId): List<List<Fact>> {
+        val folder =
+            files
+                ?.byId
+                ?.get(file)
+                ?.details
+                ?.folder
+        val shut =
+            episode.tables
+                .of(lockRows)
+                ?.value
+                ?.locks
+                .orEmpty()
+        return shut.filter { (it.before as? Door.Folder)?.id == folder }.map { opening(it.ask) }
+    }
+
+    private fun opening(ask: Int): List<Fact> {
+        val question = (pack.ops[ask] as? Op.Ask)?.interaction ?: return emptyList()
+        val options = pack.interactions[question].options
+        val right = options.indices.filter { options[it].result == ChoiceResult.RIGHT }
+        return right.map { Fact.Chose(EndingTable.Settled(number, question, it)) }
+    }
+
+    private fun came(
         file: AssetId,
         before: Int,
     ): Boolean =
