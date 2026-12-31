@@ -5,6 +5,8 @@ public object P70Words {
     internal val words =
         PhaseWords(
             "hearing.",
+            "tool.miss.exhibit" to Line("Aage badhiye.", "आगे बढ़िए।", "Go on."),
+            "tool.miss.chain" to Line("Aage badhiye.", "आगे बढ़िए।", "Go on."),
             "hearing.record" to Line("Record", "रिकॉर्ड", "Record"),
             "hearing.record.latest" to Line("Aakhri line", "आखिरी पंक्ति", "Latest line"),
             "hearing.record.line" to
