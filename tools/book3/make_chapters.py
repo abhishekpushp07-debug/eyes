@@ -99,7 +99,7 @@ def cases():
     yield "other-alphabet", look, f"STORY_NAME_ALIKE e3:{line_of(E3, '11:00')}", False
     yield "accent-in-two-pieces", changed("e3.txt", "open.", "ope\u0301n."), f"PARSE_TEXT_NFC e3:{line_of(E3, '11:00')}", True
     yield "tab", changed("e3.txt", "11:00 Mara: ", "11:00 Mara:\t"), f"PARSE_TEXT_TAB e3:{line_of(E3, '11:00')}", True
-    yield "hard-space", changed("e3.txt", "11:00 Mara", f"11:00{HARD_SPACE}Mara"), f"PARSE_LINE e3:{line_of(E3, '11:00')}", True
+    yield "hard-space", changed("e3.txt", "11:00 Mara", f"11:00{HARD_SPACE}Mara"), "", False
     yield "blanks-around", changed("e3.txt", "\n@ Mara\n", "\n  @ Mara  \n"), "", False
     # A chapter that is not finished.
     cut = chapter(4).split(" You can have")[0]

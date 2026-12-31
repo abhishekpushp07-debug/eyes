@@ -175,7 +175,7 @@ internal class MoveIn(
         // What the season's rules only warn of plays all the same. Still, nobody but the writer can say whether it is meant.
         val warned =
             problems
-                .filter { it.severity == Severity.WARNING && it.code !in shown }
+                .filter { it.severity == Severity.WARNING && it.code !in shown && !it.isLook() }
                 .mapNotNull { problem -> problem.ref?.let { Doubt(problem.code.name, it) } }
         val (open, noticed) = warned.partition { it.code in Questions.rows }
         val own = open + found.versions.flatMap { (number, version) -> version.slipped(bindings(number)) }
@@ -260,6 +260,9 @@ internal class MoveIn(
     private fun TitleSource?.season(): SeasonDef? = this?.manifest?.seasons?.last()
 
     private fun TitleSource?.rows(): Map<Int, String> = season()?.episodes.orEmpty().associate { it.number to it.file }
+
+    /** How a phone looks is made here and not in the chapters. The check of the title names the two that look alike. */
+    private fun Problem.isLook() = code == ProblemCode.BIND_PHONE_INVALID && ref?.file?.endsWith("phones.toml") == true
 
     private companion object {
         const val TITLE = "title.toml"
