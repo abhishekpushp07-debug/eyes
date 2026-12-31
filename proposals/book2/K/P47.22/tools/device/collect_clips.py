@@ -1,5 +1,5 @@
 """Project two immutable synthetic P48.24 captures through the P47.23 checked renderer."""
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, fields, replace
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -83,8 +83,9 @@ def collect_clips(plan, build_id, fixture_sha256, entry, everyday):
         context = (phone, run, *fixture, key)
         diagnostics = ClipDiagnostics(**{name: record[name] for name in DIAGNOSTICS})
         trace = bench['StepTrace'](*context, start, end, record['stepNs'])
-        playback.append(bench['PlaybackTrace'](*context, record['firstMovingNs'], seconds, drops, diagnostics,
-                                               missed_step=trace if end != key else None))
+        source = bench['PlaybackTrace'](*context, record['firstMovingNs'], seconds, drops,
+                                        missed_step=trace if end != key else None)
+        playback.append(replace(source, diagnostics=bench['PlaybackDiagnostics'](source, diagnostics)))
 
         def row(name, value, **evidence):
             return bench['Reading'](phone, bench['CLIP_DRIVER'], run, name, str(value), fixture=fixture[0],

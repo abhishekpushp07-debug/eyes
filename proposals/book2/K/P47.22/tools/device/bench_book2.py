@@ -1,6 +1,6 @@
 """P47.22 draft. Print a plan or render staged, synthetic observations in memory."""
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from decimal import Decimal
 import re
@@ -214,8 +214,14 @@ class PlaybackTrace(ClipTrace):
     first_moving_ns: int
     playback_seconds: int
     dropped: int
-    diagnostics: ClipDiagnostics | None = None
+    diagnostics: 'PlaybackDiagnostics | None' = None
     missed_step: StepTrace | None = None
+
+
+@dataclass(frozen=True)
+class PlaybackDiagnostics:
+    source: PlaybackTrace
+    values: ClipDiagnostics
 
 
 @dataclass(frozen=True)
@@ -318,9 +324,14 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=()):
         if type(trace.dropped) is not int or not 0 <= trace.dropped < 1 << 31:
             raise ValueError('Need a nonnegative Int drop count')
         if trace.diagnostics is not None:
-            if type(trace.diagnostics) is not ClipDiagnostics:
-                raise ValueError('Need complete clip diagnostics')
-            diagnostics[trace.phone] = trace.diagnostics.readings()
+            bound = trace.diagnostics
+            if type(bound) is not PlaybackDiagnostics or type(bound.values) is not ClipDiagnostics:
+                raise ValueError('Need complete clip diagnostics bound to the original playback')
+            source = replace(trace, diagnostics=None)
+            if (type(bound.source) is not PlaybackTrace or bound.source != source
+                    or any(type(getattr(bound.source, k)) is not type(v) for k, v in vars(source).items())):
+                raise ValueError('Diagnostics disagree with the original playback')
+            diagnostics[trace.phone] = bound.values.readings()
         playback[trace.phone] = trace, millis(trace.first_moving_ns)
     runs = {}
     clip_runs = {}
@@ -423,6 +434,8 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=()):
             status = 'pass' if passed else 'fail'
         by_phone[phone][key] = (sample.value, sample.run, status)
     for phone, values in by_phone.items():
+        if phone in diagnostics and ('firstFrameMs' not in values or 'droppedPerMin' not in values):
+            raise ValueError('Clip diagnostics require both playback readings on the same phone and run')
         if phone in playback and 'firstFrameMs' not in values and 'droppedPerMin' not in values:
             raise ValueError('Unused playback trace')
         if phone in playback and playback[phone][0].missed_step is not None:

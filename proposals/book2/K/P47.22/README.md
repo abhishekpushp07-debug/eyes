@@ -9,7 +9,7 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The 43 tests need sibling drafts P47.23, P48.24 and P48.06. The plan checks read the reference's
+The 44 tests need sibling drafts P47.23, P48.24 and P48.06. The plan checks read the reference's
 `tools/device/bench_all.py` declarations and the Floor and Reference
 budgets in `docs/book1/slice.toml`. The runner checks shell syntax, saves a dry plan and compares
 the blank report against `--template`. This projection never invokes the inherited collector.
@@ -158,6 +158,14 @@ cannot turn into an unreadable frame. Any miss withholds the whole run's seek ti
 preserving the accuracy count. Step evidence remains independent. A staged accuracy count
 without a trace gives no per-attempt details. Use the collector for a single pinned source
 of both the checked frame pairs and the full trace.
+
+When staging diagnostics, keep the original playback trace without diagnostics as `source`.
+Attach `PlaybackDiagnostics(source, values)` to a copy of that trace, where `values` is
+the complete `ClipDiagnostics` record. Submit both firstFrameMs and droppedPerMin for that
+phone and run, including zero drops. A missing row, a different run or even a change of
+one nanosecond to the source rejects the batch. Without diagnostics, a single playback
+row still works when it has a target. Use the pinned collector to check the original bytes.
+The renderer alone cannot detect a caller replacing both the source and its observations.
 
 Six additional unscored rows retain each phone's run ID. Both memory deltas use the original
 baseline and can be negative. Charge drop and peak temperature rise use the ten-minute

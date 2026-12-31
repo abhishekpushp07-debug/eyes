@@ -37,6 +37,36 @@ def repin(raw, binding=ONE[0]):
 
 
 class CaptureTest(unittest.TestCase):
+    def test_diagnostics_cannot_mask_missing_playback_or_follow_a_retry(self):
+        # Inspect the staged records at the boundary used by the pinned collector.
+        from unittest.mock import patch
+        from collect_clips import checked
+
+        with patch.dict(checked, check_clip_inputs=lambda *args, **kw: kw):
+            staged = collect_clips(PLAN, 3, FIXTURE, capture(dropped=4), capture(EVERYDAY, 2, 22, dropped=0))
+            retry = collect_clips(PLAN, 3, FIXTURE, capture(run=12, dropped=4), TWO)['playback_traces'][0]
+        render = checked['bench']['numbers']
+        traces = staged['playback_traces']
+        rows = staged['readings']
+
+        def report(batch, saved):
+            return render([ENTRY, EVERYDAY], iter(batch), clip_plan=PLAN, playback_traces=iter(saved))
+
+        text = report(rows[::-1], traces[::-1])
+        self.assertIn('| droppedPerMin | 3 | 4 | 11 | fail |', text)
+        self.assertIn('| droppedPerMin | 3 | 0 | 22 | pass |', text)
+        self.assertEqual(12, text.count(' | unscored |'))
+        for phone in (ENTRY, EVERYDAY):
+            for key in ('firstFrameMs', 'droppedPerMin'):
+                subset = [r for r in rows if (r.phone, r.key) != (phone, key)]
+                with self.subTest(phone=phone.label, key=key), self.assertRaises(ValueError):
+                    report(subset, traces)
+        one, two = traces
+        for other in (replace(one, diagnostics=two.diagnostics), replace(one, diagnostics=retry.diagnostics),
+                      replace(one, first_moving_ns=600_000_002)):
+            with self.subTest(run=other.run), self.assertRaises(ValueError):
+                report(rows, [other, two])
+
     def test_same_miss_count_retains_which_seek_failed_on_each_run(self):
         a, b = (json.loads(raw)['seeks'] for _, raw in (ONE, TWO))
         a[0] = [13, 0, 912_345_678]
