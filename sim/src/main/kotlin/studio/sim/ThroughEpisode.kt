@@ -87,19 +87,19 @@ internal fun PlaytestResult.through(played: List<LoweredEpisode>): List<EpisodeT
                 .filter { it.file == episode.script }
                 .flatMap { it.lines }
                 .toSortedSet()
-        val stuck = report.failures.filter { it.episode == index.inc() }.map { it.stuck() }
+        val stuck = report.failures.filter { it.episode == index.inc() }.map { it.stuck(episode) }
         val entered = report.stops[index].values.sum()
         EpisodeThrough(episode.pack.address, entered, stuck, never.toList(), ungiven(index, episode))
     }
 
-private fun FailedRun<Input>.stuck(): StuckSeason {
+internal fun FailedRun<Input>.stuck(episode: LoweredEpisode): StuckSeason {
     val why =
         when (stop) {
             Stop.SOFT_LOCK -> "there is nothing left to do"
             Stop.BUDGET -> "it never comes to an end"
             else -> "the engine gave up"
         }
-    return StuckSeason(seed, diagnosis?.location?.source?.line, why)
+    return StuckSeason(seed, diagnosis?.location?.let { episode.line(it.op) }, why)
 }
 
 /**
@@ -150,7 +150,7 @@ private fun PlaytestResult.ungiven(
         val counts = episodes[index].coverage.options
         counts.keys
             .filter { it.interaction == question && counts[it] == NONE }
-            .map { OpenAnswer(episode.sources.refs[pc].line, it.option.inc()) }
+            .map { OpenAnswer(checkNotNull(episode.line(pc)), it.option.inc()) }
     }
 
 /** The episode in names that a writer reads, such as `s1.e3`. */

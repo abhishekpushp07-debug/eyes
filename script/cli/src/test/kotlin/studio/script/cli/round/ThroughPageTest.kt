@@ -32,6 +32,8 @@ internal class ThroughPageTest {
             Decision(2, 6, Fate.NEVER, emptyList(), today = true),
         )
 
+    private fun again(seed: Int) = "`studioc sim mini --through 30 --again $seed` plays it again"
+
     private fun made(): ThroughReport {
         val stuck =
             listOf(StuckSeason(5, 12, "there is nothing left to do"), StuckSeason(6, null, "the engine gave up"))
@@ -74,9 +76,12 @@ internal class ThroughPageTest {
         assertEquals("In the way: 74", page.last())
         assertEquals(
             listOf(
-                "s2.e2: 1 of 10000 seasons got stuck. The first on line 12 with seed 5: there is nothing left to do",
-                "s2.e2: 2 of 10000 seasons went on differently after the phone was put down. The first on line 31 with seed 7",
-                "s2.e9: 1 of 10000 seasons went on differently after the phone was put down. The first with seed 8",
+                "s2.e2: 1 of 10000 seasons got stuck. " +
+                    "The first on line 12 with seed 5: there is nothing left to do. ${again(5)}",
+                "s2.e2: 2 of 10000 seasons went on differently after the phone was put down. " +
+                    "The first on line 31 with seed 7. ${again(7)}",
+                "s2.e9: 1 of 10000 seasons went on differently after the phone was put down. " +
+                    "The first with seed 8. ${again(8)}",
                 "rules of the title broken: 3",
                 "rules of the engine broken: 1",
                 "s2.e1:0 is never entered",

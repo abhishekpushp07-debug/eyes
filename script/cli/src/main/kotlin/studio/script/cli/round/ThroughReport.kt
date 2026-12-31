@@ -14,6 +14,7 @@ import studio.sim.PutDown
 import studio.sim.Reader
 import studio.sim.RoundSeasons
 import studio.sim.SimulationFailures
+import studio.sim.ThroughEpisode
 import studio.sim.WentApart
 
 /**
@@ -79,7 +80,8 @@ internal class ThroughReport(
     private fun stuck(episode: EpisodeThrough): RoundFinding? =
         episode.stuck.firstOrNull()?.let { first ->
             val many = "${episode.name}: ${episode.stuck.size} of ${episode.entered} seasons got stuck"
-            RoundFinding(Clears.US, "$many. The first ${first.line.place()}with seed ${first.seed}: ${first.why}")
+            val where = "The first ${first.line.place()}with seed ${first.seed}: ${first.why}"
+            RoundFinding(Clears.US, "$many. $where. ${again(first.seed)}")
         }
 
     /** Whoever puts the phone down has to find everything as he left it. */
@@ -88,8 +90,12 @@ internal class ThroughReport(
             val many = "$episode: ${seasons.size} of ${putDown.seasons} seasons went on differently"
             val first = seasons.first()
             val where = "The first ${first.line.place()}with seed ${first.seed}"
-            RoundFinding(Clears.US, "$many after the phone was put down. $where")
+            RoundFinding(Clears.US, "$many after the phone was put down. $where. ${again(first.seed)}")
         }
+
+    /** The robots count through the whole title, as [ThroughEpisode.through] does. */
+    private fun again(seed: Long) =
+        "`studioc sim ${seasons.title} --through ${seasons.through} --again $seed` plays it again"
 
     private fun Int?.place() = this?.let { "on line $it " }.orEmpty()
 

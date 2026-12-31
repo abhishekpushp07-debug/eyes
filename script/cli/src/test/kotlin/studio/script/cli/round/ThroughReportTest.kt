@@ -167,7 +167,8 @@ internal class ThroughReportTest {
     private val stuck =
         Regex(
             "the studio · s1\\.e2: [0-9]+ of 200 seasons got stuck\\. " +
-                "The first on line 23 with seed -?[0-9]+: there is nothing left to do",
+                "The first on line 23 with seed (-?[0-9]+): there is nothing left to do\\. " +
+                "`studioc sim mini --through 2 --again \\1` plays it again",
         )
 
     @Test
