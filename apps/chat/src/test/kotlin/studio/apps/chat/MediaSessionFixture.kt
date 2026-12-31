@@ -1,6 +1,7 @@
 package studio.apps.chat
 
 import kotlinx.coroutines.CoroutineDispatcher
+import studio.engine.director.Gate
 import studio.engine.director.Pace
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
@@ -122,11 +123,14 @@ internal class MediaSessionFixture(
         return Cast(original.contacts, listOf(masked))
     }
 
-    fun playing(source: EpisodePack = pack): MediaSession =
+    fun playing(
+        source: EpisodePack = pack,
+        gate: Gate? = null,
+    ): MediaSession =
         VirtualDirector(
             { scope, clock ->
                 val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
-                TitleSession(scope, title, source, clock, dispatcher = dispatcher)
+                TitleSession(scope, title, source, clock, dispatcher = dispatcher, gate = gate)
             },
             { it.state },
         )

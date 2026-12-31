@@ -10,6 +10,7 @@ import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import studio.engine.session.Intent
 import studio.engine.vm.Input
@@ -99,6 +100,18 @@ class DetailsRoadsTest {
             }
         }
 
+    /** The smallest phone and the largest letters. What he presses must still lie on the glass. */
+    @Test
+    @Config(qualifiers = "w360dp-h568dp-mdpi")
+    fun theSameRoadsOnASmallPhoneWithTheLargestLetters() =
+        both {
+            // The panels are windows of their own and take their letters from the phone.
+            RuntimeEnvironment.setFontScale(2f)
+            Walk(it, glass = SMALL).answers { opens(BUBBLE).opens(INFO) }
+            Walk(it, glass = SMALL).answers { holds(BUBBLE).opens(SHEET) }
+            Walk(it, glass = SMALL).answers { opens(HEADER).opens(SHARED).opens(BUBBLE).opens(INFO) }
+        }
+
     private fun both(road: (Target) -> Unit) = listOf(panel, wide).forEach(road)
 
     private class Walk(
@@ -106,6 +119,7 @@ class DetailsRoadsTest {
         private val set: Boolean = false,
         private val list: Boolean = false,
         private val then: String? = null,
+        private val glass: ChatViewport = ChatViewport(),
     ) {
         private val episode = MediaSessionFixture(mixedAlbum = set)
         private lateinit var view: ComposeView
@@ -195,7 +209,7 @@ class DetailsRoadsTest {
                 assertNotNull(time.director.state.value.interaction, "The question is not asked")
                 val graph = InstalledChat(time.director, episode.title, asks)
                 val route = AppRoute(host, episode.thread.takeIf { !list })
-                withConversation(content = {
+                withConversation(glass, {
                     StudioTheme(reduceMotion = true) { plugin.Screen(route, graph.host) }
                 }) { chat ->
                     view = chat
@@ -252,6 +266,8 @@ class DetailsRoadsTest {
     }
 
     private companion object {
+        val SMALL = ChatViewport(360, 568, 2f)
+
         /** The panel, the picture, the pictures of the chat and the page about it. */
         const val PAGES = 4
         const val BUBBLE = "Blue sky"

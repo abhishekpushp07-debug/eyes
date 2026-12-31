@@ -34,6 +34,21 @@ class ShutLockTest {
         ExamTitle.assertGood(once.bind("\"commit\"", "\"commit\"\ndeadline = 60").bind(van, "${van}onTimeout = true\n"))
     }
 
+    /** Whoever forgets half of a clock reads which half, and not that somebody stands here for good as well. */
+    @Test
+    fun `one mistake is told once`() {
+        val once = stuck.bind(RETRY, "resolve = \"commit\"")
+        val van = "targets = ['line(cars, 1)']\n"
+        val there = once.script(QUESTION, "# PHONE: Desk\n@ Kit and Nell\n$QUESTION")
+        val visit = there.script("! 11:05", "# PHONE: Ash\n@ Nell\n! 11:05")
+        val half =
+            mapOf(
+                "onTimeout needs one option" to once.bind(van, "${van}onTimeout = true\n"),
+                "[[exam]] after 16 minutes" to visit.bind("[[doc]]", "$EXAM[[doc]]"),
+            )
+        for ((text, title) in half) assertTrue(title.refusal().text.startsWith(text))
+    }
+
     @Test
     fun `a right answer that lies open leads on`() = ExamTitle.assertGood(stuck.bind(CAR, OPEN))
 
@@ -62,10 +77,9 @@ class ShutLockTest {
                     "? UNLOCK · What opens the garage?",
                     "% END\n% IF -HERS | It is not\n? UNLOCK · What opens the garage?",
                 ).script(QUESTION, "% END\n$QUESTION")
-        val stuck = apart.compile().errors.map { it.message }
         assertEquals(
             listOf("attic, garage can have stayed shut here (IF HERS or IF -HERS), and without them nobody gets on"),
-            stuck.map(::said),
+            stuckAt(apart),
         )
         ExamTitle.assertGood(
             apart.bind("deadline = 60\n", "$RETRY\n").bind("at = \"Never\"\nonTimeout = true\n", "at = \"Never\"\n"),
@@ -125,14 +139,48 @@ class ShutLockTest {
     /** The conversation of last year is a file in the garage. Its lines lie behind the lock as well. */
     @Test
     fun `a line of an old chat lies behind the lock of its folder`() {
-        val year =
-            "[[file]]\nid = \"year\"\nfolder = \"garage\"\nname = \"Last year\"\nkind = \"old-chat\"\n" +
-                "date = \"1 May 2031\"\nthread = \"mine-old\"\nvisibleFrom = \"always\"\n"
-        val files = stuck.files.mapValues { (name, text) -> if (name == "files.toml") text + year else text }
-        val told = "@ ARCHIVE · Old\n01 Apr 2030 Nell: The blue ladder stands behind the shed.\n@ Nell\n"
-        val title = stuck.copy(files = files).script("? UNLOCK", "$told? UNLOCK")
+        val title = stuck.shelved(YEAR).script("? UNLOCK", "$TOLD? UNLOCK")
         assertStuck(title.bind(CAR, "'message(mine-old, \"The blue ladder\")'"))
         ExamTitle.assertGood(title.bind(CAR, OPEN))
+    }
+
+    /** Old chats of one person lie in two folders. He has the first one open when he is asked, so the second takes nothing. */
+    @Test
+    fun `a chat that lies in two folders lies open when one of them does`() {
+        val title = filedTwice("garage", "attic")
+        val must =
+            lock(
+                "attic",
+                "What opens the attic",
+            ).replace("deadline = 60\n", "$RETRY\n").replace("onTimeout = true\n", "")
+        val open = title.bind(lock("attic", "What opens the attic"), must)
+        val moved = open.script.replace(GARAGE, "").replace("! 11:05", "$GARAGE! 11:05")
+        ExamTitle.assertGood(open.copy(script = moved))
+        val both = moved.replace(ATTIC, "").replace(GARAGE, ATTIC + GARAGE)
+        val told = "[[lock]] attic hides the answer and opens only at e1.story line 11, ask this after it"
+        assertEquals(
+            listOf(told),
+            open
+                .copy(script = both)
+                .compile()
+                .errors
+                .map { it.message },
+        )
+    }
+
+    /** On an action he looks for the thing himself, as he does with a tool. */
+    @Test
+    fun `an action can be stuck behind a lock too`() {
+        val act = "at = \"What stands\"\npresent = \"action\""
+        val title = stuck.script("? FIND · What", "? What").bind("at = \"FIND · What stands\"", act)
+        assertEquals(listOf("garage can have stayed shut here, and without it nobody gets on"), stuckAt(title))
+        ExamTitle.assertGood(title.bind("present = \"action\"", "present = \"card\""))
+    }
+
+    private fun filedTwice(vararg folders: String): ExamTitle {
+        val title = locked("'message(mine-old, \"The blue ladder\")'", "attic")
+        val years = folders.joinToString("") { YEAR.replace("year", "year-$it").replace("garage", it) }
+        return title.shelved(years).script("? UNLOCK · What opens the attic", "$TOLD? UNLOCK · What opens the attic")
     }
 
     private fun stuckAt(title: ExamTitle) = title.compile().errors.map { said(it.message) }
@@ -186,26 +234,29 @@ class ShutLockTest {
             bind =
                 (others.toList() + "garage").joinToString("") { lock(it, "What opens the $it") } +
                     ASKED.replace(CAR, ways) + PAPERS + papers,
-            files =
-                ExamTitle().files.mapValues { (name, text) ->
-                    if (name ==
-                        "files.toml"
-                    ) {
-                        text + shelves + loose
-                    } else {
-                        text
-                    }
-                },
-        )
+        ).shelved(shelves + loose)
     }
+
+    /** The same with [more] of its folders and files. */
+    private fun ExamTitle.shelved(more: String) =
+        copy(files = files + ("files.toml" to files.getValue("files.toml") + more))
 
     private companion object {
         const val QUESTION = "? FIND · What stands in front of the gate?"
+        const val EXAM = "[[exam]]\nphone = \"found\"\nminutes = 16\n"
         const val RETRY = "resolve = \"retry\""
         const val CAR = "'file(cars)'"
         const val LIST = "'file(list)'"
         const val NOTE = "'file(note)'"
         const val OPEN = "'message(mine-nell, 10.00, \"The plate\")'"
+        const val YEAR =
+            "[[file]]\nid = \"year\"\nfolder = \"garage\"\nname = \"Last year\"\nkind = \"old-chat\"\n" +
+                "date = \"1 May 2031\"\nthread = \"mine-old\"\nvisibleFrom = \"always\"\n"
+        const val TOLD = "@ ARCHIVE · Old\n01 Apr 2030 Nell: The blue ladder stands behind the shed.\n@ Nell\n"
+        const val ATTIC =
+            "? UNLOCK · What opens the attic?\n- [ok] The plate => It opens. {ATTIC}\n- [x] Never mind => No.\n"
+        const val GARAGE =
+            "? UNLOCK · What opens the garage?\n- [ok] The plate => It opens. {OPEN}\n- [x] Never mind => Not now.\n"
         const val LEFT_SHUT = """
 = EP 1 | The List | 9 May 2031 | A folder with a lock.
 @ Nell
