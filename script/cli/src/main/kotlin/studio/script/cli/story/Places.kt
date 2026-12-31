@@ -34,11 +34,7 @@ internal class Places(
                 .listFiles()
                 .orEmpty()
                 .map { it.toPath() }
-        return (
-            listOf(
-                folder,
-                seasons.resolve(season),
-            ) + others
-        ).map { it.resolve(ref.file) }.firstOrNull { it.exists() }
+        val folders = listOf(folder, seasons.resolve(season)) + others
+        return folders.map { it.resolve(ref.file) }.firstOrNull { it.exists() }
     }
 }
