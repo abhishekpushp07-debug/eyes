@@ -5,183 +5,115 @@ package studio.panel
 import org.junit.Test
 import studio.script.model.seal.BuildMark
 import java.util.Random
-import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 private const val ONE = 1
+private const val THREE = 3
 private const val FIVE = GroupCounts.SMALLEST
-private const val SEEDS = 400
-private const val STEPS = 60
+private const val SEEDS = 150
+private const val STEPS = 250
 private const val TWELVE = 12
+private const val TWENTY = 20
 
 /**
- * The writer keeps every page he ever got and lays any two of them beside each other. He takes away what the open roads
- * tell him. What is left may be the evenings of five or more, or of nobody.
+ * The writer keeps every page he ever got and takes everything they print from everything else: a road from a count, the
+ * whole from its parts, yesterday's page from today's. What is left may speak of five or more, or of nobody.
  */
 class TwoPagesTest {
     @Test
-    fun noTwoPagesEverGiveOnePlayerAway() {
+    fun nothingThatPagesPrintLeavesFewerThanFive() {
         var moved = 0
         repeat(SEEDS) { seed ->
             val panel = MadeUpPanel(seed.toLong())
             repeat(STEPS) { panel.step() }
             moved += panel.reader.moves
         }
-        assertTrue(moved > SEEDS, "a page that never moves gives nobody away, and is of no use")
-    }
-
-    /** With `--watch` the page is written while a folder is kept in step: a file goes, and comes back with an evening more. */
-    @Test
-    fun aFileThatIsAwayForAMomentMovesNothing() {
-        val all = closed(FIVE)
-        val back = all.drop(ONE) + all.first().later()
-        val after = page(all).page(all.drop(ONE)).page(back)
-        assertEquals(all.toSet() to true, after.counted.toSet() to after.isHeld)
-        val twelve = closed(TWELVE)
-        val some = page(twelve).page(twelve.drop(FIVE)).page(twelve.drop(ONE) + twelve.first().later())
-        assertTrue(some.isHeld, "the page with seven is not the only one he has")
-    }
-
-    /** Four roads and one evening are not five evenings: the roads tell which part of the difference is theirs. */
-    @Test
-    fun whoeverOpensHisRoadMovesNothing() {
-        val all = closed(TWELVE)
-        val four = all.take(FIVE.dec()).map { it.later(open) }
-        val after = page(all).page(four + all[FIVE].later() + all.drop(FIVE.inc()) + all[FIVE.dec()])
-        assertEquals(all.associate { it.mark to it.records }, after.counted.associate { it.mark to it.records })
-        assertTrue(after.isHeld)
-    }
-
-    /** Beside the last page four whole roads are the evening of the fifth, who said no to his. */
-    @Test
-    fun aRoadThatIsOpenedLaterBeginsThere() {
-        val all = closed(FIVE)
-        val four = all.take(FIVE.dec()).map { it.later(open) }
-        val after = page(all).page(four + all.last())
-        val roads = PanelReport.of(after.handedIn).roads
-        assertEquals(four.map { it.mark to it.records.drop(ONE) }, roads.map { it.mark to it.records })
-        assertEquals(all.map { it.records }, after.counted.map { it.records })
-    }
-
-    /** Everybody who had the last page knows them, so they hide nobody. */
-    @Test
-    fun whoeverTakesHisRoadBackIsNoneOfTheFive() {
-        val four = closed(FIVE.dec())
-        val one = closed(ONE)
-        val shut = four.map { it.later() } + one
-        for (between in listOf(shut, one)) {
-            val after = page(four.map { it.copy(yes = open) } + one).page(between).page(shut)
-            assertEquals(
-                emptyList(),
-                PanelReport
-                    .of(after.counted)
-                    .lines.values
-                    .filterNotNull(),
-            )
-        }
-    }
-
-    /** He took his yes back, had his page deleted and came in again. What he deleted is counted no more. */
-    @Test
-    fun anErasedEveningIsNoLongerCounted() {
-        val all = closed(TWELVE)
-        val empty = all.first().later().copy(records = emptyList())
-        for (his in listOf(empty, empty.later().copy(yes = open))) {
-            val after = page(all).page(all.drop(ONE) + his)
-            assertEquals(emptyList<PanelFile>() to true, after.counted to after.isHeld)
-        }
-    }
-
-    /** Six testers and an evening each: the page has to move, or nobody looks at it. */
-    @Test
-    fun sixWhoPlayEveryEveningMoveTheNumbersEveryEvening() {
-        var six = closed(FIVE.inc())
-        var last = page(six)
-        repeat(FIVE) {
-            six = six.map { it.later() }
-            val waits = six.indices.map { last.page(six.take(it) + last.handedIn.drop(it)).waitsFor }
-            assertEquals(listOf(0, 4, 3, 2, 1, 0), waits)
-            last = last.page(six)
-            assertEquals(six.toSet() to false, last.counted.toSet() to last.isHeld)
-        }
-    }
-
-    private companion object {
-        val random = Random(FIVE.toLong())
-        val counts = PanelYes(ONE, ONE)
-        val open = counts.copy(road = ONE)
-
-        fun closed(number: Int) =
-            List(number) { PanelFile(newMark(random), counts, paper = PanelPaper(PanelDay(0))).later() }
-
-        /** One evening more, handed in the day after. */
-        fun PanelFile.later(yes: PanelYes = this.yes): PanelFile {
-            val day = PanelDay(checkNotNull(paper.handed).number.inc())
-            val next = PanelRecord.Lost(PanelLine(ONE, ONE, day.number, ONE), day)
-            return copy(yes = yes.copy(day = day), records = records + next, paper = PanelPaper(day))
-        }
-
-        fun page(files: List<PanelFile>) = PanelBasis.read("").next(files)
-
-        fun PanelBasis.page(files: List<PanelFile>) = PanelBasis.read(text()).next(files)
+        assertTrue(moved > SEEDS, "a page that never moves gives nobody away, and is of no use: $moved")
     }
 }
 
-private fun newMark(random: Random) = BuildMark.create(ByteArray(BuildMark.LENGTH).also(random::nextBytes))
+/** What a page says of those who keep their road to themselves: how many there are, and what they did. */
+private data class Hidden(
+    val players: Int,
+    val facts: Map<PanelFact, Int>,
+)
 
-/** Somebody who wants to know. He forgets nothing. */
+/** Somebody who wants to know. He forgets nothing, and has nothing but what stands on the pages. */
 private class Reader {
-    /** Who stands under the numbers of a page and with what. That is what he tries to find out. */
-    private val pages = mutableListOf<Map<BuildMark, Set<Any>>>()
-
-    /** For each page the players at each line that has a number. */
-    private val crowds = mutableListOf<List<Set<BuildMark>>>()
-    private val roads = mutableMapOf<BuildMark, Set<PanelRecord>>()
+    /** For each page the hidden part of every number, for each edition of an episode. Its own number stands at line 0. */
+    private val pages = mutableListOf<Map<PanelLine, Map<PanelLine, Hidden>>>()
     var moves = 0
 
+    /** [everIn] says who has ever been in an edition, whether he is still there or not. */
     fun look(
         basis: PanelBasis,
+        everIn: Map<PanelLine, Set<BuildMark>>,
         story: () -> String,
     ) {
-        for (road in PanelReport.of(basis.handedIn).roads) roads[road.mark] = roads[road.mark].orEmpty() + road.records
-        val people = basis.counted.map { Player(listOf(it)) }
-        crowds +=
-            PanelReport.of(basis.counted).lines.filterValues { it != null }.map { (at, counts) ->
-                val here = people.filter { it.reached(at) }
-                here.filter { here.size == counts?.players || it.yes.road != null }.map { it.mark }.toSet()
-            }
-        val shown = crowds.last().flatten()
-        val now = people.filter { it.mark in shown }.associate { it.mark to it.tells() }
-        if (now.isNotEmpty() && now != pages.lastOrNull { it.isNotEmpty() }) moves++
-        pages += now
+        val now = hidden(basis)
+        for ((episode, numbers) in now) {
+            for ((at, his) in numbers) enough(his.players, "at $at", story)
+            val most = everIn[episode].orEmpty().size
+            assertTrue(numbers.getValue(episode).players <= most, "somebody counts twice in $episode\n${story()}")
+        }
         for ((number, page) in pages.withIndex()) {
-            for (crowd in crowds[number]) {
-                enough(
-                    crowd.count { isHidden(it, page.getValue(it)) },
-                    "on page $number",
-                    story,
-                )
+            for (episode in page.keys intersect now.keys) {
+                val (old, new) = page.getValue(episode) to now.getValue(episode)
+                if (old == new) continue
+                val came = new.getValue(episode).players - old.getValue(episode).players
+                val where = "in $episode between page $number and page ${pages.size}"
+                enough(came, where, story)
+                if (came == 0) same(old, new) { "$where\n${story()}" }
             }
-            // A page without numbers tells nothing about them.
-            if (page.isEmpty() || now.isEmpty()) continue
-            val changed = (page.keys + now.keys).count { isHidden(it, page[it].orEmpty() xor now[it].orEmpty()) }
-            enough(changed, "between page $number and page ${pages.lastIndex}", story)
+        }
+        val last = pages.lastOrNull().orEmpty()
+        if (last == now) return
+        moves += now.count { (episode, new) -> new[episode]?.players != last[episode]?.get(episode)?.players }
+        pages += now
+    }
+
+    /** Nobody came in, so no number may move, and none may appear: a line that said nothing told that nothing was there. */
+    private fun same(
+        old: Map<PanelLine, Hidden>,
+        new: Map<PanelLine, Hidden>,
+        where: () -> String,
+    ) {
+        for (at in old.keys + new.keys) {
+            val (one, two) = old[at] to new[at]
+            val isSame = if (one == null || two == null) (one ?: two)?.facts.isNullOrEmpty() else one == two
+            assertTrue(isSame, "$at says $one and then $two ${where()}")
         }
     }
 
-    /** What he did, and that nothing came from him for two weeks. A number says that too, without any new evening. */
-    private fun Player.tells(): Set<Any> {
-        val isSilent = facts().values.any { PanelFact.Loss.SILENT in it }
-        return if (isSilent) records.toSet() + PanelFact.Loss.SILENT else records.toSet()
+    /** Every number without what the open roads beside it tell. */
+    private fun hidden(basis: PanelBasis): Map<PanelLine, Map<PanelLine, Hidden>> {
+        val open =
+            basis.handedIn
+                .groupBy { it.mark }
+                .values
+                .map { Player(it) }
+                .filter { it.yes.road != null }
+
+        fun GroupCounts<PanelFact>.without(theirs: List<Set<PanelFact>>): Hidden {
+            val told = theirs.flatten().groupingBy { it }.eachCount()
+            val left = answers.associateWith { of(it) - (told[it] ?: 0) }.filterValues { it != 0 }
+            return Hidden(players - theirs.size, left)
+        }
+
+        val episodes =
+            basis.report.episodes.map { (at, told) ->
+                at to told?.without(open.filter { at in it.episodes }.map { it.said(at) })
+            }
+        val lines =
+            basis.report.lines.map { (at, told) ->
+                val here = open.filter { at.whole in it.episodes && it.farthest(at.whole) >= at.line }
+                at to told?.without(here.map { it.facts()[at].orEmpty() })
+            }
+        return (episodes + lines)
+            .mapNotNull { (at, left) -> left?.let { at to it } }
+            .groupBy { (at, _) -> at.whole }
+            .mapValues { it.value.toMap() }
     }
-
-    private infix fun Set<Any>.xor(other: Set<Any>) = this - other + (other - this)
-
-    /** An open road tells its silence as well. */
-    private fun isHidden(
-        mark: BuildMark,
-        told: Set<Any>,
-    ) = !roads[mark]?.plus(PanelFact.Loss.SILENT).orEmpty().containsAll(told)
 
     private fun enough(
         players: Int,
@@ -199,15 +131,20 @@ private class MadeUpPanel(
     private val phones = mutableMapOf<BuildMark, PanelFile>()
     private val folder = mutableMapOf<BuildMark, List<PanelFile>>()
     private val away = mutableSetOf<BuildMark>()
+    private val everIn = mutableMapOf<PanelLine, MutableSet<BuildMark>>()
     private val told = mutableListOf("seed $seed")
     private var kept = ""
+
+    /** The writer changes the script, and not everybody has the new build. */
+    private var newest = ONE
     private var today = PanelDay(ONE)
 
     /** What can happen on a day, and how often in all these chances. */
     private val ways: List<Pair<Int, (PanelFile?) -> Unit>> =
         listOf(
-            4 to { _ -> if (phones.size < TWELVE) join() },
-            11 to { his -> his?.hands("plays on") { copy(records = records + evening()) } },
+            5 to { _ -> if (phones.size < TWENTY) join() },
+            30 to { his -> his?.hands("plays on") { copy(records = records + evening()) } },
+            1 to { his -> his?.hands("does nothing new") { this } },
             1 to { his -> his?.hands("opens his road") { copy(yes = yes.copy(road = ONE, day = today)) } },
             1 to { his -> his?.hands("closes his road") { copy(yes = yes.copy(road = null, day = today)) } },
             1 to { his -> his?.hands("erases his page") { copy(records = emptyList()) } },
@@ -216,6 +153,8 @@ private class MadeUpPanel(
             1 to { _ -> away += phones.keys.filter { random.nextBoolean() } },
             1 to { _ -> away.clear() },
             1 to { his -> his?.leaves() },
+            1 to { _ -> if (random.nextInt(3) == 0) newest++ },
+            1 to { _ -> today = PanelDay(today.number + PanelReport.SILENT_DAYS) },
         )
 
     fun step() {
@@ -224,21 +163,59 @@ private class MadeUpPanel(
         var chance = random.nextInt(ways.sumOf { it.first })
         ways.first { (often, _) -> (chance < often).also { chance -= often } }.second(his)
         if (random.nextInt(3) == 0) return
-        val basis = PanelBasis.read(kept).next((folder - away).values.flatten())
-        told += "page with ${basis.counted.size}" + if (basis.isHeld) ", held" else ""
-        reader.look(basis) { told.joinToString("\n") }
+        val basis = PanelBasis.read(kept).next((folder - away).values.flatten(), today)
+        told += "page on $today: ${basis.report.episodes}"
+        reader.look(basis, everIn) { told.joinToString("\n") }
         kept = basis.text()
     }
 
     private fun join() {
         val yes = PanelYes(ONE, ONE, ONE.takeIf { random.nextInt(4) == 0 }, today)
-        PanelFile(newMark(random), yes).hands("joins") { copy(records = evening()) }
+        PanelFile(newMark(), yes).hands("joins") { copy(records = evening()) }
     }
 
+    /** A few lines further, or from the end into the next episode. Now and then an update gives him another edition. */
     private fun PanelFile.evening(): List<PanelRecord> {
         if (yes.counts == null) return emptyList()
-        val line = records.size.inc().coerceAtMost(random.nextInt(TWELVE).inc())
-        return listOf(PanelRecord.Lost(PanelLine(ONE, ONE, line, ONE), today))
+        val at = next(records.lastOrNull())
+        return listOf(
+            when (random.nextInt(6)) {
+                0 -> PanelRecord.Lost(at, today)
+                1 -> PanelRecord.Stop(at, today, Away.DAY)
+                2 -> PanelRecord.Left(at, today)
+                3 -> PanelRecord.Miss(at, today, MissKind.TOOL, ONE)
+                else -> PanelRecord.Finished(at, today)
+            },
+        )
+    }
+
+    private fun next(last: PanelRecord?): PanelLine {
+        val here =
+            when {
+                last == null -> {
+                    PanelLine(ONE, ONE, ONE, newest)
+                }
+
+                last is PanelRecord.Finished -> {
+                    PanelLine(
+                        ONE,
+                        last.at.episode
+                            .inc()
+                            .coerceAtMost(THREE),
+                        ONE,
+                        newest,
+                    )
+                }
+
+                random.nextInt(TWELVE) == 0 -> {
+                    last.at.copy(edition = newest)
+                }
+
+                else -> {
+                    last.at
+                }
+            }
+        return here.copy(line = (here.line + random.nextInt(FIVE)).coerceAtMost(TWELVE))
     }
 
     private fun PanelFile.hands(
@@ -246,15 +223,18 @@ private class MadeUpPanel(
         change: PanelFile.() -> PanelFile,
     ) {
         val new = change().copy(paper = PanelPaper(today))
-        told += "${mark.shown} $what: ${new.records.size} records, ${new.yes}"
+        told += "$today ${mark.shown} $what: ${new.records.lastOrNull()}, ${new.yes}"
         phones[mark] = new
         folder[mark] = (if (random.nextBoolean()) folder[mark].orEmpty() else emptyList()) + new
+        for (record in new.records) everIn.getOrPut(record.at.whole, ::mutableSetOf) += mark
     }
 
     private fun PanelFile.leaves() {
-        told += "${mark.shown} leaves"
+        told += "$today ${mark.shown} leaves"
         phones -= mark
         folder -= mark
         kept = PanelBasis.read(kept).without(mark.shown).text()
     }
+
+    private fun newMark() = BuildMark.create(ByteArray(BuildMark.LENGTH).also(random::nextBytes))
 }

@@ -5,13 +5,26 @@ import studio.panel.PanelBook
 import studio.panel.PanelFile
 import studio.panel.PanelGuest
 import studio.panel.PanelReply
+import studio.panel.SaidOfEnding
+import java.io.IOException
+import java.nio.file.FileVisitResult.CONTINUE
 import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.nio.file.attribute.FileTime
+import kotlin.io.path.fileVisitor
 import kotlin.io.path.name
 import kotlin.streams.asSequence
+
+/** What went with somebody who left. */
+internal class Forgotten(
+    val files: Int,
+    val pages: Int,
+    /** What only the owner can decide about: why, and where it lies. */
+    val open: List<String>,
+)
 
 /**
  * The owner's private folder, one for each season of a title: the book, the page for the writer, and every file that
@@ -88,31 +101,85 @@ internal class PanelFolder(
                 Files.getLastModifiedTime(it)
         }
 
-    /** Removes every file that carries the guest's mark or code, and the page, on which his words may stand unmarked. */
-    fun forget(guest: PanelGuest): Int {
-        Files.deleteIfExists(path.resolve(PAGE))
+    /**
+     * Removes every file that carries the guest's mark or code, and what was made here in which his words stand unmarked:
+     * the endings, and each page under any name. An older page beside a new one tells what he did. Everything else is the
+     * owner's own. It stays, and is named when it may hold something of him.
+     */
+    fun forget(guest: PanelGuest): Forgotten {
+        SaidOfEnding.forget(path.toFile())
+        val signs = listOf(guest.door.mark, guest.door.code).flatMap { listOf(it, it.replace("-", "")) }
+        val all = everything()
+        val his = all.filter { look(it).orEmpty().let { text -> signs.any { text.contains(it, ignoreCase = true) } } }
+        val pages = (all - his).filter { it == path.resolve(PAGE) || PageStyle.isPage(look(it).orEmpty()) }
+        val gone = (his + pages).toSet()
+        // As long as his files are here, they say what he wrote. So they go last.
+        val words = HisWords(his.flatMap { PanelFile.readWords(look(it).orEmpty()) }.map { it.text })
+        val open =
+            all.mapNotNull { file ->
+                val why = if (file in gone) LINK.takeIf { target(file) != file } else doubt(file, guest, words)
+                why?.let { "$it: ${target(file)}" }
+            }
+        pages.forEach(Files::delete)
         if (Files.exists(path.resolve(BASIS))) {
             // Whoever leaves is never kept because a file is damaged: then it goes as a whole.
             readBasis()?.let { save(it.without(guest.door.mark)) } ?: Files.delete(path.resolve(BASIS))
         }
-        val signs = listOf(guest.door.mark, guest.door.code).flatMap { listOf(it, it.replace("-", "")) }
-        val his =
-            others().filter { file ->
-                text(file).let { all -> signs.any { all.contains(it, ignoreCase = true) } }
-            }
         his.forEach(Files::delete)
-        return his.size
+        return Forgotten(his.size, pages.size, open)
     }
 
-    /** What only its name connects with the guest, and what is too large to be searched here. The owner looks himself. */
-    fun unsure(guest: PanelGuest): List<Path> =
-        Files.walk(path).use { all ->
-            all
-                .asSequence()
-                .filter {
-                    it != path &&
-                        (it.name.contains(guest.name, ignoreCase = true) || Files.size(it) > LARGEST)
-                }.toList()
+    /** Why the owner has to look himself, or nothing. */
+    private fun doubt(
+        file: Path,
+        guest: PanelGuest,
+        words: HisWords,
+    ): String? {
+        val text = look(file)
+        return when {
+            text != null && !isKnown(file, text) && words.areIn(text) -> "His words stand in it"
+            text == null || NO_TEXT.any(text::contains) -> "It could not be searched"
+            PageStyle.NAME in text -> "It looks like a page of ours"
+            file.name.contains(guest.name, ignoreCase = true) -> "It bears his name"
+            else -> null
+        }
+    }
+
+    /** What others handed in, and the script. The same words are not his there. */
+    private fun isKnown(
+        file: Path,
+        text: String,
+    ) = PanelFile.read(text)?.skipped == NONE || ScriptSheet.read(file.name, text)?.text() == text
+
+    /** Files, folders and links, without the book and the counts. A link to something in here is no second thing. */
+    private fun everything(): List<Path> {
+        val all = mutableListOf<Path>()
+        Files.walkFileTree(
+            path,
+            fileVisitor {
+                onPreVisitDirectory { folder, _ -> CONTINUE.also { all.add(folder) } }
+                onVisitFile { file, _ -> CONTINUE.also { all.add(file) } }
+                onVisitFileFailed { file, _ -> CONTINUE.also { all.add(file) } }
+            },
+        )
+        val own = setOf(path, path.resolve(BOOK), path.resolve(BASIS))
+        return all.filter { it !in own && it.name != LISTING && (target(it) == it || !target(it).startsWith(path)) }
+    }
+
+    /** Where a link leads, and everything else itself. */
+    private fun target(file: Path): Path =
+        if (Files.isSymbolicLink(file)) file.resolveSibling(Files.readSymbolicLink(file)).normalize() else file
+
+    /** Nothing when it cannot be searched here: too large, locked, or behind a link that leads to a folder or nowhere. */
+    private fun look(file: Path): String? =
+        try {
+            when {
+                Files.isDirectory(file, NOFOLLOW_LINKS) && Files.isReadable(file) -> ""
+                Files.isRegularFile(file) && Files.size(file) <= LARGEST -> text(file)
+                else -> null
+            }
+        } catch (_: IOException) {
+            null
         }
 
     private fun others(): List<Path> {
@@ -129,5 +196,13 @@ internal class PanelFolder(
         const val PAGE = "panel-page.html"
         const val BASIS = "panel-counted.jsonl"
         private const val LARGEST = 16_000_000L
+        private const val NONE = 0
+        private const val LINK = "Only the link to it was deleted"
+
+        /** What a Mac notes down of every folder. */
+        private const val LISTING = ".DS_Store"
+
+        /** A picture, a packed file, or a text in an older writing. */
+        private val NO_TEXT = listOf('\u0000', '\uFFFD')
     }
 }

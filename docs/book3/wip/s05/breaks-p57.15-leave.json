@@ -1,0 +1,23 @@
+{
+ "single": [
+  [["everyPageGoesWhateverItIsCalled", "script/cli/src/main/kotlin/studio/script/cli/PanelFolder.kt", "it == path.resolve(PAGE) || PageStyle.isPage(look(it).orEmpty())", "it == path.resolve(PAGE)"]],
+  [["everyPageGoesWhateverItIsCalled", "script/cli/src/main/kotlin/studio/script/cli/PageStyle.kt", "\"<!doctype html\", ignoreCase = true", "\"<!doctype html\""]],
+  [["everyPageGoesWhateverItIsCalled", "script/cli/src/main/kotlin/studio/script/cli/PageStyle.kt", "const val NAME = \"Where the story lost them\"", "const val NAME = \"Where the story lost him\""]],
+  [["whatTheOwnerWroteHimselfStaysAndIsNamed", "script/cli/src/main/kotlin/studio/script/cli/HisWords.kt", "replace(CODED) { it.plain() }", "this"]],
+  [["whatTheOwnerWroteHimselfStaysAndIsNamed", "script/cli/src/main/kotlin/studio/script/cli/HisWords.kt", ".normalize(replace(CODED) { it.plain() }, Normalizer.Form.NFC)", ".normalize(replace(CODED) { it.plain() }, Normalizer.Form.NFC).let { replace(CODED) { it.plain() } }"]],
+  [["whatTheOwnerWroteHimselfStaysAndIsNamed", "script/cli/src/main/kotlin/studio/script/cli/HisWords.kt", "|<br\\b[^<>]*>", ""]],
+  [["whatTheOwnerWroteHimselfStaysAndIsNamed", "script/cli/src/main/kotlin/studio/script/cli/HisWords.kt", "const val PIECE = 5", "const val PIECE = 500"]],
+  [["whatTheOwnerWroteHimselfStaysAndIsNamed", "script/cli/src/main/kotlin/studio/script/cli/HisWords.kt", "ifEmpty { listOf(words) }", "ifEmpty { emptyList() }"]],
+  [["whatTheOwnerWroteHimselfStaysAndIsNamed", "script/cli/src/main/kotlin/studio/script/cli/PanelFolder.kt", "PageStyle.NAME in text ->", "PageStyle.isPage(text) ->"]],
+  [["nobodyIsSentToAFileThatOnlySoundsLikeHim", "script/cli/src/main/kotlin/studio/script/cli/PanelFolder.kt", "PanelFile.read(text)?.skipped == NONE || ", ""]],
+  [["nobodyIsSentToAFileThatOnlySoundsLikeHim", "script/cli/src/main/kotlin/studio/script/cli/PanelFolder.kt", " || ScriptSheet.read(file.name, text)?.text() == text", ""]],
+  [["nobodyIsSentToAFileThatOnlySoundsLikeHim", "script/cli/src/main/kotlin/studio/script/cli/PanelFolder.kt", " && (target(it) == it || !target(it).startsWith(path))", ""]],
+  [["whatCannotBeSearchedIsNamed", "script/cli/src/main/kotlin/studio/script/cli/PanelFolder.kt", "listOf('\\u0000', '\\uFFFD')", "listOf('\\u0000')"]],
+  [["whatCannotBeSearchedIsNamed", "script/cli/src/main/kotlin/studio/script/cli/PanelFolder.kt", "        } catch (_: IOException) {\n            null", "        } catch (_: IOException) {\n            \"\""]],
+  [["aLinkGoesAndWhatLiesBehindItIsNamedAndNotTouched", "script/cli/src/main/kotlin/studio/script/cli/PanelFolder.kt", "LINK.takeIf { target(file) != file }", "null"]],
+  [["aLinkGoesAndWhatLiesBehindItIsNamedAndNotTouched", "script/cli/src/main/kotlin/studio/script/cli/PanelFolder.kt", "Files.isDirectory(file, NOFOLLOW_LINKS)", "Files.isDirectory(file)"]],
+  [["whatHeSaidOfTheEndingGoesWithThePage", "script/cli/src/main/kotlin/studio/script/cli/PanelFolder.kt", "        SaidOfEnding.forget(path.toFile())\n", ""]],
+  [["whoeverLeavesIsGoneFromThereAndTheOwnersOwnFilesStay", "panel/src/main/kotlin/studio/panel/SaidOfEnding.kt", "home.listFiles().orEmpty().filter { it.extension == ROWS }", "home.listFiles().orEmpty()"]],
+  [["whoeverLeavesIsGoneFromThereAndTheOwnersOwnFilesStay", "panel/src/main/kotlin/studio/panel/SaidOfEnding.kt", "if (!Files.isDirectory(home.toPath(), NOFOLLOW_LINKS)) return", "if (!home.isDirectory) return"]]
+ ]
+}

@@ -119,10 +119,18 @@ private fun leave(
     val book = folder.book()
     val guest = book.sought(call)
     // The files first: if this breaks off, the row is still there to begin again with.
-    val files = folder.forget(guest)
+    val gone = folder.forget(guest)
     folder.save(book.without(guest))
-    call.output.appendLine("Gone: the row, $files files and the page. The door stays shut from the next build on.")
-    for (path in folder.unsure(guest)) call.output.appendLine("Please look yourself, this was not opened: $path")
+    val counted = "${gone.files.of("file")} and ${gone.pages.of("page")}"
+    call.output.appendLine("Gone: the row, $counted. The door stays shut from the next build on.")
+    if (gone.open.isEmpty()) {
+        call.output.appendLine("Nothing else in this folder holds his mark, his code or a word that he handed in.")
+    } else {
+        call.output.appendLine(
+            "Something of him may still be here. Please look at these yourself, and delete what is his:",
+        )
+        gone.open.forEach(call.output::appendLine)
+    }
 }
 
 private fun trace(

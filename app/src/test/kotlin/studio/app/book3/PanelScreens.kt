@@ -150,9 +150,12 @@ internal abstract class PanelScreens {
     }
 }
 
-internal class SealedApp : FrameApp() {
+internal open class SealedApp : FrameApp() {
     val folder get() = File(noBackupFilesDir, "panel")
-    val mini by lazy { SealedMini(this, PanelReply.write(emptyList())) }
+    val mini by lazy { SealedMini(this, PanelReply.write(replies())) }
+
+    /** What the writer answers in this build. */
+    protected open fun replies(): List<PanelReply> = emptyList()
 
     override fun createGraph(): AppGraph {
         val packs = mini.install(tasks.dispatchers.copy(io = Dispatchers.IO))

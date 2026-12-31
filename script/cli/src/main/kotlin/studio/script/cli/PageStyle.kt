@@ -32,11 +32,20 @@ internal object PageStrip {
 
 /** The frame round the page: nothing is loaded, and only the one script below may run, whatever a remark contains. */
 internal object PageStyle {
+    const val NAME = "Where the story lost them"
+
+    /** The first lines of every page that any build has written, also as a browser saves it. `leave` knows them by it. */
+    fun isPage(text: String): Boolean {
+        val head = text.substringBefore("<body")
+        return head.startsWith("<!doctype html", ignoreCase = true) &&
+            "<title>$NAME</title>" in head && "Content-Security-Policy" in head
+    }
+
     fun page(body: String): String {
         val digest = MessageDigest.getInstance("SHA-256").digest(SCRIPT.encodeToByteArray())
         val only = "'sha256-${Base64.getEncoder().encodeToString(digest)}'"
         val rule = "default-src 'none'; style-src 'unsafe-inline'; script-src $only"
-        return "<!doctype html><html lang=en><head><meta charset=utf-8><title>Where the story lost them</title>" +
+        return "<!doctype html><html lang=en><head><meta charset=utf-8><title>$NAME</title>" +
             "<meta name=viewport content=\"width=device-width,initial-scale=1\">" +
             "<meta http-equiv=Content-Security-Policy content=\"$rule\"><style>$STYLE</style></head>" +
             "<body><main>$body</main>$SAVE<script>$SCRIPT</script></body></html>\n"

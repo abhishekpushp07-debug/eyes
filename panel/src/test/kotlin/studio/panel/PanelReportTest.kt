@@ -192,6 +192,27 @@ class PanelReportTest {
         assertNull(report(before + after).lines.getValue(changed))
     }
 
+    /** Eight opened it and five of them held the old build: then the evenings of the other three can be worked out. */
+    @Test
+    fun noNumberStandsOverTwoEditions() {
+        val five = List(GroupCounts.SMALLEST) { player("1 lost 18, 2 finished 56") }
+        val three =
+            five.drop(ASKED.inc()).map { his ->
+                val new =
+                    PanelRecord.Finished(
+                        his.records
+                            .last()
+                            .at
+                            .copy(edition = EDITION.inc()),
+                        PanelDay(TODAY),
+                    )
+                player(LONG_AGO).copy(records = listOf(new))
+            }
+        val told = report(five + three).episodes.values
+        assertEquals(listOf("5: {Finished=5}"), told.mapNotNull { it?.toString() })
+        assertEquals(ASKED, told.count { it == null })
+    }
+
     /** An ending may stand in the middle of a script. Whoever got there is through, the lines behind it as well. */
     @Test
     fun whoeverFinishedHasPassedEveryLine() {

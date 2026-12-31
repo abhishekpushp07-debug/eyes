@@ -177,6 +177,26 @@ class SaidOfEndingTest {
         assertEquals("the owner's own", note.readText())
     }
 
+    /** What lies behind his link may be anything. */
+    @Test
+    fun whoeverLeavesIsGoneFromThereAndTheOwnersOwnFilesStay() {
+        val home = temp.root.resolve("said-of-endings")
+        SaidOfEnding.forget(temp.root)
+        said(listOf(file(words("mine")))).written()
+        val note = home.resolve("mine.txt").apply { writeText("the owner's own") }
+        SaidOfEnding.forget(temp.root)
+        assertEquals(listOf(note), home.listFiles().orEmpty().toList())
+        Files.delete(note.toPath())
+        SaidOfEnding.forget(temp.root)
+        assertFalse(home.exists())
+        val far = temp.newFolder("far")
+        Files.createSymbolicLink(home.toPath(), far.toPath())
+        said(listOf(file(words("mine")))).written()
+        SaidOfEnding.forget(temp.root)
+        assertEquals(listOf("home.jsonl"), home.list().orEmpty().toList())
+        assertEquals(emptyMap(), said(emptyList()).written(), "the next count goes through the link")
+    }
+
     private companion object {
         const val FIVE = GroupCounts.SMALLEST
     }

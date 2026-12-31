@@ -15,7 +15,6 @@ plain breaks-p60.02-p60.05-two.json "${SIM[@]}"
 plain breaks-p60.02-p60.05-three.json "${SIM[@]}"
 many breaks-p60.11.json fours :script:cli:test --tests '*cli.round.*'
 many breaks-p57.12-17.json batches :panel:test :script:cli:test --tests '*Panel*' --tests '*Trace*'
-many breaks-p57.13-next-page.json batches :panel:test --tests '*PanelBasis*' --tests '*SaidOfEnding*' :script:cli:test --tests '*PanelNextPage*' --tests '*RoundFolder*'
 plain breaks-p57.22-p60.14.json :script:model:test --tests '*PanelWords*' :script:cli:test --tests '*RoundLetters*' --tests '*Trace*'
 many breaks-p57.22-p60.14-more.json pure :script:model:test --tests '*PanelWords*' :script:cli:test --tests '*RoundLetters*' --tests '*PanelBook*'
 many breaks-p57.10-23.json pure :panel:test --tests '*ScreenMarkTest*' :engine:test --tests '*EarlierEditionTest*'
@@ -30,4 +29,6 @@ many breaks-p60.18.json batches :panel:test :script:cli:test --tests '*Panel*' :
 many breaks-p57.22-p60.14-more.json android :ui:settings:testDebugUnitTest --tests '*settings.panel*'
 plain breaks-seal-round.json :script:model:test --tests '*SealedFolder*' :script:cli:test --tests '*SealCommand*' --tests '*ClearText*' --tests '*cli.round.*' :panel:test --tests '*StandIns*' --tests '*RoundTest*' :platform:testDebugUnitTest --tests '*SealedSource*' :build-logic:convention:test --tests '*ReleaseSeal*'
 many breaks-p57.10-23.json android :platform:testDebugUnitTest --tests '*DoorKeysTest*' --tests '*EarlierEditionSourceTest*' :app:testDebugUnitTest --tests '*SaveBackupTest*' --tests 'studio.app.book3.Panel*'
+many breaks-p57.20.json ui :ui:settings:testDebugUnitTest --tests '*settings.panel*'
+many breaks-p57.20.json app :app:testDebugUnitTest --tests '*PanelReplyTest'
 say "all lists are through"

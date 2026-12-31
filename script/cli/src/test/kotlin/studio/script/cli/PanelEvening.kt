@@ -92,11 +92,14 @@ internal class PanelEvening(
         )
     }
 
-    /** Six stop on the same day at the same line, two say that it lost them, and one never comes back. */
+    /**
+     * Six stop on the same day at the same line, two say that it lost them, and one never comes back. All of them began
+     * three weeks ago, and all are through: seven at the end, two because nothing has come from them for two weeks.
+     */
     fun nine() {
         for (number in FIRST..SIX) {
             player(
-                "3, solved, What do you do with, 0",
+                "20, solved, What do you do with, 0",
                 "3, tool, CLOCK, 1",
                 "2, stop, Someone just, DAY",
                 "1, end, inside.",
@@ -109,10 +112,11 @@ internal class PanelEvening(
             "3, tonight, inside., YES",
         )
         player(
-            "4, lost, Someone just returned",
-            "3, stop, Someone just returned, LONGER",
-            "3, option, Which number, 1",
-            "2, left, Which number",
+            "24, lost, Someone just returned",
+            "23, stop, Someone just returned, LONGER",
+            "23, option, Which number, 1",
+            "22, left, Which number",
+            handed = TWENTY,
         )
         player("30, option, Which number, 1", "30, left, Search the old")
     }
@@ -122,6 +126,7 @@ internal class PanelEvening(
         const val NOBODY = 0
         const val FIRST = 1
         const val SIX = 6
+        const val TWENTY = 20
     }
 }
 

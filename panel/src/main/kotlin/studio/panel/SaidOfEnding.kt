@@ -5,6 +5,8 @@ import kotlinx.serialization.json.put
 import studio.kernel.EndingId
 import studio.script.model.seal.BuildMark
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.text.Normalizer
 
 /**
@@ -37,11 +39,7 @@ public class SaidOfEnding private constructor(
             "What the panel wrote belongs into the owner's own folder, never into a repository"
         }
         home.mkdirs()
-        home
-            .listFiles()
-            .orEmpty()
-            .filter { it.extension == ROWS }
-            .forEach(File::delete)
+        clear(home)
         val cut = book.cut()
         for ((ending, players) in said) {
             val rows = players.flatten().map { it.day.toString() to it.text.oneForm().replace(cut, GAP) }
@@ -89,6 +87,22 @@ public class SaidOfEnding private constructor(
         /** `23:40:12`, `9 PM`, `11.30pm`, and the word for the hour in both scripts. Also behind a letter: `at9:30`. */
         private const val HOUR = "\\s?(?:[ap]\\.?m|o.clock|baje|बजे)(?!$LETTER)"
         private const val TIME = "(?<!\\p{Nd})\\p{Nd}{1,2}(?:(?:[:.]\\p{Nd}{2})*$HOUR|(?:[:.]\\p{Nd}{2})+)"
+
+        /**
+         * Deletes what was filed in [folder], because nothing in it says whose words they are. A file of the owner's own
+         * stays there, and what lies behind a link is left to him.
+         */
+        public fun forget(folder: File) {
+            val home = File(folder, HOME)
+            if (!Files.isDirectory(home.toPath(), NOFOLLOW_LINKS)) return
+            clear(home)
+            home.delete()
+        }
+
+        private fun clear(home: File) {
+            val rows = home.listFiles().orEmpty().filter { it.extension == ROWS }
+            rows.forEach { Files.delete(it.toPath()) }
+        }
 
         /**
          * [files] in the order in which they arrived: of several with one mark the one he handed in last holds, whatever

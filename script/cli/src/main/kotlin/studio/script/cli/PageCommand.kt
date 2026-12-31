@@ -68,8 +68,8 @@ private fun writePage(
     val older = folder.sheets().filter { sheet -> now.none { it.at == sheet.at } }
     val sheets = (now + older).sortedWith(compareBy({ it.at.season }, { it.at.episode }))
     // Kept before the page is there: a page that nobody remembers could be held against the next one.
-    val basis = folder.basis().next(folder.handedIn()).also { folder.save(it) }
     val today = PanelDay(LocalDate.now().toEpochDay().toInt())
+    val basis = folder.basis().next(folder.handedIn(), today, PageLines(sheets)::placed).also { folder.save(it) }
     val page = PanelPage(PanelPapers(basis, sheets, folder.replies(), folder.bookOrNew(), today)).html()
     return "${basis.handedIn.size.of("file")}: ${folder.write(PanelFolder.PAGE, page)}"
 }

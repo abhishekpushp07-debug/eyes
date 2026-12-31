@@ -1,0 +1,94 @@
+# base: 49534c48a with s05-breaks-s12.patch. Never compiled, never run.
+diff --git a/app/src/test/kotlin/studio/app/book3/P67BoardTest.kt b/app/src/test/kotlin/studio/app/book3/P67BoardTest.kt
+index 2c24af2e2..f7e576b45 100644
+--- a/app/src/test/kotlin/studio/app/book3/P67BoardTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/P67BoardTest.kt
+@@ -67,6 +67,7 @@ internal class P67BoardTest {
+             go(LIST)
+             go("Mill Road, Wet receipt")
+             go("Open")
++            assertTrue(offers(AS_KEPT) == null, "The line still lies there: ${seen()}")
+             val marked = nodes().filter { it.config.getOrNull(SemanticsProperties.Selected) == true }
+             assertEquals(listOf(true), marked.map { it.says(STAMP) }, "${marked.map { it.labels() }}")
+             goBack()
+diff --git a/apps/files/src/test/kotlin/studio/apps/files/MarkedRowTest.kt b/apps/files/src/test/kotlin/studio/apps/files/MarkedRowTest.kt
+new file mode 100644
+index 000000000..6dfa544d7
+--- /dev/null
++++ b/apps/files/src/test/kotlin/studio/apps/files/MarkedRowTest.kt
+@@ -0,0 +1,50 @@
++package studio.apps.files
++
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.apps.files.log.LogEntry
++import studio.apps.files.log.LogFace
++import studio.apps.files.log.logScreen
++import studio.apps.files.log.withMatch
++import studio.kernel.AssetId
++import studio.kernel.StoryClock
++import studio.ui.kit.StudioTheme
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/** He comes from his line to one row of a register. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
++internal class MarkedRowTest {
++    private val frames = ViewFrames()
++    private val rows = persistentListOf(LogEntry(StoryClock(LATE), "The gate", persistentListOf()))
++
++    /** The same register twice: only the frame around the row tells them apart. */
++    @Test
++    fun theEyeFindsTheRowThatWasAskedForToo() {
++        val plain = drawn(rows)
++        assertEquals(listOf(true, false), listOf(rows, rows.withMatch(1)).map { drawn(it).sameAs(plain) })
++    }
++
++    private fun drawn(rows: ImmutableList<LogEntry>): Bitmap {
++        var picture: Bitmap? = null
++        frames.mount { view ->
++            view.setContent {
++                StudioTheme(reduceMotion = true) {
++                    logScreen(AssetId("gate"), rows, LogFace(persistentListOf("Time", "Entry")))
++                }
++            }
++            frames.advance(SETTLES)
++            picture = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also { view.draw(Canvas(it)) }
++        }
++        return checkNotNull(picture)
++    }
++
++    private companion object {
++        const val LATE = 1_231
++        const val SETTLES = 200L
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/timeline/StoryGoesOnTest.kt b/surfaces/src/test/kotlin/studio/surfaces/timeline/StoryGoesOnTest.kt
+index bb91e55f3..ba6d90a1a 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/timeline/StoryGoesOnTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/timeline/StoryGoesOnTest.kt
+@@ -191,6 +191,20 @@ internal class StoryGoesOnTest {
+             assertTrue(says("$FAST, now set right"))
+         }
+ 
++    /** The phone takes the tool away from under his finger. When it is back, what is new falls in without a touch. */
++    @Test
++    fun aFingerThatWasTakenAwayHoldsNothing() =
++        tool {
++            val spot = minas("21:19")
++            at(MotionEvent.ACTION_DOWN, spot.x, spot.y, SystemClock.uptimeMillis())
++            open = false
++            pass()
++            story.keep(LineStory.TOLD)
++            open = true
++            pass()
++            assertTrue(says(NEW))
++        }
++
+     /** Three rows of the desk, and then two more over them. */
+     @Test
+     @Config(qualifiers = "w360dp-h400dp-mdpi")

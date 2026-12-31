@@ -11,8 +11,10 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -75,7 +77,7 @@ internal class AfterShotsTest {
     }
 
     @Test
-    fun aReplyCountsAsReadWhenItStandsOnTheScreen() {
+    fun aReplyCountsAsReadWhenHePutsItAway() {
         val read = mutableListOf<PanelReply>()
         val state = ReplyState(listOf(reply, reply.copy(clock = "22:00")), read::add)
         val words = Words.of("en")
@@ -85,7 +87,7 @@ internal class AfterShotsTest {
                 StudioTheme { CompositionLocalProvider(LocalStudioLexicon provides words) { Reply(state) } }
             }
             val stops = view.nodes { frames.advance(32) }
-            assertEquals(listOf(reply), read)
+            assertEquals(emptyList(), read, "it only stands there yet")
             val card = listOf("Day 2, 21:14", words.text(P57AfterWords.REPLY_CHANGED), reply.text)
             assertEquals(
                 card,
@@ -100,8 +102,36 @@ internal class AfterShotsTest {
                     .action
                     ?.invoke(),
             )
+            state.putAway(reply)
             view.nodes { frames.advance(32) }
-            assertEquals(listOf("21:14", "22:00"), read.map { it.clock })
+            assertEquals(listOf("21:14"), read.map { it.clock }, "a second tap leaves the next answer alone")
+            assertEquals("22:00", state.reply?.clock)
+        }
+    }
+
+    /** Nothing but its button leads past the card. The writer may say three sentences in large letters. */
+    @Test
+    fun aLongReplyInLargeLettersCanStillBePutAway() {
+        val long = reply.copy(text = "We changed the hint: it now says what the pin is for. ".repeat(3).trim())
+        val state = ReplyState(listOf(long)) {}
+        val frames = ViewFrames()
+        frames.mount { view ->
+            view.setContent {
+                StudioTheme {
+                    CompositionLocalProvider(
+                        LocalStudioLexicon provides Words.of("en"),
+                        LocalDensity provides Density(1f, 2f),
+                    ) {
+                        Box(Modifier.fillMaxSize().padding(Studio.dimens.space12), Alignment.Center) { Reply(state) }
+                    }
+                }
+            }
+            val low = 568
+            view.nodes(low) { frames.advance(32) }
+            val stops = view.nodes(low) { frames.advance(32) }
+            val button = stops.single { it.isButton }
+            val whole = button.boundsInRoot.run { height >= 48f && bottom <= low }
+            assertEquals(true, whole || stops.any { SemanticsActions.ScrollBy in it.config }, "${button.boundsInRoot}")
         }
     }
 }

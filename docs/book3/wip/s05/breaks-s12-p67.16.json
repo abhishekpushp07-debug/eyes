@@ -1,0 +1,210 @@
+{
+ "batches": [
+  [
+   {
+    "name": "a-kept-line-of-a-paper-opens-the-wrong-line",
+    "file": "app/src/main/kotlin/studio/app/book3/P67Wiring.kt",
+    "old": ".find { it.line == source }",
+    "new": ".find { it.line != source }"
+   },
+   {
+    "name": "a-message-opens-without-its-place-and-unmarked",
+    "file": "ui/phone/src/main/kotlin/studio/ui/phone/shell/MessageLinks.kt",
+    "old": "mount.controller.openOver(parent.copy(route = route))",
+    "new": "mount.controller.openOver(parent.copy(route = route.copy(at = null)))"
+   },
+   {
+    "name": "back-does-nothing-on-the-line",
+    "file": "apps/evidence/src/main/kotlin/studio/apps/evidence/board/BoardLine.kt",
+    "old": "PageBackHandler { night.open = false }",
+    "new": "PageBackHandler { paper = null }"
+   },
+   {
+    "name": "the-night-is-saved-only-when-the-tool-closes",
+    "file": "surfaces/src/main/kotlin/studio/surfaces/timeline/TimelinePlugin.kt",
+    "old": ".filterNotNull().collect(leave) }",
+    "new": ".filterNotNull().collect { } }"
+   }
+  ],
+  [
+   {
+    "name": "control-in-a-title-without-a-table",
+    "file": "app/src/main/kotlin/studio/app/book3/P67Wiring.kt",
+    "old": "Timelines.of(at.pack) ?: return null",
+    "new": "Timelines.of(at.pack)"
+   },
+   {
+    "name": "control-in-a-title-without-a-table",
+    "file": "app/src/main/kotlin/studio/app/book3/P67Wiring.kt",
+    "old": "timelines.board(owner, owner.state.value).entries.isNotEmpty()",
+    "new": "timelines?.board(owner, owner.state.value)?.entries?.isNotEmpty() ?: true"
+   },
+   {
+    "name": "the-way-to-the-line-is-pushed-off-by-large-letters",
+    "file": "apps/evidence/src/main/kotlin/studio/apps/evidence/board/BoardLine.kt",
+    "old": "    FlowRow(\n",
+    "new": "    androidx.compose.foundation.layout.Row(\n"
+   },
+   {
+    "name": "the-way-to-the-line-is-pushed-off-by-large-letters",
+    "file": "apps/evidence/src/main/kotlin/studio/apps/evidence/board/BoardLine.kt",
+    "old": "itemVerticalAlignment = ",
+    "new": "verticalAlignment = "
+   },
+   {
+    "name": "a-finger-taken-away-freezes-the-night",
+    "file": "surfaces/src/main/kotlin/studio/surfaces/timeline/NightTool.kt",
+    "old": "                book.touched = false\n",
+    "new": "                book.refusal = null\n"
+   },
+   {
+    "name": "the-last-rows-lie-under-the-slip",
+    "file": "surfaces/src/main/kotlin/studio/surfaces/timeline/NightList.kt",
+    "old": "if (peek.shown.isEmpty) PaddingValues() else PaddingValues(bottom = peek.height.dp)",
+    "new": "PaddingValues()"
+   }
+  ],
+  [
+   {
+    "name": "row-of-a-register-one-too-high",
+    "file": "apps/files/src/main/kotlin/studio/apps/files/log/RowSource.kt",
+    "old": "register(FileHit(file, row.number)",
+    "new": "register(FileHit(file, row.number.dec())"
+   },
+   {
+    "name": "the-line-of-the-season-before-comes-along",
+    "file": "engine/src/main/kotlin/studio/engine/session/ViewState.kt",
+    "old": "watched = player.watched, looks = looks))",
+    "new": "watched = player.watched, looks = looks, night = player.night))"
+   },
+   {
+    "name": "the-slip-opens-where-the-last-one-was-scrolled",
+    "file": "surfaces/src/main/kotlin/studio/surfaces/timeline/FactPeek.kt",
+    "old": "remember(holding) { ScrollState(TOP) }",
+    "new": "remember { ScrollState(TOP) }"
+   }
+  ],
+  [
+   {
+    "name": "row-of-a-call-record-one-too-high",
+    "file": "apps/files/src/main/kotlin/studio/apps/files/log/RowSource.kt",
+    "old": "LogTable.record(pack, log), row.number, isSource",
+    "new": "LogTable.record(pack, log), row.number.dec(), isSource"
+   },
+   {
+    "name": "the-hand-is-emptied-in-his-pocket",
+    "file": "surfaces/src/main/kotlin/studio/surfaces/timeline/TimelinePlugin.kt",
+    "old": "if (held || timelines?.isReadable(session, frame) != true) return book\n        val board",
+    "new": "if (held || timelines == null) return book\n        val board"
+   },
+   {
+    "name": "the-control-stands-there-before-anything-has-a-time",
+    "file": "apps/evidence/src/main/kotlin/studio/apps/evidence/board/BoardLine.kt",
+    "old": "if (night == null || !night.lies()) return name()",
+    "new": "if (night == null) return name()"
+   }
+  ],
+  [
+   {
+    "name": "the-night-is-not-in-the-save",
+    "file": "engine/src/main/kotlin/studio/engine/session/MountedControls.kt",
+    "old": "val same = intent.playback != playback ||",
+    "new": "val same = intent.playback == playback ||"
+   },
+   {
+    "name": "what-fell-into-his-silence-is-not-told-after-he-was-away",
+    "file": "surfaces/src/main/kotlin/studio/surfaces/timeline/NightMemory.kt",
+    "old": "?: return fill(after, before)",
+    "new": "?: return"
+   }
+  ],
+  [
+   {
+    "name": "the-kind-is-not-listed",
+    "file": "app/src/main/kotlin/studio/app/book3/P67Wiring.kt",
+    "old": "listOf(at.night)",
+    "new": "emptyList()"
+   },
+   {
+    "name": "what-fell-into-his-silence-is-not-told-while-he-looks",
+    "file": "surfaces/src/main/kotlin/studio/surfaces/timeline/NightBook.kt",
+    "old": "if (after != null) next.fill(after, it)",
+    "new": "if (after == null) next.fill(it, it)"
+   }
+  ],
+  [
+   {
+    "name": "the-kind-is-listed-twice",
+    "file": "app/src/main/kotlin/studio/app/book3/P67Wiring.kt",
+    "old": "listOf(at.night)",
+    "new": "listOf(at.night, at.night)"
+   },
+   {
+    "name": "a-clock-is-known-before-anybody-told-him",
+    "file": "engine/src/main/kotlin/studio/engine/query/Timelines.kt",
+    "old": "it.told == null || it.id in told }",
+    "new": "it.told == null || it.id in told || told.isEmpty() }"
+   }
+  ],
+  [
+   {
+    "name": "no-control-in-a-title-with-a-table",
+    "file": "app/src/main/kotlin/studio/app/PluginWiring.kt",
+    "old": "signedPageSource(), P67Wiring.board(at))",
+    "new": "signedPageSource())"
+   },
+   {
+    "name": "the-line-shows-what-he-has-not-kept",
+    "file": "engine/src/main/kotlin/studio/engine/query/Timelines.kt",
+    "old": "): Board = board(session, frame, all = false)",
+    "new": "): Board = board(session, frame, all = true)"
+   }
+  ],
+  [
+   {
+    "name": "the-row-is-marked-for-the-ear-only",
+    "file": "apps/files/src/main/kotlin/studio/apps/files/log/LogScreen.kt",
+    "old": "val marker = if (matched) Modifier.border(Studio.dimens.space2, Studio.colors.accent) else Modifier",
+    "new": "val marker = if (matched) Modifier.border(Studio.dimens.space2, androidx.compose.ui.graphics.Color.Transparent) else Modifier"
+   },
+   {
+    "name": "a-long-register-opens-at-its-first-row",
+    "file": "apps/files/src/main/kotlin/studio/apps/files/log/RegisterPage.kt",
+    "old": "if (it < TOP) TOP else firstRow + it - ONE",
+    "new": "if (it < TOP) TOP else TOP"
+   },
+   {
+    "name": "a-locked-phone-is-not-a-pocket",
+    "file": "engine/src/main/kotlin/studio/engine/query/Timelines.kt",
+    "old": "): Boolean = session.revealedFiles(frame) != null",
+    "new": "): Boolean = frame.director.mode != studio.engine.director.DirectorMode.PAUSED"
+   },
+   {
+    "name": "the-list-reads-out-no-time",
+    "file": "surfaces/src/main/kotlin/studio/surfaces/timeline/FactPeek.kt",
+    "old": "(listOf(words) + time + listOfNotNull(place, paper))",
+    "new": "(listOf(words) + listOfNotNull(place, paper))"
+   }
+  ],
+  [
+   {
+    "name": "back-from-a-message-goes-to-the-list-of-chats",
+    "file": "ui/phone/src/main/kotlin/studio/ui/phone/shell/MessageLinks.kt",
+    "old": "if (origin == Origin.PAGE) {",
+    "new": "if (false) {"
+   },
+   {
+    "name": "a-reader-hears-no-word-that-something-fell",
+    "file": "surfaces/src/main/kotlin/studio/surfaces/timeline/NightList.kt",
+    "old": "takeIf { view.filled(it) != null }",
+    "new": "takeIf { false }"
+   },
+   {
+    "name": "a-clue-on-the-line-opens-nothing",
+    "file": "apps/evidence/src/main/kotlin/studio/apps/evidence/board/BoardLine.kt",
+    "old": "board[id.value]?.let(card) }",
+    "new": "board[id.value]?.let { } }"
+   }
+  ]
+ ]
+}
