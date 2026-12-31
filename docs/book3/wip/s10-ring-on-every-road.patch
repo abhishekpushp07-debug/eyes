@@ -1,0 +1,1163 @@
+base ff6f30748, P64.11 WIP of 27ad60159, a ring on one road only is refused; first step: apply, then the last line of notes/hand-P64.11.md in it (11 breaks, whole compiler, sim, both titles)
+diff --git a/docs/book3/notes/hand-P64.11.md b/docs/book3/notes/hand-P64.11.md
+index 15f199a3a..d876caa0e 100644
+--- a/docs/book3/notes/hand-P64.11.md
++++ b/docs/book3/notes/hand-P64.11.md
+@@ -3,5 +3,8 @@ checks: CallBindingTest 10 of 10; structure hash = theBoundPackIsTheSameStoryAsT
+ breaks: 16 of 16 noticed (wip/s10-br1/breaks.json, S08's five and N1's two among them): two options one role -> eachOptionHasOneRole; seconds of the ring, roles by place -> aRingSetsTheDeadline; nobody sends the message -> aMessageIsSentAsText; somebody else rings, second spelling lost -> theSecondSpelling; a chat line in between, one road only, no ring at all -> aRoleStandsOnly; hand on Incoming, for a stranger, without the app -> aHandCallsWhere; two messages for one mistake -> onlyARingRunsOut; three more, each noticed
+ who calls it: Binder.kt:197 and CheckedSeason.kt:185; roles in the app: CallPlayback.kt:149 and Ring.kt:50, mounted by P64Wiring.kt:25; the hand: CallBook.kt:52, his button CallPlace.kt:166. p64 writes both
+ when it finds nothing: no ring, no caller, no app, no role: refused by name. docs/bindings.md said that a ring without `ringout` closes and the story goes on; it is refused, and the page says so now
+-green for the writer, left as it is and known: `answer` on the option whose road says "Missed call" (roles turned round) gets no word about it; a ring that is over on one of two roads still counts (`leads`, "on some road"). Both compiled, neither played
++green for the writer, left as it is and known: `answer` on the option whose road says "Missed call" (roles turned round) gets no word about it; compiled, not played
+ on the screen: no screen | did not run: detekt of the module (quick.sh on changed files 0), robot, a walk of the two green cases above
++WIP `leads`, done: played on both roads in :sim (probe, not kept). No wall, but a lie: with a chat line between ring and choice on one road he is asked there while the call is idle, with both options and a clock of 18 s though nothing rings, and "answer" makes the phone ring anew. An ordinary sheet by Ring.kt (read, not rendered). `RingRules.kt` refuses it now and names the road; RingRoadsTest 6, its three refusals red before; RingOnEveryRoadTest 1 plays the accepted form on both roads; focused run 45, 0 failed
++WIP not done: breaks L1 and L2 noticed, L3 to L8 not run; whole :script:compiler, :sim, compileTitles and simTitles not run with the new refusal, so nobody knows yet whether a title is refused by it; docs/bindings.md does not name it; book3/s10 (2ff5aedc9) not merged. P64.05: StretchRoadsTest 5 (my stories, green), its breaks S1 to S5 written and not run
++WIP next, in /home/user/s10-c after `git merge book3/s10`: `set -f; for g in L3 L4 L5 L6 L7 L8 S1 S2 S3 S4 S5; do python3 /home/user/s10-t/batch.py docs/book3/wip/s10-br1/breaks.json $g bash tools/book3/p.sh --continue :script:compiler:test --tests *.RingRoadsTest --tests *.StretchRoadsTest --tests *.CallBindingTest --tests *.CallRefusalsTest --tests *.OtherRoadTest --tests *.RealtimeBindingTest; done`, then `bash tools/book3/p.sh --continue :script:compiler:test :sim:test compileTitles simTitles`
+diff --git a/docs/book3/notes/hand-P64.18.md b/docs/book3/notes/hand-P64.18.md
+new file mode 100644
+index 000000000..52edb2e56
+--- /dev/null
++++ b/docs/book3/notes/hand-P64.18.md
+@@ -0,0 +1,6 @@
++P64.18 A face for a call | main code 133670d4b, tests on s10-br1 | **not ready: in the app nobody shows the face.** The compiler's half is ready
++checks: VideoCallBindingTest 13 of 13: all ten refusals by words, BIND_CALL_INVALID and now the line of the block that has to change; same ops, interactions and structure hash = theFilmedCallIsTheSameStoryAsThePlainOne; seconds per road = theSecondsOfFilmAreListedForEachRoad; CallReelTest 10, FilmCheckTest 1 (`check` on p64), KeptLineTest 2
++breaks: 16 of 16 noticed (wip/s10-br1/breaks.json V1 V2 V3). Three only by tests written today: `kept = false` kept the call -> aCallIsKept; a block on a ring that nobody took got the next call -> aBlockBelongs; a face and a spoken clip on one line -> aPieceStandsInside. The others: second block, piece outside, nobody speaks, no still, face on one road only, fork in a piece, looping face without a yes, any `filmed` is a yes, a face counted as spoken film, longest road only, clip not named, length lost, a new mood ignored: each noticed
++who calls it: CheckedSeason.kt:186 on every compile, CallReel in CallSpeech.kt:40 and CallSelector.kt:76. **On the screen nobody**: P64Wiring.kt:26 mounts the call without `film`, CallFilm waits for P64.20; a kept call has no page before P64.17/23. No title has a still or a piece, p64 only `kept`
++when it finds nothing: a missing file is a warning in a draft; no clip, no still, no yes: refused by name. **Silent, compiled green, for the lead**: a film on a *voice* call; a `[[call]]` with nothing in it; a still without `alt` (nothing for a screen reader)
++on the screen: no screen of its own | did not run: whole :script:compiler after this change (only a test file changed), detekt of the module (quick.sh 0), a release build with a missing clip
+diff --git a/docs/book3/wip/s10-br1/breaks.json b/docs/book3/wip/s10-br1/breaks.json
+index 3275f9a97..4b91e8344 100644
+--- a/docs/book3/wip/s10-br1/breaks.json
++++ b/docs/book3/wip/s10-br1/breaks.json
+@@ -1,185 +1,446 @@
+ {
+- "B1": [
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+-   "op is Op.Scene || (scene && op.at != null && op !is Op.Lock)",
+-   "op is Op.Scene && scene && op.at == null"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+-   "if (span.capMs !in seconds) {",
+-   "if (span.capMs !in seconds && (span.capMs ?: SECOND_MS) < SECOND_MS) {"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+-   ".distinctBy { refs[it.fromIndex] }",
+-   ".distinctBy { it.fromIndex }"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+-   "checkTimed(span, until, spans.getOrNull(index.inc())?.fromIndex ?: ops.size)",
+-   "checkTimed(span, until, spans.getOrNull(index.inc() + spans.size)?.fromIndex ?: ops.size)"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+-   "\"closesAt\" to JsonPrimitive(closesAt.epochMinute)",
+-   "\"closesAt\" to JsonPrimitive(now.epochMinute)"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+-   "if (asked.resolve == Resolution.RETRY) {",
+-   "if (asked.resolve == Resolution.RETRY && open) {"
+-  ],
+-  [
+-   "script/model/src/main/kotlin/studio/script/model/PacingProfile.kt",
+-   "    @EncodeDefault(EncodeDefault.Mode.NEVER)\n    @IntroducedAt(\"1.1\")\n    val timedStretches",
+-   "    @EncodeDefault(EncodeDefault.Mode.ALWAYS)\n    @IntroducedAt(\"1.1\")\n    val timedStretches"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+-   "roles.distinct().size < roles.size ->",
+-   "roles.distinct().size > roles.size ->"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+-   "JsonPrimitive(rings.toLong() * CYCLE_SECONDS)",
+-   "JsonPrimitive(rings.toLong() + CYCLE_SECONDS)"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+-   "from == null || callers.singleOrNull() == source.cast.caller(from) -> null",
+-   "from == null || callers.isNotEmpty() -> null"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+-   "            else -> Unit\n        }\n    }\n    return false",
+-   "            is Op.Ask -> Unit\n            else -> open += at.inc()\n        }\n    }\n    return false"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+-   "it.event.kind == EventKinds.CALL_DIALING }",
+-   "it.event.kind in setOf(EventKinds.CALL_DIALING, EventKinds.CALL_INCOMING) }"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+-   "BindingBlock(JsonObject(block.data - \"deadline\"), block.ref)",
+-   "BindingBlock(JsonObject(block.data), block.ref)"
+-  ]
+- ],
+- "B2": [
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+-   "left !in NEXT_MINUTE..HALF_DAY",
+-   "left !in PASSED..DAY_MINUTES"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+-   ".drop(pacing.timedStretches)) {",
+-   ".drop(pacing.timedStretches + spans.size)) {"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+-   "JsonObject(fields - \"seconds\" + clock)",
+-   "JsonObject(fields + clock)"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+-   "return op is Op.Page || (op is Op.Ask",
+-   "return (op is Op.Ask"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+-   "(until.minuteOfDay - it.clock.minuteOfDay).mod(DAY_MINUTES)",
+-   "(until.minuteOfDay - it.clock.minuteOfDay)"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+-   "message != null && message.say == null ->",
+-   "message != null && message.say != null && message.label.isEmpty() ->"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+-   "if (options.none { \"role\" in it.data }) return this",
+-   "if (options.none { \"rolle\" in it.data }) return this"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+-   "is Op.JumpUnless -> open += listOf(at.inc(), op.to)",
+-   "is Op.JumpUnless -> open += at.inc()"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+-   "source.manifest.apps.none { it.kind == CALLS_APP }",
+-   "source.manifest.apps.isEmpty()"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+-   "present in things ->",
+-   "present == Presentation.TOOL ->"
+-  ]
+- ],
+- "B3": [
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+-   "now = listOfNotNull(now, roads.remove(pc)).maxOrNull()",
+-   "now = listOfNotNull(now, roads.remove(pc)).minOrNull()"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/ClockValues.kt",
+-   " && keys.all { it in stretchKeys }",
+-   ""
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+-   "if (until == null && block[\"seconds\"] != null) {",
+-   "if (until == null && block[\"seconds\"] != null && block[\"deadline\"] == null) {"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+-   "?: pacing.deadlineSeconds(closesAt - now)",
+-   "?: PacingProfile().deadlineSeconds(closesAt - now)"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+-   "if (option[ROLE] == last) option.data +",
+-   "if (option[ROLE] == last + last) option.data +"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+-   "if (roles.isEmpty()) return from?.let {",
+-   "if (roles.isEmpty()) return from?.takeIf { it.isEmpty() }?.let {"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+-   "item.options.map { option ->\n            val mark = marks.firstOrNull { option.label.startsWith(it[\"at\"].orEmpty()) }\n",
+-   "item.options.mapIndexed { at, _ ->\n            val mark = marks.getOrNull(at)\n"
+-  ]
+- ],
+- "B4": [
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+-   "item.options.map { option ->\n            val mark = marks.firstOrNull { option.label.startsWith(it[\"at\"].orEmpty()) }\n",
+-   "item.options.mapIndexed { at, _ ->\n            val mark = marks.getOrNull(at)\n"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+-   "spans.filter { it.capMs != null }.drop(pacing.timedStretches)",
+-   "spans.drop(pacing.timedStretches)"
+-  ],
+-  [
+-   "script/model/src/main/kotlin/studio/script/model/ir/RealtimeSpan.kt",
+-   "return if (minutes == SAME_MINUTE) null else start + minutes.toLong()",
+-   "return if (minutes == SAME_MINUTE) start + DAY_MINUTES.toLong() else start + minutes.toLong()"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+-   "source.cast.caller(who) == null ->",
+-   "who.isBlank() ->"
+-  ],
+-  [
+-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+-   "callers.isEmpty() ->",
+-   "callers.isEmpty() && from != null ->"
+-  ]
+- ]
++"B1": [
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
++"op is Op.Scene || (scene && op.at != null && op !is Op.Lock)",
++"op is Op.Scene && scene && op.at == null"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
++"if (span.capMs !in seconds) {",
++"if (span.capMs !in seconds && (span.capMs ?: SECOND_MS) < SECOND_MS) {"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
++".distinctBy { refs[it.fromIndex] }",
++".distinctBy { it.fromIndex }"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
++"checkTimed(span, until, spans.getOrNull(index.inc())?.fromIndex ?: ops.size)",
++"checkTimed(span, until, spans.getOrNull(index.inc() + spans.size)?.fromIndex ?: ops.size)"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
++"\"closesAt\" to JsonPrimitive(closesAt.epochMinute)",
++"\"closesAt\" to JsonPrimitive(now.epochMinute)"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
++"if (asked.resolve == Resolution.RETRY) {",
++"if (asked.resolve == Resolution.RETRY && open) {"
++],
++[
++"script/model/src/main/kotlin/studio/script/model/PacingProfile.kt",
++"    @EncodeDefault(EncodeDefault.Mode.NEVER)\n    @IntroducedAt(\"1.1\")\n    val timedStretches",
++"    @EncodeDefault(EncodeDefault.Mode.ALWAYS)\n    @IntroducedAt(\"1.1\")\n    val timedStretches"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
++"roles.distinct().size < roles.size ->",
++"roles.distinct().size > roles.size ->"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
++"JsonPrimitive(rings.toLong() * CYCLE_SECONDS)",
++"JsonPrimitive(rings.toLong() + CYCLE_SECONDS)"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
++"from == null || callers.singleOrNull() == source.cast.caller(from) -> null",
++"from == null || callers.isNotEmpty() -> null"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
++"            else -> Unit\n        }\n    }\n    return false",
++"            is Op.Ask -> Unit\n            else -> open += at.inc()\n        }\n    }\n    return false"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
++"it.event.kind == EventKinds.CALL_DIALING }",
++"it.event.kind in setOf(EventKinds.CALL_DIALING, EventKinds.CALL_INCOMING) }"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
++"BindingBlock(JsonObject(block.data - \"deadline\"), block.ref)",
++"BindingBlock(JsonObject(block.data), block.ref)"
++]
++],
++"B2": [
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
++"left !in NEXT_MINUTE..HALF_DAY",
++"left !in PASSED..DAY_MINUTES"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
++".drop(pacing.timedStretches)) {",
++".drop(pacing.timedStretches + spans.size)) {"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
++"JsonObject(fields - \"seconds\" + clock)",
++"JsonObject(fields + clock)"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
++"return op is Op.Page || (op is Op.Ask",
++"return (op is Op.Ask"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
++"(until.minuteOfDay - it.clock.minuteOfDay).mod(DAY_MINUTES)",
++"(until.minuteOfDay - it.clock.minuteOfDay)"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
++"message != null && message.say == null ->",
++"message != null && message.say != null && message.label.isEmpty() ->"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
++"if (options.none { \"role\" in it.data }) return this",
++"if (options.none { \"rolle\" in it.data }) return this"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
++"is Op.JumpUnless -> open += listOf(at.inc(), op.to)",
++"is Op.JumpUnless -> open += at.inc()"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
++"source.manifest.apps.none { it.kind == CALLS_APP }",
++"source.manifest.apps.isEmpty()"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
++"present in things ->",
++"present == Presentation.TOOL ->"
++]
++],
++"B3": [
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
++"now = listOfNotNull(now, roads.remove(pc)).maxOrNull()",
++"now = listOfNotNull(now, roads.remove(pc)).minOrNull()"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/ClockValues.kt",
++" && keys.all { it in stretchKeys }",
++""
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
++"if (until == null && block[\"seconds\"] != null) {",
++"if (until == null && block[\"seconds\"] != null && block[\"deadline\"] == null) {"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
++"?: pacing.deadlineSeconds(closesAt - now)",
++"?: PacingProfile().deadlineSeconds(closesAt - now)"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
++"if (option[ROLE] == last) option.data +",
++"if (option[ROLE] == last + last) option.data +"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
++"if (roles.isEmpty()) return from?.let {",
++"if (roles.isEmpty()) return from?.takeIf { it.isEmpty() }?.let {"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
++"item.options.map { option ->\n            val mark = marks.firstOrNull { option.label.startsWith(it[\"at\"].orEmpty()) }\n",
++"item.options.mapIndexed { at, _ ->\n            val mark = marks.getOrNull(at)\n"
++]
++],
++"B4": [
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
++"item.options.map { option ->\n            val mark = marks.firstOrNull { option.label.startsWith(it[\"at\"].orEmpty()) }\n",
++"item.options.mapIndexed { at, _ ->\n            val mark = marks.getOrNull(at)\n"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
++"spans.filter { it.capMs != null }.drop(pacing.timedStretches)",
++"spans.drop(pacing.timedStretches)"
++],
++[
++"script/model/src/main/kotlin/studio/script/model/ir/RealtimeSpan.kt",
++"return if (minutes == SAME_MINUTE) null else start + minutes.toLong()",
++"return if (minutes == SAME_MINUTE) start + DAY_MINUTES.toLong() else start + minutes.toLong()"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
++"source.cast.caller(who) == null ->",
++"who.isBlank() ->"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
++"callers.isEmpty() ->",
++"callers.isEmpty() && from != null ->"
++]
++],
++"V1": [
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt",
++"if (key in calls) return refuse(",
++"if (key in calls && block.children(PIECE).isNotEmpty()) return refuse("
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt",
++"if (pieces.isEmpty() && STILL !in block.data) return",
++"if (STILL !in block.data) return"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt",
++"checkPeople(block, speakers + call.call.with)",
++"checkPeople(block, speakers)"
++],
++[
++"script/model/src/main/kotlin/studio/script/model/story/CallReel.kt",
++"null !in faces(pc)",
++"faces(pc).any { it != null }"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt",
++"val inside = places.filter { it in call.opensAt..call.endsAt }",
++"val inside = places.filter { it >= call.opensAt }"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt",
++"if (block[\"kept\"] == YES) put",
++"if (\"kept\" in block.data) put"
++],
++[
++"script/model/src/main/kotlin/studio/script/model/story/CallReel.kt",
++"roads(pc).singleOrNull()?.takeIf { it !in pieces }",
++"roads(pc).firstOrNull()?.takeIf { it !in pieces }"
++],
++[
++"script/model/src/main/kotlin/studio/script/model/story/CallReel.kt",
++"pieces[at]?.takeIf { !it.loop }?.lengthMs",
++"pieces[at]?.lengthMs"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt",
++"listOfNotNull(still) + clips",
++"listOfNotNull(still) + clips.take(1)"
++]
++],
++"V2": [
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt",
++"call.takeIf { rings == listOf(pc to call.call.with) }",
++"call.takeIf { rings.isNotEmpty() }"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt",
++"firstOrNull { it.size > ONE }",
++"firstOrNull { same -> same.count { !it.loop } > ONE }"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/FilmFiles.kt",
++"it[\"filmed\"] == JsonPrimitive(true)",
++"\"filmed\" in it"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt",
++"VideoCall.Piece(at, clip, loop, files.lengthMs(clip))",
++"VideoCall.Piece(at, clip, loop, if (loop) 0L else files.lengthMs(clip))"
++],
++[
++"script/model/src/main/kotlin/studio/script/model/story/CallReel.kt",
++"val here = pieces[at]?.takeIf { it.loop }?.let(::setOf) ?: faces[at] ?: continue",
++"val here = faces[at]?.takeIf { null !in it } ?: pieces[at]?.takeIf { it.loop }?.let(::setOf) ?: faces[at] ?: continue"
++]
++],
++"V3": [
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt",
++"if (lines(piece).isEmpty()) return",
++"if (lines(piece).isEmpty() && piece.loop) return"
++],
++[
++"script/model/src/main/kotlin/studio/script/model/story/CallReel.kt",
++"listOf(all.min(), all.max())",
++"listOf(all.max(), all.max())"
++]
++],
++"R1": [
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
++"if (before != null) refuse(ref, CallProblems.BUSY)",
++"if (before != null && inside) refuse(ref, CallProblems.BUSY)"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
++"if (if (who == null) incoming else who == phone?.owner)",
++"if (if (who == null) false else who == phone?.owner)"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
++"return line?.id ?: ThreadId(\"call-${other.value}\")",
++"return line?.id ?: ThreadId(\"call-\" + Slug.of(name.title))"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
++"answers.rings(item, context).forEach {",
++"answers.rings(item, context).drop(item.options.size).forEach {"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
++"if (call != null) problems.add(CallProblems.handedOver",
++"if (call != null && inside) problems.add(CallProblems.handedOver"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
++"if (call != null && !end.last)",
++"if (call != null && !end.last && inside)"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
++"if (writtenHere) strayEnds",
++"if (writtenHere || !inside) strayEnds"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
++"if (thread(item.ref)?.kind == ThreadKind.ARCHIVE) spoken(item.ref) else event(item)",
++"event(item)"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/sem/DefaultGrammar.kt",
++"^Incoming (?<kind>voice|video) call",
++"^Incoming (?<kind>voice) call"
++],
++[
++"script/model/src/main/kotlin/studio/script/model/story/CallScript.kt",
++"minutes.toInt() * MINUTE_SEC + seconds.toInt()",
++"minutes.toInt() + seconds.toInt()"
++]
++],
++"R2": [
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
++"listOfNotNull(open, half).forEach(::neverEnds)",
++"listOfNotNull(half).forEach(::neverEnds)"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
++"} else if (call.line.members.singleOrNull { it != player } != who) {",
++"} else if (who == null) {"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
++"            half = beforeBranch\n",
++"            half = null\n"
++],
++[
++"script/model/src/main/kotlin/studio/script/model/story/CallScript.kt",
++"last.copy(endsAt = pc)",
++"last.copy(endsAt = minOf(last.endsAt, pc))"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
++"gone?.let { refuse(it, CallProblems.GONE) }",
++"gone?.takeIf { inside }?.let { refuse(it, CallProblems.GONE) }"
++],
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallAnswers.kt",
++"return mode != ResolveMode.PATIENCE && roads",
++"return roads"
++]
++],
++"L1": [
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/check/RingRules.kt",
++"ring == null || ends.any",
++"ring != null && ends.any"
++]
++],
++"L2": [
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/check/RingRules.kt",
++"it > ring && passed(it)",
++"passed(it)"
++]
++],
++"L3": [
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/check/RingRules.kt",
++"rings.lastOrNull { passed(it)",
++"rings.firstOrNull { passed(it)"
++]
++],
++"L4": [
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/check/RingRules.kt",
++"Triple(episode.pack.guard(at), branches(at), rings.count { it < at })",
++"Triple(episode.pack.guard(at), branches(at), 0)"
++]
++],
++"L5": [
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/check/RingRules.kt",
++"Triple(episode.pack.guard(at), branches(at), rings.count { it < at })",
++"Triple(episode.pack.guard(at), 0, rings.count { it < at })"
++]
++],
++"L6": [
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/check/RingRules.kt",
++"block == null || CALL_ROLES !in block.data",
++"block == null"
++]
++],
++"L7": [
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
++"this is Op.Enter || this is Op.Hold",
++"this is Op.Hold"
++]
++],
++"L8": [
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/check/RingRules.kt",
++"silent.minByOrNull { it.turns.size }",
++"roads.at(passed(pc)).minByOrNull { it.turns.size }"
++]
++],
++"S1": [
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/check/StretchRules.kt",
++"(pc == begins.op || begins in road.facts)",
++"pc >= begins.op"
++]
++],
++"S2": [
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/check/StretchRules.kt",
++".filter { it.capMs != null }",
++".filter { it.capMs != null }.take(1)"
++]
++],
++"S3": [
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/check/StretchRules.kt",
++"if (op is Op.Enter) scene = op.context == OpContext.InScene",
++"if (op is Op.Enter && op.context == OpContext.InScene) scene = true"
++]
++],
++"S4": [
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/check/StretchRules.kt",
++"?.let { it >= until } == true",
++"?.let { it > until } == true"
++]
++],
++"S5": [
++[
++"script/compiler/src/main/kotlin/studio/script/compiler/check/StretchRules.kt",
++"asked.firstNotNullOfOrNull { pc ->",
++"asked.take(1).firstNotNullOfOrNull { pc ->"
++]
++]
+ }
+\ No newline at end of file
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt b/script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
+index 71af3e41e..2f19b697c 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt
+@@ -17,7 +17,9 @@ import studio.script.model.ir.InteractionDef
+ import studio.script.model.ir.Op
+ import studio.script.model.ir.Presentation
+ 
+-private const val ROLE = "call"
++/** Where the pack keeps what each option does to the ring. */
++internal const val CALL_ROLES = "call"
++private const val ROLE = CALL_ROLES
+ private const val RING = "ring"
+ private const val HAND = "hand"
+ private const val FROM = "from"
+@@ -146,12 +148,15 @@ private fun InteractionDef.issue(roles: List<String>): String? {
+ private val things = setOf(Presentation.PROOF, Presentation.TOOL, Presentation.ACTION)
+ 
+ /** Who rings when the story comes to [pc]. Whatever is said or shown in between ends a ring. */
+-private fun EpisodePack.ringsAt(pc: Int): List<String> =
++internal fun EpisodePack.ringsAt(pc: Int): List<String> =
+     ops.withIndex().mapNotNull { (at, op) ->
+         val event = (op as? Op.Sys)?.event?.takeIf { it.kind == EventKinds.CALL_INCOMING }
+         event?.fields?.get("who")?.takeIf { leads(at.inc(), pc) }
+     }
+ 
++/** The phone goes on ringing over what is no row of its own. */
++internal val Op.ringsOn: Boolean get() = this is Op.Enter || this is Op.Hold || this is Op.Jump || this is Op.JumpUnless
++
+ /** On some road nothing stands between the two. */
+ private fun EpisodePack.leads(
+     from: Int,
+@@ -163,11 +168,11 @@ private fun EpisodePack.leads(
+         val at = open.removeFirst()
+         if (at == pc) return true
+         if (!seen.add(at)) continue
+-        when (val op = ops.getOrNull(at)) {
+-            is Op.Enter, is Op.Hold -> open += at.inc()
++        when (val op = ops.getOrNull(at)?.takeIf { it.ringsOn }) {
++            null -> Unit
+             is Op.Jump -> open += op.to
+             is Op.JumpUnless -> open += listOf(at.inc(), op.to)
+-            else -> Unit
++            else -> open += at.inc()
+         }
+     }
+     return false
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/RingRules.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/RingRules.kt
+new file mode 100644
+index 000000000..9cba107f0
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/RingRules.kt
+@@ -0,0 +1,73 @@
++package studio.script.compiler.check
++
++import studio.kernel.ContactId
++import studio.kernel.Problem
++import studio.kernel.SourceRef
++import studio.script.compiler.bind.CALL_ROLES
++import studio.script.compiler.bind.invalid
++import studio.script.compiler.bind.ringsAt
++import studio.script.compiler.bind.ringsOn
++import studio.script.compiler.lower.LoweredEpisode
++import studio.script.compiler.sem.EventKinds
++import studio.script.model.ContactKind
++import studio.script.model.ir.Op
++
++/**
++ * A choice on a ringing phone, on every road that comes to it. Where nothing rings he would get a sheet that says so, with
++ * a clock of rings under it, and whoever picks up there would hear the phone ring again.
++ */
++internal object RingRules : SeasonCheck {
++    override fun check(input: SeasonInput): List<Problem> {
++        val player =
++            input.source.cast.contacts
++                .find { it.kind == ContactKind.ME } ?: return emptyList()
++        return input.episodes.flatMap { episode -> input.quietChoices(episode, player.id) }
++    }
++}
++
++private fun SeasonInput.quietChoices(
++    episode: LoweredEpisode,
++    player: ContactId,
++): List<Problem> {
++    val pack = episode.pack
++    val written = tree.episodes.first { it.number == pack.header.episode }
++    // Where no road rings at all the binding has been refused already.
++    val asked = pack.ops.indices.filter { pack.ops[it] is Op.Ask && pack.ringsAt(it).isNotEmpty() }
++    return asked.flatMap { pc ->
++        val block =
++            written.bindings.overrides.choices[episode.sources.refs[pc]]
++                ?.block
++        if (block == null || CALL_ROLES !in block.data) emptyList() else quiet(episode, pc, block.ref, player)
++    }
++}
++
++private fun SeasonInput.quiet(
++    episode: LoweredEpisode,
++    pc: Int,
++    ref: SourceRef,
++    player: ContactId,
++): List<Problem> {
++    val ops = episode.pack.ops
++    val rings = ops.indices.filter { it < pc && (ops[it] as? Op.Sys)?.event?.kind == EventKinds.CALL_INCOMING }
++
++    // Of rows that nobody can part, the first behind each ring says it for all.
++    fun branches(at: Int) = ops.take(at).count { it is Op.JumpUnless }
++
++    fun place(at: Int) = Triple(episode.pack.guard(at), branches(at), rings.count { it < at })
++    val ends = (rings.first() until pc).filter { it !in rings && !ops[it].ringsOn }.distinctBy(::place)
++
++    fun passed(at: Int) = Fact.Passed(episode.pack.header.episode, at)
++    return onRoads((rings + ends + pc).map(::passed), player, ref) { roads ->
++        val silent =
++            roads.at(passed(pc)).filter { road ->
++                val ring = rings.lastOrNull { passed(it) in road.facts }
++                ring == null || ends.any { it > ring && passed(it) in road.facts }
++            }
++        silent.minByOrNull { it.turns.size }?.let { road ->
++            val message =
++                "The phone rings at this question on some roads only. Put the 'Incoming' line right in front of it " +
++                    "for everybody, or ask the others under an '% IF' of their own."
++            invalid(ref, message + RoadWords(episodes).example(road))
++        }
++    }
++}
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
+index 872ff3c04..7d892b795 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/check/SeasonCheck.kt
+@@ -152,6 +152,7 @@ internal class SeasonRules(
+                 // 64
+                 PinSourceCheck,
+                 StretchRules,
++                RingRules,
+                 // 65
+                 SeasonCheck(::fieldProblems),
+                 ActionCheck, // 66
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/RingRoadsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/RingRoadsTest.kt
+new file mode 100644
+index 000000000..e7ad55963
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/RingRoadsTest.kt
+@@ -0,0 +1,99 @@
++package studio.script.compiler
++
++import org.junit.Rule
++import org.junit.rules.TemporaryFolder
++import studio.kernel.ProblemCode
++import kotlin.test.Test
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++
++/** He may come to a ringing phone on many roads. It has to ring on each of them, or he is asked about a silent one. */
++internal class RingRoadsTest {
++    @get:Rule val folder = TemporaryFolder()
++
++    private fun compile(vararg lines: String): CompiledCalls {
++        val script = (OPENING + lines + ENDING).joinToString("\n")
++        return CallFixture(folder.root.toPath()).compile(script, "\n$ROLES", CallFixture.CALLS_APP)
++    }
++
++    /** The refusal stands at the choice and names the road on which nothing rings. */
++    private fun refused(
++        road: String,
++        vararg lines: String,
++    ) {
++        val problem = compile(*lines).errors.single()
++        assertEquals(ProblemCode.BIND_INVALID to CHOICE_BLOCK, problem.code to problem.ref?.line)
++        assertContains(problem.message, "rings at this question on some roads only")
++        assertEquals(
++            "For example: e1 line 4 > $road",
++            problem.message.substring(problem.message.indexOf("For example")),
++        )
++    }
++
++    @Test
++    fun aRingThatIsOverOnOneRoadIsRefused() {
++        refused("Haan", RING, *yes(SAID), *CHOICE)
++        refused("Nahi", RING, *no(SAID), *CHOICE)
++    }
++
++    @Test
++    fun aRingThatSomeNeverHadIsRefused() {
++        refused("Nahi", *yes(RING), *CHOICE)
++        refused("Nahi", *yes(RING), *no(SAID), *CHOICE)
++    }
++
++    /** The first ring is over for everybody, the second comes on one road. */
++    @Test
++    fun onlyTheLastRingCounts() {
++        refused("Nahi", RING, SAID, *yes(RING), *CHOICE)
++        refused("Haan", RING, *yes(SAID, RING, SAID), *CHOICE)
++        assertEquals(emptyList(), compile(RING, *yes(SAID, RING), *CHOICE).errors)
++    }
++
++    @Test
++    fun whoeverFollowsTheWordsIsTaken() {
++        assertEquals(emptyList(), compile(*yes(SAID), RING, *CHOICE).errors, "The ring in front of the question")
++        val others = arrayOf(*yes(SAID, "? Reply", "- [ok] Achha"), *no(*CHOICE))
++        assertEquals(emptyList(), compile(RING, *others).errors, "The others have a question of their own")
++        assertEquals(emptyList(), compile(*yes(RING), *no(RING), *CHOICE).errors, "A ring on each road")
++    }
++
++    /** A chat that is only opened between the two takes nobody's ring away. */
++    @Test
++    fun theSameChatOpenedAgainEndsNoRing() {
++        assertEquals(emptyList(), compile(RING, *yes("@ Ravi"), "@ Ravi", *CHOICE).errors)
++    }
++
++    /** Without a role it is a question like any other, and the ring is none of its business. */
++    @Test
++    fun anOrdinaryChoiceNeedsNoRing() {
++        val script = (OPENING + yes(RING) + CHOICE + ENDING).joinToString("\n")
++        val plain = "\n[[choice]]\nat = \"Ravi phone\"\nhints = [\"Socho.\"]\n"
++        val made = CallFixture(folder.root.toPath()).compile(script, plain, CallFixture.CALLS_APP)
++        assertEquals(emptyList(), made.errors)
++    }
++
++    private fun yes(vararg lines: String) = arrayOf("% IF HAAN | he said yes", *lines, "% END")
++
++    private fun no(vararg lines: String) = arrayOf("% IF -HAAN | he said no", *lines, "% END")
++
++    private companion object {
++        /** Line of the binding file. */
++        const val CHOICE_BLOCK = 2
++        const val RING = "* 21:01 · Incoming voice call · Ravi"
++        const val SAID = "21:01 Ravi: Utha na."
++        val OPENING =
++            listOf("= EP 1 | Ek | 2 Jan 2030 | Phone bajta hai.", "@ Ravi", "21:00 Ravi: Pahunch gaye?") +
++                listOf("? Reply", "- [ok] Haan => Ravi: \"Achha.\" {HAAN}", "- [ok] Nahi => Ravi: \"Theek.\"")
++        val CHOICE =
++            arrayOf(
++                "? Ravi phone kar raha hai.",
++                "- [ok] Uthao => Phone kaan par hai.",
++                "- [ok] Bajne do => Phone chup hai.",
++            )
++        val ENDING = listOf("@ Ravi", "21:05 Ravi: Kal milte hain.", "! Kal.")
++        const val ROLES =
++            "[[choice]]\nat = \"Ravi phone\"\nring = 6\n[[choice.option]]\nat = \"Uthao\"\ncall = \"answer\"\n" +
++                "[[choice.option]]\nat = \"Bajne\"\ncall = \"ringout\"\n"
++    }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/StretchRoadsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/StretchRoadsTest.kt
+new file mode 100644
+index 000000000..88ae8b075
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/StretchRoadsTest.kt
+@@ -0,0 +1,86 @@
++package studio.script.compiler
++
++import org.junit.Rule
++import org.junit.rules.TemporaryFolder
++import studio.kernel.Problem
++import kotlin.test.Test
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++
++/** Who is in a timed stretch, when it begins, ends or is followed by another one on some roads only. */
++internal class StretchRoadsTest {
++    @get:Rule val folder = TemporaryFolder()
++
++    private fun errors(
++        binding: String,
++        vararg lines: String,
++    ): List<Problem> {
++        val script = (OPENING + lines + listOf("@ Ravi", "21:25 Ravi: Aao.", "! Kal.")).joinToString("\n")
++        return CallFixture(folder.root.toPath()).compile(script, binding, TWICE).errors
++    }
++
++    @Test
++    fun whoNeverCameIntoTheStretchMayGoAnywhere() {
++        val began = yes("21:02 Ravi: Jaldi.")
++        val stretch = stretch("21:02", "21:15")
++        assertEquals(emptyList(), errors(stretch, *began, *no(GATE)))
++        val problem = errors(stretch, *began, GATE).single()
++        assertContains(problem.message, "away from the phone. For example: e1 line 4 > Haan")
++    }
++
++    @Test
++    fun theSecondStretchIsCheckedLikeTheFirst() {
++        val both = stretch("21:01", "21:03") + stretch("21:04", "21:15")
++        val problem = errors(both, "21:01 Ravi: Suno.", "21:04 Ravi: Jaldi.", GATE).single()
++        assertContains(problem.message, "away from the phone")
++        assertEquals(SECOND_BLOCK, problem.ref?.line)
++    }
++
++    /** He is back at the phone when it begins. */
++    @Test
++    fun aSceneBeforeTheStretchIsOver() {
++        val lines = arrayOf(GATE, "@ Ravi", "21:06 Ravi: Aa gaye?", "21:07 Ravi: Bolo.")
++        assertEquals(emptyList(), errors(stretch("21:06", "21:15"), *lines))
++    }
++
++    /** The minute of the end is no longer in it. */
++    @Test
++    fun atTheMinuteOfTheEndTheStretchIsOver() {
++        val retry = "[[choice]]\nat = \"Kaun aaya?\"\nresolve = \"retry\"\n"
++        val asked = arrayOf("? Kaun aaya?", "- [ok] Koi nahi", "- [x] Bhai")
++        val stretch = stretch("21:01", "21:15") + retry
++        assertEquals(emptyList(), errors(stretch, "21:01 Ravi: Suno.", "21:15 Ravi: Ab bolo.", *asked))
++        assertContains(
++            errors(stretch, "21:01 Ravi: Suno.", "21:14 Ravi: Ab bolo.", *asked).single().message,
++            "right answer",
++        )
++    }
++
++    /** Who said yes is past the end at his scene. The other one is not at hers. */
++    @Test
++    fun theSceneThatIsReachedInTimeIsNamed() {
++        val late = yes("21:16 Ravi: Der ho gayi.", "* 21:17 · You are at the shop · alone")
++        val problem = errors(stretch("21:01", "21:15"), "21:01 Ravi: Suno.", *late, *no(GATE)).single()
++        assertContains(problem.message, "The scene at line 14 of the script")
++    }
++
++    private fun stretch(
++        from: String,
++        until: String,
++    ) = "[[stage]]\nat = 'message(ravi, $from, \"\")'\nrealtime = { until = \"$until\", cap = 120 }\n"
++
++    private fun yes(vararg lines: String) = arrayOf("% IF HAAN | he said yes", *lines, "% END", "@ Ravi")
++
++    private fun no(vararg lines: String) = arrayOf("% IF -HAAN | he said no", *lines, "% END")
++
++    private companion object {
++        const val TWICE = "\n[pacing]\ntimedStretches = 2\n"
++
++        /** Line of the binding file. */
++        const val SECOND_BLOCK = 4
++        const val GATE = "* 21:05 · You are at the gate · alone"
++        val OPENING =
++            listOf("= EP 1 | Ek | 2 Jan 2030 | Raat lambi hai aur koi sota nahi.", "@ Ravi", "21:00 Ravi: Raat.") +
++                listOf("? Reply", "- [ok] Haan => Ravi: \"Chalo.\" {HAAN}", "- [ok] Nahi => Ravi: \"Theek.\"")
++    }
++}
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/VideoCallBindingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/VideoCallBindingTest.kt
+index c92743140..e63cd05be 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/VideoCallBindingTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/VideoCallBindingTest.kt
+@@ -32,14 +32,16 @@ internal class VideoCallBindingTest {
+         return fixture.compile(script, binding, CallFixture.CALLS_APP, cast)
+     }
+ 
+-    /** One mistake, one message with our code, and what the writer reads. */
++    /** One mistake, one message with our code, at the block that has to change, and what the writer reads. */
+     private fun refusal(
+         binding: String,
+         cast: String = FILMED,
+         script: String = SCRIPT,
++        block: Int = FIRST,
+     ): String {
+-        val error = compile(binding, cast, script).errors.single()
++        val error = compile("# Her face.\n\n$binding", cast, script).errors.single()
+         assertEquals(ProblemCode.BIND_CALL_INVALID, error.code, error.message)
++        assertEquals("e1.bind.toml" to block, error.ref?.let { it.file to it.line }, error.message)
+         return error.message
+     }
+ 
+@@ -82,6 +84,8 @@ internal class VideoCallBindingTest {
+             assertNull(bound.film)
+         }
+         assertEquals(false, compile("").calls.single().kept)
++        assertEquals(false, compile(FILM.replace("kept = true", "kept = false")).calls.single().kept)
++        assertEquals(false, compile(FILM.replace("kept = true\n", "")).calls.single().kept)
+     }
+ 
+     @Test
+@@ -102,21 +106,35 @@ internal class VideoCallBindingTest {
+     fun aBlockBelongsToOneCallThatWasAnswered() {
+         assertContains(refusal("[[call]]\nat = '${line("Pahunch")}'\nkept = true\n"), "answered")
+         assertContains(refusal("[[call]]\nat = 'event(\"Calling\")'\nkept = true\n"), "answered")
+-        assertContains(refusal(FILM + "[[call]]\nat = '${line("Phir")}'\nkept = true\n"), "two blocks")
++        assertContains(refusal(FILM + "[[call]]\nat = '${line("Phir")}'\nkept = true\n", block = BEHIND), "two blocks")
++        // Maa rang before him, and nobody picked up. That ring has no face.
++        val both =
++            SCRIPT.replace(
++                "* Incoming",
++                "* Incoming video call · Maa\n* Missed video call · Maa · 15.10\n* Incoming",
++            )
++        val missed = "[[call]]\nat = 'event(\"Incoming video call · Maa\")'\nkept = true\n"
++        assertContains(refusal(missed, script = both), "answered")
+     }
+ 
+     @Test
+     fun aPieceStandsInsideItsCallAndAloneOnItsLine() {
+-        assertContains(refusal(FILM + piece("Ghar", "ravi-after")), "outside the call")
++        assertContains(refusal(FILM + piece("Ghar", "ravi-after"), block = BEHIND), "outside the call")
+         assertContains(refusal(FILM + piece("Dikh", "ravi-again")), "One clip")
+         assertContains(refusal(FILM + piece("Dekh raha", "ravi-listens")), "Nobody speaks")
+-        assertContains(refusal(FILM + "[[call.piece]]\nat = '${line("Phir")}'\n"), "'clip'")
++        assertContains(refusal(FILM + "[[call.piece]]\nat = '${line("Phir")}'\n", block = BEHIND), "'clip'")
++        assertContains(refusal(FILM + piece("Dikh", "ravi-waits-on") + "loop = true\n"), "One clip")
+     }
+ 
+     @Test
+     fun aFaceWaitsWhereverThePlayerThinks() {
+         val faceless = "[[call]]\nat = '$RING'\nstill = \"ravi-still\"\n" + piece("Dikh", HELLO)
+         assertContains(refusal(faceless), "line 8")
++        // A face that waits on one of two roads leaves him before an empty picture on the other.
++        val asked = SCRIPT.substringAfter("Yeh dekho.\n").substringBefore("% IF")
++        val before = SCRIPT.replace(asked, "").replace("* Incoming", "$asked* Incoming")
++        val half = "[[call]]\nat = '$RING'\nstill = \"ravi-still\"\n" + piece("Dekha?", WAITS) + "loop = true\n"
++        assertContains(refusal(half, script = before), "No face waits at line 14")
+     }
+ 
+     @Test
+@@ -138,6 +156,8 @@ internal class VideoCallBindingTest {
+         assertContains(refusal(FILM, CallFixture.CAST), "Ravi Kumar")
+         assertContains(refusal(FILM, FILMED.replace("filmed = true", "filmed = \"soon\"")), "Ravi Kumar")
+         assertContains(refusal(FILM, FILMED.replace("filmed = true", "filmed = false")), "Ravi Kumar")
++        val face = FILM.substringBefore("\n[[call.piece]]\nat = '${line("Dikh")}'")
++        assertContains(refusal(face, CallFixture.CAST), "Ravi Kumar", message = "A face that only waits is a face")
+         val picture = "[[call]]\nat = '$RING'\nstill = \"ravi-still\"\n"
+         assertEquals(emptyList(), compile(picture, CallFixture.CAST).errors, "A picture is not a film")
+     }
+@@ -177,6 +197,8 @@ internal class VideoCallBindingTest {
+     }
+ 
+     private companion object {
++        const val FIRST = 3
++        const val BEHIND = 14
+         const val ONE_SECOND = 1_000L
+         const val UNKNOWN = 0L
+         const val WAITS = "ravi-waits"
+diff --git a/sim/src/test/kotlin/studio/sim/RingOnEveryRoadTest.kt b/sim/src/test/kotlin/studio/sim/RingOnEveryRoadTest.kt
+new file mode 100644
+index 000000000..4bca0617c
+--- /dev/null
++++ b/sim/src/test/kotlin/studio/sim/RingOnEveryRoadTest.kt
+@@ -0,0 +1,71 @@
++package studio.sim
++
++import org.junit.Rule
++import org.junit.Test
++import studio.engine.session.CallState
++import studio.engine.session.SessionStatus
++import studio.engine.session.call
++import studio.engine.vm.Input
++import kotlin.test.assertEquals
++
++/** He comes to the ringing phone on two roads. It rings for him on both, with the same time and the same ways out. */
++internal class RingOnEveryRoadTest {
++    @get:Rule
++    val title = WrittenTitle()
++
++    @Test
++    fun whateverHeSaidBeforeThePhoneRingsWhenHeIsAsked() {
++        val night = title.compile(NIGHT, CAST, RINGS)
++        val met =
++            listOf(YES, NO).map { said ->
++                StoredPhone(night.title, night.episodes, mapOf(FIRST to Input.Choose(FIRST, said))).use { phone ->
++                    val frames = phone.play(phone.open()) { it.status == SessionStatus.EPISODE_ENDED }
++                    val asked = frames.filter { it.interaction?.index == RING && it.director.deadline != null }
++                    assertEquals(setOf(true), asked.map { it.call is CallState.Ringing }.toSet(), "He said $said")
++                    asked.first().run { director.deadline?.totalMs to interaction?.options?.map { it.label } }
++                }
++            }
++        assertEquals(listOf(SIX_RINGS_MS to listOf("Uthao", "Bajne do")), met.distinct())
++    }
++
++    private companion object {
++        const val YES = 0
++        const val NO = 1
++        const val FIRST = 0
++        const val RING = 1
++        const val SIX_RINGS_MS = 18_000L
++        const val NIGHT = """
++            = EP 1 | Ek | 3 Nov 2030 | Phone bajta hai.
++            @ Ravi
++            21:00 Ravi: Pahunch gaye?
++            ? Reply
++            - [ok] Haan => Ravi: "Achha." {HAAN}
++            - [ok] Nahi => Ravi: "Theek."
++            % IF HAAN | he said yes
++            21:01 Ravi: Utha na.
++            % END
++            * 21:01 · Incoming voice call · Ravi
++            ? Ravi phone kar raha hai.
++            - [ok] Uthao => Phone kaan par hai.
++            - [ok] Bajne do => Phone chup hai.
++            @ Ravi
++            21:05 Ravi: Kal milte hain.
++            ! 21:05 · Ravi: Kal.
++        """
++        const val CAST = """
++            contacts = [{ id = 'asha', name = 'Asha', aliases = ['ME'], kind = 'ME' }, { id = 'ravi', name = 'Ravi' }]
++            threads = [{ id = 'ravi', written = 'Ravi', kind = 'CHAT', title = 'Ravi', host = 'chat', members = ['asha', 'ravi'] }]
++        """
++        const val RINGS = """
++            [[choice]]
++            at = 'Ravi phone'
++            ring = 6
++            [[choice.option]]
++            at = 'Uthao'
++            call = 'answer'
++            [[choice.option]]
++            at = 'Bajne'
++            call = 'ringout'
++        """
++    }
++}
