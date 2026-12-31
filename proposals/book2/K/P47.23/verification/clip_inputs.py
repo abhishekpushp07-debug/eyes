@@ -8,7 +8,7 @@ bench = runpy.run_path(str(root / 'P47.22/tools/device/bench_book2.py'))
 requests = runpy.run_path(str(root / 'P48.24/verification/clip_plan.py'))['requests']
 
 
-def check_clip_inputs(plan, entry, everyday, *, readings=None, playback_traces=()):
+def check_clip_inputs(plan, entry, everyday, *, readings=None, playback_traces=(), stress_summaries=()):
     """Check both traces and return the P47.22 report containing those same accuracy rows."""
     if not isinstance(plan, dict) or any(not isinstance(t, (list, tuple)) or len(t) != 3 for t in (entry, everyday)):
         raise ValueError('Need a saved plan and two phone records')
@@ -17,8 +17,9 @@ def check_clip_inputs(plan, entry, everyday, *, readings=None, playback_traces=(
     try:
         batch = rows if readings is None else tuple(readings)
         playback = tuple(playback_traces)
+        stress = tuple(stress_summaries)
     except TypeError as error:
-        raise ValueError('Need iterable readings and playback traces') from error
+        raise ValueError('Need iterable readings, playback traces and stress summaries') from error
     if any(getattr(row, 'key', None) != 'wrongSeeksOf50' for row in rows):
         raise ValueError('Need the seek accuracy row')
     accuracy = [r for r in batch if getattr(r, 'key', None) == 'wrongSeeksOf50']
@@ -66,4 +67,5 @@ def check_clip_inputs(plan, entry, everyday, *, readings=None, playback_traces=(
             wrong += requested != printed
         if int(reported[1]) != wrong:
             raise ValueError('Raw misses disagree with the reported count')
-    return bench['numbers']([row.phone for row in rows], batch, clip_plan=plan, playback_traces=playback)
+    return bench['numbers']([row.phone for row in rows], batch, clip_plan=plan,
+                            playback_traces=playback, stress_summaries=stress)

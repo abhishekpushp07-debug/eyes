@@ -23,7 +23,40 @@ ENTRY = accuracy('Entry', 'Lite'), 48, SEEKS
 EVERYDAY = accuracy('Everyday', 'Mid'), 48, SEEKS
 
 
+def stress(record, run_id):
+    phone = record[0].phone
+    run = bench['StressRun'](phone, run_id, phone.tier == 'Lite')
+    rows = []
+    for key, driver in bench['claims']().items():
+        if driver != bench['STRESS_DRIVER']:
+            continue
+        scored = key == 'stressChatP95Ms' and phone.tier == 'Lite'
+        end = bench['StressEnd'](run, key, 1234, (0, 8, 1, 5))
+        rows.append(bench['StressSummary'](run, key, 100, 1, 16_600_001, 17_000_000, 1234,
+                                           False if scored else None, '16.600001' if scored else None, end))
+    return rows
+
+
 class ClipInputsTest(unittest.TestCase):
+    def test_checked_report_preserves_failed_and_unscored_stress_with_clip_misses(self):
+        rows = stress(ENTRY, 'S1') + stress(EVERYDAY, 'S2')
+        missed = replace(ENTRY[0], value='1')
+        entry = missed, 48, ((ORDER[0], None),) + SEEKS[1:]
+        report = check_clip_inputs(PLAN, entry, EVERYDAY, readings=iter([EVERYDAY[0], missed]),
+                                   stress_summaries=reversed(rows))
+        self.assertIn('| wrongSeeksOf50 | 0 | 1 | Entry | fail |', report)
+        self.assertIn('| stressChatP95Ms | 16.6 | 16.600001 | S1 | fail |', report)
+        self.assertIn('| stressChatP95Ms | unsettled | — | — | not yet measured |', report)
+        for run in ('S1', 'S2'):
+            self.assertEqual(6, report.count(f'| {run} | 100 | 1 | 16600001 | 17000000 | 1234 | 0 | 8 | 1 | 5 |'))
+
+    def test_checked_report_rejects_partial_stress_and_reused_clip_run_ids(self):
+        rows = stress(ENTRY, 'S1')
+        for bad in (None, rows[:-1], stress(ENTRY, ENTRY[0].run), stress(ENTRY, EVERYDAY[0].run),
+                    rows + stress(EVERYDAY, 'S1'), rows + [rows[0]]):
+            with self.assertRaises(ValueError):
+                check_clip_inputs(PLAN, ENTRY, EVERYDAY, stress_summaries=bad)
+
     def test_guide_lists_each_input_and_preserves_failures(self):
         guide = (Path(__file__).resolve().parents[1] / 'docs/book2/devices.md').read_text()
         section = guide.split('## What to keep for step 26')[1]

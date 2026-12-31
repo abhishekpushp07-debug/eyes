@@ -57,6 +57,19 @@ For each phone record the model, Android version, build revision, date and run I
 of `docs/book2/numbers.md`. Omit serial numbers and account details. Never average phones together.
 The original checks, device proof and owner reviews remain open.
 
+## What to keep for step 24
+
+Run `bench-stress.sh` once on each of Entry, Everyday and Strict in the approved session.
+Use lighter mode on Lite. Give each phone and mode a distinct run ID, separate from the
+clip run. Keep retries separate. Save all six routes together for that run, including
+chat, board, search, papers, scene and audio. Keep each route's original frames, milestones,
+P50, P95 and P99 in nanoseconds, final process PSS in bytes and any recorded memory charges.
+
+Only score chat P95 where a target exists. Keep a failure even by one nanosecond. Mid chat
+and the other five routes remain visible as observations. When combining steps 24 and 26,
+include the complete summaries for each participating phone with the two checked clip records.
+Keep Strict's stress report separately in P47.22. Strict needs no clip run.
+
 ## What to keep for step 26
 
 Before the first clip run, save one P48.24 plan for Entry and Everyday. Keep the following
