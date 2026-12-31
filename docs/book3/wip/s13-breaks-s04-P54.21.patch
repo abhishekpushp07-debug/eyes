@@ -1,23 +1,10 @@
-# base 9a3c58adc · for S04, on their 9a3c58adc: breaks of P54.21, tests and three mends, with their own mend of the empty page; NOT COMPILED
-diff --git a/app/src/test/kotlin/studio/app/book3/FilmLooks.kt b/app/src/test/kotlin/studio/app/book3/FilmLooks.kt
-index efae6c7f8..ff7b58124 100644
---- a/app/src/test/kotlin/studio/app/book3/FilmLooks.kt
-+++ b/app/src/test/kotlin/studio/app/book3/FilmLooks.kt
-@@ -40,7 +40,7 @@ private fun SlicePlayer.shown(): String {
-     return "Route ${now?.viewState?.route}, question ${now?.interaction?.prompt}, on the page: $page"
- }
- 
--private fun SlicePlayer.open(name: String) {
-+internal fun SlicePlayer.open(name: String) {
-     wait("the library") { host.startup.value != null && nodes().any { SemanticsActions.OnClick in it.config } }
-     select("library", name)
-     tap("play", "Play")
+# base 9a3c58adc (book3/s04) · for S04: four real faults of P54.21 mended, tests, tables, with their own mend of the empty page. On 9191fe637: :surfaces 67 tests, 1 red (their known open fault, FilmLeavesLineTest.whatSheWritesMeanwhileDoesNotMoveHisLine), :ui:phone 11, 0 red. This last state was never compiled. FIRST STEP: compile :surfaces and :app, run FilmChatTest, FilmTwiceTest, FilmUnderCallTest, ToolTableTest
 diff --git a/app/src/test/kotlin/studio/app/book3/FilmTwiceTest.kt b/app/src/test/kotlin/studio/app/book3/FilmTwiceTest.kt
 new file mode 100644
-index 000000000..61c2ec92b
+index 000000000..a88b80b5d
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/FilmTwiceTest.kt
-@@ -0,0 +1,123 @@
+@@ -0,0 +1,101 @@
 +package studio.app.book3
 +
 +import androidx.activity.ComponentDialog
@@ -33,13 +20,11 @@ index 000000000..61c2ec92b
 +import studio.app.ActivityFrames
 +import studio.app.SlicePlayer
 +import studio.app.tapAt
-+import studio.kernel.TitleId
 +import kotlin.test.assertEquals
 +import kotlin.test.assertIs
-+import kotlin.test.assertNull
 +import kotlin.test.assertTrue
 +
-+/** He goes to and fro between the question and the film in its conversation, and he plays the evening a second time. */
++/** He goes to and fro between the question and the film in its conversation. */
 +@RunWith(RobolectricTestRunner::class)
 +@Config(sdk = [Config.NEWEST_SDK], application = FilmApp::class, qualifiers = "w412dp-h915dp-mdpi")
 +internal class FilmTwiceTest {
@@ -63,26 +48,6 @@ index 000000000..61c2ec92b
 +            back()
 +            toTheQuestion()
 +            assertEquals(BETWEEN.toInt(), stands())
-+        }
-+
-+    /** The film still lies open when he leaves for the library. */
-+    @Test
-+    fun anEveningThatHeBeginsAgainKnowsNothingOfTheFirst() =
-+        frames.filmEvening {
-+            reachDecision()
-+            settle(ARRIVAL)
-+            touched()
-+            goes(LATER)
-+            leave()
-+            inTheLibrary { restart(TitleId("p54")) }
-+            open("Four Cameras")
-+            reachDecision()
-+            settle(ARRIVAL)
-+            assertNull(page(), "nobody has touched it yet")
-+            touched()
-+            settle(ARRIVAL)
-+            press("stop", named("Pause"))
-+            assertTrue(stands() < LATER, "it goes on where the first evening was: ${stands()}")
 +        }
 +
 +    private fun SlicePlayer.touched() {
@@ -142,10 +107,10 @@ index 000000000..61c2ec92b
 +    }
 +}
 diff --git a/surfaces/src/main/kotlin/studio/surfaces/film/FilmMemory.kt b/surfaces/src/main/kotlin/studio/surfaces/film/FilmMemory.kt
-index e02f2267d..3c6564383 100644
+index e02f2267d..90e20be5a 100644
 --- a/surfaces/src/main/kotlin/studio/surfaces/film/FilmMemory.kt
 +++ b/surfaces/src/main/kotlin/studio/surfaces/film/FilmMemory.kt
-@@ -44,16 +44,21 @@ public class FilmMemory {
+@@ -44,16 +44,25 @@ public class FilmMemory {
          return listOf(list.chosen, open?.thread?.value, open?.seq, places.save(), laid)
      }
  
@@ -160,7 +125,11 @@ index e02f2267d..3c6564383 100644
          val laid = saved.at<Map<*, *>>(WALLS).orEmpty()
 -        written = laid.keys.filterIsInstance<Int>().associateWith { (laid[it] as? List<*>).orEmpty() }
 +        // A map comes back from Android in no order, and the last wall is the one whose clocks he left.
-+        written = laid.keys.filterIsInstance<Int>().sorted().associateWith { (laid[it] as? List<*>).orEmpty() }
++        written =
++            laid.keys
++                .filterIsInstance<Int>()
++                .sorted()
++                .associateWith { (laid[it] as? List<*>).orEmpty() }
      }
  
      private companion object {

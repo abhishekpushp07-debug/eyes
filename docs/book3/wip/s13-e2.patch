@@ -1,4 +1,4 @@
-# base a3a9ff850 · P69.05, P69.10, P69.03, P69.13: owed tests, tables, one mend; P69.15 in it is in the tree already
+# base a3a9ff850 · P69.05, .10, .03, .13; P69.15 in it is in the tree already. RED: NeedsClosedTest.aRowAboutABlockOfTheEpisodeIsAskedForItsReasonToo, 1 of 27, the mend in NeedsClosed.kt does not hold. FIRST STEP: why `needs` finds nothing for that row; then the tables e-needs, e-needs-cli
 diff --git a/docs/book3/one-evening.md b/docs/book3/one-evening.md
 index 82f943fc2..d6b97949a 100644
 --- a/docs/book3/one-evening.md
@@ -315,7 +315,7 @@ index b8e47b774..9b00c800e 100644
      }
  
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/NeedsClosedTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/NeedsClosedTest.kt
-index 104520d28..c02d8f16c 100644
+index 104520d28..805b46dd5 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/NeedsClosedTest.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/NeedsClosedTest.kt
 @@ -26,9 +26,12 @@ internal class NeedsClosedTest : WaitsForSample() {
@@ -369,9 +369,9 @@ index 104520d28..c02d8f16c 100644
 +        val sound = "[[stage]]\nat = 'message(tove, \"The key is gone\")'\nambient = 'none'\n"
 +        val row = "$ROWS$SIGNED[[need]]\nwhat = \"a sound for a moment\"\nmet = \"text\"\n"
 +        val title = title(row).bind(FIRST, "$WHERE\n$sound")
-+        val stop = "ERROR book/needs.toml:11: seasons/s1/e1.bind.toml:"
-+        assertContains(told(row, true, title).joinToString(), "STOP book/needs.toml:11: e1.bind.toml:")
-+        assertContains(title.held(1..1).singleOrNull().orEmpty(), stop.replace("seasons/s1/", ""))
++        val stop = "book/needs.toml:11: e1.bind.toml:"
++        assertContains(told(row, true, title).joinToString(), "STOP $stop")
++        assertContains(title.held(1..1).joinToString(), "ERROR $stop")
 +        assertEquals(emptyList(), title.held(3..3).filter { "needs.toml" in it })
 +    }
 +
@@ -412,7 +412,7 @@ index 104520d28..c02d8f16c 100644
          "? $word · Where is it?\n- [ok] North => Tove: \"Fine.\"\n- [x] South => Tove: \"No.\""
  
 diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/WaitsForTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/WaitsForTest.kt
-index 7d59652a9..37993341f 100644
+index 7d59652a9..167e7e684 100644
 --- a/script/compiler/src/test/kotlin/studio/script/compiler/WaitsForTest.kt
 +++ b/script/compiler/src/test/kotlin/studio/script/compiler/WaitsForTest.kt
 @@ -85,6 +85,20 @@ internal class WaitsForTest : WaitsForSample() {
@@ -429,7 +429,7 @@ index 7d59652a9..37993341f 100644
 +                "book/needs.toml:4: Line 1 says already how this is met. Take one of the two out",
 +                "STOP e1.story:13: Nobody builds this yet: prompt RADAR. It plays as plain text. $FOR_GOOD",
 +            ),
-+            told(rows, true).filter { "RADAR" in it || "needs.toml" in it },
++            told(rows, true).filter { "RADAR" in it || "needs.toml:" in it },
 +        )
 +    }
 +

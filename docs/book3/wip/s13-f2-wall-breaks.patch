@@ -1,4 +1,4 @@
-# base 057564a40 · the breaks of the wall and the button of an open picture (commit d097447e4 and what lay beside it), never run; the P68.21 tests of the breaker below it
+# base 057564a40 · breaks and tests of the wall, and of P68.21, P68.24. 15 of 50 breaks ran, 14 noticed; NOT noticed: w-mid-lock-too. FIRST STEP: the test for w-mid-lock-too, then breaks.py with f-wall-picture, f-wall-app, f-wall-page, f-24-*, STUDIO_WALK=all; f-wall-engine apart on the pure lock
 diff --git a/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt b/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
 index 42fd59a1e..8ce7b6c8b 100644
 --- a/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt

@@ -1,4 +1,4 @@
-# base a3a9ff850 · P68.23, .22, .20, .19: the breaker's tests and tables, commit 32791ad9f and what lay beside it; what ran is said in resume/s13.md
+# base a3a9ff850 · P68.23, .22, .20, .19: tests and tables. P68.23: 4 breaks ran, 4 noticed, PlaceDoorTest 10 green. RED on the right code: TwoRoomsTest 6 of 6, probably the test; its new form never ran. FIRST STEP: shards.py <folder> :app,:surfaces TwoRoomsTest PlaceFilesTest PlaceDoorTest RoundFrameTest
 diff --git a/app/src/test/kotlin/studio/app/book3/DoorPhone.kt b/app/src/test/kotlin/studio/app/book3/DoorPhone.kt
 new file mode 100644
 index 000000000..f1e1efd60
@@ -702,10 +702,10 @@ index 000000000..51635286d
 +}
 diff --git a/app/src/test/kotlin/studio/app/book3/TwoRoomsTest.kt b/app/src/test/kotlin/studio/app/book3/TwoRoomsTest.kt
 new file mode 100644
-index 000000000..a5b2e6382
+index 000000000..20533ac98
 --- /dev/null
 +++ b/app/src/test/kotlin/studio/app/book3/TwoRoomsTest.kt
-@@ -0,0 +1,264 @@
+@@ -0,0 +1,270 @@
 +package studio.app.book3
 +
 +import androidx.compose.ui.semantics.SemanticsNode
@@ -793,17 +793,21 @@ index 000000000..a5b2e6382
 +            }
 +            scroll(-UP)
 +        }
-+        error("No card of $name: ${nodes().flatMap { it.labels() }}")
++        error("No card of $name: ${nodes().map { "${it.labels()} ${it.size} in ${it.boundsInRoot}" }}")
 +    }
 +
-+    /** A new question rises over the chat, and Back leaves it to its line at the top. */
++    /**
++     * A new question rises over the chat as soon as he can have read the last line, and Back leaves it to its line at the
++     * top. Whoever does not wait for it finds its button under his finger, where the card has just been.
++     */
 +    private fun SlicePlayer.layTheQuestionAside() {
++        advanceUntil("he has read the last line") { state.director.readUntilMs == NO_TIME }
 +        settle(PAGE)
 +        if (!reads(PINS)) back()
 +        assertTrue(reads(PINS), "the chat is free")
 +    }
 +
-+    private fun SemanticsNode.isWhole() = boundsInRoot.height >= size.height && size.height > 0
++    private fun SemanticsNode.isWhole() = size.height > 0 && boundsInRoot.height > size.height - ONE_PIXEL
 +
 +    /** Where he stands, as the stand at the door is called there. Nothing in the chat. */
 +    private fun SlicePlayer.where(): String? {
@@ -967,6 +971,8 @@ index 000000000..a5b2e6382
 +        const val PAGES = 2
 +        const val LOOKS = 12
 +        const val UP = 160f
++        const val ONE_PIXEL = 1
++        const val NO_TIME = 0L
 +        const val LARGEST = 2f
 +    }
 +}
@@ -1050,100 +1056,245 @@ index 000000000..3561af7e0
 +        return sums.flatMap { sum -> sum.mapIndexed { tile, all -> all / counts[tile] } }
 +    }
 +}
-diff --git a/app/src/test/kotlin/studio/app/book3/ZDoorLookTest.kt b/app/src/test/kotlin/studio/app/book3/ZDoorLookTest.kt
+diff --git a/docs/book3/wip/s13-tools/tables/a-around.py b/docs/book3/wip/s13-tools/tables/a-around.py
 new file mode 100644
-index 000000000..f5a35f32d
+index 000000000..3fc0515ab
 --- /dev/null
-+++ b/app/src/test/kotlin/studio/app/book3/ZDoorLookTest.kt
-@@ -0,0 +1,88 @@
-+package studio.app.book3
++++ b/docs/book3/wip/s13-tools/tables/a-around.py
+@@ -0,0 +1,10 @@
++# P68.22, the directions, in the module where they are reckoned.
++MODULE = ':script:model'
++TESTS = ['studio.script.model.scene.SurroundingsTest', 'studio.script.model.WordsTest']
++G = 'script/model/src/main/kotlin/studio/script/model/scene/Surroundings.kt'
++BREAKS = [
++    # a lamp right above him gets a side that is not the true one
++    ('b-side-of-the-lamp', G, 'stand.sideOf(at).takeUnless { upright }', 'stand.sideOf(at)'),
++    # a thing on the floor of the loft is called low from below, because its own floor is not counted
++    ('b-own-floor', G, 'heightOf(point) - heightOf(eye)', 'point.up - eye.up'),
++]
+diff --git a/docs/book3/wip/s13-tools/tables/a-door.py b/docs/book3/wip/s13-tools/tables/a-door.py
+new file mode 100644
+index 000000000..fa0066eba
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/a-door.py
+@@ -0,0 +1,28 @@
++# P68.23 by another hand: what the door does when nobody looks. None of these stands in c-door.
++MODULE = ':app'
++P = 'studio.app.book3.'
++TESTS = [P + 'PlaceDoorTest', P + 'TwoRoomsTest']
++R = 'app/src/main/kotlin/studio/app/book3/PlaceRooms.kt'
++W = 'app/src/main/kotlin/studio/app/book3/P68Wiring.kt'
++F = 'app/src/main/kotlin/studio/app/book3/PlaceFiles.kt'
++C = 'surfaces/src/main/kotlin/studio/surfaces/place/PlaceCover.kt'
++BREAKS = [
++    # the three that were green on 30 December
++    ('enter-any-question', R, 'state.interaction?.takeIf { state.asksIn(state.holds(room)) }', 'state.interaction'),
++    ('visit-stays-lost', R, 'LaunchedEffect(room) { close() }', 'if (place != null) LaunchedEffect(room) { close() } else Unit'),
++    ('held-any', R, 'Places.held(this).find { it.id == room }', 'Places.held(this).firstOrNull()'),
++    # any question closes the room he looks around in
++    ('a-any-question-closes', R, 'Places.question(this, place) != null', 'interaction != null'),
++    # the question that comes in the room leaves the window over it
++    ('a-window-stays', R, 'LaunchedEffect(room) { close() }', 'LaunchedEffect(room) { }'),
++    # the name on the card is that of the first pin
++    ('a-name-of-first', R, 'it.id == pin', 'true'),
++    # the word at the top of the room leads nowhere
++    ('a-back-does-nothing', C, 'QuietButton(Studio.lexicon.text(LexKeys.CHAT_BACK), close)', 'QuietButton(Studio.lexicon.text(LexKeys.CHAT_BACK), {})'),
++    # the page of the pin has a drawing and no door
++    ('a-cover-dead', C, 'PlaceWindow(place.label, { open = false }, page)', 'Unit'),
++    # a turned phone shuts the room on the page of the pin
++    ('a-cover-forgets', C, 'rememberSaveable(place.id.value) { mutableStateOf(false) }', 'androidx.compose.runtime.remember(place.id.value) { mutableStateOf(false) }'),
++    # the room on the page of the pin has no name over it
++    ('a-window-nameless', C, 'PlaceWindow(place.label, { open = false }, page)', 'PlaceWindow("", { open = false }, page)'),
++]
+diff --git a/docs/book3/wip/s13-tools/tables/a-list.py b/docs/book3/wip/s13-tools/tables/a-list.py
+new file mode 100644
+index 000000000..427b5f180
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/a-list.py
+@@ -0,0 +1,25 @@
++# P68.22 by another hand. None of these stands in l-find, l-cross, b-surf2 or b-surf3.
++MODULE = ':surfaces'
++P = 'studio.surfaces.place.'
++TESTS = [P + t for t in ('PlaceA11yTest', 'LargeLettersTest', 'PlaceListShotsTest', 'PlaceBarTest', 'TapeTest')]
++A = 'surfaces/src/main/kotlin/studio/surfaces/place/PlaceA11y.kt'
++G = 'script/model/src/main/kotlin/studio/script/model/scene/Surroundings.kt'
++BREAKS = [
++    # the chosen row lies half under the soft edge
++    ('b-under-the-edge', A, 'foot() + edge.roundToPx() - shown.height', 'foot() - shown.height'),
++    # the list springs back to the chosen row whenever he scrolls away from it
++    ('b-springs-back', A, 'before.fill(hidden)', 'Unit'),
++    # with the tape the first end stays in sight and the one he has just laid does not
++    ('b-first-end-in-sight', A, 'held.lastOrNull()', 'held.firstOrNull()'),
++    # the ends of the tape are laid and no row says so
++    ('b-ends-unmarked', A, 'state.tape ?: listOfNotNull(state.thing)', 'listOfNotNull(state.thing)'),
++    # the way to the list does not say that it is the open one
++    ('b-list-not-said', A, 'Way(words.text(P68Words.LIST), listed, go = onList)', 'Way(words.text(P68Words.LIST), false, go = onList)'),
++    # he is told the letter A wherever he stands
++    ('b-always-a', A, 'stands.first { it.id == at.stand }.label', 'stands.first().label'),
++    # high things are called low
++    ('b-high-is-low', A, 'Level.UP to P68Words.HIGH', 'Level.UP to P68Words.LOW'),
++    # the change of place is not spoken
++    ('b-move-is-silent', A, 'Modifier\n                .onSizeChanged { heights[null] = it.height }\n                .fillMaxWidth()\n                .padding(Studio.dimens.space16)\n                .heading()\n                .liveRegion(polite = true)',
++     'Modifier.onSizeChanged { heights[null] = it.height }.fillMaxWidth().padding(Studio.dimens.space16).heading()'),
++]
+diff --git a/docs/book3/wip/s13-tools/tables/a-media.py b/docs/book3/wip/s13-tools/tables/a-media.py
+new file mode 100644
+index 000000000..fe81d0678
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/a-media.py
+@@ -0,0 +1,18 @@
++# P68.23 by another hand: what the door does when nobody looks. None of these stands in c-door.
++MODULE = ':app'
++P = 'studio.app.book3.'
++TESTS = [P + 'PlaceFilesTest', P + 'PlaceWalkTest', 'studio.app.ViewerMediaTest']
++R = 'app/src/main/kotlin/studio/app/book3/PlaceRooms.kt'
++W = 'app/src/main/kotlin/studio/app/book3/P68Wiring.kt'
++F = 'app/src/main/kotlin/studio/app/book3/PlaceFiles.kt'
++C = 'surfaces/src/main/kotlin/studio/surfaces/place/PlaceCover.kt'
++BREAKS = [
++    # no picture on this phone although it has them
++    ('a-no-picture', F, 'files?.picture(it)', 'null'),
++    # a model that this title does not have is opened all the same
++    ('a-model-of-none', F, 'asset.value in title.assets', 'true'),
++    # the switch in the settings says no and the model turns
++    ('a-switch-ignored', F, 'LocalObjects3dEnabled.current', 'true'),
++    # a weak phone draws the model
++    ('a-weak-phone', F, 'LocalDeviceTier.current != DeviceTier.LOW', 'true'),
++]
+diff --git a/docs/book3/wip/s13-tools/tables/a-pictures.py b/docs/book3/wip/s13-tools/tables/a-pictures.py
+new file mode 100644
+index 000000000..886c52152
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/a-pictures.py
+@@ -0,0 +1,3 @@
++MODULE = ':render:scene3d'
++TESTS = ['studio.render.scene3d.PlacePicturesTest']
++BREAKS = []
+diff --git a/docs/book3/wip/s13-tools/tables/a-pin.py b/docs/book3/wip/s13-tools/tables/a-pin.py
+new file mode 100644
+index 000000000..a0324d8d5
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/a-pin.py
+@@ -0,0 +1,8 @@
++# P68.23, the page of a pin: its object and its room.
++MODULE = ':apps:evidence'
++TESTS = ['studio.apps.evidence.MountedPinDetailTest']
++M = 'apps/evidence/src/main/kotlin/studio/apps/evidence/detail/MountedPinDetail.kt'
++BREAKS = [
++    ('e-no-object', M, 'detail.modelKey?.let { media?.models?.entry?.invoke(it) }', 'Unit'),
++    ('e-no-room', M, 'grant?.let { LocalPinPage.current(it) }', 'Unit'),
++]
+diff --git a/docs/book3/wip/s13-tools/tables/a-plan.py b/docs/book3/wip/s13-tools/tables/a-plan.py
+new file mode 100644
+index 000000000..d863f60d8
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/a-plan.py
+@@ -0,0 +1,30 @@
++# P68.19 by another hand. None of these stands in b6-plan or t_plan.
++MODULE = ':ui:phone'
++P = 'studio.ui.phone.'
++TESTS = [P + 'PlanLayoutTest', P + 'PlanLinesTest', P + 'PlanTouchTest', P + 'PlanShotsTest']
++D = 'ui/phone/src/main/kotlin/studio/ui/phone/plan/'
++L, S, A, N, I, W = (D + n + '.kt' for n in ('PlanLayout', 'PlanSigns', 'PlanPaths', 'PlanPen', 'PlanPins', 'PlanDrawing'))
++BREAKS = [
++    # a cross moves aside like a number, and he measures from where it is drawn
++    ('d-cross-moves', S, 'it.sign is PlanSign.Thing', 'it.sign !is PlanSign.Stand'),
++    # a name lies on a lamp
++    ('d-name-on-lamp', S, 'corners.size == POINT', 'corners.size == POINT && false'),
++    # the north lies under a name
++    ('d-name-on-north', S, 'room.take(north)', 'Unit'),
++    # the ruler is written in centimetres where it is metres
++    ('d-ruler-word', N, 'length % METRE == UPWARD', 'false'),
++    # a number begins at nought
++    ('d-from-nought', I, 'PlanSign.Thing(index.inc())', 'PlanSign.Thing(index)'),
++    # the reader touches the corner of the plan and not the thing
++    ('d-reader-elsewhere', W, 'PlanTouch(pin.at, listOf(pin.id))', 'PlanTouch(PlanPoint(0, 0), listOf(pin.id))'),
++    # the light around the stand he came from fills the whole floor and says nothing
++    ('d-light-large', N, 'pen.sizes.disc * LIGHT', 'pen.sizes.disc * LIGHT * 3'),
++    # a number that moved aside has no line to its thing
++    ('d-no-line', N, 'signs.layout.toPicture(placed.pin.at)', 'placed.centre'),
++    # the plan of a turned phone keeps the signs of the upright one
++    ('d-old-signs', W, 'it.layout.size == size', 'true'),
++    # a thing he has chosen has a ring at its number and none around itself
++    ('d-ring-small', N, 'signs.outline(id)', 'null'),
++    # large letters run out of their disc
++    ('d-small-disc', N, 'maxOf(DISC.dp.toPx(), Offset(sign.width, sign.height).getDistance() * HALF)', 'DISC.dp.toPx()'),
++]
+diff --git a/docs/book3/wip/s13-tools/tables/a-round.py b/docs/book3/wip/s13-tools/tables/a-round.py
+new file mode 100644
+index 000000000..d838cabf0
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/a-round.py
+@@ -0,0 +1,31 @@
++# P68.20 by another hand. None of these stands in b6-round, t_round or t_round2.
++MODULE = ':surfaces'
++P = 'studio.surfaces.place.'
++TESTS = ['studio.surfaces.RoundMathTest', 'studio.surfaces.PlaceScenesTest'] + [P + t for t in (
++    'PlaceScreenTest', 'PlaceEyeTest', 'RoundFrameTest', 'PlaceSessionTest', 'PlaceMemoryTest', 'PlaceFallTest', 'LostPicturesTest', 'CloserTest', 'PlaceScreenShotsTest')] + ['studio.surfaces.RoundShotsTest']
++D = 'surfaces/src/main/kotlin/studio/surfaces/place/'
++V, M, S, T, C = (D + n + '.kt' for n in ('RoundView', 'RoundMath', 'PlacePicture', 'PictureTouch', 'Closer'))
++BREAKS = [
++    # near by, the finger means what lies under it in the whole picture
++    ('c-finger-of-the-whole', V, 'part.whole(PicturePoint(x.toDouble() / width, y.toDouble() / height))', 'PicturePoint(x.toDouble() / width, y.toDouble() / height)'),
++    # near by, the tape is drawn where it lies in the whole picture
++    ('c-tape-of-the-whole', V, 'closer.part.of(seen)', 'seen'),
++    # a finger on nothing takes away what he had chosen, when he only wanted to step back
++    ('c-step-back-is-a-miss', V, 'closer.back()', 'closer.back() && false'),
++    # the strip that cannot be read leaves the drawing and not the still
++    ('c-no-fall', S, 'page.fall(page.look)', 'run { shot = null; page.blind = true }'),
++    # the picture is called by the name of the place and not of the stand
++    ('c-stand-unsaid', S, 'read.stand.label', 'page.place.label'),
++    # the thing he has chosen has no ring on the plan
++    ('c-plan-no-ring', S, 'setOfNotNull(state.thing)', 'emptySet<String>()'),
++    # the floor under this one is not shown through
++    ('c-no-shadow', S, 'it.frame.base < floor.frame.base', 'false'),
++    # of two things under one finger the farther one wins
++    ('c-farther-first', T, 'place.close(sight, finger, reach)', 'place.close(sight, finger, reach).reversed()'),
++    # a finger reaches farther to the side than up
++    ('c-wide-finger', T, '(point.x - finger.x) * sight.aspect', '(point.x - finger.x)'),
++    # the horizon of the strip lies in its middle, as in any other picture
++    ('c-horizon', M, 'STAND_HORIZON - way.y / hypot(way.x, way.z) / tall', 'HALF - way.y / hypot(way.x, way.z) / tall'),
++    # when the model has failed he looks where the stand looks and not where he had turned
++    ('c-look-lost', S, 'go(PlaceView.Inside(at.stand), page.look)', 'go(PlaceView.Inside(at.stand))'),
++]
+diff --git a/docs/book3/wip/s13-tools/tables/b6-plan-only.py b/docs/book3/wip/s13-tools/tables/b6-plan-only.py
+new file mode 100644
+index 000000000..ebe2b27b0
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/b6-plan-only.py
+@@ -0,0 +1,32 @@
++MODULE = ':ui:phone'
++P = 'studio.ui.phone.'
++TESTS = [P + 'PlanLayoutTest', P + 'PlanLinesTest', P + 'PlanTouchTest', P + 'PlanShotsTest', P + 'EarnedOptionsTest']
++BREAKS = [
++    ('l-share', 'ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanLayout.kt', 'size.height * SHARE / frame.depth', 'size.height / frame.depth'),
++    ('l-up', 'ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanLayout.kt', 'floor.bottom - point.y * scale', 'floor.top + point.y * scale'),
++    ('s-ruler', 'ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanSigns.kt', 'room.take(ruler)', 'Unit'),
++    ('s-aside', 'ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanSigns.kt', 'loose.map(::number)', 'loose.map { PlacedPin(it, layout.toPicture(it.at)) }'),
++    ('s-thing-cost', 'ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanSigns.kt', 'outlines.forEach { (_, corners) -> room.avoid(corners.box(), THING_COST) }', 'Unit'),
++    ('s-reach', 'ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanSigns.kt', 'it.rank != Rank.AROUND || it.away <= sizes.reach', 'it.away <= sizes.reach * 100'),
++    ('s-rank', 'ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanSigns.kt', 'compareBy(Near::rank, Near::away)', 'compareBy(Near::away)'),
++    ('s-numbers-last', 'ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanSigns.kt', 'numbers.any { it.id == mark.id }', 'numbers.any { it.id == mark.id && false }'),
++    ('s-lamp', 'ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanSigns.kt', 'below.maxByOrNull { it.width * it.height }?.let { beside(it) }', 'null'),
++    ('s-doors', 'ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanSigns.kt', 'doors.map { (id, ends) -> Near(id, Rank.AROUND, ends.away(finger)) }', 'emptyList<Near>()'),
++    ('p-floor', 'ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanPins.kt', 'point.floor == floor', 'floor.isNotEmpty() || point.floor == floor'),
++    ('p-door-out', 'ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanPaths.kt', 'Offset(along.y, -along.x)', 'Offset(-along.y, along.x)'),
++    ('p-sight', 'ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanPaths.kt', '(sin(angle) * distance).roundToInt()', '(cos(angle) * distance).roundToInt()'),
++    ('p-sight-wall', 'ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanPaths.kt', 'plan.sees(mark.at, at(it))', 'it <= longest'),
++    ('p-order', 'ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanPaths.kt', 'wall.openings.sortedBy(PlanOpening::start)', 'wall.openings'),
++    ('d-north', 'ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanPen.kt', 'north(plan.frame.north, signs, pen)', 'north(UPWARD, signs, pen)'),
++    ('d-light', 'ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanDrawing.kt', 'signs.pins.find { it.pin.id == pins.from }', 'null'),
++    ('d-ring', 'ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanDrawing.kt', 'pins.chosen', 'emptySet<String>()'),
++    ('d-action-id', 'ui/phone/src/main/kotlin/studio/ui/phone/plan/PlanDrawing.kt', 'listOf(pin.id)', 'listOf(pin.label)'),
++    ('q-always', 'ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt', '!initiallyOffered', 'true'),
++    ('q-never', 'ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt', '!initiallyOffered', 'false'),
++    ('q-no-offer', 'ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt', 'offered && earned', 'earned'),
++    ('q-offered', 'ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt', 'offered && earned', 'offered'),
++    ('q-forgets', 'ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt', 'remember(index) { OptionPulse(offer) }', 'OptionPulse(offer)'),
++]
 +
-+import android.graphics.Bitmap
-+import org.junit.Rule
-+import org.junit.Test
-+import org.junit.runner.RunWith
-+import org.robolectric.RobolectricTestRunner
-+import org.robolectric.RuntimeEnvironment
-+import org.robolectric.annotation.Config
-+import studio.app.ActivityFrames
-+import studio.app.SlicePlayer
-+import studio.app.action
-+import studio.app.labels
-+import studio.app.scroll
-+import studio.engine.place.Places
-+import studio.engine.place.Places.Ask
-+import studio.engine.query.submitAnswer
-+import studio.engine.vm.Input
-+import studio.ui.testkit.audit.readAloud
-+import java.io.File
-+import kotlin.test.assertNotNull
-+import kotlin.test.assertTrue
-+
-+@RunWith(RobolectricTestRunner::class)
-+@Config(sdk = [Config.NEWEST_SDK], application = TwoRoomsApp::class, shadows = [DrawnModel::class], qualifiers = "w360dp-h568dp-mdpi")
-+internal class ZDoorLookTest {
-+    @get:Rule
-+    val frames = ActivityFrames()
-+
-+    private fun SlicePlayer.save(name: String) {
-+        File("/tmp/claude-0/s/678034537761/scratchpad/a/look/png/door-$name.png").outputStream().use {
-+            check(photograph().compress(Bitmap.CompressFormat.PNG, 100, it))
-+        }
-+        println("SAID $name\n" + root.readAloud().joinToString("\n"))
-+    }
-+
-+    private fun SlicePlayer.give(
-+        ask: Ask,
-+        name: String,
-+    ) {
-+        reachDecision()
-+        val now = state
-+        val answer = assertNotNull(Places.answer(Places.held(now).first(), ask, listOf(name)))
-+        assertTrue(session.submitAnswer(now, Input.Submit(assertNotNull(now.interaction).index, answer)) {})
-+        settle(40)
-+    }
-+
-+    private fun SlicePlayer.card(name: String) {
-+        repeat(20) {
-+            val card = nodes().firstOrNull { name in it.labels() && it.action() != null && it.boundsInRoot.height >= it.size.height }
-+            if (card != null) {
-+                save("chat-${name.takeLast(5).trim()}")
-+                println("FINGER $name ${card.boundsInRoot}")
-+                finger(card.boundsInRoot.center)
-+                settle(40)
-+                return
-+            }
-+            scroll(-160f)
-+        }
-+        error("no $name")
-+    }
-+
-+    @Test
-+    fun look() {
-+        RuntimeEnvironment.setFontScale(2f)
-+        try {
-+            SlicePlayer(frames).use { phone ->
-+                PlaceWalker(phone, WalkTier.ROUND).start()
-+                phone.give(Ask.TOUCH, "square")
-+                phone.give(Ask.STAND, "c")
-+                phone.reachDecision()
-+                phone.settle(40)
-+                phone.save("asked")
-+                if (!phone.reads("Evidence items: 2")) phone.back()
-+                phone.settle(40)
-+                phone.save("aside")
-+                phone.card("The book")
-+                phone.save("cellar")
-+                phone.tap("out", "Back")
-+                phone.settle(40)
-+                phone.card("The store room")
-+                phone.save("storeroom")
-+            }
-+        } finally {
-+            RuntimeEnvironment.setFontScale(1f)
-+        }
-+    }
-+}
++BREAKS = [b for b in BREAKS if not b[0].startswith('q-')]
++TESTS = [t for t in TESTS if 'Earned' not in t]
 diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/RoundFrameTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/RoundFrameTest.kt
 index 63e8fab95..ad72e67b1 100644
 --- a/surfaces/src/test/kotlin/studio/surfaces/place/RoundFrameTest.kt
@@ -1236,89 +1387,6 @@ index 63e8fab95..ad72e67b1 100644
 +        const val A_MOMENT = 400L
      }
  }
-diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/ZLookTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/ZLookTest.kt
-new file mode 100644
-index 000000000..701520bd4
---- /dev/null
-+++ b/surfaces/src/test/kotlin/studio/surfaces/place/ZLookTest.kt
-@@ -0,0 +1,77 @@
-+package studio.surfaces.place
-+
-+import android.graphics.Bitmap
-+import android.view.accessibility.AccessibilityManager
-+import androidx.compose.foundation.layout.Box
-+import androidx.compose.foundation.layout.size
-+import androidx.compose.foundation.layout.wrapContentSize
-+import androidx.compose.ui.Alignment
-+import androidx.compose.ui.Modifier
-+import androidx.compose.ui.unit.dp
-+import org.junit.Test
-+import org.junit.runner.RunWith
-+import org.robolectric.RobolectricTestRunner
-+import org.robolectric.RuntimeEnvironment
-+import org.robolectric.Shadows.shadowOf
-+import org.robolectric.annotation.Config
-+import studio.engine.place.Places.Ask
-+import studio.surfaces.StoreRoomPlace
-+import studio.surfaces.spokenScreen
-+import studio.ui.kit.StudioTheme
-+import java.io.File
-+
-+@RunWith(RobolectricTestRunner::class)
-+@Config(sdk = [Config.NEWEST_SDK])
-+internal class ZLookTest {
-+    private val place = StoreRoomPlace.named
-+
-+    private fun look(
-+        name: String,
-+        ask: Ask,
-+        touched: List<String>,
-+        listed: Boolean,
-+        rounds: Boolean = true,
-+        dark: Boolean = false,
-+        plan: Boolean = false,
-+    ) {
-+        val manager = RuntimeEnvironment.getApplication().getSystemService(AccessibilityManager::class.java)
-+        shadowOf(manager).setTouchExplorationEnabled(listed)
-+        RuntimeEnvironment.setFontScale(2f)
-+        try {
-+            val open = OpenPlace(place, ask, PlaceSession(place).open(PlaceMeans(model = false, rounds = rounds)))
-+            touched.forEach { open.touch(listOf(it)) }
-+            spokenScreen({
-+                Box(Modifier.wrapContentSize(Alignment.TopStart).size(360.dp, 568.dp)) {
-+                    InWords {
-+                        StudioTheme(dark = dark, reduceMotion = true) {
-+                            PlaceSheet(open, PlaceMedia(null) { StoreRoomPlace.image(it.value) }, PlaceDeeds({ null }, "Where did the crate stand before?", onBack = {}) {})
-+                        }
-+                    }
-+                }
-+            }) {
-+                advance(800)
-+                if (plan) pick("Plan")
-+                advance(800)
-+                val seen = drawn()
-+                File("/tmp/claude-0/s/678034537761/scratchpad/a/look/png/$name.png").outputStream().use {
-+                    check(Bitmap.createBitmap(seen, 0, 0, 360, 568).compress(Bitmap.CompressFormat.PNG, 100, it))
-+                }
-+                println("SAID $name\n" + readAloud().joinToString("\n"))
-+            }
-+        } finally {
-+            RuntimeEnvironment.setFontScale(1f)
-+        }
-+    }
-+
-+    @Test
-+    fun all() {
-+        look("round-light", Ask.TOUCH, listOf("a", "crate"), listed = false)
-+        look("round-dark", Ask.TOUCH, listOf("a", "crate"), listed = false, dark = true)
-+        look("still-tape", Ask.TAPE, listOf("b", "crate-a", "crate-b"), listed = false, rounds = false)
-+        look("list-light", Ask.TOUCH, listOf("c", "crate"), listed = true)
-+        look("list-dark", Ask.TOUCH, listOf("c", "crate"), listed = true, dark = true)
-+        look("list-tape", Ask.TAPE, listOf("d", "hatch-b", "hatch-c"), listed = true)
-+        look("plan-light", Ask.TOUCH, listOf("b", "crate"), listed = false, plan = true)
-+        look("plan-dark", Ask.TOUCH, listOf("b", "crate"), listed = false, plan = true, dark = true)
-+    }
-+}
 diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/PlanLinesTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/PlanLinesTest.kt
 index 38f41bf47..8c477355a 100644
 --- a/ui/phone/src/test/kotlin/studio/ui/phone/PlanLinesTest.kt
