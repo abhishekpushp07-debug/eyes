@@ -355,13 +355,6 @@ Who reads along and who knows what have a file for the whole title: `bindings/wa
 - `ASSET_AUDIO_TOO_LARGE` — shorten or compress the audio file for its channel before packaging.
 - `BIND_REGION_BOUNDS` — move the region fully inside the normalized image coordinates. As a warning in a feed: move it into the middle that the feed shows. If the picture is a new one, draw the place again or say that it still fits.
 - `BIND_REGION_OVERLAP` — separate regions so they overlap by at most half the smaller region.
-- `BIND_DEADLINE_RETRY` — take the deadline from a question that waits for the right answer, or let it accept any.
-- `BIND_DEADLINE_PASSED` — name a minute after the last message before the question.
-- `BIND_TIMEOUT_NOWHERE` — mark one option with `onTimeout`, on a question the story waits for.
-- `BIND_REALTIME_ORDER` — end the stretch at a later minute than it begins.
-- `BIND_REALTIME_LIMIT` — keep `cap` in the range of the title, and leave it out in every stretch the title does not allow to be timed.
-- `BIND_REALTIME_AWAY` — end the stretch before the scene, or leave `cap` out.
-- `BIND_REALTIME_RETRY` — end the stretch before the page or the question that waits for the right answer, or leave `cap` out.
 - `BIND_HOLD_TOO_LONG` — shorten the unskippable hold to 12 seconds or less.
 - `BIND_DOCUMENT_MISMATCH` — align document or info content with its referenced pin.
 - `BIND_FILE_TARGET_MISSING` — check the file, folder, author block, visibility trigger and target line. Supply document content before release.
@@ -386,7 +379,7 @@ Who reads along and who knows what have a file for the whole title: `bindings/wa
 - `BIND_STREAM_CUE` — open with a notice of the app, show lines that tell what the picture shows, and stop before a scene in another place.
 - `BIND_EDIT_LINE` — name the line that edits or deletes, and an earlier message of the same writer and heading.
 - `BIND_LATER_LINE` — name one message with a clock, of the player or of anybody else, and a time before it goes.
-- `BIND_CALL_INVALID` — check the speakers, the lines and the end of the call, its clips and who may be filmed.
+- `BIND_CALL_INVALID` — a clock or a call that cannot be played; the message says which. A call: check the speakers, the lines and the end of the call, its clips and who may be filmed. A deadline: not on a question that waits for the right answer, at a minute after the last message before it, and with one option marked `onTimeout`. A timed stretch: ends at a later minute than it begins, `cap` within the range of the title and no more of them than it allows, and on no road a scene, a page or a question that waits for the right answer before its end.
 - `BIND_FIND_COUNT` — name a document of `files.toml` that is longer than what the phone shows, and count no fewer places than the shown pages hold.
 - `BIND_FIELD_INVALID` — check the places, the orders and the outcomes of the field work.
 - `BIND_TIMELINE_INVALID` — give the entry a lane, a time and a source on the phone.
