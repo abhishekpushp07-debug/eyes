@@ -10,8 +10,9 @@ internal data class ClipPicture(val frame: Int, val picture: Int, val wordsKey: 
 
 // One serialized visit owns the timeline, including fractional ticks, through a one-way decoder loss.
 internal class StillsPlayback(
-    private val clip: ClipRef,
+    private var clip: ClipRef,
     initial: ClipSize,
+    private val hasSmall: Boolean,
     private val decoders: DecoderSessions,
     private val clock: FakeVideoEngine,
     private val wordsAt: (Int) -> String?,
@@ -126,12 +127,22 @@ internal class StillsPlayback(
         val at = frame()
         if (!active || watching || source !== attachment || lease.releasePending) return
         val start = if (state.value == PlaybackState.Ended) 0 else at
-        if (size != ClipSize.STILLS) lease.acquire(clip, start, at) { useStills(ClipFault.NO_DECODER) }
+        if (size == ClipSize.LARGE) decoders.acquire(clip, start, at) {
+            if (it == Admission.MISSING && hasSmall) {
+                clip = clip.copy(hasLarge = false, hasSmall = true)
+                size = ClipSize.SMALL
+            } else refused(it)
+        }
+        if (size == ClipSize.SMALL) decoders.acquire(clip, start, at, ::refused)
         if (!active) return
         if (size != ClipSize.STILLS && !lease.takeVoice()) return
         watching = true
         lease.host.keepScreenOn(true)
         player.play()
+    }
+
+    private fun refused(result: Admission) {
+        useStills(if (result == Admission.MISSING) ClipFault.DAMAGED_FILE else ClipFault.NO_DECODER)
     }
 
     private fun silence() {

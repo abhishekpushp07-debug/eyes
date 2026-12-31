@@ -20,8 +20,16 @@ lighter preference including session override, model switch, that DecoderSession
 dedicated P48.03 clock.
 Use synchronous, nonthrowing, non-reentrant host callbacks for local keyed words and diagnostics.
 Queue any navigation they request until the callback and its command return. The selected
-ClipRef exposes only the permitted size to the host. A missing permitted size counts as
-damage. The optional companion is never requested. Missing decoders include memory refusal.
+ClipRef exposes one permitted size per local open. Implement LocalClipHost.acquireLocal
+at the point of use. Return GRANTED with a held decoder, MISSING only for a definitively
+absent local file with no decoder held, or REFUSED for a busy decoder. Never probe and
+open separately. A failed large open marked MISSING may use the installed small size
+once at the same frame. Keep small through replay and pressure even if large returns.
+The change preserves voice, words and the question without a diagnostic or a fetch.
+A missing required file or missing large without a permitted small selects stills with
+DAMAGED_FILE. Decoder and memory refusal go directly to stills with NO_DECODER.
+Report actual damage through captureFaults as before. Bind each decoder callback
+to its own acquisition, including the small fallback.
 
 Call captureFaults() after each attach for surface events. Call it again for decoder
 events at each host acquisition, or after play before any queued callbacks run. Bind
