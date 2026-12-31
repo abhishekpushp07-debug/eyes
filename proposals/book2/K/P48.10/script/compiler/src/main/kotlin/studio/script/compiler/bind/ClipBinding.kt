@@ -2,6 +2,7 @@ package studio.script.compiler.bind
 
 import kotlin.math.hypot
 import studio.script.compiler.assets.ClipFacts
+import studio.script.compiler.assets.ClipKind
 
 internal enum class ClipAnchor { MESSAGE, FILE, PIN }
 internal data class ClipCapture(val made: String, val sent: String, val device: String)
@@ -78,4 +79,30 @@ private fun Region.largeEnough(small: ClipFacts, minPx: Int): Boolean {
         if (projections.max() - projections.min() < minPx) return false
     }
     return true
+}
+
+/** In-memory writer input. Supply a P42.02 allocator scoped to the whole episode. */
+internal fun ClipBinding.words(
+    durationMs: Long,
+    words: String?,
+    seen: String?,
+    release: Boolean,
+    allocate: (List<ClipLine>) -> List<String>,
+): ClipWords {
+    if (!clipId.matches(id)) return ClipWords(error = "BIND_CLIP")
+    if (durationMs !in 1L..ClipKind.CLIP.seconds * 1000L) return ClipWords(error = "BIND_CLIP_TIME")
+    val rows = timedRows(durationMs, words, seen, spoken) { return ClipWords(error = it) }
+    val missingSpeech = spoken && rows.none { it.kind == ClipLineKind.SPEECH }
+    val owed = buildList {
+        if (missingSpeech) add("clips/$id.words.txt")
+        if (seen.isNullOrBlank()) add("clips/$id.seen.txt")
+    }
+    if (release && owed.isNotEmpty()) {
+        return ClipWords(owed = owed, error = if (missingSpeech) "CLIP_WORDS_MISSING" else "CLIP_SEEN_MISSING")
+    }
+    val keys = allocate(rows.toList())
+    if (keys.size != rows.size || keys.toSet().size != keys.size || keys.any { it.isBlank() }) {
+        return ClipWords(owed = owed, error = "CLIP_TEXT_KEY")
+    }
+    return ClipWords(rows.zip(keys, ::KeyedLine), owed)
 }

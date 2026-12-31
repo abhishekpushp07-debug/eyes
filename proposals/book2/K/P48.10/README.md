@@ -13,6 +13,11 @@ and ArtBinding, extracts the Region declaration and supplies two ProblemCode val
 It compiles those with K's P48.07 facts and P48.05 clock in one scratch module. Only
 the test references the clock. The synthetic measurements contain no media.
 
+The optional fourth runner argument locates K with P48.05 and P48.07. The clip binding
+retains its 90-second ceiling, speech requirement, debts and key assignment. The shared
+timedRows reader checks text and timestamps only. Each caller must check its own duration
+and required tracks before publishing any rows.
+
 The draft consumes resolved typed fields and writer strings. See docs/bindings.md.
 Run problem on stable input before sampling or reading rows. Bounds and overlap use
 Book 1 geometry at every visible frame. The supplied touch threshold is in small-source

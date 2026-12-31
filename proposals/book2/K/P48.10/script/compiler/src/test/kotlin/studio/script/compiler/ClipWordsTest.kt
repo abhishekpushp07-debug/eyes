@@ -52,6 +52,13 @@ class ClipWordsTest {
         assertEquals("CLIP_WORDS_FORMAT", read(spoken = false).error)
     }
 
+    @Test fun filmLengthNeverWidensTheClipWindow() {
+        for (ms in listOf(90_000L, 90_001L, 120_000L, 120_001L)) {
+            val result = sampleClip.words(ms, "89999\tS\tX", "89999\tY", true) { listOf("x", "y") }
+            assertEquals(if (ms == 90_000L) null else "BIND_CLIP_TIME", result.error)
+        }
+    }
+
     @Test fun malformedRowsNeverReachTheKeyAllocator() {
         for (bad in listOf("x", "0\t[ ]", "12\t\tX", "0\tS\t", "1\tX", "9".repeat(40) + "\tS\tX")) {
             val result = sampleClip.words(1000, bad, seen, true) { error("Unexpected key allocation") }

@@ -16,8 +16,9 @@ CHECK
 } > "$out/Region.kt"
 printf '%s\n' 'package studio.kernel' 'enum class ProblemCode { BIND_REGION_BOUNDS, BIND_REGION_OVERLAP }' \
     > "$out/ProblemCode.kt"
-facts=$root/../P48.07/script/compiler/src/main/kotlin/studio/script/compiler/assets
-clock=$root/../P48.05/media/video/src/main/kotlin/studio/media/video/host/FrameClock.kt
+prior=$(cd "${4:-$root/..}" && pwd)
+facts=$prior/P48.07/script/compiler/src/main/kotlin/studio/script/compiler/assets
+clock=$prior/P48.05/media/video/src/main/kotlin/studio/media/video/host/FrameClock.kt
 jars=("$lib"/*.jar)
 cp=$(IFS=:; echo "${jars[*]}")
 jvm=(java -XX:-UsePerfData -Djava.io.tmpdir="$out" -XX:ActiveProcessorCount=2 -Xmx270m -XX:+UseSerialGC -XX:TieredStopAtLevel=1)
