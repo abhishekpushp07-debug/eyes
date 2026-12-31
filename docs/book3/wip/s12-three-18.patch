@@ -1,0 +1,796 @@
+# base: d86a3bd90 (inside s12-three.patch). Three's mend of P67.18: rows of an earlier evening's finished line count when tonight's answer is checked, and a test for each break that stayed green. YesterdaysRowsTest was red before; :script:compiler and :script:cli were running whole when we stopped, result not read. Apply after s12-three.patch.
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/book/AskedNight.kt b/script/compiler/src/main/kotlin/studio/script/compiler/book/AskedNight.kt
+index 70932d5d9..eef07d61c 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/book/AskedNight.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/book/AskedNight.kt
+@@ -16,22 +16,21 @@ import studio.script.model.story.gaps
+ 
+ /** The line as it can lie before one question, on each of the roads that lead there. */
+ internal class AskedNight(
+-    things: LineThings,
++    val things: List<LineThing>,
++    val dials: List<LineDial>,
+     val table: TimelineTable,
+     val question: Fact.Passed,
+     packs: List<EpisodePack>,
+ ) {
+-    val things: List<LineThing> = things.all()
+-    val dials: List<LineDial> = things.dials()
+     private val branches = packs.associate { it.header.episode to it.ops.blocks() }
+-    private val needs = this.things.associateWith { needs(it.ways) }
++    private val needs = things.associateWith { needs(it.ways) }
+     private val told = dials.associateWith { needs(it.ways) }
+ 
+     /** Only what touches an answer is worth looking at on every road. */
+     fun watched(asked: List<Asked>): Set<Fact> {
+         val near = things.filter { thing -> asked.any { thing.touches(it.long() ?: it) } }
+         val clocks = dials.filter { dial -> near.any { it.fact.clock == dial.clock.id } }
+-        val branches = near.flatMap { it.past + listOfNotNull(it.through) }.mapNotNull { it.step() }
++        val branches = near.flatMap { it.past + it.through }.mapNotNull { it.step() }
+         return (near.map(needs::get) + clocks.map(told::get)).flatMapTo(branches.toMutableSet()) { it.orEmpty() }
+     }
+ 
+@@ -39,11 +38,25 @@ internal class AskedNight(
+     fun stands(
+         asked: Asked,
+         road: Road,
+-    ): Boolean =
+-        when (asked) {
+-            is Asked.Silence -> listOf(true, false).all { silent(asked, line(road, known(road), it)) }
+-            is Asked.Pair -> clash(asked, line(road, known(road))) != null
++    ): Boolean = listOf(true, false).all { stands(asked, road, it) }
++
++    /** Whether somebody finds it there who has more than others, or less. */
++    fun isFound(
++        asked: Asked,
++        road: Road,
++    ): Boolean = listOf(true, false).any { stands(asked, road, it) }
++
++    private fun stands(
++        asked: Asked,
++        road: Road,
++        strays: Boolean,
++    ): Boolean {
++        val laid = line(road, known(road), strays)
++        return when (asked) {
++            is Asked.Silence -> silent(asked, laid)
++            is Asked.Pair -> clash(asked, laid) != null
+         }
++    }
+ 
+     /** Whether he can hand it in, right or wrong: a pair of things he has, or a silence that some clock makes. */
+     fun canMark(
+@@ -97,7 +110,7 @@ internal class AskedNight(
+     fun on(
+         thing: LineThing,
+         road: Road,
+-    ): Boolean = needs[thing].isMet(road) && thing.through?.isOn(road) != false && thing.past.none { it.isOn(road) }
++    ): Boolean = needs[thing].isMet(road) && thing.through.all { it.isOn(road) } && thing.past.none { it.isOn(road) }
+ 
+     fun known(road: Road): Set<String> = dials.filter { told[it].isMet(road) }.mapTo(mutableSetOf()) { it.clock.id }
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/book/FinishedLines.kt b/script/compiler/src/main/kotlin/studio/script/compiler/book/FinishedLines.kt
+new file mode 100644
+index 000000000..c9c585bd6
+--- /dev/null
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/book/FinishedLines.kt
+@@ -0,0 +1,128 @@
++package studio.script.compiler.book
++
++import studio.script.compiler.check.Fact
++import studio.script.compiler.check.Roads
++import studio.script.compiler.check.SeasonInput
++import studio.script.compiler.check.Source
++import studio.script.compiler.check.guard
++import studio.script.compiler.check.isBehind
++import studio.script.compiler.lower.LoweredEpisode
++import studio.script.compiler.lower.player
++import studio.script.model.ir.FileOrigin
++import studio.script.model.ir.Op
++import studio.script.model.ir.Target
++import studio.script.model.story.EndingTable
++import studio.script.model.story.LaneFact
++import studio.script.model.story.TimelineTable
++import studio.script.model.story.nights
++
++/**
++ * The rows of the lines that he finished, for the line of a later evening of the season. The engine writes the same ones in
++ * its `ChronologyPaper`: what the book says and he could read by then, each clock right that he had read of, in the night of
++ * his mark. Only who settled that question so has them, and nobody when that evening cannot be read from the save.
++ */
++internal class FinishedLines(
++    private val input: SeasonInput,
++    private val book: TimelineBook,
++) {
++    private val packs = input.episodes.map { it.pack }
++    private val rows by lazy { input.episodes.flatMap(::rows) }
++
++    /** All that can lie on the line of this [episode]. What he holds again [tonight] replaces its row. A message is another one. */
++    fun with(
++        tonight: List<LineThing>,
++        episode: Int,
++    ): List<LineThing> {
++        val held = tonight.filter { it.fact.source !is Target.Message }.groupBy({ it.fact.source }, { it.ways })
++        val old =
++            rows.filter { checkNotNull(it.paper) < episode }.mapNotNull { row ->
++                val again = held[row.fact.source].orEmpty()
++                if (null in again) null else row.unless(again.filterNotNull().flatten())
++            }
++        return tonight + old
++    }
++
++    private fun rows(evening: LoweredEpisode): List<LineThing> {
++        val table = book.table(FileOrigin(input.tree.season.id, evening.pack.header.episode)) ?: return emptyList()
++        return evening.pack.ops.withIndex().flatMap { (pc, op) ->
++            if (op is Op.Ask) rows(evening, table, pc, op) else emptyList()
++        }
++    }
++
++    /** Every answer has a paper of its own, if what it marks stands on the true line. One that did not end the question is never chosen. */
++    private fun rows(
++        evening: LoweredEpisode,
++        table: TimelineTable,
++        pc: Int,
++        ask: Op.Ask,
++    ): List<LineThing> {
++        val def = evening.pack.interactions[ask.interaction]
++        val marks = def.options.map { it.targets.mapNotNull(Target::asked) }
++        if (def.tool != TIMELINE_TOOL || marks.all { it.isEmpty() }) return emptyList()
++        val place = Fact.Passed(evening.pack.header.episode, pc)
++        val things = LineThings(input, book, evening, place)
++        val night = AskedNight(things.stated(), things.dials(), table, place, packs)
++        val watched = night.watched(marks.flatten()) + place
++        val roads = Roads.of(packs, watched, input.source.player).getOrNull()?.at(place)
++        return marks.withIndex().flatMap { (option, asked) ->
++            val chose = Fact.Chose(EndingTable.Settled(place.episode, ask.interaction, option))
++            val settled = night.things.flatMap { it.rows(night.dials, Source(chose, place, evening.pack.guard(pc))) }
++            val laid = settled.associateWith { it.fact.laid(RIGHT) }
++            // When there are too many roads the writer is told so at that question, and there it is taken for good.
++            val good = asked.filter { mark -> roads?.any { night.stands(mark, it) } != false }
++            val paper = good.flatMapTo(mutableSetOf()) { it.night(laid.values) }
++            settled.filter { laid.getValue(it) in paper }
++        }
++    }
++
++    /** With its true minute for whoever had read of the clock when he [gave] the answer, and with the printed one for others. */
++    private fun LineThing.rows(
++        dials: List<LineDial>,
++        gave: Source,
++    ): List<LineThing> {
++        fun Ways.byThen() = this?.filterNot { it.place.isBehind(gave.place) }
++
++        fun row(
++            offset: Int,
++            read: Source?,
++            unread: List<Source> = emptyList(),
++        ): LineThing {
++            val fact = fact.copy(at = fact.at + offset.toLong(), clock = null)
++            val through = listOfNotNull(gave, read)
++            return LineThing(fact, ways.byThen(), home, null, true, through, unread, gave.place.episode)
++        }
++        if (ways.byThen()?.isEmpty() == true) return emptyList()
++        val dial = dials.find { it.clock.id == fact.clock } ?: return listOf(row(RIGHT, null))
++        val told = dial.ways.byThen() ?: return listOf(row(dial.clock.offset, null))
++        return told.map { row(dial.clock.offset, it) } + row(RIGHT, null, told)
++    }
++
++    /** The night he marked: his whole line, and of the others what lies between its two ends. */
++    private fun Asked.night(laid: Collection<LaneFact>): List<LaneFact> =
++        laid.nights().flatMap { night ->
++            night.filter { isAt(it, night) }.map { it.lane }.distinct().flatMap { lane ->
++                val his = night.filter { it.lane == lane }
++                val hours = his.minOf { it.at }..his.maxOf { it.until }
++                night.filter { it.lane == lane || it.at in hours }
++            }
++        }
++
++    private fun Asked.isAt(
++        fact: LaneFact,
++        night: List<LaneFact>,
++    ): Boolean =
++        when (this) {
++            is Asked.Pair -> {
++                things.any(fact.source::isSame)
++            }
++
++            is Asked.Silence -> {
++                val until = night.any { it.lane == fact.lane && it.at == to }
++                (lane ?: fact.lane) == fact.lane && fact.until == from && until
++            }
++        }
++
++    private companion object {
++        const val RIGHT = 0
++    }
++}
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/book/LineThings.kt b/script/compiler/src/main/kotlin/studio/script/compiler/book/LineThings.kt
+index b94405e2a..1f50eb9c1 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/book/LineThings.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/book/LineThings.kt
+@@ -40,9 +40,9 @@ internal typealias Ways = List<Source>?
+ 
+ /**
+  * One thing that can lie on the line. [behind] is whose line it would be if the number had a name, or if the line of `ME`
+- * said who held the phone. A [stray] is said only
+- * to somebody who was wrong first, or to an answer he can put off, so it may be there and may not. It has this minute for whoever came [through] a branch
+- * and [past] others.
++ * said who held the phone. A [stray] is said only to somebody who was wrong first, or to an answer he can put off, so it may be
++ * there and may not. It has this minute for whoever came [through] all of these and [past] others. [paper] is the episode
++ * on whose finished line it is a row.
+  */
+ @Suppress("LongParameterList")
+ internal class LineThing(
+@@ -51,9 +51,14 @@ internal class LineThing(
+     val home: FileOrigin,
+     val behind: LaneId? = null,
+     val stray: Boolean = false,
+-    val through: Source? = null,
++    val through: List<Source> = emptyList(),
+     val past: List<Source> = emptyList(),
+-)
++    val paper: Int? = null,
++) {
++    /** The same thing, but not for whoever came by one of [ways]. */
++    fun unless(ways: List<Source>): LineThing =
++        LineThing(fact, this.ways, home, behind, stray, through, past + ways, paper)
++}
+ 
+ /** A clock of the book that is wrong, and what brings the sentence that says so. */
+ internal class LineDial(
+@@ -93,16 +98,19 @@ internal class LineThings(
+ 
+     /** What the writer says of a message replaces what the message says by itself. */
+     fun all(): List<LineThing> {
+-        val stated =
+-            book.facts.map { row ->
+-                val home = row.found.home
+-                val held = home.line?.takeIf { home.origin == here && row.fact.lane.value == player.value }
+-                LineThing(row.fact, ways(row.fact.source, home), home.origin, held?.let(::holder))
+-            }
++        val stated = stated()
+         val used = stated.filter { it.home == here }.mapTo(mutableSetOf()) { it.fact.source }
+         return stated + (said() + older()).filter { it.fact.source !in used }
+     }
+ 
++    /** What the book says, and nothing that a message says by itself. */
++    fun stated(): List<LineThing> =
++        book.facts.map { row ->
++            val home = row.found.home
++            val held = home.line?.takeIf { home.origin == here && row.fact.lane.value == player.value }
++            LineThing(row.fact, ways(row.fact.source, home), home.origin, held?.let(::holder))
++        }
++
+     /** What was read in an earlier episode stays read. Only a clue is asked for again. */
+     fun dials(): List<LineDial> =
+         book.clocks.map { row ->
+@@ -233,7 +241,7 @@ internal class LineThings(
+         val (by, words) = spoken(op, way.place.op) ?: return null
+         return message(Target.Message(thread, words), by, at, listOf(way)).let {
+             val held = if (by == player) holder(episode.sources.refs[way.place.op]) else it.behind
+-            LineThing(it.fact, it.ways, it.home, held, stray, through, past)
++            LineThing(it.fact, it.ways, it.home, held, stray, listOfNotNull(through), past)
+         }
+     }
+ 
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/book/NoAnswer.kt b/script/compiler/src/main/kotlin/studio/script/compiler/book/NoAnswer.kt
+index 91734e993..07fb73837 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/book/NoAnswer.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/book/NoAnswer.kt
+@@ -68,7 +68,11 @@ internal class NoAnswer(
+                 .map { it to night.laid(it, turned) }
+                 .filter { (_, fact) -> fact.at < asked.to && fact.until > asked.from }
+         if (inside.isNotEmpty()) {
+-            return inside.joinToString(" and ") { (thing, fact) -> "${called(thing, fact)} fills it" }
++            return inside
++                .map { (thing, fact) ->
++                    "${called(thing, fact)}${thing.paper?.let { "$ON_PAPER$it" }.orEmpty()} fills it"
++                }.distinct()
++                .joinToString(" and ")
+         }
+         val open = ends.filterNot { it.isHeld(lane, road) }
+         return if (open.isEmpty()) short(asked, lane) else open.joinToString(" and ") { it.missing(lane, road) }
+@@ -87,19 +91,31 @@ internal class NoAnswer(
+         val clocks = night.dials.mapTo(mutableSetOf()) { it.clock.id }
+         val things = night.things.filter { it.fact.lane == lane || it.behind == lane }
+         val thing =
+-            things.find { of(night.laid(it, clocks)) == minute } ?: return things.shown(this)?.let {
++            things.filter { of(night.laid(it, clocks)) == minute }.nearest() ?: return things.shown(this)?.let {
+                 "${it.fact.source.called()} prints ${minute.clock}, and by the right clock that was " +
+                     "${of(night.laid(it, clocks)).clock}"
+             } ?: "nothing on the line of ${name(lane)} $verb at ${minute.clock}"
+         val called = called(thing, night.laid(thing, clocks))
+         return when {
+             thing.behind == lane -> "$called ${apart(thing.fact.lane, lane)}"
+-            thing.stray -> "$called is not said to everybody"
++            thing.stray -> "$called ${lacking(thing)}"
+             night.on(thing, road) -> "$called stands there only by the right clock, and ${unread(thing)}"
+             else -> "$called ${absent(thing.ways, thing.home)}"
+         }
+     }
+ 
++    /** What he could have tonight says more than a row of an earlier evening, and that more than what never comes. */
++    private fun List<LineThing>.nearest(): LineThing? =
++        minWithOrNull(compareBy({ it.ways?.isEmpty() == true }, { it.paper != null }))
++
++    /** Why he may not have it, although it is there. */
++    private fun lacking(thing: LineThing): String =
++        when {
++            thing.paper != null -> "stands only$ON_PAPER${thing.paper}, and that line is not there for everybody"
++            thing.stray -> "is not said to everybody"
++            else -> absent(thing.ways, thing.home)
++        }
++
+     /** Why it stands on the line [own] and not with the one it comes from. */
+     private fun apart(
+         own: LaneId,
+@@ -142,13 +158,8 @@ internal class NoAnswer(
+     ): String {
+         val sides = asked.things.map { thing -> thing to night.things.filter { it.fact.source.isSame(thing) } }
+         val gone =
+-            sides.filter { (_, some) -> some.none { night.on(it, road) } }.map { (thing, some) ->
+-                "${thing.called()} ${some.firstOrNull()?.let {
+-                    absent(
+-                        it.ways,
+-                        it.home,
+-                    )
+-                } ?: "says nothing about a time"}"
++            sides.filter { (_, some) -> some.none { night.on(it, road) && !it.stray } }.map { (thing, some) ->
++                "${thing.called()} ${some.nearest()?.let(::lacking) ?: "says nothing about a time"}"
+             }
+         if (gone.isNotEmpty()) return gone.joinToString(" and ")
+         val here = sides.flatMap { it.second }.filter { night.on(it, road) }
+@@ -227,5 +238,6 @@ internal class NoAnswer(
+ 
+     private companion object {
+         const val NONE = 0
++        const val ON_PAPER = " on the line that he finished in episode "
+     }
+ }
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/book/TimelineAnswerCheck.kt b/script/compiler/src/main/kotlin/studio/script/compiler/book/TimelineAnswerCheck.kt
+index d04f08256..571f4f57f 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/book/TimelineAnswerCheck.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/book/TimelineAnswerCheck.kt
+@@ -30,6 +30,7 @@ internal class TimelineAnswerCheck(
+ ) {
+     private val packs = input.episodes.map { it.pack }
+     private val words = RoadWords(input.episodes)
++    private val finished = book?.let { FinishedLines(input, it) }
+ 
+     fun check(): List<Problem> {
+         // What is wrong with the book is told at its lines.
+@@ -60,20 +61,14 @@ internal class TimelineAnswerCheck(
+             return listOf(fault(ref, none))
+         }
+         val place = Fact.Passed(number, pc)
+-        val night = AskedNight(LineThings(input, book, episode, place), table, place, packs)
++        val things = LineThings(input, book, episode, place)
++        val night = AskedNight(checkNotNull(finished).with(things.all(), number), things.dials(), table, place, packs)
+         val asked = answers.flatMap { it.second }
+         return when (val roads = Roads.of(packs, night.watched(asked) + place, input.source.player)) {
+             is Outcome.Ok -> {
+                 val why = NoAnswer(night, words, book, input.source.cast, input.tree.season.id)
+                 val here = roads.value.at(place)
+-                answers.mapNotNull { (option, some) ->
+-                    val bad = here.filterNot { night.has(option, some, it) }
+-                    val road = bad.minByOrNull { it.turns.size }
+-                    val everywhere = bad.size == here.size
+-                    // Somebody can give this wrong answer, and more is not asked of it.
+-                    if (road == null || (option.result == ChoiceResult.WRONG && !everywhere)) return@mapNotNull null
+-                    fault(ref, why.say(option.label, some.first(), road, everywhere))
+-                }
++                answers.mapNotNull { (option, some) -> night.refuses(option, some, here, why)?.let { fault(ref, it) } }
+             }
+ 
+             is Outcome.Err -> {
+@@ -82,6 +77,22 @@ internal class TimelineAnswerCheck(
+         }
+     }
+ 
++    /** What the writer reads of this answer, null when it is good. */
++    private fun AskedNight.refuses(
++        option: OptionDef,
++        asked: List<Asked>,
++        here: List<Road>,
++        why: NoAnswer,
++    ): String? {
++        val bad = here.filterNot { has(option, asked, it) }
++        val found = bad.filter { road -> asked.any { isFound(it, road) } }.toSet()
++        val road = bad.minWithOrNull(compareBy({ it in found }, { it.turns.size })) ?: return null
++        val everywhere = bad.size == here.size && found.isEmpty()
++        // Somebody can give this wrong answer, and more is not asked of it.
++        if (option.result == ChoiceResult.WRONG && !everywhere) return null
++        return why.say(option.label, asked.first(), road, everywhere)
++    }
++
+     private fun AskedNight.has(
+         option: OptionDef,
+         asked: List<Asked>,
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/book/AskedEvening.kt b/script/compiler/src/test/kotlin/studio/script/compiler/book/AskedEvening.kt
+index 16d3eeb41..289bc7afe 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/book/AskedEvening.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/book/AskedEvening.kt
+@@ -28,7 +28,7 @@ internal object AskedEvening {
+     /** How the question that begins with Reply goes on after an answer. */
+     fun reply(resolve: String) = "[[choice]]\nat = \"Reply\"\nresolve = \"$resolve\"\n"
+ 
+-    /** What the check says of the question behind these [lines]. With an evening [before] it is asked on the second one. */
++    /** What the check says of the question behind these [lines]. With an evening [before] it is asked on the second one, and [bound] is the binding of the first. */
+     @Suppress("LongParameterList")
+     fun TemporaryFolder.asked(
+         lines: String,
+@@ -40,6 +40,7 @@ internal object AskedEvening {
+         before: String? = null,
+         files: String? = null,
+         history: String? = null,
++        bound: String = "",
+     ): List<String> {
+         val number = listOfNotNull(before, lines).size
+         val script =
+@@ -56,7 +57,7 @@ internal object AskedEvening {
+             "[[choice]]\nat = \"When did nobody\"\npresent = \"tool\"\ntool = \"timeline\"\n" +
+                 "[[choice.option]]\nat = \"Nineteen minutes\"\ntargets = ['$right']\n" +
+                 "[[choice.option]]\nat = \"Ten minutes\"\n" + (if (wrong.isEmpty()) "" else "targets = ['$wrong']\n")
+-        val bindings = listOfNotNull(before?.let { "" }, question + binding)
++        val bindings = listOfNotNull(before?.let { bound }, question + binding)
+         val folder = newFolder().toPath()
+         val title = SmallTitle(folder, listOfNotNull(before, script), bindings, files, history, EDITED)
+         val errors = title.season.problems.filter { it.severity == Severity.ERROR }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/book/AskedPapersTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/book/AskedPapersTest.kt
+index 64bd29b3f..4c7e78d5c 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/book/AskedPapersTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/book/AskedPapersTest.kt
+@@ -87,9 +87,6 @@ internal class AskedPapersTest {
+     /** A paper opens with a clue, and its rows and its lines come with it. */
+     @Test
+     fun aPaperIsThereWhenItOpens() {
+-        val paper =
+-            "[[log]]\nid = \"gate-log\"\nrows = [{ time = \"21:20\", text = \"In\" }]\n" +
+-                "[[doc]]\nid = \"note-page\"\ntemplate = \"typewritten\"\npages = [\"Closing list\"]\n"
+         val sources =
+             listOf(
+                 fact("row(register, 1)", "who = \"nell\""),
+@@ -100,7 +97,7 @@ internal class AskedPapersTest {
+                 temp.asked(
+                     "$LEAVES\n$NIGHT\n$CLUE",
+                     span("21:10", "21:29"),
+-                    binding = paper,
++                    binding = PAGES,
+                     book = source,
+                     files = PAPERS,
+                 )
+@@ -110,7 +107,7 @@ internal class AskedPapersTest {
+                 temp.asked(
+                     "$LEAVES\n$NIGHT",
+                     span("21:10", "21:29"),
+-                    binding = paper,
++                    binding = PAGES,
+                     after = CLUE,
+                     book = source,
+                     files = PAPERS,
+@@ -151,20 +148,24 @@ internal class AskedPapersTest {
+         "= EP 1 | The evening before | $DAY | A library closes while nobody counts the returns at all.\n" +
+             "* 20:00 · You are at West Library · the lamps go out\n@ Nell\n$lines\n! 23:20 · Catalogue · Nothing is due."
+ 
+-    private companion object {
+-        const val CLUE = "+ P01 | Tram ticket | Stamped at 21.27."
+-        const val FOLDER = "[[folder]]\nid = \"papers\"\nname = \"Papers\"\n"
+-        val plain = fact("pin(P01)", "who = \"nell\"\nat = \"$DAY · 21:27\"")
++    companion object {
++        private const val CLUE = "+ P01 | Tram ticket | Stamped at 21.27."
++        private const val FOLDER = "[[folder]]\nid = \"papers\"\nname = \"Papers\"\n"
++        private val plain = fact("pin(P01)", "who = \"nell\"\nat = \"$DAY · 21:27\"")
+ 
+-        fun file(
++        private fun file(
+             id: String,
+             kind: String,
+             link: String,
+         ) = "[[file]]\nid = \"$id\"\nfolder = \"papers\"\nname = \"$id\"\nkind = \"$kind\"\ndate = \"$DAY\"\n$link\n" +
+             "visibleFrom = \"P01\"\n"
+ 
++        /** What stands in the two [PAPERS], which come with the clue P01. */
++        const val PAGES =
++            "[[log]]\nid = \"gate-log\"\nrows = [{ time = \"21:20\", text = \"In\" }]\n" +
++                "[[doc]]\nid = \"note-page\"\ntemplate = \"typewritten\"\npages = [\"Closing list\"]\n"
+         val PAPERS =
+             FOLDER + file("register", "log", "log = \"gate-log\"") + file("note", "document", "doc = \"note-page\"")
+-        val ARCHIVE = FOLDER + file("returns", "old-chat", "thread = \"old-desk\"")
++        private val ARCHIVE = FOLDER + file("returns", "old-chat", "thread = \"old-desk\"")
+     }
+ }
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/book/LineThingsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/book/LineThingsTest.kt
+index 1149d3ccd..97598d734 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/book/LineThingsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/book/LineThingsTest.kt
+@@ -99,7 +99,7 @@ internal class LineThingsTest {
+     fun aRefusedProofIsAnsweredToo() {
+         val lines = "$PAPERS\n$LEAVES\n$KIT\n$SHOW\n$NIGHT"
+         val (told) = temp.asked(lines, span("21:10", "21:29"))
+-        assertContains(told, "nobody can find that: an answer to a wrong proof of 21:20 (e1 line 10) fills it.")
++        assertContains(told, "not everybody can find that: an answer to a wrong proof of 21:20 (e1 line 10) fills it.")
+         val (held) = temp.asked(lines, span("21:20", "21:29"))
+         assertContains(held, "an answer to a wrong proof of 21:20 (e1 line 10) is not said to everybody.")
+         // He puts it off and is asked for it once more where the story waits for him.
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/book/YesterdaysRowsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/book/YesterdaysRowsTest.kt
+new file mode 100644
+index 000000000..f479b98b6
+--- /dev/null
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/book/YesterdaysRowsTest.kt
+@@ -0,0 +1,277 @@
++package studio.script.compiler.book
++
++import org.junit.Rule
++import org.junit.rules.TemporaryFolder
++import studio.script.compiler.book.AskedEvening.DAY
++import studio.script.compiler.book.AskedEvening.FORK
++import studio.script.compiler.book.AskedEvening.LEAVES
++import studio.script.compiler.book.AskedEvening.NIGHT
++import studio.script.compiler.book.AskedEvening.asked
++import studio.script.compiler.book.AskedEvening.span
++import studio.script.compiler.book.AskedPapersTest.Companion.PAGES
++import studio.script.compiler.book.AskedPapersTest.Companion.PAPERS
++import studio.script.compiler.book.BookPapersTest.Companion.fact
++import kotlin.test.Test
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++
++/** The line that he finished on the first evening lies on his line of the second one. */
++internal class YesterdaysRowsTest {
++    @get:Rule
++    val temp = TemporaryFolder()
++
++    @Test
++    fun aRowOfYesterdayFillsTheSilenceOfTonight() {
++        val book = SAID + tickets("21:15", "21:28")
++        val (told) = tonight(span("21:15", "21:28"), book)
++        val row = "a message of 21:20 (e1 line 5) on the line that he finished in episode 1 fills it."
++        val asked = "\"Nineteen minutes\" asks for the silence from 21:15 to 21:28 on the line of Nell"
++        val example = "For example: e1 line 7 > Nine minutes"
++        assertEquals("$asked, and not everybody can find that: $row $example", told)
++        assertEquals(emptyList(), tonight(span("21:35", "21:40"), SAID + tickets("21:35", "21:40")))
++    }
++
++    /** He was asked on no line yesterday, or his answer marks nothing, or he was asked again: then nothing comes over. */
++    @Test
++    fun withoutAFinishedLineNothingLiesThere() {
++        val book = SAID + tickets("21:15", "21:28")
++        val wrong = "Ten minutes" to span("21:20", "21:29")
++        val filled = "Nine minutes" to span("21:10", "21:29")
++        for (bound in listOf("", question(wrong, "retry"))) {
++            assertEquals(emptyList(), tonight(span("21:15", "21:28"), book, bound = bound))
++        }
++        assertContains(tonight(span("21:15", "21:28"), book, bound = question(wrong)).single(), "fills it")
++        // The evening before is told that nobody can find it, and so there is no paper of it.
++        val (none) = tonight(span("21:15", "21:28"), book, bound = question(filled))
++        assertContains(none, "nobody can find that: a message of 21:20 (e1 line 5) fills it.")
++    }
++
++    /** Two papers of one evening have the same row, and it is one thing. */
++    @Test
++    fun aRowOfTwoPapersIsSaidOnce() {
++        val twice = evening("$THREE_LINES\n$ASKED\n${ASKED.replace("How", "And how")}")
++        val bound = NINE + NINE.replace("How", "And how")
++        val (told) = tonight(span("21:15", "21:28"), SAID + tickets("21:15", "21:28"), bound = bound, before = twice)
++        assertEquals(told.indexOf("fills it"), told.lastIndexOf("fills it"), told)
++    }
++
++    /** She says it again tonight, and that is another message: yesterday's still lies where it lay. */
++    @Test
++    fun theSameWordsOfTonightAreAnotherMessage() {
++        val again = "$TONIGHT\n21:45 Nell: The mill is dark."
++        val (told) = tonight(span("21:15", "21:28"), SAID + tickets("21:15", "21:28"), lines = again)
++        assertContains(told, "a message of 21:20 (e1 line 5) on the line that he finished in episode 1 fills it.")
++    }
++
++    @Test
++    fun whatStandsOnlyOnYesterdaysPaperIsNotForEverybody() {
++        val book = SAID + tickets("21:35", "21:40")
++        val (told) = tonight(span("21:29", "21:35"), book)
++        val why = "stands only on the line that he finished in episode 1, and that line is not there for everybody."
++        assertContains(told, "not everybody can find that: a message of 21:29 (e1 line 6) $why")
++        assertContains(told, "For example: e1 line 7 > Ten minutes")
++        // Somebody finds it, and more is not asked of a wrong answer.
++        assertEquals(emptyList(), tonight(span("21:35", "21:40"), book, wrong = span("21:29", "21:35")))
++        val (nobody) = tonight(span("21:35", "21:40"), book, wrong = span("21:29", "21:35"), bound = "")
++        assertContains(nobody, "nobody can find that: a message of 21:29 belongs to episode 1")
++    }
++
++    @Test
++    fun aPairOfTonightNeedsNothingFromYesterdayEither() {
++        val before = evening("$FIRST_CLUE\n$LEAVES\n$NIGHT\n$ASKED")
++        val row = fact("row(register, 1)", "who = \"nell\"\nplace = \"Yard\"")
++        val book = SAID_TWICE + row + ticket("P02", "21:20", "place = \"West Library\"\n")
++        val pair = "set(row(register, 1), pin(P02))"
++        // Asked until he has it, everybody has the paper, and still no right answer may count on it.
++        for (bound in listOf(NINE, question("Nine minutes" to span("21:20", "21:29"), "retry"))) {
++            val (told) = tonight(pair, book, bound = PAGES + bound, before = before)
++            assertContains(told, "row(register, 1) stands only on the line that he finished in episode 1")
++        }
++    }
++
++    /** What was not said to him yesterday, or only after he had answered, is not on his paper. */
++    @Test
++    fun onlyWhatHeHadReadByThenIsOnThePaper() {
++        val mill = "% IF MILL | the lane\n21:20 Nell: The mill is dark.\n% END\n@ Nell"
++        val before =
++            evening("$FORK\n$LEAVES\n$mill\n$NIGHT\n21:38 Nell: Still here.\n$ASKED\n@ Nell\n21:45 Nell: Home.")
++        val said = SAID + said("21:38", "Still") + said("21:45", "Home")
++        val bound = question("Nine minutes" to span("21:29", "21:38"))
++        val (told) = tonight(span("21:15", "21:28"), said + tickets("21:15", "21:28"), bound = bound, before = before)
++        assertContains(told, "a message of 21:20 (e1 line 9) on the line that he finished in episode 1 fills it.")
++        assertContains(told, "The mill, then")
++        val after = said + tickets("21:41", "21:49")
++        assertEquals(emptyList(), tonight(span("21:41", "21:49"), after, bound = bound, before = before))
++        // A message that the book does not name speaks for itself, and only on the evening on which he keeps it.
++        val unsaid = SAID_TWICE + said("21:38", "Still") + tickets("21:15", "21:28")
++        assertEquals(emptyList(), tonight(span("21:15", "21:28"), unsaid, bound = bound, before = before))
++    }
++
++    /** Its clock is right on his paper if he had read of it by then, and stays wrong if he had not. */
++    @Test
++    fun aRowKeepsTheMinuteThatItHadOnThePaper() {
++        val mill = "% IF MILL | the lane\n20:50 Nell: The gate clock runs fast.\n% END\n@ Nell"
++        val before = evening("$FIRST_CLUE\n$FORK\n$mill\n$LEAVES\n$NIGHT\n21:38 Nell: Still here.\n$ASKED")
++        val clock = "[[clock]]\nid = \"gate\"\nname = \"Gate register\"\nfast = 7\n"
++        val note = fact("line(note, 1)", "who = \"nell\"\nat = \"21:20\"\nclock = \"gate\"")
++        val told =
++            clock + "learned = 'message(nell, 20:50, \"The gate\")'\n" + SAID_TWICE + said("21:38", "Still") + note
++        val bound = PAGES + question("Nine minutes" to span("21:29", "21:38"))
++
++        fun asked(
++            from: String,
++            to: String,
++        ) = tonight(span(from, to), told + tickets(from, to), bound = bound, before = before)
++        val (printed) = asked("21:15", "21:22")
++        assertContains(printed, "line(note, 1) of 21:20 on the line that he finished in episode 1 fills it.")
++        assertContains(printed, "The hut")
++        val (right) = asked("21:11", "21:18")
++        assertContains(right, "line(note, 1) of 21:13 on the line that he finished in episode 1 fills it.")
++        assertContains(right, "The mill")
++    }
++
++    /** What tells of the clock has lain in his files from the start, or he reads it only after his answer. */
++    @Test
++    fun theClockIsRightForAllOrForNobody() {
++        val row = fact("row(register, 1)", "who = \"nell\"\nclock = \"gate\"")
++        val clock = "[[clock]]\nid = \"gate\"\nname = \"Gate register\"\nfast = 7\n"
++        val bound = PAGES + question("Nine minutes" to span("21:29", "21:38"))
++        val said = SAID_TWICE + said("21:38", "Still")
++
++        fun asked(
++            learned: String,
++            minutes: Pair<String, String>,
++            files: String,
++            later: String = "",
++        ): List<String> {
++            val before = evening("$FIRST_CLUE\n$LEAVES\n$NIGHT\n21:38 Nell: Still here.\n$ASKED\n@ Nell$later")
++            val book = clock + "learned = '$learned'\n" + said + row + tickets(minutes.first, minutes.second)
++            val right = span(minutes.first, minutes.second)
++            return temp.asked(TONIGHT, right, book = book, before = before, files = files, bound = bound)
++        }
++        val always = PAPERS.replace("\"P01\"", "\"always\"")
++        val (turned) = asked("line(note, 1)", "21:11" to "21:18", always)
++        assertContains(turned, "row(register, 1) of 21:13 on the line that he finished in episode 1 fills it.")
++        assertEquals(emptyList(), asked("line(note, 1)", "21:15" to "21:22", always))
++        val late = "message(nell, 21:45, \"The gate\")"
++        val words = "\n21:45 Nell: The gate clock runs fast."
++        assertEquals(emptyList(), asked(late, "21:11" to "21:18", PAPERS, words))
++        val (printed) = asked(late, "21:15" to "21:22", PAPERS, words)
++        assertContains(printed, "row(register, 1) of 21:20 on the line that he finished in episode 1 fills it.")
++    }
++
++    /** The others are on it too, between the two ends of the one he marked. A night long ago is not. */
++    @Test
++    fun thePaperHasTheHoursThatHeMarked() {
++        val before = evening("$FIRST_CLUE\n$LEAVES\n$NIGHT\n$ASKED\n@ Nell\n22:40 Nell: Home.")
++        val bound = PAGES + question("Nine minutes" to span("21:10", "21:29"))
++
++        fun asked(
++            who: String,
++            day: String,
++            hour: String,
++        ): List<String> {
++            fun seen(
++                source: String,
++                minute: String,
++            ) = fact(source, "who = \"$who\"\nat = \"$day · $hour:$minute\"")
++            val book =
++                SAID_TWICE + said("22:40", "Home") + seen("line(note, 1)", "20") + seen("pin(P02)", "15") +
++                    seen("pin(P03)", "25")
++            val right = "span(\"$day, $hour:15\", \"$day, $hour:25\", $who)"
++            return tonight(right, book, bound = bound, before = before)
++        }
++        assertContains(asked("kit", DAY, "21").single(), "line(note, 1) of 21:20 on the line that he finished")
++        assertEquals(emptyList(), asked("kit", DAY, "22"))
++        assertContains(asked("nell", DAY, "22").single(), "line(note, 1) of 22:20 on the line that he finished")
++        assertEquals(emptyList(), asked("nell", "20 Feb 2028", "21"))
++    }
++
++    /** Kit was there at the first minute of that silence too, but it is Nell who was away. */
++    @Test
++    fun aMarkWithoutANameHasOneLine() {
++        val before = evening("$FIRST_CLUE\n$THREE_LINES\n$ASKED")
++        val kits =
++            listOf(
++                "row(register, 1)" to "",
++                "line(note, 1)" to "22:20",
++                "pin(P02)" to "22:15",
++                "pin(P03)" to "22:25",
++            )
++        val seen =
++            kits.joinToString("") { (source, at) ->
++                fact(source, "who = \"kit\"\n" + if (at.isEmpty()) "" else "at = \"$DAY · $at\"")
++            }
++        val bound = PAGES + question("Nine minutes" to span("21:20", "21:29", ""))
++        assertEquals(emptyList(), tonight(span("22:15", "22:25", ", kit"), SAID + seen, bound = bound, before = before))
++    }
++
++    /** His clue lies on both lines, and tonight's is the one that counts: he has read of its clock since. */
++    @Test
++    fun aClueThatHeHoldsTonightReplacesItsRowOfYesterday() {
++        val before = evening("$FIRST_CLUE\n$LEAVES\n$NIGHT\n$ASKED")
++        val clock = "[[clock]]\nid = \"gate\"\nname = \"Gate register\"\nslow = 25\n"
++        val told = clock + "learned = 'message(nell, 20:50, \"The gate\")'\n" + SAID_TWICE
++        val book = told + ticket("P01", "21:20", "clock = \"gate\"") + tickets("21:15", "21:28")
++        val lines = "20:50 Nell: The gate clock runs slow.\n$TONIGHT"
++        assertEquals(emptyList(), tonight(span("21:15", "21:28"), book, before = before, lines = lines))
++    }
++
++    @Suppress("LongParameterList")
++    private fun tonight(
++        right: String,
++        book: String,
++        wrong: String = "",
++        bound: String = NINE,
++        before: String = YESTERDAY,
++        lines: String = TONIGHT,
++    ) = temp.asked(
++        lines,
++        right,
++        wrong,
++        book = book,
++        before = before,
++        files =
++            PAPERS.takeIf {
++                PAGES in bound
++            },
++        bound = bound,
++    )
++
++    private companion object {
++        const val ASKED = "? How long was she quiet?\n- [ok] Nine minutes => Good.\n- [x] Ten minutes => No."
++        const val FIRST_CLUE = "+ P01 | Folder key | It opens the papers."
++        const val TONIGHT = "+ P02 | Tram ticket | Stamped that night.\n+ P03 | Late ticket | Stamped later."
++        const val THREE_LINES = "$LEAVES\n21:20 Nell: The mill is dark.\n$NIGHT"
++        val YESTERDAY = evening("$THREE_LINES\n$ASKED")
++        val SAID_TWICE = said("21:10", "I am") + said("21:29", "Good")
++        val SAID = SAID_TWICE + said("21:20", "The mill")
++        val NINE = question("Nine minutes" to span("21:20", "21:29"))
++
++        fun tickets(
++            one: String,
++            other: String,
++        ) = ticket("P02", one) + ticket("P03", other)
++
++        fun said(
++            at: String,
++            words: String,
++        ) = fact("message(nell, $at, \"$words\")")
++
++        fun ticket(
++            pin: String,
++            at: String,
++            more: String = "",
++        ) = fact("pin($pin)", "who = \"nell\"\nat = \"$DAY · $at\"\n$more")
++
++        fun evening(lines: String) =
++            "= EP 1 | The evening before | $DAY | A library closes while nobody counts the returns at all.\n" +
++                "* 20:00 · You are at West Library · the lamps go out\n@ Nell\n$lines\n! 23:20 · Catalogue · Nothing is due."
++
++        fun question(
++            answer: Pair<String, String>,
++            resolve: String = "commit",
++        ) = "[[choice]]\nat = \"How long\"\npresent = \"tool\"\ntool = \"timeline\"\nresolve = \"$resolve\"\n" +
++            "[[choice.option]]\nat = \"${answer.first}\"\ntargets = ['${answer.second}']\n"
++    }
++}

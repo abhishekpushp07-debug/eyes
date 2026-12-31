@@ -1,0 +1,151 @@
+# base: 4846f4cc7 (book3/s12). CallRoomTest (P67.15 at 360 x 568, letters 2.0, words doubled) is RED 2 of 2: 'Collection contains no element matching the predicate', so far a fault of the test: the act that folds is not found by its label. First step: print the labels of the first row's acts. NightRoomTest is green, detekt wants a name for its 0.0.
+diff --git a/apps/files/src/test/kotlin/studio/apps/files/calls/CallRoomTest.kt b/apps/files/src/test/kotlin/studio/apps/files/calls/CallRoomTest.kt
+new file mode 100644
+index 000000000..e2db34400
+--- /dev/null
++++ b/apps/files/src/test/kotlin/studio/apps/files/calls/CallRoomTest.kt
+@@ -0,0 +1,127 @@
++package studio.apps.files.calls
++
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import studio.apps.files.playing
++import studio.engine.session.Intent
++import studio.kernel.Lexicon
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.Studio
++import studio.ui.kit.StudioTheme
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** The smallest phone, the largest letters and words twice as long as ours: what keeps the rows stays under his thumb. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h568dp-mdpi")
++internal class CallRoomTest {
++    private var kept: () -> Collection<Int> = { emptyList() }
++    private var settle: () -> Unit = {}
++
++    @Test
++    fun whatKeepsTheFoldedRowsIsUnderHisThumb() = page(asked = false) { keepsThem() }
++
++    /** While he is asked for a row, the one he took waits above the paper, and the paper is still there. */
++    @Test
++    fun theRowInHisHandTakesNeitherThePaperNorTheButton() =
++        page(asked = true) {
++            lines().first().click()
++            assertTrue(
++                nodes().any { node ->
++                    node.config.getOrNull(SemanticsProperties.Text).orEmpty().any {
++                        SHOP in
++                            it.text
++                    }
++                },
++            )
++            keepsThem()
++        }
++
++    private fun CallScreen.keepsThem() {
++        val rows = lines()
++        assertTrue(rows.isNotEmpty() && rows.first().isWhole(), "No row is whole: ${rows.map { it.boundsInRoot }}")
++        val button = nodes().filter { it.isPressed() && it !in rows }.maxBy { it.boundsInRoot.bottom }
++        assertTrue(button.isWhole() && button.boundsInRoot.bottom <= GLASS, "${button.boundsInRoot} of ${button.size}")
++        tap(button.boundsInRoot.center.x, button.boundsInRoot.center.y)
++        settle()
++        assertEquals(shopRows, kept().sorted())
++    }
++
++    private fun page(
++        asked: Boolean,
++        play: CallScreen.() -> Unit,
++    ) = callTitle.playing(callPack).use { run ->
++        RuntimeEnvironment.setFontScale(LARGE)
++        run.director.intent(Intent.Focus(inFiles))
++        run.advanceUntilIdle()
++        kept = {
++            run.director.state.value.viewState.player.rowPins
++                .map { it.number }
++        }
++        callScreen({
++            StudioTheme(dark = true) {
++                val long =
++                    Lexicon(
++                        Lexicon.layered(Studio.lexicon, words).snapshot().mapValues { (_, said) ->
++                            "$said $said"
++                        },
++                    )
++                CompositionLocalProvider(LocalStudioLexicon provides long) {
++                    callPage(
++                        run.director,
++                        callTitle.cast,
++                        CallSource(FILE, callLog, null),
++                        if (asked) ({}) else null,
++                    ) {}
++                }
++            }
++        }) {
++            settle = {
++                repeat(ROUNDS) {
++                    pass(ROUND)
++                    run.advanceUntilIdle()
++                }
++            }
++            settle()
++            val folds = lines().first().config[SemanticsActions.CustomActions]
++            assertEquals(true, folds.single { SPELT in it.label }.action())
++            settle()
++            play()
++        }
++    }
++
++    private fun CallScreen.lines(): List<SemanticsNode> =
++        nodes().filter { node ->
++            node.config
++                .getOrNull(SemanticsProperties.ContentDescription)
++                ?.firstOrNull()
++                ?.startsWith("Row ") == true
++        }
++
++    private fun SemanticsNode.isPressed() = SemanticsActions.OnClick in config
++
++    private fun SemanticsNode.isWhole() = boundsInRoot.height >= size.height && size.height > NOTHING
++
++    private fun SemanticsNode.click() {
++        assertEquals(true, config[SemanticsActions.OnClick].action?.invoke())
++        settle()
++    }
++
++    private companion object {
++        val shopRows = sixtyCalls.rows.filter { it.cells[NUMBER_CELL] == SHOP }.map { it.number }
++        const val SPELT = "4 0 1 1 4"
++        const val LARGE = 2f
++        const val GLASS = 568f
++        const val NOTHING = 0
++        const val ROUNDS = 4
++        const val ROUND = 160L
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/timeline/NightRoomTest.kt b/surfaces/src/test/kotlin/studio/surfaces/timeline/NightRoomTest.kt
+index 596bab41a..80ef05edc 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/timeline/NightRoomTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/timeline/NightRoomTest.kt
+@@ -58,8 +58,11 @@ internal class NightRoomTest {
+     @Test
+     fun theNightKeepsRoomForThreeFingers() =
+         Glass(still = true, words = words).show({ tool() }) {
+-            val reach = checkNotNull(book.view?.axis).reach
++            val view = checkNotNull(book.view)
++            val reach = checkNotNull(view.axis).reach
+             assertTrue(reach.height > THREE * FINGER, "$reach of ${screen.height}")
++            view.resize(0.0)
++            assertEquals(reach, view.axis?.reach, "Without a place on the glass it stays as he left it")
+         }
+ 
+     @Composable

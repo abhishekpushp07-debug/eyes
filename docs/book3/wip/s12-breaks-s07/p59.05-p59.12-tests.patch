@@ -1,0 +1,488 @@
+# base: f55f2dd31 (book3/s07). Tests only: P59.08, .05 (complete), P59.11, .12 (One was stopped before the last run of LampGripTest was judged). git apply takes it.
+diff --git a/engine/src/test/kotlin/studio/engine/paper/PaperTargetsTest.kt b/engine/src/test/kotlin/studio/engine/paper/PaperTargetsTest.kt
+index 5c3e1085d..06b2a60b7 100644
+--- a/engine/src/test/kotlin/studio/engine/paper/PaperTargetsTest.kt
++++ b/engine/src/test/kotlin/studio/engine/paper/PaperTargetsTest.kt
+@@ -82,6 +82,42 @@ internal class PaperTargetsTest {
+         assertFalse(Target.Against(ClaimId("wren"), pins).matches(Target.Against(ClaimId("wren"), more)), "No paper")
+     }
+ 
++    /** Whoever lays down every mark and is right is right, and that holds for both words. */
++    @Test
++    fun bothVerdictsBearAllThatHeSaw() {
++        val owed = SetOf(setOf(place("second", "tail"), place("second", "bar"), place("second", "dot")), 2)
++        for (word in listOf("same", "apart")) {
++            val asked = Target.Against(ClaimId(word), owed)
++            assertTrue(asked.matches(proof(word, "second", "tail", "bar", "dot", "lean", "gap", "joins")), word)
++            assertFalse(asked.matches(proof(word, "second", "tail", "lean", "gap", "joins")), word)
++        }
++    }
++
++    /** Only the two words about two papers bear more than they owe, and only with places on a paper. Each of the two rules alone. */
++    @Test
++    fun nothingElseBearsMoreThanItOwes() {
++        val places = SetOf(setOf(place("second", "tail"), place("second", "bar")), 1)
++        val seen = places.copy(items = places.items + place("second", "gap"))
++        assertTrue(Target.Against(ClaimId("same"), places).matches(Target.Against(ClaimId("same"), seen)))
++        assertFalse(Target.Against(ClaimId("wren"), places).matches(Target.Against(ClaimId("wren"), seen)), "A name")
++        val pins = SetOf(setOf(Target.Pin(PinId("P01")), Target.Pin(PinId("P02"))), 1)
++        val more = pins.copy(items = pins.items + Target.Pin(PinId("P03")))
++        assertFalse(Target.Against(ClaimId("same"), pins).matches(Target.Against(ClaimId("same"), more)), "Pages")
++    }
++
++    /** To say that they are two can take more than to say that they are one. The word he says counts, not the cheaper one. */
++    @Test
++    fun eachWordTakesItsOwnNumberOfPlaces() {
++        val apart = listOf(listOf("tail", "bar"), listOf("tail", "bar", "dot"))
++        val (few, enough) = apart.map { proof("apart", "second", *it.toTypedArray()) }
++        val asking = PaperDesk(sheets, listOf(same), wrong = listOf(enough))
++        asking.ask("form" to "hand", "earlier" to "first", "later" to "second") { frame ->
++            val prompt = assertNotNull(frame.interaction)
++            val seen = listOf(same, few, enough).map { visiblePaperTarget(frame, prompt, it) }
++            assertEquals(listOf(true, false, true), seen, "Two places say one hand, three say two")
++        }
++    }
++
+     @Test
+     fun aSingleThingLiesOnThePaperOfTheQuestion() {
+         assertSeen(listOf("light", "dented"), place("dented", "sum"))
+diff --git a/engine/src/test/kotlin/studio/engine/paper/PapersTest.kt b/engine/src/test/kotlin/studio/engine/paper/PapersTest.kt
+index bb959468a..1a084fd55 100644
+--- a/engine/src/test/kotlin/studio/engine/paper/PapersTest.kt
++++ b/engine/src/test/kotlin/studio/engine/paper/PapersTest.kt
+@@ -191,6 +191,28 @@ internal class PapersTest {
+         asked("light dented") { assertEquals(1, assertNotNull(question(it)).owed(null)) }
+     }
+ 
++    /** Two ways to be right with the same word: the shorter one is enough, whichever the writer wrote first. */
++    @Test
++    fun aVerdictWithTwoProofsOwesTheShorterOne() {
++        fun proof(
++            word: String,
++            enough: Int,
++            vararg places: String,
++        ) = Target.Against(ClaimId(word), SetOf(places.map { Target.Hotspot(AssetId("second"), it) }.toSet(), enough))
++        val ways = listOf(proof("same", 3, "tail", "bar", "dot"), proof("same", 2, "gap", "lean"))
++        for (order in listOf(ways, ways.reversed())) {
++            val asking =
++                PaperDesk(
++                    mapOf("first" to hand("a"), "second" to hand("b")),
++                    order + proof("apart", 4, "a", "b", "c", "d"),
++                )
++            asking.ask("form" to "hand", "earlier" to "first", "later" to "second") { frame ->
++                val question = assertNotNull(question(frame))
++                assertEquals(listOf(2, 4), listOf("same", "apart").map { question.owed(ClaimId(it)) }, "$order")
++            }
++        }
++    }
++
+     @Test
+     fun theWordsOfAQuestionAreQuoted() {
+         val claims = JsonArray(listOf(PaperDesk.claim("one", "Seven"), PaperDesk.claim(" ", "Lost"), JsonPrimitive(1)))
+diff --git a/platform/src/test/kotlin/studio/platform/device/HeldTiltListenerTest.kt b/platform/src/test/kotlin/studio/platform/device/HeldTiltListenerTest.kt
+index 2c218cb01..833ef8f5e 100644
+--- a/platform/src/test/kotlin/studio/platform/device/HeldTiltListenerTest.kt
++++ b/platform/src/test/kotlin/studio/platform/device/HeldTiltListenerTest.kt
+@@ -29,6 +29,9 @@ internal class HeldTiltListenerTest {
+     private val sensor = SensorBuilder.newBuilder().setType(Sensor.TYPE_GAME_ROTATION_VECTOR).build()
+     private var now = 0L
+ 
++    /** How many times as often as it was asked to the sensor tells what pulls at it. */
++    private var often = 1
++
+     @Test
+     fun theSensorIsOnlyAskedWhileASheetIsInTheHand() {
+         for (type in GROUND_TYPES + Sensor.TYPE_GAME_ROTATION_VECTOR) {
+@@ -102,6 +105,65 @@ internal class HeldTiltListenerTest {
+         }
+     }
+ 
++    /** Some phones tell two hundred times a second, whatever they were asked. There the bus is weighed as long as anywhere. */
++    @Test
++    fun aSensorThatTellsFourTimesAsOftenLetsNothingFlickerEither() {
++        withSensor(Sensor.TYPE_ACCELEROMETER)
++        often = 4
++        for (moment in 0..7) {
++            val bus = Shake(BUS, 3.0, moment * PI / 4)
++            pull(Sensor.TYPE_ACCELEROMETER, HELD, shake = bus)
++            val away = lamps.maxOf { (x, y) -> hypot(x, y) }
++            assertTrue("$bus moves the light by $away", away < STILL)
++            after(lifted = false)
++        }
++    }
++
++    /** Whoever reads with the phone upright turns it a little in its own plane. Without a gyroscope that looks like a raised side. */
++    @Test
++    fun anUprightPhoneThatTurnsInItsOwnPlaneKeepsItsLight() {
++        for (type in GROUND_TYPES) {
++            withSensor(type)
++            for (upright in listOf(86.0, 88.0, 92.0)) {
++                pull(type, upright)
++                pull(type, upright, turned = TURNED)
++                val away = lamps.maxOf { (x, y) -> hypot(x, y) }
++                assertTrue("$type, $upright: the light goes away by $away", away < BESIDE)
++                after(lifted = false)
++            }
++        }
++    }
++
++    /** The gyroscope first, then the ground alone, and last the ground with every shake of the hand in it. */
++    @Test
++    fun theSensorThatTremblesLeastIsAsked() {
++        val finest = listOf(Sensor.TYPE_GAME_ROTATION_VECTOR, Sensor.TYPE_GRAVITY, Sensor.TYPE_ACCELEROMETER)
++        for (type in finest.reversed()) {
++            withSensor(type)
++            after(lifted = true)
++            val asked = finest.filter { shadowOf(manager).hasListener(tilt, manager.getDefaultSensor(it)) }
++            assertEquals(listOf(type), asked)
++            after(lifted = false)
++        }
++    }
++
++    /** No event tells that a screen has turned by half. The phone is held as before, and what was its right is the page's left now. */
++    @Test
++    fun aScreenThatTurnsByHalfWhileThePageIsInTheHandTurnsTheLight() {
++        withSensor()
++        var rotation = Surface.ROTATION_0
++        var lamp = NONE to NONE
++        val tilt = HeldTilt(manager, { rotation }) { x, y -> lamp = x to y }
++        tilt.observe(lifted = true, resumed = true, reduceMotion = false)
++        hold(0)
++        hold(0, right = RAISED)
++        assertEquals(LOW, lamp.first, NEAR)
++        rotation = Surface.ROTATION_180
++        hold(0, right = RAISED)
++        assertEquals(-LOW, lamp.first, NEAR)
++        tilt.observe(lifted = false, resumed = true, reduceMotion = false)
++    }
++
+     /** What does not change draws nothing. A sensor is never quite still, the lamp is. */
+     @Test
+     fun aPhoneThatLiesStillAsksForNoFrame() {
+@@ -121,24 +183,26 @@ internal class HeldTiltListenerTest {
+         val rhythm: Double = 10.0,
+         val from: Double = 0.0,
+     ) {
+-        fun at(step: Int): Double = by * sin(2 * PI * rhythm * step / SECOND + from)
++        fun at(second: Double): Double = by * sin(2 * PI * rhythm * second + from)
+     }
+ 
+-    /** For three seconds: what pulls at a phone that stands [upright] by so many degrees, its right edge raised. */
++    /** For three seconds, a phone that stands [upright] by so many degrees, its right edge raised, then [turned] in its own plane. */
+     private fun pull(
+         type: Int,
+         upright: Double,
+         right: Double = 0.0,
+         shake: Shake = Shake(0.0),
++        turned: Double = 0.0,
+     ) {
+         after(lifted = true)
+-        val (up, side) = listOf(upright, right).map(Math::toRadians)
++        val (up, side, turn) = listOf(upright, right, turned).map(Math::toRadians)
+         val sensor = checkNotNull(manager.getDefaultSensor(type))
+-        val pull = listOf(cos(up) * sin(side), sin(up), cos(up) * cos(side)).map { it * GROUND }
++        val (x, y, z) = listOf(cos(up) * sin(side), sin(up), cos(up) * cos(side))
++        val pull = listOf(x * cos(turn) + y * sin(turn), y * cos(turn) - x * sin(turn), z).map { it * GROUND }
+         lamps.clear()
+-        repeat(3 * SECOND) { step ->
+-            now += STEP
+-            val away = shake.at(step)
++        repeat(3 * SECOND * often) { step ->
++            now += STEP / often
++            val away = shake.at(step.toDouble() / (SECOND * often))
+             val event = SensorEventBuilder.newBuilder(sensor, pull.map { (it + away).toFloat() }.toFloatArray())
+             shadowOf(manager).sendSensorEventToListeners(event.setTimestamp(now).build())
+         }
+@@ -182,6 +246,11 @@ internal class HeldTiltListenerTest {
+         const val STEP = 20_000_000L
+         const val SECOND = 50
+ 
++        const val TURNED = 10.0
++
++        /** Of the way to the rim. Nearer to overhead than this no dent shows (`LampSpot`). */
++        const val BESIDE = 0.4f
++
+         const val BUS = 1.5
+         const val NOISE = 0.05
+ 
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/CompareBindingTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/CompareBindingTest.kt
+index 56ba84e6e..4653b703b 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/CompareBindingTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/CompareBindingTest.kt
+@@ -99,6 +99,31 @@ class CompareBindingTest {
+         refused(first.lines().size, first + sent)
+     }
+ 
++    /** What he touches is told by the name of its place, and who hears the page is told its label. Their order says nothing. */
++    @Test
++    fun aPlaceIsTheSameByItsNameAndItsLabelInAnyOrder() {
++        val tree = firstAnchors.tree
++        val places = scene.substringAfter("aspect = \"8:6\"\n").substringBefore("[[choice]]")
++        val rows = places.trim().split("[[art.regions]]").filter(String::isNotBlank)
++
++        fun kept(rows: List<String>) =
++            "[[art]]\nat = \"pin(P06)\"\nassets = [\"stage-after\"]\naspect = \"4:3\"\n" +
++                rows.joinToString("") { "[[art.regions]]\n${it.trim()}\n" }
++
++        fun faults(text: String) =
++            Binder.apply(tree, mapOf(firstAnchors.episode.number to bindingFile(text))).problems - tree.problems.toSet()
++        assertEquals(emptyList<Any>(), faults("$scene\n${kept(rows.reversed())}"))
++        val second = ProblemCode.BIND_INVALID to scene.lines().size.inc()
++        for (other in listOf("id = \"edge\"", "id = \"side\"\naltLabel = \"The edge\"")) {
++            val told =
++                faults("$scene\n${kept(rows.map { it.replace("id = \"side\"", other) })}").map {
++                    it.code to
++                        it.ref?.line
++                }
++            assertTrue("$other in $told", second in told)
++        }
++    }
++
+     private companion object {
+         val scene =
+             """
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/paper/LampGripTest.kt b/surfaces/src/test/kotlin/studio/surfaces/paper/LampGripTest.kt
+new file mode 100644
+index 000000000..c0133c6d8
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/paper/LampGripTest.kt
+@@ -0,0 +1,185 @@
++package studio.surfaces.paper
++
++import android.view.View
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.platform.LocalView
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.script.model.Words
++import studio.surfaces.SpokenScreen
++import studio.surfaces.activate
++import studio.surfaces.clickable
++import studio.surfaces.description
++import studio.surfaces.label
++import studio.surfaces.spokenScreen
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.StudioTheme
++import studio.ui.kit.effects.DeviceTier
++import studio.ui.kit.effects.LocalDeviceTier
++import studio.ui.phone.paper.HandTilt
++import studio.ui.phone.paper.LocalHandTilt
++
++/** The lamp under a hand that trembles, that takes the sheet with two fingers, that lets go, or that is called away. */
++@Suppress("MagicNumber") // Ways of a finger in pixels.
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class LampGripTest {
++    private val door = PaperDoor()
++    private var tilt: ((Float, Float) -> Unit)? = null
++    private lateinit var view: View
++    private lateinit var fingers: PaperHand
++
++    /** No finger lies still. What moves less than a touch may move is a touch, and the lamp hangs where it hung. */
++    @Test
++    fun aFingerThatTremblesStillFindsTheMark() =
++        play {
++            press(LEFT)
++            val at = mark().boundsInRoot.center
++            fingers.down(listOf(at))
++            fingers.move(listOf(at + Offset(5f, 3f)))
++            fingers.up()
++            advance(LONG)
++            assertTrue("Nothing was chosen", nodes().any { it.clickable && it.label == "Use this place" })
++            assertEquals(LEFT, stop())
++        }
++
++    /** Two fingers push the sheet. They never go up together, and the one that stays longer is not the lamp's. */
++    @Test
++    fun twoFingersMoveTheSheetAndNeverTheLamp() =
++        play {
++            press(LEFT)
++            val before = mark().boundsInRoot
++            val at = before.center
++            fingers.down(listOf(at - Offset(30f, 0f), at + Offset(30f, 0f)))
++            fingers.move(listOf(at - Offset(60f, 0f), at + Offset(60f, 0f)))
++            fingers.move(listOf(at + Offset(40f, 60f), at + Offset(160f, 60f)))
++            advance(LONG)
++            assertEquals("Two fingers", LEFT, stop())
++            assertTrue("$before", mark().boundsInRoot.height > before.height * 1.3f)
++            fingers.up(1)
++            fingers.move(listOf(at + Offset(240f, 60f)))
++            fingers.up()
++            advance(LONG)
++            assertEquals("The one that stayed", LEFT, stop())
++        }
++
++    /** A sheet that is seen whole has nowhere to go, however two fingers pull at it. */
++    @Test
++    fun aWholeSheetStaysWhereItLies() =
++        play {
++            val before = pad().boundsInRoot
++            val at = before.center
++            fingers.down(listOf(at - Offset(30f, 0f), at + Offset(30f, 0f)))
++            fingers.move(listOf(at + Offset(-30f, 150f), at + Offset(30f, 150f)))
++            assertEquals("Under the fingers", before, pad().boundsInRoot)
++            fingers.up()
++            advance(LONG)
++            assertEquals("Let go", before, pad().boundsInRoot)
++        }
++
++    /** The finger has let go, and the lamp is the phone's again. With stills it hangs at its stop first. */
++    @Test
++    fun whereAFingerLeavesTheLampTheTiltTakesItOn() {
++        for (tier in listOf(DeviceTier.STANDARD, DeviceTier.LOW)) {
++            play(tier, still = false) {
++                val at = pad().boundsInRoot.center
++                fingers.down(listOf(at))
++                fingers.move(listOf(at - Offset(100f, 0f)))
++                fingers.up()
++                advance(LONG)
++                assertEquals("$tier", LEFT, stop())
++                checkNotNull(tilt)(0.9f, 0f)
++                assertEquals("$tier", OVERHEAD, stop())
++            }
++        }
++    }
++
++    /** Without motion the lamp is there at once. Nothing glides over the page. */
++    @Test
++    fun underReducedMotionTheLampIsThereAtOnce() =
++        play {
++            nodes().single { it.clickable && it.description == LEFT }.activate()
++            advance(TWO_FRAMES)
++            val chosen = initialNodes().single { it.chosen() && "amp" in it.description }
++            assertEquals(LEFT, chosen.description)
++        }
++
++    /** Back in the middle of a stroke. A phone that shows stills has no picture for a lamp between two of them. */
++    @Test
++    fun aLampLeftBetweenTwoStillsComesBackAtAStop() =
++        play(DeviceTier.LOW) {
++            val at = pad().boundsInRoot.center
++            fingers.down(listOf(at))
++            // More than half of the way from overhead to the rim, 144 of 360 dp.
++            fingers.move(listOf(at - Offset(100f, 0f)))
++            advance(LONG)
++            val between = drawn()
++            door.close()
++            nodes()
++            fingers.cancel()
++            door.open = true
++            advance(LONG)
++            val back = drawn()
++            assertTrue("The lamp still hangs between two stills", between.changes(back).isNotEmpty())
++            assertEquals(LEFT, stop())
++            press(LEFT)
++            assertEquals("It hangs at its stop", 0, back.changes(drawn()).size)
++        }
++
++    private fun play(
++        tier: DeviceTier = DeviceTier.STANDARD,
++        still: Boolean = true,
++        game: SpokenScreen.() -> Unit,
++    ) {
++        val hand =
++            HandTilt { moved ->
++                tilt = moved
++                AutoCloseable { tilt = null }
++            }
++        spokenScreen(
++            {
++                view = LocalView.current
++                StudioTheme(dark = false, reduceMotion = still) {
++                    CompositionLocalProvider(
++                        LocalStudioLexicon provides Words.of("en"),
++                        LocalDeviceTier provides tier,
++                        LocalHandTilt provides hand,
++                    ) { door.Room { PaperSample.desk(PaperSample.pressed).paperTool() } }
++                }
++            },
++        ) {
++            nodes()
++            fingers = PaperHand(view)
++            game()
++        }
++    }
++
++    private fun SpokenScreen.press(description: String) {
++        nodes().single { it.clickable && it.description == description }.activate()
++        advance(LONG)
++    }
++
++    private fun SpokenScreen.pad(): SemanticsNode = nodes().single { it.description == "Pad" }
++
++    private fun SpokenScreen.mark(): SemanticsNode =
++        nodes().single { it.clickable && it.description == "Pressed into the paper: No 3864" }
++
++    private fun SpokenScreen.stop(): String = nodes().single { it.chosen() && "amp" in it.description }.description
++
++    private fun SemanticsNode.chosen() = config.getOrNull(SemanticsProperties.Selected) == true
++
++    private companion object {
++        const val LEFT = "Low lamp on the left"
++        const val OVERHEAD = "Lamp overhead"
++        const val LONG = 900L
++        const val TWO_FRAMES = 32L
++    }
++}
+diff --git a/tools/assets/paper/test_relief.py b/tools/assets/paper/test_relief.py
+index 3f117eaa5..431610f1d 100644
+--- a/tools/assets/paper/test_relief.py
++++ b/tools/assets/paper/test_relief.py
+@@ -122,6 +122,14 @@ class ReliefTest(unittest.TestCase):
+         with self.assertRaisesRegex(ValueError, "not named"):
+             relief.judge("'time', top", found, False)
+ 
++    def test_a_dent_is_judged_by_the_numbers_of_its_brief(self):
++        """1.6 times bare paper where it is named, 1.2 where it is not. A little less, and the player tilts the lamp for nothing."""
++        relief.judge("'time', left, still", 1.6, True)
++        relief.judge("'time', top, still", 1.2, False)
++        for found, named in ((1.59, True), (1.21, False)):
++            with self.subTest(found), self.assertRaisesRegex(ValueError, "dent 'time'"):
++                relief.judge("'time'", found, named)
++
+     def test_the_line_written_on_the_sheet_is_pressed_into_it(self):
+         """Ink on a smooth sheet looks printed. Under a low lamp the pen's own line stands out from every side."""
+         empty = {**PAD, "lines": []}
+@@ -132,6 +140,10 @@ class ReliefTest(unittest.TestCase):
+             with self.subTest(side):
+                 self.assertGreater(relief.play(written, line, blank), 1.5)
+ 
++    def test_a_height_picture_keeps_every_bit(self):
++        """Loss that no eye sees in a photo is a blotch under a low lamp."""
++        self.assertTrue(np.array_equal(self.heights, relief.opened(relief.exact(self.heights))))
++
+     def test_a_height_picture_over_its_limit_is_refused_by_name(self):
+         """The pad three times as long, by its own road. No half of a sheet is ever handed on."""
+         with self.assertRaisesRegex(ValueError, "the height picture needs [0-9]+ of 60000 bytes"):
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/paper/LampStateTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/paper/LampStateTest.kt
+index 6e1b07d28..f4b9bc169 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/paper/LampStateTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/paper/LampStateTest.kt
+@@ -100,6 +100,19 @@ internal class LampStateTest {
+             }
+         }
+ 
++    /** Where the shader runs a finger may leave it anywhere. What shows there is said as it is at a stop. */
++    @Test
++    fun whereAFingerLeavesItTheLampComesToRest() =
++        runBlocking {
++            val lamp = LampState()
++            for ((way, light) in listOf(Offset(-0.8f, 0.1f) to PaperLight.LEFT, Offset(0.8f, 0f) to null)) {
++                lamp.press()
++                lamp.drag(way)
++                lamp.release(null)
++                assertEquals(light, lamp.rest, "${lamp.at}")
++            }
++        }
++
+     @Test
+     fun theSameWayShowsTheSameDentsOnBothRoads() =
+         runBlocking {
