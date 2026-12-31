@@ -188,15 +188,20 @@ manifest or forbidden pack field can still stop verification before intake.
 
 ## Scan the complete decoded output
 
-Pass the same complete emitter file map used by SpoilerScan to
-AssetsLedger.scanPackFields. Supply a checked decoder returning the entire
-decoded object (JsonObject implements Map), or null on failure. Use TitlePack
-for title.pack and PackCodec.V1 for episodes. Preserve the existing content
-scan and reject any returned problems. Do not pass just an image projection.
-Only decoded keys are reserved. An ordinary string value "maker" is allowed.
-Confirm reserved names against real pack dictionaries before adoption.
-The emitter must provide all expected episodes. This helper cannot detect an
-episode omitted by its caller or keys discarded during typed decoding.
+Pass the complete pack map and a nonempty, independently derived set of expected
+episode paths from the title manifest to AssetsLedger.scanPackFields. Keep the
+existing spoiler checks. The decoder must validate the original bytes against
+TitlePack or PackCodec.V1 and expose the whole tree using maps, lists and Kotlin
+scalars (including Int episode numbers). Reject unknown fields before any lossy
+projection. Return null for bad inputs. A raw JsonPrimitive is not a Kotlin String.
+
+A clean emitted episode has a required header.date, e.g. 29 Feb 2000. Rejecting
+every date key blocks that episode. Exclude only that field after checking the
+header shape, episode path and StoryDate round trip. The same key inside a list
+or asset reference still fails. Dictionary keys stay reserved, values do not.
+Public file directory metadata may also use date and source. Keep those collisions
+blocked pending separate schema review. This is a synthetic decoder test, with
+real emission, decoder wiring and release acceptance still pending.
 
 From the checkout with the existing LIB above, run the following.
 
@@ -208,11 +213,6 @@ out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
 java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect -jvm-target 17 \
-  -classpath "$cp" -d "$out" "$p/src" "$p/scan" "$k/Problem.kt" "$k/SourceRef.kt"
+  -classpath "$cp" -d "$out" "$p/src" "$p/scan" "$k/Problem.kt" "$k/SourceRef.kt" "$k/Outcome.kt" "$k/StoryTime.kt"
 java -cp "$out:$cp" org.junit.runner.JUnitCore studio.script.compiler.ProvenanceTest studio.script.compiler.report.PackFieldsTest
 ```
-
-Keep the title and its images clean. Put a maker field under an unrelated
-episode list. A root-only check misses it. Expect PACK_PRIVATE_TEXT for
-e2.pack with no credit value in the diagnostic. The fixture uses synthetic
-decoder results. Actual emission and full compiler wiring remain open.
