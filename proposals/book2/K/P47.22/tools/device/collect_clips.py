@@ -32,8 +32,9 @@ def unique_fields(pairs):
     return record
 
 
-def collect_clips(plan, build_id, fixture_sha256, entry, everyday):
-    """Trust the separately retained bindings and plan. Render only from their pinned bytes."""
+def collect_clips(plan, build_id, fixture_sha256, entry, everyday, *, strict_phone=None,
+                  battery_readings=(), stress_summaries=()):
+    """Derive all clips from pinned bytes and check the optional Floor and stress evidence in the same batch."""
     if (type(plan) is not dict or type(fixture_sha256) is not str
             or not re.fullmatch('[0-9a-f]{64}', fixture_sha256)):
         raise ValueError('Need an independent plan and fixture digest')
@@ -104,4 +105,11 @@ def collect_clips(plan, build_id, fixture_sha256, entry, everyday):
         if end == key:
             rows.append(row('stepBackMs', millis(trace.step_ns), step_trace=trace, key_frame=key,
                             step_from=start, step_printed=end))
-    return checked['check_clip_inputs'](plan, *accuracy, readings=rows, playback_traces=playback)
+    try:
+        battery = list(battery_readings)
+    except TypeError as error:
+        raise ValueError('Need iterable battery readings') from error
+    if any(type(row) is not bench['Reading'] or row.driver != bench['BATTERY_DRIVER'] for row in battery):
+        raise ValueError('Only P47.19 readings can supplement the pinned captures')
+    return checked['check_clip_inputs'](plan, *accuracy, readings=rows + battery, playback_traces=playback,
+                                        strict_phone=strict_phone, stress_summaries=stress_summaries)

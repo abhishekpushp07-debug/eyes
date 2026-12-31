@@ -4,7 +4,7 @@ from hashlib import sha256
 import json
 import unittest
 
-from collect_clips import Binding, Phone, collect_clips
+from collect_clips import Binding, Phone, bench, collect_clips
 
 ORDER = (13, 7, 29, 26, 44, 23, 27, 34, 39, 14, 18, 19, 17, 6, 36, 25, 35, 22, 16, 20, 37, 30, 41,
          43, 38, 15, 10, 1, 21, 8, 0, 9, 48, 4, 3, 24, 49, 28, 31, 47, 2, 5, 42, 11, 33, 12, 40, 45, 32, 46)
@@ -265,3 +265,87 @@ class CaptureTest(unittest.TestCase):
         for build, fixture in ((True, FIXTURE), (1 << 31, FIXTURE), (3, 'x' * 64), (3, 'f' * 64)):
             with self.assertRaises(ValueError):
                 collect_clips(PLAN, build, fixture, ONE, TWO)
+
+
+STRICT = replace(ENTRY, label='Strict')
+
+
+def battery(phone=STRICT, standard='A', lighter='B'):
+    first = bench['BatterySample']('standard', phone, standard, 100, True, True, True, 2, 12000, 900000)
+    pair = first, replace(first, mode='lighter', run=lighter, screen_ms=1800000)
+    return [bench['Reading'](phone, bench['BATTERY_DRIVER'], s.run, s.mode + 'Drain', value,
+                             battery_pair=pair, screen_ms=s.screen_ms)
+            for s, value in zip(pair, ('24.000000', '12.000000'), strict=True)]
+
+
+def stress(phone, run_id):
+    source = bench['StressRun'](phone, run_id, phone.tier == 'Lite')
+    rows = []
+    for key, driver in bench['claims']().items():
+        if driver == bench['STRESS_DRIVER']:
+            scored = key == 'stressChatP95Ms' and phone.tier != 'Mid'
+            end = bench['StressEnd'](source, key, 1234)
+            rows.append(bench['StressSummary'](source, key, 100, 1, 16_600_001, 17_000_000, 1234,
+                                               False if scored else None, '16.600001' if scored else None, end))
+    return rows
+
+
+class CombinedCaptureTest(unittest.TestCase):
+    def test_two_pinned_clips_with_floor_pair_and_three_stress_runs(self):
+        lite, mid = replace(ENTRY, tier='Lite'), replace(EVERYDAY, tier='Mid')
+        a = with_opening(capture(lite, stepPrinted=None))
+        b = with_opening(capture(mid, 2, 22, dropped=4))
+        summaries = stress(lite, 'S1') + stress(mid, 'S2') + stress(STRICT, 'S3')
+        report = collect_clips(PLAN, 3, FIXTURE, a, b, strict_phone=STRICT, battery_readings=reversed(battery()),
+                               stress_summaries=reversed(summaries))
+        entry, everyday, strict, _ = report.split('\n## ')[1:]
+        for section, run in ((entry, 'S1'), (everyday, 'S2'), (strict, 'S3')):
+            self.assertEqual(6, section.count(f'| {run} | 100 | 1 | 16600001 | 17000000 | 1234 |'))
+        self.assertIn('Step back in run 11 from frame 49 expected 48, unreadable print.', entry)
+        self.assertIn('| droppedPerMin | 3 | 4 | 22 | fail |', everyday)
+        self.assertIn('| skipToLockMs | — | 21 | 11 | unscored |', entry)
+        self.assertIn('| skipToLockMs | — | 21 | 22 | unscored |', everyday)
+        self.assertNotIn('| skipToLockMs |', strict)
+        self.assertIn('| wrongSeeksOf50 | 0 | — | — | not yet measured |', strict)
+        self.assertIn('| stressChatP95Ms | 16.6 | 16.600001 | S3 | fail |', strict)
+        self.assertIn('| standardDrain | unsettled | 24.000000 | A | unscored |', strict)
+        self.assertIn('| lighterDrain | unsettled | 12.000000 | B | unscored |', strict)
+        self.assertEqual(1, report.count('Battery observations'))
+
+    def test_runs_cannot_cross_the_clip_battery_and_stress_boundaries(self):
+        for reused in ('11', '22', 'S1', 'S3'):
+            for pair in (battery(standard=reused), battery(lighter=reused)):
+                with self.assertRaisesRegex(ValueError, 'reused run ID'):
+                    collect_clips(PLAN, 3, FIXTURE, TWO, ONE, strict_phone=STRICT, battery_readings=iter(pair),
+                                  stress_summaries=stress(ENTRY, 'S1') + stress(STRICT, 'S3'))
+        for run in ('11', '22'):
+            with self.assertRaisesRegex(ValueError, 'reused run ID'):
+                collect_clips(PLAN, 3, FIXTURE, ONE, TWO, stress_summaries=stress(ENTRY, run))
+
+    def test_both_pins_and_the_common_plan_are_still_required(self):
+        evidence = dict(strict_phone=STRICT, battery_readings=battery(), stress_summaries=stress(STRICT, 'S'))
+        for a, b in (((ONE[0], ONE[1] + b' '), TWO), (ONE, (TWO[0], TWO[1] + b' '))):
+            with self.assertRaisesRegex(ValueError, 'digest'):
+                collect_clips(PLAN, 3, FIXTURE, a, b, **evidence)
+        with self.assertRaisesRegex(ValueError, 'seeded requests'):
+            collect_clips(dict(PLAN, requests=ORDER[::-1]), 3, FIXTURE, ONE, TWO, **evidence)
+        with self.assertRaisesRegex(ValueError, 'fixture_sha256'):
+            collect_clips(PLAN, 3, 'c' * 64, ONE, TWO, **evidence)
+
+    def test_supplements_cannot_inject_a_reading_or_supply_partial_evidence(self):
+        injected = bench['Reading'](ENTRY, 'bench-chat.sh', 'chat', 'scrollP95Ms', '16.6')
+        pair = battery()
+        for rows in (None, [None], [*pair, injected], pair[:1], [pair[0], battery()[1]], battery(phone=EVERYDAY)):
+            with self.assertRaises(ValueError):
+                collect_clips(PLAN, 3, FIXTURE, ONE, TWO, strict_phone=STRICT, battery_readings=rows)
+        for summaries in (None, stress(ENTRY, 'S')[:-1], stress(ENTRY, 'S') + stress(STRICT, 'S')):
+            with self.assertRaises(ValueError):
+                collect_clips(PLAN, 3, FIXTURE, ONE, TWO, strict_phone=STRICT, stress_summaries=summaries)
+
+    def test_floor_can_be_a_clip_phone_and_strict_must_be_explicit_and_on_this_build(self):
+        report = collect_clips(PLAN, 3, FIXTURE, ONE, TWO, battery_readings=battery(ENTRY))
+        self.assertIn('| standardDrain | unsettled | 24.000000 | A | unscored |', report.split('\n## ')[1])
+        self.assertNotIn('## Strict', report)
+        for phone in (None, replace(STRICT, tier='Mid'), replace(STRICT, build='c' * 40), ENTRY):
+            with self.assertRaises(ValueError):
+                collect_clips(PLAN, 3, FIXTURE, ONE, TWO, strict_phone=phone, battery_readings=battery(phone or STRICT))

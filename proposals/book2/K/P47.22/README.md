@@ -9,7 +9,7 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The 58 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
+The 63 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
 A standalone preview labels its inventory unchecked. For the inventory check, use run.sh or
 set BOOK1_REF to the absolute reference root before invoking the same dry run.
 The checked plan reads literal driver names in order, scored row keys and host labels from
@@ -177,7 +177,7 @@ The collector remains responsible for the alias mapping and integrity of the ori
 
 For complete synthetic P48.24 runs, call the offline collector in `tools/device/collect_clips.py`.
 Use the returned Markdown directly. The low-level `numbers` function cannot detect a playback
-relabelled with another run's ID. The collector accepts no caller-supplied readings.
+relabelled with another run's ID. The collector derives all clip readings from the two pinned captures.
 
 ```python
 from collect_clips import Binding, Opening, Phone, collect_clips
@@ -186,6 +186,23 @@ entry = (Binding(entry_phone, entry_alias, entry_run, entry_digest, entry_openin
 everyday = (Binding(everyday_phone, everyday_alias, everyday_run, everyday_digest, everyday_opening), everyday_bytes)
 report = collect_clips(plan, build_id, fixture_sha256, entry, everyday)
 ```
+
+This entry now covers steps 24 through 26, superseding the clips-only note in the P47.23 README.
+When combining these steps, pass the original captures and all observations in one call.
+Separate reports can silently accept the same run ID for playback and a battery interval.
+
+```python
+report = collect_clips(plan, build_id, fixture_sha256, entry, everyday,
+                       strict_phone=strict, battery_readings=rows, stress_summaries=summaries)
+```
+
+Use the types from `collect_clips.bench` for the P47.19 readings and P47.16 summaries described above.
+Supply both battery rows from the same Floor phone, or omit them. Any of the three phones can qualify.
+The Strict label alone establishes no tier. Pass its saved Phone on the common build when including
+this third phone. Its clip rows stay open. Keep all six stress routes per participating phone and
+give each stress run, clip run and battery interval a different ID across the entire report.
+Run `python3 -B -m unittest discover -s tests -p test_collect_clips.py -v` from `tools/device`
+for the synthetic examples, including collisions and changed capture bytes.
 
 Use this module's Phone type. Keep the two bindings, build alias, fixture digest and the
 six-field P47.23 plan separately from the incoming data. Verify the plan with P48.24 first.
