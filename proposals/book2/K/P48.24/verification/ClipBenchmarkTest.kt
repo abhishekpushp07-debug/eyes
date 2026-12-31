@@ -7,6 +7,7 @@ import studio.app.film.FilmGate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import studio.benchmark.ClipBenchmark.Exit
@@ -94,6 +95,23 @@ class ClipBenchmarkTest {
         assertFailsWith<IllegalArgumentException> {
             compare(500, 23L, 12, entry, ordinary, first.copy(exit = Exit.RETURN_TO_TITLE), second)
         }
+    }
+
+    @Test fun exportRetainsFullSeedEvenWhenRequestsCoincide() {
+        val other = 23L + (1L shl 48)
+        assertEquals(requests(500, 23L), requests(500, other))
+        val original = compare(500, 23L, 12, entry, ordinary, first, second)
+        val changed = compare(500, other, 12, entry, ordinary, first, second)
+        for (role in original.keys) assertNotEquals(original.getValue(role), changed.getValue(role))
+    }
+
+    @Test fun exportRetainsEachOpeningEvenWhenIntervalsCoincide() {
+        val original = compare(500, 23L, 12, entry, ordinary, first, second)
+        val later = first.copy(skipAtNs = 1_000_000_001, exitAtNs = 1_010_000_001, lockAtNs = 1_020_000_001)
+        val changed = compare(500, 23L, 12, entry, ordinary, later, second)
+        assertEquals(original.getValue("Everyday"), changed.getValue("Everyday"))
+        assertEquals(original.getValue("Entry").rows, changed.getValue("Entry").rows)
+        assertNotEquals(original.getValue("Entry"), changed.getValue("Entry"))
     }
 
     @Test fun limitsAndPlan() {

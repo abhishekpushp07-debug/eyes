@@ -36,7 +36,10 @@ internal object ClipBenchmark {
         val withinTarget: Boolean? get() = if (value == null || maximum == null) null else value <= maximum
     }
 
-    data class Report(val trace: Run, val rows: Map<String, Reading>)
+    data class Report(
+        val trace: Run, val rows: Map<String, Reading>,
+        val frameCount: Int, val seed: Long, val keyFrame: Int, val opening: Opening,
+    )
 
     // Fixed Java RNG, partial Fisher-Yates. Bound storage by the P48.05 and P48.06 limits.
     fun requests(frameCount: Int, seed: Long): List<Int> {
@@ -58,10 +61,9 @@ internal object ClipBenchmark {
         val targets = requests(frameCount, seed)
         require(keyFrame in 0 until frameCount - 1)
         require(entry.build == everyday.build && entry.phone != everyday.phone && entry.run != everyday.run)
-        return mapOf(
-            "Entry" to report(entry.copy(seeks = entry.seeks.toList()), entryOpening, targets, keyFrame),
-            "Everyday" to report(everyday.copy(seeks = everyday.seeks.toList()), everydayOpening, targets, keyFrame),
-        )
+        fun capture(run: Run, opening: Opening) =
+            report(run.copy(seeks = run.seeks.toList()), opening, targets, keyFrame, frameCount, seed)
+        return mapOf("Entry" to capture(entry, entryOpening), "Everyday" to capture(everyday, everydayOpening))
     }
 
     private fun millis(ns: Long): Long {
@@ -69,7 +71,9 @@ internal object ClipBenchmark {
         return 1 + (ns - 1) / 1_000_000
     }
 
-    private fun report(trace: Run, opening: Opening, targets: List<Int>, keyFrame: Int): Report = with(trace) {
+    private fun report(
+        trace: Run, opening: Opening, targets: List<Int>, keyFrame: Int, frameCount: Int, seed: Long,
+    ): Report = with(trace) {
         require(opening.phone == phone && opening.run == run && opening.build == build)
         require(!opening.replay && opening.exit == Exit.BEGIN_EPISODE)
         val skip = requireNotNull(opening.skipAtNs)
@@ -100,6 +104,6 @@ internal object ClipBenchmark {
             "peakRiseDeciC" to Reading(peakDeciC.toLong() - startDeciC),
             "coldToFilmMs" to Reading(millis(coldToFilmNs)),
             "skipToLockMs" to Reading(millis(skipToLockNs)),
-        ))
+        ), frameCount, seed, keyFrame, opening)
     }
 }

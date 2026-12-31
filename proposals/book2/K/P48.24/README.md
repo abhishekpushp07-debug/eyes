@@ -94,3 +94,17 @@ minimum pixel capacity. With either size eligible, use a declared key frame comm
 both sizes with a following frame. The check cannot authenticate the build or fixture
 alias, read headers or pixels, verify the packing layout or prove actual display.
 The P48.23 example uses 500 frames at 25 fps. Stills never count as printed seeks.
+
+## Export the checked visit
+
+Take the raw trace, frameCount, full signed seed, keyFrame and opening from the same
+returned Report. Compare those values and the ordered requests against the independently
+saved plan and visit before export. Two seeds differing by 2^48 can produce identical
+requests. Shifting all opening events by one nanosecond preserves every duration.
+Neither the request list nor the rounded rows can recover the missing identity.
+
+Keep the original phone metadata, build revision, fixture alias and digest, capture digest
+and independently observed opening outside the report. Check all eight opening fields,
+including absolute offsets from launch. Keep the raw integer units in the trace and
+the separate opening alongside it. Never reconstruct either from the scored rows.
+This offline comparison cannot verify the source of a supplied plan or event.
