@@ -23,6 +23,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -82,33 +83,54 @@ internal fun ChatPlayback?.shownSign(thread: ThreadId): ShownSign {
     val playback = this
     val shown =
         remember(playback, thread) {
-            val now = playback?.run { signNow(session.state.value, thread, NO_SIGN) }
-            ShownSign(word = now?.phase == SignPhase.STANDS)
+            val now = playback?.run { signNow(session.state.value, thread, UNSEEN) }
+            ShownSign(word = now?.sign?.phase == SignPhase.STANDS)
         }
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(shown, owner) {
         val frames = playback?.session?.state ?: return@LaunchedEffect
-        val signs = frames.runningFold(NO_SIGN) { last, frame -> playback.signNow(frame, thread, last) }.drop(SINGLE)
-        owner.repeatOnLifecycle(Lifecycle.State.STARTED) { shown.follow(signs) }
+        val seen = frames.runningFold(UNSEEN) { last, frame -> playback.signNow(frame, thread, last) }.drop(SINGLE)
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) { shown.follow(seen.map { it.sign }) }
     }
     return shown
 }
 
 private val NO_SIGN = SignNow(null, SignPhase.SHUT)
 
-/** While a sign stands, the last message is the player's and the sign belongs to it. Two in a row have one each. */
+/** What the last frame said, and how far the conversation went in it. Null before the first frame. */
+private data class SeenSign(
+    val sign: SignNow,
+    val upTo: Int? = null,
+)
+
+private val UNSEEN = SeenSign(NO_SIGN)
+
+/**
+ * While a sign stands, the last message is the player's and the sign belongs to it. Two in a row have one each. Her answer
+ * can come in the same frame as his message: then the sign of that message has passed before anybody saw it stand.
+ */
 private fun ChatPlayback.signNow(
     frame: SessionState,
     thread: ThreadId,
-    last: SignNow,
-): SignNow {
-    if (!owns(frame)) return NO_SIGN
+    last: SeenSign,
+): SeenSign {
+    if (!owns(frame)) return UNSEEN
+    val rows = frame.view.items(OpContext.InThread(thread))
+    val upTo = rows.lastOrNull()?.seq ?: NOTHING
     if (Watch.sign(frame, thread) != null) {
-        val rows = frame.view.items(OpContext.InThread(thread))
-        return SignNow(rows.lastOrNull { it is Item.Bubble }?.seq, SignPhase.STANDS)
+        return SeenSign(SignNow(rows.lastOrNull { it is Item.Bubble }?.seq, SignPhase.STANDS), upTo)
     }
-    val stays = last.message?.let { Watch.stays(frame, thread, it) } == true
-    return if (stays) last.copy(phase = SignPhase.PASSED) else NO_SIGN
+    val fresh =
+        last.upTo?.let { known ->
+            rows
+                .asReversed()
+                .asSequence()
+                .map(Item::seq)
+                .takeWhile { it > known }
+        }
+    val message = fresh?.firstOrNull { Watch.stays(frame, thread, it) } ?: last.sign.message
+    val stays = message != null && Watch.stays(frame, thread, message)
+    return SeenSign(if (stays) SignNow(message, SignPhase.PASSED) else NO_SIGN, upTo)
 }
 
 /** A skin or a conversation that never says who is online has no second word either. */

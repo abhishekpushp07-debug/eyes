@@ -18,6 +18,12 @@ private const val LOOKS = 120
 /** Her name and the line below it stand in the upper third. */
 private const val HEADER = 3
 
+/** The notice that lies over the page when he opens it. */
+internal const val NOTICE = "Train to Norrby"
+
+/** What he sends when she is online twice for the first time. */
+internal const val SPARE_WORDS = "Papa's in Norrby with the key in his trousers. There's a spare."
+
 /** What he is about to say when she is online twice. */
 internal const val KEY_WORDS = "The spare key is under the third pot on the jetty. The dead lemon tree."
 

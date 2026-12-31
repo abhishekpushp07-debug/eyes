@@ -54,7 +54,7 @@ internal class SignSessionTest {
     private val actions = HeaderActions("Back", {}, {}, "", "")
     private val here = mutableStateOf(HeaderState(sampleRow(1).label.copy(title = "Tove"), online = true))
 
-    /** Somebody else has her account open until op [until]. */
+    /** Somebody else has her account open until op [until]. At the end the story waits for the player's next message. */
     private fun episode(until: Int?): EpisodePack {
         val rule =
             WatchRule("desk", ContactId("ona"), TOVE, listOf(TOVE_CHAT), WatchWay.LINKED, until = until)
@@ -64,6 +64,7 @@ internal class SignSessionTest {
                 Op.Say(TOVE, Body.Text("Where?")),
                 Op.Say(ContactId("player"), Body.Text("Jetty.")),
                 Op.Say(TOVE, Body.Text("Ok.")),
+                Op.Say(ContactId("player"), Body.Text("Third stone.")),
                 Op.Lock("Done", true),
             )
         val tables = WatchTable.TABLE.run { mapOf(name to encode(WatchTable(listOf(rule)))) }
@@ -78,10 +79,18 @@ internal class SignSessionTest {
         val rows: Int,
     )
 
-    private fun moments(until: Int? = null): List<Moment> {
+    private fun moments(
+        until: Int? = null,
+        pace: Pace = Pace.NORMAL,
+        late: Boolean = false,
+    ): List<Moment> {
         val pack = episode(until)
         val found = mutableListOf<Moment>()
-        started(title, pack, Pace.NORMAL).use { time ->
+        started(title, pack, pace).use { time ->
+            if (late) {
+                time.director.intent(Intent.Play(Input.Send))
+                time.advance(FRAME_MS)
+            }
             val host = RouteHost(InstalledChat(time.director, title, pack).host, AppId("chat")) {}
             withConversation(content = {
                 StudioTheme {
@@ -91,7 +100,7 @@ internal class SignSessionTest {
                 }
             }) { view ->
                 view.settleChat()
-                time.director.intent(Intent.Play(Input.Send))
+                if (!late) time.director.intent(Intent.Play(Input.Send))
                 repeat(600) {
                     time.advance(FRAME_MS)
                     view.settleChat(1)
@@ -127,6 +136,30 @@ internal class SignSessionTest {
         val voice = all.filter { it.voice.isNotEmpty() }
         assertEquals(setOf(AGAIN), voice.map { it.voice }.toSet())
         assertTrue(voice.first().ms - answer in 1_240L - SLACK_MS..1_240L + SLACK_MS, "${voice.first().ms}")
+    }
+
+    /** At the fastest pace her answer stands there in the same frame as his message. The word comes and has its time. */
+    @Test
+    fun anAnswerInTheSameMomentDoesNotSwallowTheWord() {
+        val all = moments(pace = Pace.INSTANT)
+        assertEquals(3, all.first().rows, "his message and her answer come together")
+        val word = all.filter { it.word }
+        assertTrue(word.isNotEmpty(), "the word never comes")
+        assertTrue(word.first().ms in 240L - FRAME_MS..240L + SLACK_MS, "${word.first().ms}")
+        assertTrue(word.last().ms - word.first().ms in 4_000L - SLACK_MS..4_000L + SLACK_MS, "${word.last().ms}")
+        assertEquals(1, all.zipWithNext().count { (a, b) -> a.voice.isEmpty() && b.voice.isNotEmpty() }, "said once")
+        assertTrue(
+            moments(until = 3, pace = Pace.INSTANT).none { it.word || it.voice.isNotEmpty() },
+            "a window that shut",
+        )
+    }
+
+    /** Whoever opens the conversation when all of it is over sees nothing that is over. */
+    @Test
+    fun anOldMessageBringsNoWord() {
+        val all = moments(pace = Pace.INSTANT, late = true)
+        assertEquals(3, all.first().rows)
+        assertTrue(all.none { it.word || it.voice.isNotEmpty() })
     }
 
     @Test
