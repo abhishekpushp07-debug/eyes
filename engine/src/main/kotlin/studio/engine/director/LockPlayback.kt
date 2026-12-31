@@ -55,7 +55,8 @@ internal fun Playback.enqueueLock(
  * of somebody else on, with all that stands under it. After a restore it has its whole time again.
  */
 private fun Playback.lastWords(before: List<Emit>): Long {
-    val rows = before.filterIsInstance<Emit.ItemAdded>()
+    // A story fact is never seen: it takes no time, and it hides no message.
+    val rows = before.filterIsInstance<Emit.ItemAdded>().filterNot { it.item.silent }
     val place = rows.lastOrNull()?.context
     if (place == null || place == OpContext.InScene) return ZERO_MS
     val there = rows.takeLastWhile { it.context == place }.map { it.item }

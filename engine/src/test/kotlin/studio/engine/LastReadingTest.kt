@@ -13,6 +13,8 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.ir.SysEvent
+import studio.script.model.story.StoryEvents
 import studio.testkit.VirtualDirector
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -111,6 +113,15 @@ internal class LastReadingTest {
     fun whatHappensAfterItCountsToo() {
         val then = Op.Narrate(listOf("z".repeat(SHORT)))
         assertEquals(slowly(LONG + SHORT), stays(evening(said(LONG), then)))
+    }
+
+    /** The story notes something for itself, and it lies in another chat. Nobody sees it, and the message still needs its time. */
+    @Test
+    fun aFactThatNobodySeesHidesNoMessage() {
+        val other = title.cast.threads.map { OpContext.InThread(it.id) }.first { it != chat }
+        val fact = Op.Sys(SysEvent(StoryEvents.silent.first(), mapOf("text" to "z".repeat(LONG))))
+        assertEquals(slowly(LONG), stays(evening(said(LONG), fact)))
+        assertEquals(slowly(LONG), stays(evening(said(LONG), Op.Enter(other), fact)))
     }
 
     @Test
