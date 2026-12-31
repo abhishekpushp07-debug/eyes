@@ -58,6 +58,9 @@ public data class PanelBook(
     public val full: Boolean get() = guests.size >= cap
     public val outOfDoors: Boolean get() = lastDoor >= Invitation.DOORS
 
+    /** Without the reviewer of the store, who has a door like everybody else and is nobody's player. */
+    public val players: List<PanelGuest> get() = guests.filterNot { it.name.equals(STORE, ignoreCase = true) }
+
     /** The book with one guest more, the last in the list. Nothing when it is [full], [outOfDoors] or has the [name]. */
     public fun invite(
         name: String,
@@ -108,6 +111,9 @@ public data class PanelBook(
 
     public companion object {
         public const val CAP: Int = 30
+
+        /** The name under which `round-store.md` has the owner invite the reviewer of the store. */
+        public const val STORE: String = "store"
         private const val NONE = 0
         private const val ONE = 1
         private val json =

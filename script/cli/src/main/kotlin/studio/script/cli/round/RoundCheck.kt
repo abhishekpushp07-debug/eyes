@@ -139,25 +139,26 @@ internal class RoundCheck(
 
     /** By the number of a door and never by a name, because this list is sent around. */
     private fun doors(): RoundAnswer {
-        val guests =
-            things.book?.guests
+        val book =
+            things.book
                 ?: return RoundAnswer.NotRun(
                     RoundPart.DOORS,
                     Clears.OWNER,
                     "there is no panel book. `studioc panel invite` begins one",
                 )
         val others =
-            guests.filter { it.language !in round.people.languages }.map {
+            book.players.filter { it.language !in round.people.languages }.map {
                 "door ${it.door.number} reads ${it.language.name.lowercase()}, which is not in this round"
             }
-        val all = listOfNotNull(number(guests.size)) + others
+        val all = listOfNotNull(number(book)) + others
         return RoundAnswer.Ran(RoundPart.DOORS, all.map { RoundFinding(Clears.OWNER, it) })
     }
 
-    private fun number(invited: Int): String? =
+    private fun number(book: PanelBook): String? =
         with(round.people) {
+            val invited = book.players.size
             when {
-                invited == NOBODY -> "nobody is invited, and a build without doors opens for everybody"
+                book.guests.isEmpty() -> "nobody is invited, and a build without doors opens for everybody"
                 invited > most -> "$invited are invited, and the round is for $most"
                 invited < finishFirst -> "$invited are invited, and $finishFirst should finish the first episode"
                 else -> null
@@ -172,7 +173,6 @@ internal class RoundCheck(
         }
 
     private companion object {
-        const val NOBODY = 0
         const val UNNOTICED = "If one was exchanged, nobody would be asked. An empty list there has them all named"
     }
 }

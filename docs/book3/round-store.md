@@ -92,7 +92,8 @@ refused. So:
    > This is a private test of an unfinished story. On the first screen, type the code below and tick the first line.
    > The code can be used again and again and from anywhere. No account and no network are needed.
 
-3. The reviewer is not one of the twelve. What this door writes does not count in the round.
+3. The reviewer is not one of the twelve. What this door writes does not count in the round. `studioc round check` knows this
+   door by the name `store`, so invite nobody else under that name.
 
 ## What the store asks, and what we answer
 

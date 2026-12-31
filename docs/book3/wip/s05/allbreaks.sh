@@ -13,6 +13,8 @@ plain breaks-p60.02-p60.03-again.json "${SIM[@]:0:7}"
 [ "$1" = all ] && plain breaks-p60.02-p60.05-one.json "${SIM[@]}"
 plain breaks-p60.02-p60.05-two.json "${SIM[@]}"
 plain breaks-p60.02-p60.05-three.json "${SIM[@]}"
+plain breaks-p60.02-seed.json :sim:test --tests '*ThroughPlacesTest*' :script:cli:test --tests '*cli.round.*' --tests '*SimCommandTest*'
+plain breaks-p60.15-store.json :script:cli:test --tests '*cli.round.*'
 many breaks-p60.11.json fours :script:cli:test --tests '*cli.round.*'
 many breaks-p57.12-17.json batches :panel:test :script:cli:test --tests '*Panel*' --tests '*Trace*'
 plain breaks-p57.22-p60.14.json :script:model:test --tests '*PanelWords*' :script:cli:test --tests '*RoundLetters*' --tests '*Trace*'

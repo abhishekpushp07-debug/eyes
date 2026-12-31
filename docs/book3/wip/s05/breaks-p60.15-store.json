@@ -1,0 +1,5 @@
+[
+ ["aPlayerIsCountedAsBefore", "panel/src/main/kotlin/studio/panel/PanelBook.kt", "it.name.equals(STORE, ignoreCase = true)", "it.language == PanelLanguage.ENGLISH"],
+ ["theReviewerOfTheStoreIsNotOneOfTheTwelve", "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt", "book.players.filter { it.language", "book.guests.filter { it.language"],
+ ["beforeAnybodyElseIsInvitedTheReviewerIsNobody", "script/cli/src/main/kotlin/studio/script/cli/round/RoundCheck.kt", "book.guests.isEmpty() ->", "invited < 1 ->"]
+]
