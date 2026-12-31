@@ -1,4 +1,4 @@
-base f3df24d13, P64.12 P64.16 WIP of the second breaker; first step: apply, then the last lines of notes/hand-P64.12.md and hand-P64.16.md in it
+base f3df24d13, P64.12 P64.16 WIP of a771fc45e, the second breaker, three tests red on purpose; first step: apply, then the last lines of notes/hand-P64.12.md and hand-P64.16.md in it
 diff --git a/app/src/test/kotlin/studio/app/P64RingTest.kt b/app/src/test/kotlin/studio/app/P64RingTest.kt
 new file mode 100644
 index 000000000..ca27af5e1
