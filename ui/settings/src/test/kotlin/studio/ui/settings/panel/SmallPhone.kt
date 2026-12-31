@@ -48,11 +48,13 @@ internal class SmallPhone private constructor(
         }
 
     /** One screen further down, as a thumb does it, or false at the end of the page. */
-    fun goesOn(): Boolean {
+    fun goesOn(): Boolean = goesOn(A_THUMB)
+
+    private fun goesOn(far: Float): Boolean {
         val page = stops().firstOrNull { SemanticsActions.ScrollBy in it.config } ?: return false
-        val far = page.config[SemanticsProperties.VerticalScrollAxisRange]
-        if (far.value() >= far.maxValue()) return false
-        val moved = page.config[SemanticsActions.ScrollBy].action?.invoke(0f, A_THUMB) == true
+        val range = page.config[SemanticsProperties.VerticalScrollAxisRange]
+        if (range.value() >= range.maxValue()) return false
+        val moved = page.config[SemanticsActions.ScrollBy].action?.invoke(0f, far) == true
         settle()
         return moved
     }
@@ -75,6 +77,8 @@ internal class SmallPhone private constructor(
         val heard = mutableSetOf<String>()
         var pages = 0
         do {
+            // A thumb does not stop where only the edge of a button looks in. What is never whole is still named.
+            for (turn in 1..A_FEW) if (!isButtonCut() || !goesOn(TARGET)) break
             audit.observe(name, view, dark = true)
             heard += heard()
             save("$name-${pages++}")
@@ -83,8 +87,17 @@ internal class SmallPhone private constructor(
         return heard
     }
 
+    private fun isButtonCut(): Boolean =
+        stops().any {
+            val here = it.boundsInRoot
+            val isAtTheEdge = here.top <= 0f || here.bottom >= HIGH
+            SemanticsActions.OnClick in it.config && here.height > 0f && here.height < TARGET && isAtTheEdge
+        }
+
     companion object {
         const val HIGH = 568
+        private const val TARGET = 48f
+        private const val A_FEW = 3
         private const val WIDE = 360
         private const val LARGEST = 2f
         private const val A_THUMB = 380f

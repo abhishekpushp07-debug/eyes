@@ -136,15 +136,15 @@ public object P57Words {
                 ),
             YES_COUNTS_MORE to
                 Line(
-                    "Likhne wale ke page par paanch se kam logon ka kuch nahi dikhta. Haan na karo, tab bhi kahani wahi hai.",
-                    "लिखने वाले के पन्ने पर पाँच से कम लोगों का कुछ नहीं दिखता। हाँ न करो, तब भी कहानी वही है।",
-                    "The writer's page shows nothing about fewer than five people. Without this yes the story is the same.",
+                    "Likhne wale ke page par paanch se kam logon ka kuch nahi dikhta.",
+                    "लिखने वाले के पन्ने पर पाँच से कम लोगों का कुछ नहीं दिखता।",
+                    "The writer's page shows nothing about fewer than five people.",
                 ),
             YES_COUNTS_ALIKE to
                 Line(
-                    "Par agar group mein sabne ek hi cheez ki, toh woh dikh jaata hai.",
-                    "पर अगर ग्रुप में सबने एक ही चीज़ की, तो वह दिख जाता है।",
-                    "But if everybody in a group did the same, that can be seen.",
+                    "Par agar group mein sabne ek hi cheez ki, toh woh dikh jaata hai. Haan na karo, tab bhi kahani wahi hai.",
+                    "पर अगर ग्रुप में सबने एक ही चीज़ की, तो वह दिख जाता है। हाँ न करो, तब भी कहानी वही है।",
+                    "But if everybody in a group did the same, that can be seen. Without this yes the story is the same.",
                 ),
             CODE_NAME to Line("Tumhara code", "तुम्हारा कोड", "Your code"),
             CODE_PASTE to
