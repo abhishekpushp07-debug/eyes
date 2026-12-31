@@ -1,6 +1,24 @@
 --- a/app/build.gradle.kts
 +++ b/app/build.gradle.kts
-@@ -26,6 +26,13 @@
+@@ -10,6 +10,17 @@
+ 
+ // Audition builds are private measuring tools. The ordinary debug hub requests no permissions.
+ val hapticAudition = providers.gradleProperty("studio.hapticAudition").orNull == "true"
++
++val rehearsalSources = layout.buildDirectory.dir("generated/rehearsal/JumpLink")
++val stageJumpLink = tasks.register<Sync>("stageJumpLink") {
++    val input = layout.projectDirectory.file("src/dev/kotlin/studio/app/dev/JumpLink.kt")
++    inputs.file(input)
++    from(input)
++    into(rehearsalSources)
++}
++tasks.configureEach {
++    if (name == "preRehearsalBuild" || name == "compileRehearsalKotlin") dependsOn(stageJumpLink)
++}
+ 
+ android {
+     namespace = "studio.app"
+@@ -26,6 +37,13 @@
          sourceSets.getByName("debug").manifest.srcFile("src/audition/AndroidManifest.xml")
          buildTypes.getByName("debug").applicationIdSuffix = ".audition"
      }
@@ -10,7 +28,7 @@
 +        applicationIdSuffix = ".rehearsal"
 +        manifestPlaceholders["studioAppName"] = "Studio Rehearsal"
 +    }
-+    sourceSets.getByName("rehearsal").kotlin.directories.add("src/dev/kotlin")
++    sourceSets.getByName("rehearsal").kotlin.directories.add(rehearsalSources.get().asFile.path)
      buildTypes.forEach { variant ->
          val audition = variant.name == "debug" && hapticAudition
          variant.buildConfigField("boolean", "HAPTIC_AUDITION", audition.toString())

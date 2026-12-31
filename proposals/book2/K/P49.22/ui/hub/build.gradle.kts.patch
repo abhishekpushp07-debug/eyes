@@ -1,14 +1,27 @@
 --- a/ui/hub/build.gradle.kts
 +++ b/ui/hub/build.gradle.kts
-@@ -4,6 +4,11 @@
+@@ -2,8 +2,24 @@
+     id("studio.android.compose")
+ }
  
++val rehearsalSources = layout.buildDirectory.dir("generated/rehearsal/RehearsalStrip")
++val stageRehearsalStrip = tasks.register<Sync>("stageRehearsalStrip") {
++    val input = layout.projectDirectory.file("src/debug/kotlin/studio/ui/hub/dev/RehearsalStrip.kt")
++    inputs.file(input)
++    from(input)
++    into(rehearsalSources)
++}
++tasks.configureEach {
++    if (name == "preRehearsalBuild" || name == "compileRehearsalKotlin") dependsOn(stageRehearsalStrip)
++}
++
  android {
      namespace = "studio.ui.hub"
 +    buildTypes.create("rehearsal") {
 +        initWith(buildTypes.getByName("debug"))
 +        matchingFallbacks.add("debug")
 +    }
-+    sourceSets.getByName("rehearsal").kotlin.directories.add("src/debug/kotlin")
++    sourceSets.getByName("rehearsal").kotlin.directories.add(rehearsalSources.get().asFile.path)
  }
  
  dependencies {

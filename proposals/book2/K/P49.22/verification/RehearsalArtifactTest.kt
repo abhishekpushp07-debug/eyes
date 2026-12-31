@@ -60,6 +60,27 @@ class RehearsalArtifactTest {
         assertTrue("RehearsalScan.inspectBundle(bundle)" in checks)
     }
 
+    @Test fun hubImportsOnlyTheStripFromDebug() =
+        checkImport("ui/hub", "RehearsalStrip", "src/debug/kotlin/studio/ui/hub/dev")
+
+    @Test fun appImportsOnlyTheLinkFromDev() =
+        checkImport("app", "JumpLink", "src/dev/kotlin/studio/app/dev")
+
+    private fun checkImport(module: String, name: String, path: String) {
+        val script = work.resolve("$module/build.gradle.kts").readText()
+        val task = "stage$name"
+        val source = """sourceSets.getByName("rehearsal").kotlin.directories.add"""
+        val imports = script.lineSequence().map { it.trim() }.filter { it.startsWith(source) }
+        assertEquals(listOf("$source(rehearsalSources.get().asFile.path)"), imports.toList(), module)
+        assertTrue("""val rehearsalSources = layout.buildDirectory.dir("generated/rehearsal/$name")""" in script)
+        val sync = script.substringAfter("""tasks.register<Sync>("$task") {""").substringBefore("\n}")
+        assertTrue("""val input = layout.projectDirectory.file("$path/$name.kt")""" in sync)
+        assertEquals(listOf("from(input)"), sync.lines().map { it.trim() }.filter { it.startsWith("from(") })
+        assertTrue("inputs.file(input)" in sync && "into(rehearsalSources)" in sync)
+        val trigger = """name == "preRehearsalBuild" || name == "compileRehearsalKotlin""""
+        assertTrue("if ($trigger) dependsOn($task)" in script)
+    }
+
     @Test fun refuseBundleOnlyMarkersInBaseAndAdditionalModules() {
         fixture()
         RehearsalScan.inspect(manifest, mapping, apk)

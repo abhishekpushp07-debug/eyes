@@ -7,9 +7,18 @@ name the required originals. Use Bash, GNU patch, JDK 17+, existing Kotlin 2.5.0
 and JUnit 4.13.2 jars with supporting jars and a fresh output directory.
 The runner applies the diffs only to private copies. It compiles the hub policy
 alongside JumpLink and RehearsalStrip with explicit API and standard library only,
-then runs nineteen isolated JVM checks.
+then runs twenty-one isolated JVM checks.
 Keep P49.04, P49.05, P49.06 and P49.10 beside this pocket. The runner compiles Play.kt
 and RouteFinder.kt first so that Jump.kt has its own class output directory.
+
+The hub uses P49.10 from debug. The app uses P49.06 from its opt-in dev tree.
+Each patch stages one Kotlin file with Sync under that module's build directory
+and adds just that output to the rehearsal source set. Keep unrelated debug and
+dev files out of rehearsal, even when they share the same package. P49.10 remains
+available in ordinary debug. The dedicated policy stays in rehearsal only.
+The runner checks the two patched declarations and compiles the named files
+directly. Verify the task dependencies, clean and incremental source selection,
+and generated directories with Gradle before any integration.
 
 The proposal adds a rehearsal build type with its own suffix, name and platform
 edit icon. It disables backup and removes permission declarations. Keep the hub
