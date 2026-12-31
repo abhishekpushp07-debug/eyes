@@ -1,0 +1,450 @@
+{
+ "gradle": [
+  "--continue",
+  ":script:model:test",
+  "--tests",
+  "*AllBreaksTest*",
+  ":script:cli:test",
+  "--tests",
+  "*AllBreaksTest*"
+ ],
+ "breaks": [
+  [
+   "a1 the places of later evenings stay",
+   "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
+   "whole.places - places.gone",
+   " - places.gone",
+   ""
+  ],
+  [
+   "a2 a file behind a later pin stays",
+   "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
+   "gate.words(plainKeys = false).none { it in episodes.gone || it in pins.gone }",
+   " || it in pins.gone",
+   ""
+  ],
+  [
+   "a3 what a later pin says stays",
+   "script/cli/src/main/kotlin/studio/script/cli/ReleasedTitle.kt",
+   "if (known) pin else JsonObject(pin + BLANK.associateWith { JsonPrimitive(\"\") })",
+   "if (known) pin else JsonObject(pin + BLANK.associateWith { JsonPrimitive(\"\") })",
+   "pin"
+  ],
+  [
+   "b2 the description of a later pin stays",
+   "script/cli/src/main/kotlin/studio/script/cli/ReleasedTitle.kt",
+   "if (known) pin else JsonObject(pin + BLANK.associateWith { JsonPrimitive(\"\") })",
+   "BLANK.assoc",
+   "BLANK.take(1).assoc"
+  ],
+  [
+   "a4 old messages of a later thread stay",
+   "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
+   "it.thread.value !in later && (gone.isEmpty() || it.at <= end)",
+   "it.thread.value !in later && ",
+   ""
+  ],
+  [
+   "a5 old messages of a later day stay",
+   "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
+   "it.thread.value !in later && (gone.isEmpty() || it.at <= end)",
+   " && (gone.isEmpty() || it.at <= end)",
+   ""
+  ],
+  [
+   "a6 later pictures stay",
+   "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
+   "whole.assets.filterKeys { here.nameThe(it) }",
+   "here",
+   "anywhere"
+  ],
+  [
+   "a7 name and logline of later evenings stay in the lists",
+   "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
+   "rows.filter { it.jsonObject.number() in numbers }",
+   "number() in numbers",
+   "number() >= numbers.first()"
+  ],
+  [
+   "a8 a phone of a later evening stays",
+   "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
+   "all.devices.filter { it.id.value in held }",
+   "it.id.value in held",
+   "held.isNotEmpty()"
+  ],
+  [
+   "a9 the endings are told before the season ends",
+   "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
+   "endings != null && endings.areReached(kept.map { it.number }, gone.map { it.number })",
+   " && endings.areReached(kept.map { it.number }, gone.map { it.number })",
+   ""
+  ],
+  [
+   "a13 the endings go through the rows like any table",
+   "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
+   "phones() - setOfNotNull(ENDINGS.takeIf { endings != null })",
+   " - setOfNotNull(ENDINGS.takeIf { endings != null })",
+   ""
+  ],
+  [
+   "a10 the folders of later files stay",
+   "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
+   "unused + used.filter { folder -> files.any { it.details.folder == folder.id } }",
+   ".filter { folder -> files.any { it.details.folder == folder.id } }",
+   ""
+  ],
+  [
+   "a11 the beginnings of later threads stay",
+   "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
+   "all.earlier.filterKeys { it.value !in later }",
+   ".filterKeys { it.value !in later }",
+   ""
+  ],
+  [
+   "a12 the log of the build names later evenings",
+   "script/cli/src/main/kotlin/studio/script/cli/TitleCut.kt",
+   "listOf(leftOut(rows.cut + names))",
+   "listOf(leftOut(rows.cut + names))",
+   "(listOf(leftOut(rows.cut + names)) + gone.map { it.pack.header.name })"
+  ],
+  [
+   "b1 the days of later evenings stay",
+   "script/cli/src/main/kotlin/studio/script/cli/ReleasedTitle.kt",
+   "days.copyOf(kept.size * Int.SIZE_BYTES)",
+   ".copyOf(kept.size * Int.SIZE_BYTES)",
+   ""
+  ],
+  [
+   "b3 every evening under the key of the title",
+   "script/cli/src/main/kotlin/studio/script/cli/ReleasedTitle.kt",
+   "kept.associate { it.path to it.slot }",
+   "it.path to it.slot",
+   "it.path to SealedPack.TITLE_SLOT"
+  ],
+  [
+   "b4 a picture takes the key of the last evening",
+   "script/cli/src/main/kotlin/studio/script/cli/ReleasedTitle.kt",
+   "kept.find { episode -> ids.any(episode.words::nameThe) }",
+   "find",
+   "findLast"
+  ],
+  [
+   "b7 a pin is taken out of the row",
+   "script/cli/src/main/kotlin/studio/script/cli/ReleasedTitle.kt",
+   "JsonArray(rows)",
+   "JsonArray(rows)",
+   "JsonArray(rows.dropLast(1))"
+  ],
+  [
+   "c1 a door is closed twice in the same way",
+   "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+   "ring.wrap(place, guest.invitation.keyFor(place), fresh(SealedPack.NONCE))",
+   "fresh(SealedPack.NONCE)",
+   "ByteArray(SealedPack.NONCE)"
+  ],
+  [
+   "c2 every file begins with the same nonce",
+   "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+   [
+    "fresh(SealedPack.NONCE),\n                        manifest.id",
+    "fresh(SealedPack.NONCE)"
+   ],
+   "fresh(SealedPack.NONCE)",
+   "ByteArray(SealedPack.NONCE)"
+  ],
+  [
+   "c3 the same keys in every build",
+   "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+   "slots.values.toSet().associateWith { fresh(SealedPack.KEY_BYTES) }",
+   "{ fresh(SealedPack.KEY_BYTES) }",
+   "{ slot -> ByteArray(SealedPack.KEY_BYTES) { slot.length.toByte() } }"
+  ],
+  [
+   "c4 digests of the plain files lie beside it",
+   "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+   "SealStatement.list(payload)",
+   "payload",
+   "plain"
+  ],
+  [
+   "c5 a picture lies under its own digest",
+   "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+   "ring.place(path) to sealed",
+   "ring.place(path) to sealed",
+   "path to sealed"
+  ],
+  [
+   "c6 the index lies there in clear",
+   "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+   "ring.place(path) to sealed",
+   "to sealed",
+   "to (if (path == INDEX) bytes else sealed)"
+  ],
+  [
+   "c7 pictures lie there in clear",
+   "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+   "ring.place(path) to sealed",
+   "to sealed",
+   "to (if (path.startsWith(\"assets/\")) bytes else sealed)"
+  ],
+  [
+   "c7b pictures in clear, and the look back asleep",
+   "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+   "ring.place(path) to sealed",
+   "to sealed",
+   "to (if (path.startsWith(\"assets/\")) bytes else sealed)"
+  ],
+  [
+   "c7b pictures in clear, and the look back asleep",
+   "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+   "!released.opensAgain(build, guests.firstOrNull(), trusted)",
+   "!released.opensAgain(build, guests.firstOrNull(), trusted)",
+   "released.episodes.isEmpty()"
+  ],
+  [
+   "c8 one key for every file",
+   "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+   "slots.getValue(path)",
+   "slots.getValue(path)",
+   "slots.values.first()"
+  ],
+  [
+   "c9 a mistyped code is printed",
+   "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+   "\"Line ${index.inc()} of the doors is not `number mark code`\"",
+   "code`\"",
+   "code`: $line\""
+  ],
+  [
+   "c10 the list of doors may lie in a repository",
+   "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+   "guests(call.privateBook(doors))",
+   "privateBook",
+   "file"
+  ],
+  [
+   "c11 nobody looks whether the build opens",
+   "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+   "!released.opensAgain(build, guests.firstOrNull(), trusted)",
+   "!released.opensAgain(build, guests.firstOrNull(), trusted)",
+   "released.episodes.isEmpty()"
+  ],
+  [
+   "c12 it opens, and nobody compares",
+   "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+   "verdict is SealVerdict.Open && plain.all { (path, bytes) -> bytes.contentEquals(verdict.read(path)) }",
+   " && plain.all { (path, bytes) -> bytes.contentEquals(verdict.read(path)) }",
+   " && plain.isNotEmpty()"
+  ],
+  [
+   "c13 a draft for no reason",
+   "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+   "options[DRAFT].orEmpty().trim().takeUnless { title.pack.release }",
+   ".trim()",
+   ""
+  ],
+  [
+   "c14 the codes are printed",
+   "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+   "\"Sealed for ${guests.size} doors\"",
+   "${guests.size}",
+   "${guests.map { it.invitation.shown }}"
+  ],
+  [
+   "c15 an empty list is an open build",
+   "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+   [
+    "if (guests.isEmpty()) refuse(\"The list",
+    "guests.isEmpty()"
+   ],
+   "guests.isEmpty()",
+   "(guests.size > 99)"
+  ],
+  [
+   "c16 replies stand in an open build",
+   "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+   [
+    "if (guests.isEmpty()) refuse(\"Replies",
+    "guests.isEmpty()"
+   ],
+   "guests.isEmpty()",
+   "(guests.size > 99)"
+  ],
+  [
+   "c17 two people with one number",
+   "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+   "guests.distinctBy { it.invitation.door }.size == guests.size",
+   "guests.distinctBy { it.invitation.door }",
+   "guests"
+  ],
+  [
+   "c18 two people with one mark",
+   "script/cli/src/main/kotlin/studio/script/cli/SealCommand.kt",
+   "guests.distinctBy { it.mark }.size == guests.size",
+   "guests.distinctBy { it.mark }",
+   "guests"
+  ],
+  [
+   "k1 a picture has the same name in every build",
+   "script/model/src/main/kotlin/studio/script/model/seal/KeyRing.kt",
+   "SecretKeySpec(keys.getValue(SealedPack.TITLE_SLOT), HMAC)",
+   "keys.getValue(SealedPack.TITLE_SLOT)",
+   "ASSETS.encodeToByteArray()"
+  ],
+  [
+   "k2 all doors share a salt",
+   "script/model/src/main/kotlin/studio/script/model/seal/KeyRing.kt",
+   "\"$title/$path\"",
+   "/$path",
+   ""
+  ],
+  [
+   "k3 a ring can be carried to another door",
+   "script/model/src/main/kotlin/studio/script/model/seal/KeyRing.kt",
+   "SealedPack.seal(plain, DOOR_SLOT, key, nonce, place.title, place.path)",
+   "place.path",
+   "DOOR_SLOT"
+  ],
+  [
+   "k3 a ring can be carried to another door",
+   "script/model/src/main/kotlin/studio/script/model/seal/KeyRing.kt",
+   [
+    "?.open(key, title, place.path)",
+    "place.path"
+   ],
+   "place.path",
+   "DOOR_SLOT"
+  ],
+  [
+   "s1 a door lets a wrong code in",
+   "script/model/src/main/kotlin/studio/script/model/seal/SealStatement.kt",
+   "key.takeIf { KeyRing.open(door, it, title) != null }",
+   "!= null",
+   "!= null || it.isNotEmpty()"
+  ],
+  [
+   "s2 one number has two doors",
+   "script/model/src/main/kotlin/studio/script/model/seal/SealStatement.kt",
+   "doors.distinctBy { it.number } == doors",
+   "doors.distinctBy { it.number }",
+   "doors.toList()"
+  ],
+  [
+   "f1 the index is read again after it was checked",
+   "script/model/src/main/kotlin/studio/script/model/seal/SealedFolder.kt",
+   "if (it == INDEX) plain else unseal(it, load(ring.place(it)), ring)",
+   "it == INDEX",
+   "it.isEmpty()"
+  ],
+  [
+   "f2 the seal of another title is taken",
+   "script/model/src/main/kotlin/studio/script/model/seal/SealedFolder.kt",
+   [
+    "statement.title != title ->",
+    "statement.title != title"
+   ],
+   "statement.title != title",
+   "statement.title != title && !statement.sealed"
+  ],
+  [
+   "f4 an index that was exchanged is taken",
+   "script/model/src/main/kotlin/studio/script/model/seal/SealedFolder.kt",
+   "Hash.sha256(index).hex != statement.index",
+   "Hash.sha256(index).hex != statement.index",
+   "Hash.sha256(index).hex != statement.index && !statement.sealed"
+  ],
+  [
+   "f6 anybody may sign",
+   "script/model/src/main/kotlin/studio/script/model/seal/SealedFolder.kt",
+   "if (trusted.trusts(signed, bytes)) SealStatement.read(bytes) else null",
+   "trusted.trusts(signed, bytes)",
+   "trusted.trusts(signed, bytes) || bytes.isNotEmpty()"
+  ],
+  [
+   "i1 the number of the door is the key",
+   "script/model/src/main/kotlin/studio/script/model/seal/Invitation.kt",
+   [
+    "PBEKeySpec(signs.drop(DOOR_SIGNS)",
+    "signs.drop(DOOR_SIGNS)"
+   ],
+   "drop",
+   "take"
+  ],
+  [
+   "i2 four signs are enough",
+   "script/model/src/main/kotlin/studio/script/model/seal/Invitation.kt",
+   [
+    "PBEKeySpec(signs.drop(DOOR_SIGNS)",
+    "signs.drop(DOOR_SIGNS)"
+   ],
+   "signs.drop(DOOR_SIGNS)",
+   "signs.drop(DOOR_SIGNS).take(4)"
+  ],
+  [
+   "i3 a slip of the finger is a code",
+   "script/model/src/main/kotlin/studio/script/model/seal/Invitation.kt",
+   "signs.last() != Signs.check(signs.dropLast(CHECK_SIGNS))",
+   "signs.last() != Signs.check(signs.dropLast(CHECK_SIGNS))",
+   "signs.isEmpty()"
+  ],
+  [
+   "i4 a code is quick to guess",
+   "script/model/src/main/kotlin/studio/script/model/seal/Invitation.kt",
+   [
+    "place.salt(), ROUNDS, KEY_BITS",
+    "ROUNDS"
+   ],
+   "ROUNDS",
+   "(ROUNDS / 1000)"
+  ],
+  [
+   "w1 a row that names both evenings goes",
+   "script/cli/src/main/kotlin/studio/script/cli/PackWords.kt",
+   "if (kept || words.any { it in names.gone }) !kept else null",
+   "kept || ",
+   ""
+  ]
+ ],
+ "runs": [
+  {
+   "module": "script/model",
+   "package": "studio.script.model.seal",
+   "tests": [
+    "InvitationTest",
+    "SealedFolderTest",
+    "SealedPackTest"
+   ],
+   "out": "/tmp/claude-0/s/753726025903/scratchpad/s05-x/p57.06-model.txt",
+   "breaks": [
+    "k1 a picture has the same name in every build",
+    "k2 all doors share a salt",
+    "k3 a ring can be carried to another door",
+    "s1 a door lets a wrong code in",
+    "s2 one number has two doors",
+    "f1 the index is read again after it was checked",
+    "f2 the seal of another title is taken",
+    "f4 an index that was exchanged is taken",
+    "f6 anybody may sign",
+    "i1 the number of the door is the key",
+    "i2 four signs are enough",
+    "i3 a slip of the finger is a code",
+    "i4 a code is quick to guess"
+   ]
+  },
+  {
+   "module": "script/cli",
+   "package": "studio.script.cli",
+   "tests": [
+    "ReleasedTitleTest",
+    "SealCommandTest",
+    "ReleasedEndingsTest",
+    "ClearTextTest",
+    "SealedRepliesTest",
+    "studio.script.cli.round.LaterPhotoTest",
+    "studio.script.cli.round.LaterPaperTest"
+   ],
+   "out": "/tmp/claude-0/s/753726025903/scratchpad/s05-x/p57.06-cli.txt",
+   "breaks": null
+  }
+ ]
+}

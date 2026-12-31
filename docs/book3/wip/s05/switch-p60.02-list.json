@@ -1,0 +1,311 @@
+{
+ "module": "sim",
+ "package": "studio.sim",
+ "tests": [
+  "ThroughEpisodeTest",
+  "ThroughSeasonsTest"
+ ],
+ "gradle": [
+  ":sim:test",
+  "--tests",
+  "*AllBreaksTest*"
+ ],
+ "breaks": [
+  [
+   "n1 the report names another seed",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   "ThroughEpisode(title.manifest.id.value, request.runs, request.seed, result.through(episodes), open)",
+   "request.seed,",
+   "request.seed.inc(),"
+  ],
+  [
+   "n1b the report names other runs",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   "ThroughEpisode(title.manifest.id.value, request.runs, request.seed, result.through(episodes), open)",
+   "request.runs,",
+   "request.runs.inc(),"
+  ],
+  [
+   "n4 stuck later counts in every evening before",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   "report.failures.filter { it.episode == index.inc() }",
+   "==",
+   ">="
+  ],
+  [
+   "n5 robots look at each other",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   "playtest.run(request.runs, request.seed, mix = PolicyMix.alone())",
+   "alone()",
+   "standard()"
+  ],
+  [
+   "n12 episode 99 is the whole title",
+   "sim/src/main/kotlin/studio/sim/SimStudio.kt",
+   "end !in FIRST..inputs.episodes.size",
+   "!in FIRST..inputs.episodes.size",
+   "< FIRST"
+  ],
+  [
+   "n13 one evening too many",
+   "sim/src/main/kotlin/studio/sim/SimStudio.kt",
+   "written.take(end).map { it ?: return null }",
+   "take(end)",
+   "take(end.inc())"
+  ],
+  [
+   "02.16 the last evening is not played",
+   "sim/src/main/kotlin/studio/sim/SimStudio.kt",
+   "written.take(end).map { it ?: return null }",
+   "take(end)",
+   "take(end.dec().coerceAtLeast(FIRST))"
+  ],
+  [
+   "n7 the line beside it",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   "diagnosis?.location?.source?.line",
+   "source?.line",
+   "source?.line?.inc()"
+  ],
+  [
+   "n9 the stuck ones were never there",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   "report.stops[index].values.sum()",
+   "report.stops[index].values.sum()",
+   "(report.stops[index][Stop.ENDED] ?: NONE)"
+  ],
+  [
+   "n17 everybody comes out",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   "entered - stuck.size",
+   "entered - stuck.size",
+   "entered + NONE"
+  ],
+  [
+   "n15 unfair questions are not told",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   "FairMedia(title, episodes).unfair(request.runs, request.seed)",
+   "FairMedia(title, episodes).unfair(request.runs, request.seed)",
+   "FairMedia(title, episodes).unfair(request.runs, request.seed).take(NONE)"
+  ],
+  [
+   "n19 every season is the first",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   "\"${header.season}.e${header.episode}\"",
+   "${header.season}",
+   "s1"
+  ],
+  [
+   "02.1 dead only",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   "dead + rare",
+   "dead + rare",
+   "dead + dead"
+  ],
+  [
+   "02.1b rare only",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   "dead + rare",
+   "dead + rare",
+   "rare + rare"
+  ],
+  [
+   "02.2 endless called nothing left",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   "\"it never comes to an end\"",
+   "\"it never comes to an end\"",
+   "\"there is nothing left to do\""
+  ],
+  [
+   "02.3 engine fault called nothing left",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   "\"the engine gave up\"",
+   "\"the engine gave up\"",
+   "\"there is nothing left to do\""
+  ],
+  [
+   "02.4 first line of a passage",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   [
+    ".flatMap { it.lines }",
+    "it.lines"
+   ],
+   "it.lines",
+   "listOf(it.lines.first)"
+  ],
+  [
+   "02.5 later seasons by the first",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   "\"${season.id}.e${it.number}\"",
+   "${season.id}",
+   "s1"
+  ],
+  [
+   "02.6 torn not in seasons",
+   "sim/src/main/kotlin/studio/sim/SimStudio.kt",
+   [
+    "RobotRound(inputs.title, episodes, playtest).play(request, closed, torn(request.seed)) }",
+    "RobotRound(inputs.title, episodes, playtest).play(request, closed, torn(request.seed))"
+   ],
+   ", torn(request.seed)",
+   ""
+  ],
+  [
+   "02.7 torn not in round",
+   "sim/src/main/kotlin/studio/sim/SimStudio.kt",
+   [
+    "RobotRound(inputs.title, episodes, playtest).play(request, closed, torn(request.seed)),",
+    "RobotRound(inputs.title, episodes, playtest).play(request, closed, torn(request.seed))"
+   ],
+   ", torn(request.seed)",
+   ""
+  ],
+  [
+   "02.8 rules of the engine lost",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   "result.failures.copy(rules = result.failures.rules + torn)",
+   "result.failures.copy(",
+   "SimulationFailures("
+  ],
+  [
+   "n3 torn is not told",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   "result.failures.copy(rules = result.failures.rules + torn)",
+   " + torn",
+   ""
+  ],
+  [
+   "02.9 a changed evening is skipped",
+   "sim/src/main/kotlin/studio/sim/SimStudio.kt",
+   "written.take(end).map { it ?: return null }",
+   ".map { it ?: return null }",
+   ".filterNotNull()"
+  ],
+  [
+   "02.10 endings of the title not looked at",
+   "sim/src/main/kotlin/studio/sim/SimStudio.kt",
+   "Playtest(inputs.title, selected, EndingRules.from(rules.endings), rules.season)",
+   "EndingRules.from(rules.endings)",
+   "emptyList()"
+  ],
+  [
+   "02.11 season rules not looked at",
+   "sim/src/main/kotlin/studio/sim/SimStudio.kt",
+   "Playtest(inputs.title, selected, EndingRules.from(rules.endings), rules.season)",
+   ", rules.season)",
+   ")"
+  ],
+  [
+   "02.12 closed by its number only",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   [
+    "own.filter { \"$name:$it\" in closed }",
+    "\"$name:$it\" in closed"
+   ],
+   "\"$name:$it\" in closed",
+   "closed.any { place -> place.endsWith(\":$it\") }"
+  ],
+  [
+   "n6 what is shut is told all the same",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   [
+    "(episode.unseen - shut.toSet())",
+    "episode.unseen - shut.toSet()"
+   ],
+   "episode.unseen - shut.toSet()",
+   "episode.unseen"
+  ],
+  [
+   "n6b shut, and somebody came: not told",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   [
+    "(shut - episode.unseen.toSet())",
+    "shut - episode.unseen.toSet()"
+   ],
+   "shut - episode.unseen.toSet()",
+   "shut - shut.toSet()"
+  ],
+  [
+   "n6c a closed place that is no line: not told",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   [
+    "(closed - lines.toSet())",
+    "closed - lines.toSet()"
+   ],
+   "closed - lines.toSet()",
+   "closed - closed"
+  ],
+  [
+   "02.13 unseen of the first evening",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   "content[index]",
+   "index",
+   "index.coerceAtMost(NONE)"
+  ],
+  [
+   "02.14 answers of the first evening",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   "episodes[index].coverage.options",
+   "index",
+   "index.coerceAtMost(NONE)"
+  ],
+  [
+   "02.15 asked in the first evening",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   "report.ops[index][pc]",
+   "[index]",
+   "[index.coerceAtMost(NONE)]"
+  ],
+  [
+   "n2 what nobody was asked is an open answer",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   "report.ops[index][pc]",
+   "report.ops[index][pc]",
+   "(report.ops[index][pc] || pc >= NONE)"
+  ],
+  [
+   "n8 no closed place is ever looked at",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   "later.drop(episodes.size)",
+   "later.drop(episodes.size)",
+   "later"
+  ],
+  [
+   "n14 answers from zero",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   [
+    "it.option.inc()",
+    "it.option.inc()"
+   ],
+   "it.option.inc()",
+   "it.option"
+  ],
+  [
+   "n10 a line of a book is a line of the script",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   [
+    "                .filter { it.file == episode.script }\n                .flatMap",
+    "it.file == episode.script"
+   ],
+   "== episode.script",
+   "!= \"\""
+  ],
+  [
+   "n11 the envelope at its own line",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   [
+    "?.find { it.file == script }",
+    "it.file == script"
+   ],
+   "== script",
+   "!= \"\""
+  ],
+  [
+   "n20 an ungiven answer is not told",
+   "sim/src/main/kotlin/studio/sim/ThroughEpisode.kt",
+   "episode.unanswered",
+   "episode.unanswered",
+   "episode.unanswered.drop(9)"
+  ]
+ ]
+}
