@@ -55,7 +55,8 @@ internal object PhoneLooks {
             val message =
                 "The phone '${device.id}' has the same lock screen as '$first', so the player cannot see whose phone " +
                     "he holds. Give it a 'wallpaper' of its own under [phone.profile]"
-            Problem(ProblemCode.STORY_PHONE_UNSURE, Severity.WARNING, message, file.at("phone[$index]"))
+            // Not STORY_PHONE_UNSURE: that one asks the writer whose phone it is, and until it is answered no season moves in.
+            Problem(ProblemCode.BIND_PHONE_INVALID, Severity.WARNING, message, file.at("phone[$index]"))
                 .takeIf { first != device.id }
         }
     }

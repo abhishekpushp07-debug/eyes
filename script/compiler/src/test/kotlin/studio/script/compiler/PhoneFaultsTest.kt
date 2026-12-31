@@ -157,7 +157,7 @@ internal class PhoneFaultsTest {
             return Emitter
                 .prepare(rig.source(PhoneRig.HOUR, phones), CompileOptions())
                 .compilation.problems
-                .filter { it.ref?.file == "book/phones.toml" && it.code != ProblemCode.STORY_PHONE_UNSURE }
+                .filter { it.ref?.file == "book/phones.toml" && !it.isAlike }
                 .map { it.ref?.line to it.message }
         }
         assertEquals(emptyList(), told("case = \"#B8683C\"\ntokens = { accent = \"#8FD3FF\" }"))
@@ -196,9 +196,9 @@ internal class PhoneFaultsTest {
             kit: String,
         ) = rig
             .problems(PhoneRig.HOUR, phone("ash", ash) + phone("kit", kit))
-            .filter { it.code == ProblemCode.STORY_PHONE_UNSURE }
+            .filter { it.isAlike }
         val plain = alike("", "carrier = 'Net'").single()
-        assertEquals(Severity.WARNING, plain.severity)
+        assertEquals(ProblemCode.BIND_PHONE_INVALID to Severity.WARNING, plain.code to plain.severity)
         assertEquals("book/phones.toml" to 6, plain.ref?.file to plain.ref?.line)
         assertContains(plain.message, "'kit' has the same lock screen as 'ash'")
         assertContains(plain.message, "'wallpaper' of its own under [phone.profile]")
@@ -216,11 +216,13 @@ internal class PhoneFaultsTest {
         look: String,
     ) = "[[phone]]\nid = '$id'\nowner = '$id'\n[phone.profile]\n$look\n"
 
+    private val Problem.isAlike get() = "same lock screen" in message
+
     /** But for phones that look alike, which have a test of their own. */
     private fun faults(phones: String): List<Pair<ProblemCode, Int?>> =
         rig
             .problems(PhoneRig.HOUR, phones)
-            .filter { it.ref?.file == "book/phones.toml" && it.code != ProblemCode.STORY_PHONE_UNSURE }
+            .filter { it.ref?.file == "book/phones.toml" && !it.isAlike }
             .map { it.code to it.ref?.line }
 
     private fun assertClock(

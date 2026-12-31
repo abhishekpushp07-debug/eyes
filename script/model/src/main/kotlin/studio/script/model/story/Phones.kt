@@ -76,7 +76,7 @@ public data class Device(
     val guests: List<ContactId> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER)
     @Serializable(with = FrozenListSerializer::class)
-    val folders: List<String> = emptyList(),
+    @Words(false) val folders: List<String> = emptyList(),
 )
 
 /** A keypad phone has no apps beside messages, calls and contacts, and its reader walks with keys. */

@@ -76,7 +76,9 @@ internal class StoryFormsTest {
             mapOf(
                 CLOCK to "Expected a time of day, as in \"23.49\"",
                 ASSET to name,
-                PHONE to name,
+                // One word, for the id of a conversation begins with its phone, up to the first hyphen.
+                PHONE to "'Red Phone' cannot be the id of a phone. Write one word of small letters from a to z and " +
+                    "digits, like 'asha'.",
                 MADE to "Expected a moment, as in \"28 Feb 2028, 23.49\"",
                 FLAGS to "Expected flags, as in \"LEFT\", \"-LEFT\" for not, or \"LEFT+KEPT\" for both",
             )

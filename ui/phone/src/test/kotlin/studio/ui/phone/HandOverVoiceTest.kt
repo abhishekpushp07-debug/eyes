@@ -94,7 +94,13 @@ internal class HandOverVoiceTest {
             episodes,
             { frame, past, _ ->
                 val phone = Phones.inHand(frame)?.phone
-                val held = PhonesTable.TABLE.of(title)?.devices?.single { it.id == phone }?.look(title)?.title
+                val held =
+                    PhonesTable.TABLE
+                        .of(title)
+                        ?.devices
+                        ?.single { it.id == phone }
+                        ?.look(title)
+                        ?.title
                 words.phoneName(title, checkNotNull(held), frame, past)
             },
             known,
@@ -180,7 +186,12 @@ internal class HandOverVoiceTest {
     private fun ThreePhones.his() = title.with(devices.map { it.copy(owner = ContactId("player")) })
 
     private fun VirtualDirector<TitleSession, SessionState>.unlock() {
-        director.intent(Intent.Unlock(director.state.value.director.notices.lastOrNull()))
+        director.intent(
+            Intent.Unlock(
+                director.state.value.director.notices
+                    .lastOrNull(),
+            ),
+        )
         advance(1)
     }
 
