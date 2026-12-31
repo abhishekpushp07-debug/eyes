@@ -5,6 +5,7 @@ import studio.kernel.FlagExpr
 import studio.kernel.FlagId
 import studio.kernel.PhoneId
 import studio.kernel.SourceRef
+import studio.script.compiler.check.ways
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.resolve.Turn
 import studio.script.model.ir.ChoiceResult
@@ -63,11 +64,13 @@ internal class PhoneStory(
         val pc: Int,
         val def: InteractionDef,
     ) {
-        /** What each right answer makes the player open. */
-        val needs: List<Set<Target>> =
+        /** What each right answer makes the player open: one of these ways, with all its things. */
+        val needs: List<List<Set<Target>>> =
             def.options
                 .filter { it.result == ChoiceResult.RIGHT }
-                .map { option -> option.targets.flatMap { it.things() }.toSet() }
+                .map { option ->
+                    option.targets.flatMap { it.ways() }.map { way -> way.flatMap { it.things() }.toSet() }
+                }
     }
 
     // All roads into a line carry the same phone, or the compiler refuses the hand-over. So one walk is enough.

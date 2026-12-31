@@ -5,7 +5,6 @@ import studio.script.compiler.bind.story.DAY_BEFORE
 import studio.script.compiler.bind.story.ExamTitle
 import studio.script.compiler.bind.story.ExamTitle.Refusal
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 @Suppress("MagicNumber") // Lines of the script.
 class LockCheckTest {
@@ -199,6 +198,10 @@ class LockCheckTest {
             pad("marks = [1, 1, 1, 7]").bind("text(\"1407\")", "text(\"1171\")"),
             "the marks leave 4 codes, one try is one too many, mark fewer keys",
         )
+        assertRefused(
+            good.bind("minutes = 16", "minutes = 17"),
+            "minutes = 4 allows 5 tries in 17 minutes, 4 at most, write 5",
+        )
         val endless = good.bind("minutes = 4", "minutes = 1").bind("minutes = 16\n", "")
         ExamTitle.assertGood(endless.bind("onTimeout = true", ""))
     }
@@ -260,70 +263,19 @@ class LockCheckTest {
             title.bind("album = \"trips\"\n", "album = \"trips\"\nat = 'message(mine-nell, 11.01, \"It was\")'\n"),
             "clue 1 is not read on every road before the question $question",
         )
-    }
-
-    @Test
-    fun `no answer lies behind a lock that opens later`() {
-        val question = "? FIND · Who drove?"
-        val asked = "$question\n- [ok] Nobody => So be it.\n- [x] Leave it => So be it.\n"
-        val early = good.script("? UNLOCK", "$asked? UNLOCK").bind("[[doc]]", "$DRIVER[[doc]]")
-        val text = "glass hides the answer and opens only at e1.story line 12, ask this after it"
-        assertRefused(early, text, question)
-        assertRefused(early.bind(DOOR, "before = { folder = \"garage\" }"), text, question)
-        ExamTitle.assertGood(early.bind(DOOR, "before = { album = \"trips\" }"))
-        // On a card he presses the answer and gets on. The writer hears of it, and nothing is refused.
-        val card = early.script(question, "? Who drove?").bind("at = \"FIND · Who", "at = \"Who")
-        ExamTitle.assertGood(card)
-        assertTrue(card.compile().problems.any { it.message == "[[lock]] $text" })
-    }
-
-    /** He may leave the folder shut. Then the next question must not want what lies in it, or he stands there for good. */
-    @Test
-    fun `no answer lies behind a lock that can have stayed shut`() {
-        val stuck = "garage can have stayed shut here, and without it nobody gets on: ask this only where it was opened"
-        val question = "? FIND · What stands in front of the gate?"
-        val sent = "$PLATE\n$CARS".replace("11.00, \"Thank\"", "10.00, \"The plate\"")
-        val title =
-            ExamTitle(script = LEFT_SHUT, bind = SECOND + WANTS + sent)
-                .bind("opens the garage\"\n[[choice.option]]", "opens the garage\"\ndeadline = 60\n[[choice.option]]")
-        assertRefused(title, stuck, question)
-        val asked = LEFT_SHUT.substring(LEFT_SHUT.indexOf(question), LEFT_SHUT.indexOf("! 11:05"))
-        ExamTitle.assertGood(title.script(asked, "% IF OPEN | It is open\n$asked% END\n"))
-        // Whoever has to open it before the story goes on has opened it here.
-        val opened = title.bind("deadline = 60\n", "resolve = \"retry\"\n")
-        ExamTitle.assertGood(opened.bind("at = \"Never\"\nonTimeout = true\n", "at = \"Never\"\n"))
-        // One answer is enough here, and the wrong one lies in no folder.
-        val once = title.bind("What stands\"\nresolve = \"retry\"", "What stands\"\nresolve = \"commit\"")
-        ExamTitle.assertGood(once.bind("at = \"The van\"\ntargets = ['line(cars, 1)']", "at = \"The van\""))
-        // Behind a wrong answer the story goes on, but here it lies in the same folder.
-        assertRefused(once, stuck, question)
+        // To read it he looks at one picture more: a conversation, a paper and this.
+        assertEquals(
+            Refusal("[[exam]]", "[[exam]] minutes = 11, but the right answers alone need 6, give 12 or more"),
+            title.bind(" 16", " 11").refusal(),
+        )
     }
 
     private companion object {
-        const val LEFT_SHUT = """
-= EP 1 | The List | 9 May 2031 | A folder with a lock.
-@ Nell
-10:00 Nell: The plate of the car opens it. [photo]
-? UNLOCK · What opens the garage?
-- [ok] The plate => It opens. {OPEN}
-- [x] Never mind => Not now.
-? FIND · What stands in front of the gate?
-- [ok] The car => Nobody has moved it.
-- [x] The van => Look again.
-! 11:05 · Chats · One new message.
-"""
-        const val CARS = "id = \"cars\"\ntemplate = \"typed\"\npages = [\"One line\"]\n"
-        const val WANTS =
-            "[[choice]]\nat = \"FIND · What stands\"\nresolve = \"retry\"\n[[choice.option]]\nat = \"The car\"\n" +
-                "targets = ['file(cars)']\n[[choice.option]]\nat = \"The van\"\ntargets = ['line(cars, 1)']\n"
         const val ONE_CLUE = "has 1 of 2 clues, name what tells the player the code, marks count as one"
         const val ROW = "[[lock]]"
         const val DOOR = "before = { phone = \"found\" }"
         const val CLUE = "'message(mine-nell, 10.00, \"She moved\")'"
         const val MORE = "$CLUE, 'message(mine-nell, 10.01, \"The bag\")'"
-        const val DRIVER =
-            "[[choice]]\nat = \"FIND · Who drove\"\n[[choice.option]]\nat = \"Nobody\"\ntargets = ['file(cars)']\n" +
-                "[[choice.option]]\nat = \"Leave\"\nonTimeout = true\n"
         const val SECOND =
             "[[lock]]\nid = \"garage\"\npad = { kind = \"digits\", length = 4, marks = [1, 2, 3] }\nminutes = 4\n" +
                 "before = { folder = \"garage\" }\nat = \"UNLOCK · What opens the garage\"\n" +

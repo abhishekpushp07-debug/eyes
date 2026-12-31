@@ -6,6 +6,7 @@ import studio.script.compiler.bind.story.errors
 import kotlin.test.assertEquals
 
 /** Scripts on which nobody stands still, though something lies behind a lock that he may leave shut. */
+@Suppress("MagicNumber")
 class RightLockTest {
     private fun assertRight(title: ExamTitle) = assertEquals(emptyList(), title.compile().errors.map { it.message })
 
@@ -95,6 +96,48 @@ class RightLockTest {
         assertRight(title.copy(bind = title.bind + bound))
     }
 
+    /** She sends it when all is over. The lock is still what hides it now, and the writer reads which line to move. */
+    @Test
+    fun `a picture that comes after the question opens nothing`() {
+        val title =
+            album()
+                .script(
+                    ASKED_LINES,
+                    "",
+                ).script("? UNLOCK", "$ASKED_LINES? UNLOCK")
+                .script("! 11:05", "$SENT! 11:05")
+        val told = "trips hides the answer and opens only at e1.story line 8, ask this after it"
+        assertEquals(listOf("[[lock]] $told"), title.compile().errors.map { it.message })
+    }
+
+    /**
+     * Whoever comes here has opened the garage. The studio cannot follow so many flags, so it refuses nothing. It says that
+     * it has not looked, for silence would read like a yes.
+     */
+    @Test
+    fun `a question that hangs on more flags than the studio follows is not refused`() {
+        val flags = (FIRST..MANY).map { "F$it" }
+        val asked = flags.joinToString("") { "? Is it $it?\n- [ok] Yes => So be it. {$it}\n- [ok] No => So be it.\n" }
+        val must =
+            tool()
+                .bind(
+                    "deadline = 60\n",
+                    "resolve = \"retry\"\n",
+                ).bind("at = \"Never\"\nonTimeout = true\n", "at = \"Never\"\n")
+        val on = "% IF ${flags.joinToString("+")} | He said yes each time\n"
+        val apart = must.script("? UNLOCK", "$asked$on? UNLOCK").script(QUESTION, "% END\n$on$QUESTION")
+        val title = apart.script("! 11:05", "% END\n! 11:05")
+        assertRight(title)
+        val many = "Not checked: this question hangs on 14 flags, more than the studio can follow"
+        val told =
+            title
+                .compile()
+                .problems
+                .map { it.message }
+                .filter { it.startsWith("[[lock]]") }
+        assertEquals(listOf("[[lock]] $many. Is garage always open by then?"), told)
+    }
+
     private fun tool() = ExamTitle(script = SCRIPT, bind = lock("folder", "garage") + ASKED + PAPERS)
 
     private fun album() =
@@ -107,6 +150,8 @@ class RightLockTest {
         )
 
     private companion object {
+        const val FIRST = 1
+        const val MANY = 14
         const val QUESTION = "? FIND · What stands in front of the gate?"
         const val CAR = "'file(cars)'"
         const val OPEN = "'message(mine-nell, 10.00, \"The plate\")'"

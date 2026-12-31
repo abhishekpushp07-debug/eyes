@@ -56,7 +56,6 @@ class ExamCheckTest {
     /** The way through needs one conversation and one paper: three minutes and two. */
     @Test
     fun `whoever knows the way still has the time for as many detours`() {
-        fun lasting(minutes: Int) = good.bind(" 16", " $minutes").bind("minutes = 4", "minutes = $minutes")
         ExamTitle.assertGood(lasting(10))
         assertRefused(lasting(9), ROW, "$ROW minutes = 9, but the right answers alone need 5, give 10 or more")
         val again = "11:01 ME: It was not hers.\n# PHONE: Desk\n@ Kit and Nell\n11:02 Nell: Bye.\n"
@@ -64,13 +63,50 @@ class ExamCheckTest {
         assertRefused(twice, ROW, "$ROW minutes = 9, but the right answers alone need 5, give 10 or more")
     }
 
+    /** He comes back to the phone and finds a full purse. The visit that wants more decides, whichever comes first. */
+    @Test
+    fun `the visit that wants the most has to fit into the purse`() {
+        val glance = "# PHONE: Desk\n@ Kit and Nell\n10:01 Nell: Not now.\n# PHONE: Ash\n@ Nell\n"
+        val twice = lasting(9).script("10:01 Nell: The bag", "${glance}10:01 Nell: The bag")
+        assertRefused(twice, ROW, "$ROW minutes = 9, but the right answers alone need 5, give 10 or more")
+    }
+
+    /** Two answers are right, and nobody knows which one he looks for. So the dearer one is counted. */
+    @Test
+    fun `of two right answers the dearer one has to fit`() {
+        val cheap = "[[choice.option]]\nat = \"The list\"\ntargets = ['file(cars)']\n"
+        val two =
+            good
+                .script("- [ok] Nell does", "- [ok] The list does => It says so.\n- [ok] Nell does")
+                .bind("[[choice.option]]\nat = \"Nell\"", "$cheap[[choice.option]]\nat = \"Nell\"")
+        ExamTitle.assertGood(lasting(10, two))
+        assertRefused(lasting(9, two), ROW, "$ROW minutes = 9, but the right answers alone need 5, give 10 or more")
+    }
+
+    /** The conversation gives the answer, and so does the paper that he needs anyway. Whoever has one of them has answered. */
+    @Test
+    fun `an answer that one of two things gives costs one of them`() {
+        fun asks(target: String) = good.bind("[$SAID]", "[$target]")
+        for (either in listOf("$SAID, 'file(cars)'", "'set(1 of ${SAID.trim('\'')}, file(cars))'")) {
+            ExamTitle.assertGood(lasting(4, asks(either)))
+            val text = "$ROW minutes = 3, but the right answers alone need 2, give 4 or more"
+            assertRefused(lasting(3, asks(either)), ROW, text)
+        }
+        val both = asks("'set(${SAID.trim('\'')}, file(cars))'")
+        assertRefused(lasting(9, both), ROW, "$ROW minutes = 9, but the right answers alone need 5, give 10 or more")
+    }
+
+    private fun lasting(
+        minutes: Int,
+        title: ExamTitle = good,
+    ) = title.bind(" 16", " $minutes").bind("minutes = 4", "minutes = $minutes")
+
     @Test
     fun `a paper that two answers need is paid once`() {
         val twice = good.bind("['message(found-both, 10.02, \"Where\")']", "['file(cars)']")
 
-        fun lasting(minutes: Int) = twice.bind(" 16", " $minutes").bind("minutes = 4", "minutes = $minutes")
-        ExamTitle.assertGood(lasting(4))
-        assertRefused(lasting(3), ROW, "$ROW minutes = 3, but the right answers alone need 2, give 4 or more")
+        ExamTitle.assertGood(lasting(4, twice))
+        assertRefused(lasting(3, twice), ROW, "$ROW minutes = 3, but the right answers alone need 2, give 4 or more")
     }
 
     @Test
@@ -118,6 +154,9 @@ class ExamCheckTest {
             "$ROW nobody can write on phone found while it is examined, hand it back before this message",
         )
         ExamTitle.assertGood(good.script("? What stands", "02 May 2031 ME: Hello?\n? What stands"))
+        // Its owner has set it for this minute. It goes by itself, and nobody touches the glass.
+        val set = "[[later]]\nat = 'message(found-both, \"Hello\")'\nset = \"09:00\"\n[[doc]]"
+        ExamTitle.assertGood(good.script("? What stands", "$line\n? What stands").bind("[[doc]]", set))
     }
 
     /**
@@ -146,6 +185,7 @@ class ExamCheckTest {
     private companion object {
         const val ROW = "[[exam]]"
         const val WHO = "at = \"Who asks\""
+        const val SAID = "'message(found-both, 10.02, \"Where\")'"
         const val LEAVE = "at = \"Leave\""
         const val SLEEP = "? Does Nell sleep?\n- [ok] Yes => Good.\n- [x] Say nothing => Good.\n"
         const val SLEEPLESS = "[[choice]]\nat = \"Does\"\n[[choice.option]]\nat = \"Say nothing\"\nonTimeout = true\n"

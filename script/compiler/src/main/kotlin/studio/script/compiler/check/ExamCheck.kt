@@ -98,7 +98,7 @@ private class ExamRows(
         exam: Exam,
         minutes: Int,
     ): String? {
-        val needed = story.held(exam.phone).maxOf { hand -> needs(hand).sumOf { exam.price(it) } }
+        val needed = story.held(exam.phone).maxOf { hand -> exam.price(needs(hand)) }
         if (needed * ROOM <= minutes) return null
         return "minutes = $minutes, but the right answers alone need $needed, give ${needed * ROOM} or more"
     }
@@ -108,12 +108,18 @@ private class ExamRows(
         val exam = story.exams.first { it.phone == hand.phone }
         val answers =
             story.questions.filter { here(it.pc) }.flatMap { asked ->
-                asked.needs.maxByOrNull { way -> way.sumOf { exam.price(it) } }.orEmpty()
+                asked.needs
+                    .mapNotNull { ways ->
+                        ways.minByOrNull { exam.price(it) }
+                    }.maxByOrNull { exam.price(it) }
+                    .orEmpty()
             }
         val clues = story.locks.filter { here(it.ask) }.flatMap { it.clues }
         val start = showings.line(story, hand.since)
         return (answers + clues.filterNot { showings.surely(it, start) }.flatMap { it.things() }).toSet()
     }
+
+    private fun Exam.price(things: Set<Target>): Int = things.sumOf { price(it) }
 
     private fun Exam.price(thing: Target): Int =
         when (thing) {

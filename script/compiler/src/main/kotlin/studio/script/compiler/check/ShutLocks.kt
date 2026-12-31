@@ -2,11 +2,11 @@ package studio.script.compiler.check
 
 import studio.kernel.Problem
 import studio.kernel.ProblemCode.BIND_TABLE_INVALID
+import studio.kernel.ProblemCode.STORY_ANSWER_UNCHECKED
 import studio.kernel.Severity
 import studio.script.compiler.bind.story.PhoneStory
 import studio.script.compiler.bind.story.PhoneStory.Question
 import studio.script.compiler.bind.story.Showings
-import studio.script.compiler.bind.story.isBefore
 import studio.script.compiler.bind.story.things
 import studio.script.compiler.lower.player
 import studio.script.model.ir.ChoiceResult
@@ -55,7 +55,7 @@ internal class ShutLocks(
         )
     }
 
-    private fun Kept.comesAfter(asked: Question) = elsewhere.isEmpty() && locks.all { it.ask > asked.pc }
+    private fun Kept.comesAfter(asked: Question) = locks.all { it.ask > asked.pc }
 
     /**
      * On some road every way to an answer is shut. All ways are asked about at once: each may be open while only the lock of
@@ -64,13 +64,11 @@ internal class ShutLocks(
     private fun shut(asked: Question): Problem? {
         if (!asked.isFound() || asked.endsItself()) return null
         val ways = asked.ways { it.result == ChoiceResult.RIGHT || asked.def.resolve != Resolution.RETRY }
-        if (ways.isEmpty() || ways.any { it.isEmpty() }) return null
+        if (ways.isEmpty()) return null
         val kept = ways.flatten().distinct()
         val things = kept.associateWith { Thing("", it.locks.flatMap(::opened).toSet() + it.elsewhere) }
         val here = Spot(episode, asked.pc)
-        val found = roads.find(here, ways.map { way -> way.map(things::getValue) })
-        // With too many flags the road may not be there at all, and this rule refuses the chapter.
-        val open = found?.takeIf { it.tooMany == null } ?: return null
+        val open = roads.find(here, ways.map { way -> way.map(things::getValue) }) ?: return null
         val on =
             open.roads
                 .filter(String::isNotEmpty)
@@ -80,6 +78,12 @@ internal class ShutLocks(
         val left = things.filterValues { roads.find(here, listOf(listOf(it))) != null }.keys
         val locks = left.flatMap { it.locks }.distinct().sortedBy { it.ask }
         val names = locks.joinToString { it.id }
+        // The road may not be there at all, so nothing is refused. But he hears that nobody has looked.
+        if (open.tooMany != null) {
+            val many = "this question hangs on ${open.tooMany} flags, more than the studio can follow"
+            val text = "[[lock]] Not checked: $many. Is $names always open by then?"
+            return Problem(STORY_ANSWER_UNCHECKED, Severity.WARNING, text, story.ref(asked.pc))
+        }
         val them = if (locks.size == ONE) "it" else "them"
         val text = "[[lock]] $names can have stayed shut here$on, and without $them nobody gets on: $ASK_LATER"
         return Problem(BIND_TABLE_INVALID, Severity.ERROR, text, story.ref(asked.pc))
@@ -88,12 +92,12 @@ internal class ShutLocks(
     /** Only a tool hides its answers. On a card and in a conversation they stand there and are pressed. */
     private fun Question.isFound() = def.present == Presentation.TOOL || def.present == Presentation.ACTION
 
-    /** He may leave it, or a time runs out. So does a purse, and [ExamCheck] asks for the answer it takes then. */
+    /** He may leave it, or an answer comes by itself when a time runs out. For a purse [ExamCheck] asks for that answer. */
     private fun Question.endsItself(): Boolean {
         val fields =
             story.episode.pack.direction["choice.$pc"]
                 .orEmpty()
-        return def.resolve == Resolution.OPTIONAL || story.exam(pc)?.minutes != null || CLOCKS.any(fields::containsKey)
+        return def.resolve == Resolution.OPTIONAL || story.exam(pc)?.minutes != null || ON_TIMEOUT in fields
     }
 
     /** What each way to one of these answers still needs. Nothing, when he has it all, and for an answer without a place. */
@@ -102,7 +106,6 @@ internal class ShutLocks(
             .filter(answers)
             .flatMap { option ->
                 option.targets
-                    .filterNot { it is Target.Pick }
                     .flatMap { it.ways() }
                     .ifEmpty { listOf(emptyList()) }
             }.map { way -> way.flatMap { it.things() }.flatMap { kept(it) }.distinct() }
@@ -112,19 +115,13 @@ internal class ShutLocks(
         val phone = story.hand(pc)?.phone
         val glass = story.locks.filter { (it.before as? Door.Phone)?.id?.let { id -> id == phone } == true }
         val places = story.locks.filter { thing in showings.behind(it.before, story) }
-        val lines = if (places.isEmpty()) emptyList() else elsewhere(thing, this)
-        val open = places.isEmpty() || lines.any { it.pc < FIRST }
         return glass.map { Kept(listOf(it)) } +
-            if (open) emptyList() else listOf(Kept(places, lines.map(::spot).toSet()))
+            if (places.isEmpty()) emptyList() else listOf(Kept(places, elsewhere(thing)))
     }
 
-    private fun elsewhere(
-        thing: Target,
-        asked: Question,
-    ): List<StoryLine> {
-        val id = (thing as? Target.File)?.id ?: return emptyList()
-        val question = showings.line(story, asked.pc)
-        return showings.past(doors, id, story.hand(asked.pc)?.phone).filter { it.isBefore(question) }
+    private fun Question.elsewhere(thing: Target): Set<Spot> {
+        val id = (thing as? Target.File)?.id ?: return emptySet()
+        return showings.past(doors, id, story.hand(pc)?.phone).mapTo(mutableSetOf(), ::spot)
     }
 
     private fun spot(line: StoryLine) =
@@ -144,10 +141,7 @@ internal class ShutLocks(
 
     private companion object {
         const val ONE = 1
-        const val FIRST = 0
         const val ASK_LATER = "ask this only where it was opened"
-
-        /** Either of them ends a question by itself, or lets the player give it up. */
-        val CLOCKS = listOf("deadline", "onTimeout")
+        const val ON_TIMEOUT = "onTimeout"
     }
 }
