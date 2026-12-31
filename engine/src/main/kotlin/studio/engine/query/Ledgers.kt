@@ -11,6 +11,7 @@ import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.FactId
 import studio.kernel.PinId
+import studio.kernel.StoryClock
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ir.ContactTarget
@@ -145,6 +146,9 @@ public object Ledgers {
         val asked = frame.leak(owner.known(frame))?.takeIf { face in it.faces } ?: return false
         return owner.submitAnswer(frame, Input.Submit(asked.question, ContactTarget(face)), miss)
     }
+
+    /** A register writes hours and no night. This says on which night each line lies, 0 for the first. */
+    public fun nights(hours: List<StoryClock>): List<Int> = hours.nights()
 
     /** Null while nobody asks for an hour that nobody signed, and while the paper is not in his hands. */
     public fun gaps(

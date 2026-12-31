@@ -30,6 +30,9 @@ internal class Execution(
     // Private replays keep one cast for the entire journal. Live steps are short and need no index.
     private val speakers = if (publish) null else start.cast.contacts.mapTo(HashSet()) { it.id }
 
+    /** What it is given comes from a journal, not from a hand. */
+    var recorded = true
+
     var world = start
     val emits = mutableListOf<Emit>()
     val visited = mutableListOf<Int>()

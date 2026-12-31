@@ -83,6 +83,8 @@ internal class ClockPolicy(
     val visibleLog: Boolean = false,
     /** The papers are always those of the first. */
     val evening: Int = ONE,
+    /** The hours of the register, from the top down. */
+    val hours: List<StoryClock> = listOf(FROM, TO),
 )
 
 internal class ClockFixture(
@@ -129,7 +131,7 @@ internal class ClockFixture(
             header.copy(episode = policy.evening),
             listOf(Op.Ask(ZERO), Op.Lock("", true)),
             listOf(ask),
-            direction = papers(policy.evening) + listOfNotNull(policy.binding).associateBy { "choice.0" },
+            direction = papers(policy.evening, policy.hours) + listOfNotNull(policy.binding).associateBy { "choice.0" },
             infoPages = listOf(page),
         )
     private val title =
@@ -169,14 +171,13 @@ internal class ClockFixture(
             }
         }
 
-    private fun papers(evening: Int) =
-        if (evening ==
-            ONE
-        ) {
-            records()
-        } else {
-            records().mapKeys { (key) -> key.replace(".", ".${header.season.value}.$ONE.") }
-        }
+    private fun papers(
+        evening: Int,
+        hours: List<StoryClock>,
+    ): Map<String, JsonObject> {
+        if (evening == ONE) return records(hours)
+        return records(hours).mapKeys { (key) -> key.replace(".", ".${header.season.value}.$ONE.") }
+    }
 
     init {
         session.intent(Intent.SetPace(Pace.INSTANT))
@@ -250,14 +251,14 @@ internal class ClockFixture(
         const val LATER = 24L
         const val NEXT = 30L
 
-        fun records(): Map<String, JsonObject> =
+        fun records(hours: List<StoryClock>): Map<String, JsonObject> =
             mapOf(
                 "log.a" to
                     buildJsonObject {
                         put("id", "a")
                         putJsonArray("columns") { add(kotlinx.serialization.json.JsonPrimitive("Gate")) }
                         putJsonArray("rows") {
-                            for (clock in listOf(FROM, TO)) {
+                            for (clock in hours) {
                                 addJsonObject {
                                     put("time", clock.format())
                                     put("text", "Entry")

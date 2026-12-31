@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import studio.engine.session.Intent
 import studio.engine.vm.Input
 import studio.kernel.PinId
+import studio.kernel.StoryClock
 import studio.kernel.ThreadId
 import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.Target
@@ -144,6 +145,35 @@ internal class ClockSessionTest {
             check(clock.statements.map { it.text } == listOf("Entry · West", "Entry · East"))
             check(clock.tap(clock.dots.first()) && clock.tap(clock.dots.last()))
             run.assertOnly(Input.Submit(ZERO, interval))
+        }
+    }
+
+    /** Hours write no night. The clock knows it from the order of the lines, and a stretch of a day or more has no name. */
+    @Test
+    fun aRegisterOfTwoNightsIsAnsweredOnTheNightThatWasMeant() {
+        val (ten, eleven, midnight) =
+            listOf(
+                "22:00",
+                "23:00",
+                "00:00",
+            ).map { checkNotNull(StoryClock.parse(it).getOrNull()) }
+        val answer = Target.Time(eleven, midnight)
+        val book = ClockPolicy(hours = listOf(ten, eleven, midnight, ten, eleven))
+        ClockFixture(answer, policy = book).use { run ->
+            run.uncover()
+            val clock = checkNotNull(run.open(run.file(LOG), intervals))
+            check(
+                clock.intervals && clock.dots
+                    .map { it.at.date }
+                    .distinct()
+                    .size == TWO,
+            ) { "${clock.dots}" }
+            check(!clock.drag(clock.dots.first(), clock.dots.last()) && run.inputs.isEmpty())
+            check(clock.tap(clock.dots.first()) && clock.tap(clock.dots.last()) && run.inputs.isEmpty())
+            check(clock.start == clock.dots.last()) { "Too far from the first one, so it is the first now" }
+            check(clock.tap(clock.dots.last()) && clock.start == null)
+            check(clock.tap(clock.dots[TWO]) && clock.tap(clock.dots[ONE]))
+            run.assertOnly(Input.Submit(ZERO, answer))
         }
     }
 

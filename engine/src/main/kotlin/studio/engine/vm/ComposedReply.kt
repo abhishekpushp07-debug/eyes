@@ -23,8 +23,9 @@ internal fun Execution.composed(op: Op.Say): Op.Say {
 internal fun InteractionDef.answering(
     given: Target,
     tried: Set<Int>,
+    early: Boolean,
 ): Int? {
-    if (given !is ClauseTarget) return matchingOption(given)
+    if (given !is ClauseTarget) return matchingOption(given, early)
     val fitting = options.indices.filter { index -> options[index].targets.any { it.matches(given) } }
     return fitting.firstOrNull { it !in tried } ?: fitting.lastOrNull()
 }

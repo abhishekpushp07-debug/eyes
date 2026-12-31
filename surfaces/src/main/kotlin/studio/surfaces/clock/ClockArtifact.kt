@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import studio.engine.query.Ledgers
 import studio.engine.query.selectors
 import studio.engine.session.TitleSession
 import studio.engine.world.Ctx
@@ -40,6 +41,8 @@ internal data class ClockStatement(
 internal class ClockArtifact(
     rows: List<ClockStatement>,
     val info: VisibleInfo? = null,
+    /** The lines of a register follow each other, so it may run over several nights. */
+    val register: Boolean = false,
     val visible: () -> Boolean = { true },
 ) {
     val statements: PersistentList<ClockStatement> = rows.toPersistentList()
@@ -76,7 +79,7 @@ internal sealed interface ClockSource {
                     else -> null
                 }
             if (rows.isNullOrEmpty() || inventory !== directory()) return null
-            return ClockArtifact(rows) { inventory === directory() }
+            return ClockArtifact(rows, register = file.source is FileContent.Log) { inventory === directory() }
         }
 
         private fun episode() = load()?.takeIf { it.header.title == title.manifest.id }
@@ -130,8 +133,10 @@ private fun EpisodePack.log(
 ): List<ClockStatement>? {
     val record = record(content.recordIn(header), content.id) ?: return null
     val table = FileContent.Log.Table.read(record) ?: return null
+    val nights = Ledgers.nights(table.rows.map { it.time })
     return table.rows.mapIndexed { index, row ->
-        ClockStatement(row.label, LogRowTarget(file.id, index.inc()), StoryInstant(file.details.date, row.time))
+        val at = StoryInstant(file.details.date, row.time) + nights[index] * DAY
+        ClockStatement(row.label, LogRowTarget(file.id, index.inc()), at)
     }
 }
 
@@ -150,6 +155,7 @@ private fun EpisodePack.document(
 
 private fun JsonElement?.text(): String? = (this as? JsonPrimitive)?.takeIf { it.isString }?.content
 
+private const val DAY = 1_440L
 private const val FIRST = 1
 private const val LAST_YEAR = 9_999
 private const val LAST_MONTH = 12

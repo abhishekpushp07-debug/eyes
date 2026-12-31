@@ -43,6 +43,7 @@ import studio.apps.files.readerColumn
 import studio.apps.files.record.recordScreen
 import studio.apps.files.rememberAnswer
 import studio.apps.files.withRowChoice
+import studio.engine.query.Ledgers
 import studio.kernel.AssetId
 import studio.kernel.StoryClock
 import studio.script.model.LexKeys
@@ -80,7 +81,8 @@ private class RegisterChoice(
     var selection by mutableStateOf(RegisterSelection(viewer))
         private set
 
-    fun gap(): Pair<StoryClock, StoryClock>? = viewer.gap()?.let { StoryClock(it.first) to StoryClock(it.second) }
+    fun gap(): Pair<StoryClock, StoryClock>? =
+        viewer.gap()?.let { StoryClock(it.first.mod(DAY)) to StoryClock(it.second.mod(DAY)) }
 
     /** A row of the table. Two that follow each other are the time between them. */
     fun row(
@@ -216,13 +218,16 @@ private fun registerRow(
 private fun logView(
     rows: ImmutableList<LogEntry>,
     initialRow: Int?,
-): LogViewer<Int> =
-    LogViewer(rows.map { it.time.minuteOfDay }).apply {
+): LogViewer<Int> {
+    val hours = rows.map { it.time }
+    val minutes = hours.zip(Ledgers.nights(hours)) { hour, night -> hour.minuteOfDay + night * DAY }
+    return LogViewer(minutes).apply {
         initialRow?.let {
             select(it)
             select(it.inc())
         }
     }
+}
 
 @Composable
 private fun selectionBar(
@@ -261,6 +266,7 @@ private fun logLine(
     }
 }
 
+private const val DAY = 1_440
 private const val NONE = 0
 private const val MAIN = 1
 private const val FILL = 1f
