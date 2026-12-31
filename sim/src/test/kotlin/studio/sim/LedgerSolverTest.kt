@@ -83,12 +83,9 @@ internal class LedgerSolverTest {
             val leak = Ledgers.leak(frame)
             val gaps = Ledgers.gaps(session, frame)
             if ((leak == null && gaps == null) || !solved.add(pack.header.episode to question)) return
-            val right =
-                pack.interactions[question]
-                    .options
-                    .single { it.result == ChoiceResult.RIGHT }
-                    .targets
-                    .single()
+            val options = pack.interactions[question].options
+            assertTrue(options.size >= 2, "Season $seed: one answer in a list is no question")
+            val right = options.single { it.result == ChoiceResult.RIGHT }.targets.single()
             if (leak != null) {
                 assertEquals(setOf(right), whose(leak, leak.mine), "Season $seed: ${leak.came}")
                 assertTrue(whose(leak, emptyList()).size >= 2)
