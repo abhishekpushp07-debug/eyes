@@ -9,6 +9,8 @@ verify the source against that same hash. Key viewport distances by `Picture.id`
 so a new edition at the same URI and dimensions can replace old pixels at capacity. Retained and
 in-flight requests for different editions are distinct. A repeated bind with identical content still
 shares the decode. Recycle old bindings when changing editions.
+The two-argument constructor preserves opaque names as viewport keys for non-pack callers.
+A `pack://` key always requires the digest, including on the two-argument path.
 
 For decoders that read every nth pixel starting at zero, use `request.sampleStep` on both axes.
 It rounds up the larger ratio so the decoded raster fits the reserved box even when the source
@@ -60,7 +62,7 @@ when the decoder returns. Measurement and discard cannot extend or invalidate th
 Supply a reader for the backing allocation and discard rejected results. A late overrun can be
 refused for retention, but its transient peak has already occurred.
 
-Thirty-four tests use synthetic sources, JVM array lengths and controlled queues. They include
+Thirty-five tests use synthetic sources, JVM array lengths and controlled queues. They include
 a twelve-picture scroll, the 122,880-byte exact fit and excesses of 1, 2,304 and 6,400 bytes. The host
 tests reject a 321-byte backing on a 320-byte reservation and refund 32 bytes for a 288-byte backing.
 Even with a spare byte available, a late growth request during measurement cannot cover the

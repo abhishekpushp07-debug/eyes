@@ -46,9 +46,15 @@ internal class SizedDecode<I : Any>(
     data class Picture(
         val uri: String,
         val source: Size,
-        val hash: ContentHash,
+        val hash: ContentHash?,
     ) {
-        val id = "$uri@${hash.hex}"
+        constructor(id: String, source: Size) : this(id, source, null)
+
+        init {
+            require(hash != null || !uri.startsWith("pack://")) { "Packed images require a content hash" }
+        }
+
+        val id = if (hash == null) uri else "$uri@${hash.hex}"
     }
 
     data class Raster(val width: Int, val height: Int, val hardware: Boolean)

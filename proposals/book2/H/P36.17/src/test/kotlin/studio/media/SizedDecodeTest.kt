@@ -181,6 +181,17 @@ internal class SizedDecodeTest {
         }
 
     @Test
+    fun opaquePicturesKeepTheirViewportKeyButPackedPicturesRequireAHash() {
+        val side = Size(8, 8)
+        val opaque = Picture("photo", side)
+        assertEquals("photo", opaque.id)
+        val cache = SizedDecode<Request>(256, false, ::requestBytes) { request, _ -> request }
+        cache.viewport(mapOf("photo" to 0))
+        assertSame(opaque, checkNotNull(cache.visibleSlot(opaque, side)).picture)
+        assertThrows(IllegalArgumentException::class.java) { Picture("pack://mini/swatch", side) }
+    }
+
+    @Test
     fun samePackUriAndSizeCannotReusePixelsAcrossEditions() {
         val side = Size(8, 8)
         val uri = "pack://mini/swatch"
