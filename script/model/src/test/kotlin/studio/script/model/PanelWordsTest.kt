@@ -68,6 +68,15 @@ internal class PanelWordsTest {
         assertEquals(emptyList(), tries.filter { " try " in heard(it) }, "he is not told to try again")
     }
 
+    /** Nobody says yes to being counted without knowing what a count can still tell of him. */
+    @Test
+    fun theYesSaysWhatCanBeSeenWhenAllDidTheSame() {
+        val expected = listOf("sabne ek hi", "सबने एक ही", "everybody in a group did the same")
+        for ((text, words) in forms(P57Words.YES_COUNTS_ALIKE).zip(expected)) {
+            assertTrue(" $words " in heard(text), text)
+        }
+    }
+
     /** "Noted" is a promise. A phone without room says that it is not, and what helps. */
     @Test
     fun aFullPhoneSaysThatNothingIsNotedAndToComeBack() {

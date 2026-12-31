@@ -132,7 +132,7 @@ class PanelPageTest {
         assertContains(all, "default-src 'none'")
     }
 
-    /** The page goes to the writer. Whose road it is stays with the one who invited them. */
+    /** The page goes to the writer. Whose road it is stays with the one who invited them, and whoever has left has none. */
     @Test
     fun noNameAndNoMarkStandsOnThePage() {
         evening.nine()
@@ -146,8 +146,9 @@ class PanelPageTest {
             assertFalse(known in all || known.replace("-", "") in all, known)
         }
         val roads = Regex("The road of ([^<]*)").findAll(all).map { it.groupValues.last() }.toList()
-        assertEquals(listOf("player 1", "player 2", "somebody who is not in the book"), roads.sorted())
+        assertEquals(listOf("player 1", "player 2"), roads.sorted())
         assertContains(all, "Player 2: ")
+        assertFalse("too dark" in all, "a file that came back brings nothing of him back")
     }
 
     /** A road tells his answers in the writer's own words, and the writer may have written `<` or `&`. */

@@ -61,16 +61,7 @@ class PanelNextPageTest {
     @Test
     fun whoeverLeavesIsInNoFileAndNoNumberTellsWhatHeDid() {
         val names = List(SEVEN) { "Guest $it" }
-        for (name in names) {
-            evening.panel("invite", "$folder", "--name", name)
-            val his =
-                PanelFolder(folder)
-                    .book()
-                    .guests
-                    .last()
-                    .door.mark
-            evening.player(STOPPED, END, mark = checkNotNull(BuildMark.of(his)))
-        }
+        names.forEach(::invited)
         val before = evening.write()
         assertContains(before, "7 of the 7 who came that far")
         val gone =
@@ -84,6 +75,26 @@ class PanelNextPageTest {
             assertFalse(gone.replace("-", "") in file.readText().replace("-", ""), file.name)
         }
         assertEquals(before.replace("7 players", "6 players"), evening.write())
+        // His old file comes back out of a mailbox, and four others hand in for the first time. He stood in the sums already.
+        evening.player(STOPPED, END, mark = checkNotNull(BuildMark.of(gone)))
+        repeat(FOUR) { invited("Later $it") }
+        assertContains(evening.write(), "7 of the 7 who came that far")
+        val (_, said) = evening.panel("page", "$folder", "${evening.title}")
+        assertContains(said, "1 file bears a mark that is not in the book, and is not counted")
+        assertFalse("not in the book" in evening.page)
+        invited("Later still")
+        assertContains(evening.write(), "12 of the 12 who came that far")
+    }
+
+    private fun invited(name: String) {
+        evening.panel("invite", "$folder", "--name", name)
+        val his =
+            PanelFolder(folder)
+                .book()
+                .guests
+                .last()
+                .door.mark
+        evening.player(STOPPED, END, mark = checkNotNull(BuildMark.of(his)))
     }
 
     /** Five open roads and one that is not: the count is of the five, and the page says so. */

@@ -44,7 +44,8 @@ internal class SmallPhoneTest {
     fun theDoor() {
         val letter = listOf(P57Words.DOOR_HEAD, P57Words.DOOR_KEY, P57Words.DOOR_PROMISE) + PanelKeys.doorLetter
         val yeses =
-            listOf(P57Words.YES_PROMISE, P57Words.YES_COUNTS, P57Words.YES_COUNTS_RING, P57Words.YES_COUNTS_MORE)
+            listOf(P57Words.YES_PROMISE, P57Words.YES_COUNTS, P57Words.YES_COUNTS_RING, P57Words.YES_COUNTS_MORE) +
+                P57Words.YES_COUNTS_ALIKE
         val code = listOf(P57Words.CODE_NAME, P57Words.CODE_PASTE, P57Words.DOOR_ENTER)
         val tried = { DoorState { _, _ -> false }.apply { runBlocking { knock() } } }
         SmallPhone.everywhere("door", letter + yeses + code, tried) { DoorScreen("Title", it, keyLost = true) {} }
@@ -84,7 +85,12 @@ internal class SmallPhoneTest {
     fun hisPage() {
         val always =
             listOf(P57PageWords.PAGE_STAYS, P57Words.YES_PROMISE, P57Words.YES_COUNTS, P57Words.YES_COUNTS_RING) +
-                listOf(P57Words.YES_COUNTS_MORE, P57PageWords.YES_ROAD, P57PageWords.YES_ROAD_MORE) +
+                listOf(
+                    P57Words.YES_COUNTS_MORE,
+                    P57Words.YES_COUNTS_ALIKE,
+                    P57PageWords.YES_ROAD,
+                    P57PageWords.YES_ROAD_MORE,
+                ) +
                 listOf(P57PageWords.PAGE_SAVE, P57PageWords.PAGE_SAVE_SEND, P57PageWords.PAGE_SAVE_MORE)
         val asking = listOf(P57PageWords.LEAVE_ASK, P57PageWords.LEAVE_STAY, P57PageWords.LEAVE_GO)
         val asked = { PageState(NoActions).apply { askToLeave() } }

@@ -69,11 +69,15 @@ private fun writePage(
     val sheets = (now + older).sortedWith(compareBy({ it.at.season }, { it.at.episode }))
     // Kept before the page is there: a page that nobody remembers could be held against the next one.
     val today = PanelDay(LocalDate.now().toEpochDay().toInt())
-    val basis = folder.basis().next(folder.handedIn(), today, PageLines(sheets)::placed).also { folder.save(it) }
+    val (files, strange) = folder.handedIn().partition { folder.knows(it) }
+    val basis = folder.basis().next(files, today, PageLines(sheets)::placed).also { folder.save(it) }
     val page = PanelPage(PanelPapers(basis, sheets, folder.replies(), folder.bookOrNew(), today)).html()
-    return "${basis.handedIn.size.of("file")}: ${folder.write(PanelFolder.PAGE, page)}"
+    val told = "${files.size.of("file")}: ${folder.write(PanelFolder.PAGE, page)}"
+    // Only to him who asked: on the page it would say that somebody has left.
+    return if (strange.isEmpty()) told else "$told\n${strange.size.of("file")} $STRANGE"
 }
 
 private const val AWAY = "Not yet: a file could not be read"
+private const val STRANGE = "bears a mark that is not in the book, and is not counted"
 private const val WATCH = "--watch"
 private const val LOOK_MS = 1_000L

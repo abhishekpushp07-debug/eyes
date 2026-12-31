@@ -122,7 +122,10 @@ public class PanelReport private constructor(
         ): PanelReport {
             val people = files.groupBy { it.mark }.values.map { Player(it, place) }
             val shut = people.filter { it.yes.counts != null && it.yes.road == null }
-            return of(people, shut.flatMap { it.episodes }.distinct().associateWith { Evenings.of(shut, it) })
+            return of(
+                people,
+                shut.flatMap { it.episodes }.distinct().associateWith { Evenings.of(shut, it).told().first },
+            )
         }
 
         /** The same, when it is known what may be counted of those who keep their road to themselves: [shut]. */

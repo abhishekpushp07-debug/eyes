@@ -25,6 +25,34 @@ internal data class Evenings(
 
     fun whole(): Counted = Counted(far.values.sum(), end)
 
+    /**
+     * The same without what all of them said alike of themselves, and what waits now: "5 of 5 would not go on tonight" is
+     * said of each of the five. It is told together with the next ones, when [waiting] and they are of more than one mind,
+     * or when ten are of the same.
+     */
+    fun told(waiting: Map<AfterQuestion, Answers> = emptyMap()): Pair<Evenings, Map<AfterQuestion, Answers>> {
+        val (said, rest) = end.entries.partition { it.key is PanelFact.Said }
+        val finished = end[PanelFact.Finished] ?: NOBODY
+        val new =
+            said.groupBy { (it.key as PanelFact.Said).question }.mapValues { (_, all) ->
+                all.associate { it.toPair() }
+            }
+        val both =
+            (waiting.keys + new.keys).associateWith { question ->
+                val his = Answers(finished, new[question].orEmpty())
+                val old = waiting[question] ?: Answers()
+                his to Answers(old.asked + finished, old.given.add(his.given))
+            }
+        val (wait, tell) = both.entries.partition { (_, two) -> two.first.isOfOneMind && !two.second.isAllowed }
+        val end =
+            rest.associate { it.toPair() } +
+                tell.flatMap {
+                    it.value.second.given
+                        .toList()
+                }
+        return Evenings(far, lines, end) to wait.associate { it.key to it.value.second }
+    }
+
     companion object {
         fun of(
             players: List<Player>,
@@ -62,9 +90,21 @@ internal data class Evenings(
     }
 }
 
+/** What a group that has finished said to one question about itself. */
+@Serializable
+internal data class Answers(
+    val asked: Int = 0,
+    val given: Map<PanelFact, Int> = emptyMap(),
+) {
+    val isOfOneMind: Boolean get() = asked in given.values
+    val isAllowed: Boolean get() = isOfOneMind && asked >= ALIKE
+}
+
 internal class Counted(
     val players: Int,
     val facts: Map<PanelFact, Int>,
 )
 
+private const val NOBODY = 0
 private const val ONE = 1
+private const val ALIKE = 10
