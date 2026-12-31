@@ -10,7 +10,8 @@ bash K/P48.24/run.sh lib build-clip-bench
 
 In a checkout use proposals/book2/K. The shell prints a plan and rejects other invocations.
 The runner compiles only a stdlib projection at the planned androidTest path, then the
-isolated JVM tests. No Gradle or Android build. No device connection, media or file collection.
+isolated JVM tests with the sibling P48.21 FilmGate. No Gradle or Android build.
+No device connection, media or file collection.
 
 ## Inputs for a later collector
 
@@ -42,6 +43,28 @@ remains open and DEV pending-device, including two real phones and 50/50 printed
 on each. Keep P25.25, Book 1 owner GO, immutable approved P26.01, P26.25, independent
 P35 and P42 reviews, P42.25 GO, chapter holds, P50 owner GO, CAST-01, LOG_ROW, level 0
 and 2D fallback. No acceptance or ledger change.
+
+## Verify both opening visits
+
+Pass the two original runs and their separate observations to
+`compare(frameCount, seed, keyFrame, entry, everyday, entryOpening, everydayOpening)`.
+Keep each `Opening(phone, run, build, replay, skipAtNs, exit, exitAtNs, lockAtNs)`
+with its original capture. The raw Run fields stay unchanged. Use the same phone, run
+and build aliases and nanoseconds from the same cold launch throughout each visit.
+
+- Record the accepted skip on the automatic visit. Leave the skip time absent after
+  natural completion or missing media, even when P48.21 starts the episode.
+- Record the delivered P48.21 exit and its time once. Require BEGIN_EPISODE.
+  A replay skip returns RETURN_TO_TITLE. A missing exit or a title exit invalidates
+  the comparison even with an apparent lock response.
+- Record the first responsive lock separately. Require first film frame ≤ skip ≤ exit
+  ≤ responsive lock. The positive lock minus skip interval must equal skipToLockNs
+  before rounding. Preserve incomplete raw runs separately. Never substitute a title response.
+
+The regression uses P48.21's host, a synthetic 10-second edition and a 500-frame
+seek plan. Both visits carry a proposed 20 ms interval. Only the first skip can
+supply that diagnostic. The check trusts the event source and pairing. It cannot
+prove that a gesture occurred, navigation succeeded or the lock actually responded.
 
 ## Check a synthetic plan before comparing phones
 

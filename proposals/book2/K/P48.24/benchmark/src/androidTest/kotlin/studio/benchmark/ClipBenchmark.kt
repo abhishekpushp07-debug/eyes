@@ -13,6 +13,14 @@ internal object ClipBenchmark {
 
     data class Seek(val requested: Int, val printed: Int?, val elapsedNs: Long)
 
+    enum class Exit { BEGIN_EPISODE, RETURN_TO_TITLE }
+
+    /** Times are offsets from cold launch. Only an accepted skip sets skipAtNs. */
+    data class Opening(
+        val phone: Int, val run: Int, val build: Int, val replay: Boolean,
+        val skipAtNs: Long?, val exit: Exit?, val exitAtNs: Long?, val lockAtNs: Long?,
+    )
+
     data class Run(
         val phone: Int, val run: Int, val build: Int, val tier: Tier,
         val firstMovingNs: Long, val seeks: List<Seek>,
@@ -43,13 +51,16 @@ internal object ClipBenchmark {
         }
     }
 
-    fun compare(frameCount: Int, seed: Long, keyFrame: Int, entry: Run, everyday: Run): Map<String, Report> {
+    fun compare(
+        frameCount: Int, seed: Long, keyFrame: Int, entry: Run, everyday: Run,
+        entryOpening: Opening, everydayOpening: Opening,
+    ): Map<String, Report> {
         val targets = requests(frameCount, seed)
         require(keyFrame in 0 until frameCount - 1)
         require(entry.build == everyday.build && entry.phone != everyday.phone && entry.run != everyday.run)
         return mapOf(
-            "Entry" to report(entry.copy(seeks = entry.seeks.toList()), targets, keyFrame),
-            "Everyday" to report(everyday.copy(seeks = everyday.seeks.toList()), targets, keyFrame),
+            "Entry" to report(entry.copy(seeks = entry.seeks.toList()), entryOpening, targets, keyFrame),
+            "Everyday" to report(everyday.copy(seeks = everyday.seeks.toList()), everydayOpening, targets, keyFrame),
         )
     }
 
@@ -58,7 +69,14 @@ internal object ClipBenchmark {
         return 1 + (ns - 1) / 1_000_000
     }
 
-    private fun report(trace: Run, targets: List<Int>, keyFrame: Int): Report = with(trace) {
+    private fun report(trace: Run, opening: Opening, targets: List<Int>, keyFrame: Int): Report = with(trace) {
+        require(opening.phone == phone && opening.run == run && opening.build == build)
+        require(!opening.replay && opening.exit == Exit.BEGIN_EPISODE)
+        val skip = requireNotNull(opening.skipAtNs)
+        val exit = requireNotNull(opening.exitAtNs)
+        val lock = requireNotNull(opening.lockAtNs)
+        require(coldToFilmNs > 0 && coldToFilmNs <= skip && skip <= exit && exit <= lock)
+        require(lock - skip == skipToLockNs)
         require(phone > 0 && run > 0 && build > 0)
         require(seeks.size == 50 && seeks.map { it.requested } == targets)
         require(stepFrom == keyFrame + 1)

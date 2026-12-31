@@ -1,11 +1,16 @@
 package studio.benchmark
 
 import java.io.File
+import studio.app.film.FilmEdition
+import studio.app.film.FilmExit
+import studio.app.film.FilmGate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import studio.benchmark.ClipBenchmark.Exit
+import studio.benchmark.ClipBenchmark.Opening
 import studio.benchmark.ClipBenchmark.Run
 import studio.benchmark.ClipBenchmark.Seek
 import studio.benchmark.ClipBenchmark.Tier
@@ -29,10 +34,70 @@ class ClipBenchmarkTest {
         seeks = seeks.map { it.copy(elapsedNs = 300_000_000) }, stepNs = 200_000_000,
     )
 
-    private fun rows(run: Run) = compare(500, 23L, 12, entry, run).getValue("Everyday").rows
+    private fun Run.observed(
+        replay: Boolean = false, exit: FilmExit? = FilmExit.BEGIN_EPISODE,
+        skipAt: Long? = 1_000_000_000, exitAt: Long? = 1_010_000_000, lockAt: Long? = 1_020_000_000,
+    ) = this to Opening(phone, run, build, replay, skipAt, exit?.let { Exit.valueOf(it.name) }, exitAt, lockAt)
+
+    private val first = entry.observed().second
+    private val second = ordinary.observed().second
+    private fun rows(run: Run) = rows(run to second)
+    private fun rows(sample: Pair<Run, Opening>) =
+        compare(500, 23L, 12, entry, sample.first, first, sample.second).getValue("Everyday").rows
+
+    @Test fun automaticSkipAndReplayReachDifferentDestinations() {
+        val owner = FilmGate.Host("fixture")
+        val film = FilmEdition("v1", "intro", "words", "seen", 10_000)
+        fun skip(replay: Boolean): FilmExit? {
+            val gate = checkNotNull(owner.open(film, replayRequested = replay))
+            assertTrue(gate.canSkip)
+            gate.skip()
+            return gate.takeExit()
+        }
+        val start = skip(false)
+        assertEquals(FilmExit.BEGIN_EPISODE, start)
+        val valid = rows(ordinary.observed(exit = start)).getValue("skipToLockMs")
+        assertEquals(20L, valid.value)
+        assertNull(valid.withinTarget)
+        val exact = ordinary.copy(skipToLockNs = 20_000_001).observed(
+            skipAt = 502_000_000, exitAt = 502_000_000, lockAt = 522_000_001,
+        )
+        assertEquals(21L, rows(exact).getValue("skipToLockMs").value)
+        val title = skip(true)
+        assertEquals(FilmExit.RETURN_TO_TITLE, title)
+        assertFailsWith<IllegalArgumentException>("A replay returned to the title") {
+            rows(ordinary.observed(replay = true, exit = title))
+        }
+    }
+
+    @Test fun responsiveLockCannotSupplyTheMissingExitOrSkip() {
+        val gate = checkNotNull(FilmGate.Host("fixture").open(FilmEdition("v1", "intro", "words", "seen", 10_000)))
+        assertNull(gate.takeExit())
+        assertFailsWith<IllegalArgumentException>("A response alone cannot establish an episode exit") {
+            rows(ordinary.observed(exit = gate.takeExit()))
+        }
+        gate.ended()
+        val ended = gate.takeExit()
+        assertEquals(FilmExit.BEGIN_EPISODE, ended)
+        for (bad in listOf(
+            ordinary.observed(skipAt = null, exit = ended),
+            ordinary.observed(replay = true),
+            ordinary.observed(exit = FilmExit.RETURN_TO_TITLE),
+            ordinary.observed(exitAt = null),
+            ordinary.observed(lockAt = null),
+            ordinary.observed(skipAt = 501_999_999, lockAt = 521_999_999),
+            ordinary.observed(exitAt = 999_999_999),
+            ordinary.observed(exitAt = 1_020_000_001),
+            ordinary.observed(lockAt = 1_020_000_001),
+            ordinary to second.copy(phone = 9), ordinary to second.copy(run = 9), ordinary to second.copy(build = 9),
+        )) assertFailsWith<IllegalArgumentException> { rows(bad) }
+        assertFailsWith<IllegalArgumentException> {
+            compare(500, 23L, 12, entry, ordinary, first.copy(exit = Exit.RETURN_TO_TITLE), second)
+        }
+    }
 
     @Test fun limitsAndPlan() {
-        val reports = compare(500, 23L, 12, entry, ordinary)
+        val reports = compare(500, 23L, 12, entry, ordinary, first, second)
         val plan = File(System.getProperty("plan")).readText()
         val keys = listOf("firstFrameMs", "seekMs", "stepBackMs", "droppedPerMin", "wrongSeeksOf50")
         for ((name, caps) in mapOf("Entry" to listOf(600L, 300L, 200L), "Everyday" to listOf(300L, 150L, 100L))) {
@@ -68,7 +133,7 @@ class ClipBenchmarkTest {
             }
         }.toMutableList()
         val run = ordinary.copy(seeks = bad, stepPrinted = 13)
-        val report = compare(500, 23L, 12, entry, run).getValue("Everyday")
+        val report = compare(500, 23L, 12, entry, run, first, second).getValue("Everyday")
         bad.clear()
         assertEquals(50, report.trace.seeks.size)
         assertEquals(2L, report.rows.getValue("wrongSeeksOf50").value)
@@ -126,6 +191,6 @@ class ClipBenchmarkTest {
             ordinary.copy(startChargePermille = 1001), ordinary.copy(peakDeciC = 259),
             ordinary.copy(coldToFilmNs = -1), ordinary.copy(skipToLockNs = 0),
         )) assertFailsWith<IllegalArgumentException> { rows(bad) }
-        assertFailsWith<IllegalArgumentException> { compare(500, 23L, 499, entry, ordinary) }
+        assertFailsWith<IllegalArgumentException> { compare(500, 23L, 499, entry, ordinary, first, second) }
     }
 }

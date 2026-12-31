@@ -19,6 +19,6 @@ done
 "${compiler[@]}" -classpath "$lib/kotlin-stdlib-2.5.0.jar" -Xexplicit-api=strict \
     -d "$out/bench" "$root/benchmark/src/androidTest/kotlin"
 "${compiler[@]}" -classpath "$out/bench:$cp" -Xfriend-paths="$out/bench" \
-    -d "$out/test" "$root/verification"
+    -d "$out/test" "$root/verification" "$root/../P48.21/app/src/main/kotlin"
 "${jvm[@]}" -Dplan="$out/plan" -cp "$out/test:$out/bench:$cp" org.junit.runner.JUnitCore \
     studio.benchmark.ClipBenchmarkTest
