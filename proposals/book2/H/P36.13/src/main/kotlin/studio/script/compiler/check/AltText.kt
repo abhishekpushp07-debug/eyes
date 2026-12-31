@@ -121,9 +121,9 @@ internal class AltText(
             .lowercase(language)
 
     private companion object {
-        // Drop controls, Hangul fillers and variation selectors before composing accented letters.
+        // Drop invisible marks before composition. Keep visible Khmer vowel signs from U+17B6.
         val invisible = Regex(
-            """[\p{Cf}\p{Cc}\u034f\u115f\u1160\u3164\uffa0\u180b-\u180d\u180f""" +
+            """[\p{Cf}\p{Cc}\u034f\u115f\u1160\u17b4\u17b5\u3164\uffa0\u180b-\u180d\u180f""" +
                 """\ufe00-\ufe0f\x{E0100}-\x{E01EF}&&[^\s\u0085]]""",
         )
         val spaces = Regex("""[\p{Z}\s\u0085\u2800]+""")

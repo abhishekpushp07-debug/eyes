@@ -126,6 +126,31 @@ class AltTextTest {
     }
 
     @Test
+    fun invisibleKhmerVowelsCannotSupplyAltOrAPlaceName() {
+        for (mark in listOf("\u17b4", "\u17b5")) {
+            val backdrop = image.copy(kind = Kind.BACKDROP, decorative = true, placeName = mark)
+            assertEquals(Code.ASSET_ALT_MISSING, check(image.copy(alt = mark)).errors.singleOrNull()?.code)
+            assertEquals(Code.ASSET_ALT_NOT_DECORATIVE, check(backdrop).errors.singleOrNull()?.code)
+            assertEquals(Code.ASSET_ALT_PREFIX, check(image.copy(alt = "Im${mark}age of A")).errors.singleOrNull()?.code)
+        }
+    }
+
+    @Test
+    fun ignoreOnlyTheInherentVowelsWhenComparingKhmerLabels() {
+        val regions = listOf(
+            Region("r1", "\u1780\u17b4", "\u1780"),
+            Region("r2", "\u1780\u17b5", "\u1780"),
+            Region("r3", "\u1780\u17b6", "\u1780"),
+            Region("r4", "\u1780\u17b7", "\u1780"),
+        )
+        val result = check(image.copy(alt = "\u1780\u17b6", regions = regions))
+        assertEquals(
+            listOf(Error(Code.BIND_REGION_LABEL_LEAKS, "a", "r1"), Error(Code.BIND_REGION_LABEL_LEAKS, "a", "r2")),
+            result.errors,
+        )
+    }
+
+    @Test
     fun lengthLimitCountsOriginalUnicodeCodePoints() {
         val text = "A".repeat(239) + "\uD83D\uDFE2"
         assertTrue(check(image.copy(alt = text)).errors.isEmpty())
