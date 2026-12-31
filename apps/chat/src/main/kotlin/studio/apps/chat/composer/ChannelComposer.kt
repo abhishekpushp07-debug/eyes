@@ -34,6 +34,8 @@ import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.plugin.isAnonymousNumber
 import studio.ui.phone.plugin.maskedNumber
+import studio.ui.phone.shell.LocalToolMemory
+import studio.ui.phone.shell.ToolMemory
 
 private const val ICON = 22
 
@@ -61,8 +63,16 @@ internal fun channelComposer(
             if (sender.canOpen(state)) host.openWays(state)
         }
     val typed = typedUntilTheSign(channel.words, signed, host.title.letterMs(state.director.pace))
-    composer(typed, words, style, actions)
+    LocalToolMemory.current.keep(state, "words:${state.interaction?.index}") { composer(typed, words, style, actions) }
 }
+
+/** How far he has moved long words outlives everything that takes the phone off the screen. */
+@Composable
+private fun ToolMemory?.keep(
+    state: SessionState,
+    name: String,
+    field: @Composable () -> Unit,
+) = if (this == null) field() else Page(state, name, field)
 
 /** Only where the header shows the sign. A composer that stops without one would be a fault to him. */
 @Composable

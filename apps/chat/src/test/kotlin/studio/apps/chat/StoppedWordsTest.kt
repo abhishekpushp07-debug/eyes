@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.text.TextLayoutResult
@@ -29,6 +30,12 @@ private const val ANOTHER = "Send another way, 2 more"
 private const val THIRD = "The spare key"
 private const val LETTER_MS = 40L
 private const val LONG = 150
+private const val AFTER_A_FLING = 150
+private const val ONE_FRAME = 1
+private const val STEPS = 10
+private const val META = 0
+private val TOUCH =
+    listOf(MotionEvent.ACTION_DOWN) + List(STEPS) { MotionEvent.ACTION_MOVE } + MotionEvent.ACTION_UP
 
 /** From the edge of a button to its disc, past the gap and the inset. */
 private const val DISC = 8f
@@ -46,6 +53,30 @@ internal fun ComposeView.written(words: String): TextLayoutResult =
 internal fun TextLayoutResult.black(): String {
     val words = layoutInput.text
     return words.text.take(words.spanStyles.minOfOrNull { it.start } ?: words.length)
+}
+
+/** The [words] of the composer as they lie in their field. */
+internal fun ComposeView.field(words: String): SemanticsNode =
+    mediaNodes().single { node ->
+        node.config.getOrNull(SemanticsProperties.Text)?.any { words in it.text } == true
+    }
+
+/** So much of the [words] has gone out of the field at its top. */
+internal fun ComposeView.above(words: String): Float = field(words).let { it.boundsInRoot.top - it.positionInRoot.y }
+
+internal fun ComposeView.drag(
+    from: Offset,
+    by: Float,
+) {
+    val down = SystemClock.uptimeMillis()
+    TOUCH.forEachIndexed { step, action ->
+        val y = from.y + by * step / TOUCH.size
+        val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, from.x, y, META)
+        dispatchTouchEvent(event)
+        event.recycle()
+        settleChat(ONE_FRAME)
+    }
+    settleChat(AFTER_A_FLING)
 }
 
 /** The colour of the button that says [label], beside its arrow. */
@@ -198,12 +229,9 @@ internal class StoppedWordsTest {
         for (stands in listOf(false, true)) {
             signed.value = stands
             page(still = true, words, ChatViewport(height = 568, scale = 2f)) {
-                fun text() =
-                    mediaNodes().single { node ->
-                        node.config.getOrNull(SemanticsProperties.Text)?.any { words in it.text } == true
-                    }
+                fun text() = field(words)
 
-                fun begins() = text().let { it.boundsInRoot.top - it.positionInRoot.y }
+                fun begins() = above(words)
 
                 fun wholeButtons() {
                     for (label in listOf(SEND, ANOTHER)) {
@@ -225,27 +253,5 @@ internal class StoppedWordsTest {
                 wholeButtons()
             }
         }
-    }
-
-    private fun ComposeView.drag(
-        from: Offset,
-        by: Float,
-    ) {
-        val down = SystemClock.uptimeMillis()
-        val steps = 10
-        for (step in 0..steps) {
-            val action =
-                when (step) {
-                    0 -> MotionEvent.ACTION_DOWN
-                    steps -> MotionEvent.ACTION_UP
-                    else -> MotionEvent.ACTION_MOVE
-                }
-            val y = from.y + by * step / steps
-            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, from.x, y, 0)
-            dispatchTouchEvent(event)
-            event.recycle()
-            settleChat(1)
-        }
-        settleChat(LONG)
     }
 }
