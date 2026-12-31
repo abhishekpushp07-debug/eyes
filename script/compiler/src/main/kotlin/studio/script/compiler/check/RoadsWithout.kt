@@ -37,7 +37,7 @@ internal class RoadsWithout(
         question: Spot,
         ways: List<List<Thing>>,
     ): Unanswered? {
-        if (ways.any { way -> way.all { thing -> thing.from.any { it.surely(question) } } }) return null
+        if (ways.any { way -> way.all { has(it, question) } }) return null
         val things = ways.flatten().distinct()
         val spots = things.flatMap { it.from }.filter { it.before(question) } + question
         val conditions = spots.flatMap { episodes[it.episode].around(it.pc) }.distinct()
@@ -57,6 +57,12 @@ internal class RoadsWithout(
         val with = sides.indices.map { at -> has[at].any(answer::getValue) }
         return shortest(sides, without, with).takeIf { it.isNotEmpty() }?.let { Unanswered(it, tooMany) }
     }
+
+    /** Whether this is so on every road, without a look at the flags. */
+    fun has(
+        thing: Thing,
+        question: Spot,
+    ): Boolean = !thing.absent && thing.from.any { it.surely(question) }
 
     private fun related(condition: FlagExpr): List<FlagId> =
         related.getOrPut(condition) { BranchMap.related(condition, episodes, player, Int.MAX_VALUE) }
@@ -82,7 +88,7 @@ internal class RoadsWithout(
     private fun Thing.mark(
         things: List<Thing>,
         missing: Boolean,
-    ) = FlagExpr.Term(mark(things.indexOf(this)), missing)
+    ) = FlagExpr.Term(mark(things.indexOf(this)), missing != absent)
 
     /** Takes away every word of a road that makes no difference, then the roads that another one already says. */
     private fun shortest(

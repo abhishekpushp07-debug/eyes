@@ -149,8 +149,22 @@ internal class StoryAssetsTest {
         assertContains(AssetManifest.collect(source, tables).missing, "yard")
         val yard = assertNotNull(resolve(root, false).getOrNull()).filter { it.id == "yard" }
         assertEquals(mapOf("clip" to true, "image" to false), yard.associate { it.kind to it.placeholder })
+        // The place on the glass has the shape of the picture, or it is drawn with bars or cut at the sides.
+        assertEquals(mapOf("clip" to "4:3", "image" to "256:256"), yard.associate { it.kind to it.aspect })
         val stops = assertIs<Outcome.Err>(resolve(root, true)).problems.filter { it.message.endsWith(" yard") }
         assertEquals(listOf("Episode 1 requires clip yard"), stops.map { it.message })
+    }
+
+    /** An answer points into the recording that a message has sent. Asked for twice, somebody would look for a film of that name. */
+    @Test
+    fun aRecordingThatIsSentAndPointedIntoIsAskedForOnce() {
+        val sent = "[[art]]\nat = 'message(tove, 06:05, \"[voice\")'\nassets = [\"attic\"]\n"
+        val answer = "[[choice]]\nat = \"What\"\n[[choice.option]]\nat = \"A step\"\ntargets = ['moment(attic, 3)']\n"
+        val story = "@ Tove\n06:05 Tove: [voice note, 0.07]\n? What is heard?\n- [ok] A step => Yes."
+        val root = SmallTitle(story).bind(1, sent + answer).source.titleDir
+        val asked = assertNotNull(resolve(root, false).getOrNull())
+        assertEquals(listOf("attic" to "voice"), asked.map { it.id to it.kind })
+        assertEquals(1, assertIs<Outcome.Err>(resolve(root, true)).problems.count { it.message.endsWith(" attic") })
     }
 
     @Test

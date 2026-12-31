@@ -116,6 +116,31 @@ internal class RenamedInTitleTest {
         assertEquals(emptyList(), evening.asked(2))
     }
 
+    /** She renames a chapter, keeps a copy beside it, and moves in the next evening alone. The copy is hers to throw away. */
+    @Test
+    fun aCopyBesideARenamedChapterIsNotTakenForIt() {
+        val evening = evening().apply { call("two.txt") }
+        val copy = evening.season.resolve("two_old.txt")
+        copy.writeText(evening.season.resolve("two.txt").readText())
+        for (number in 1..CHAPTERS) evening.drafts.resolve("e$number.txt").deleteExisting()
+        evening.file("e4.txt", chapter(4))
+        assertEquals(emptyList(), evening.asked())
+        assertTrue("two.txt" in evening.sealed, "${evening.sealed}")
+        copy.deleteExisting()
+        assertEquals(emptyList(), evening.asked())
+        evening.season.resolve("two.txt").change { it.replace("Hello.", "Hallo.") }
+        assertEquals(listOf("STORY_SEAL_BROKEN two.txt"), evening.asked())
+    }
+
+    /** Somebody threw the list of sums away. The next evening makes a whole one again, by the names that the title has. */
+    @Test
+    fun aLostListOfSumsComesBackWithEveryNameThatTheTitleHas() {
+        val evening = evening().apply { call("two.txt") }
+        evening.season.resolve("SHA256SUMS").deleteExisting()
+        assertEquals(emptyList(), evening.asked())
+        assertEquals(listOf("e1.txt", "e3.txt", "two.txt"), evening.sealed.sorted())
+    }
+
     /** A name that says another number is no new name for this chapter. */
     @Test
     fun aChapterUnderAnotherNumberIsNamed() {

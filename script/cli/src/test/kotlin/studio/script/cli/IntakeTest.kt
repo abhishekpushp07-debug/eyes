@@ -146,6 +146,16 @@ internal class IntakeTest {
         assertContains(page().lines()[2], "1 thing nobody has built.")
     }
 
+    /** A question about a film is a list until somebody binds it, so it does not stand among what plays. */
+    @Test
+    fun whatOnlyABindingCanSayHasATableOfItsOwn() {
+        write(chapters.first())
+        val page = page()
+        val film = "| an answer inside a film | 1 | 1: ${chapters.first().line("# HOW: film")} |"
+        assertContains(page.substringAfter("## $UNSAID\n").substringBefore("\n## "), film)
+        assertFalse("an answer inside a film" in page.substringAfter("## These play\n"))
+    }
+
     @Test
     fun aWrongFirstLineHidesNothingElse() {
         val whole = chapters.first()

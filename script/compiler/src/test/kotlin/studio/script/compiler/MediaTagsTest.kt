@@ -121,6 +121,21 @@ class MediaTagsTest {
         assertEquals(listOf(Severity.ERROR to place.inc()), told(release))
     }
 
+    /** The first two would send an empty message. The last two only begin like a tag, and nobody wants to read a warning there. */
+    @Test
+    fun aNumberNobodyMeansIsNamedAndAnOrdinaryWordIsNot() {
+        for (tag in listOf("[voice note, 99999999.00]", "[0 photos]")) {
+            val result = read("$tag Look.")
+            assertEquals("$tag Look." to emptyList<Media>(), result.value.run { caption to media })
+            assertEquals(listOf(ProblemCode.SEMANTIC_MEDIA_TAG_UNKNOWN), result.warnings.map { it.code }, tag)
+        }
+        for (words in listOf("[photographer unknown]", "[filed]")) {
+            val result = read(words)
+            assertEquals(words to emptyList<Media>(), result.value.run { caption to media })
+            assertEquals(emptyList(), result.warnings, words)
+        }
+    }
+
     private fun read(text: String) = MediaTags.extract(message(text))
 
     private fun message(text: String) = Item.Message("09:00", "ME", text, true, SourceRef("fixture.story", MEDIA_LINE))

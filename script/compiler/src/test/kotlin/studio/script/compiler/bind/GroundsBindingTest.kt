@@ -134,6 +134,39 @@ internal class GroundsBindingTest {
         assertEquals(listOf("$ground cannot be held on the road QUIET: $road"), withFile("\"P09\""))
     }
 
+    /** So does a line of an old chat, from the moment a file with that chat can be seen. */
+    @Test
+    fun aLineOfAnOldChatHoldsAGroundOnceAFileWithItIsSeen() {
+        fun year(
+            visible: String,
+            id: String = "year",
+        ) = "[[file]]\nid = \"$id\"\nfolder = \"papers\"\nname = \"$id\"\nkind = \"old-chat\"\n" +
+            "date = \"05 Mar 2031\"\nthread = \"old\"\nvisibleFrom = $visible\n"
+
+        fun faults(files: String): List<String> =
+            heardOnOneRoad("pin(P08) | pin(P09)" to "message(old,\\\"The key\\\")")
+                .change(
+                    THIRD_STORY,
+                    "@ GROUP" to "@ ARCHIVE · Old\n27 Feb 2031 Tarn: The key hangs behind the clock.\n@ GROUP",
+                ).change("cast.toml", "[[threads]]\nid = \"olm\"" to "$OLD_THREAD[[threads]]\nid = \"olm\"")
+                .write("files.toml", "[[folder]]\nid = \"papers\"\nname = \"Papers\"\n$files")
+                .faults()
+        val ground = "e3.bind.toml:1 Ground 3 of \"The one from the workshop\""
+        val paper = "message(old, \"The key hangs behind the clock.\")"
+        val late = "{episode = 4, anchor = \"pin(P11)\"}"
+        assertEquals(emptyList(), faults(year("\"always\"")))
+        assertEquals(emptyList(), faults(year("{episode = 3, anchor = \"pin(P08)\"}")))
+        assertEquals(emptyList(), faults(year(late) + year("\"always\"", "copy")))
+        assertEquals(emptyList(), faults(year(late) + year("{episode = 3, anchor = \"pin(P08)\"}", "copy")))
+        assertEquals(listOf("$ground can never be held: $paper never reaches him."), faults(""))
+        assertEquals(
+            listOf("$ground can never be held: $paper comes after this question (e4 line 6)."),
+            faults(year(late)),
+        )
+        val road = "$paper comes only on the road WICK-QUIET (e3 line 19). $QUIET_FOR_EXAMPLE"
+        assertEquals(listOf("$ground cannot be held on the road QUIET: $road"), faults(year("\"P09\"")))
+    }
+
     /** Its own rule counts how many papers a ground wants. The fair play of all other questions has nothing to add. */
     @Test
     fun aCaseThatCannotBeHeldIsSaidByOneRuleOnly() {

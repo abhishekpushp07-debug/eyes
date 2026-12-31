@@ -2,15 +2,15 @@ package studio.sim
 
 import studio.kernel.ContactId
 import studio.kernel.FlagId
-import studio.kernel.Fold
 import studio.kernel.PinId
-import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.FileDef
 import studio.script.model.ir.InteractionDef
 import studio.script.model.ir.Op
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
+import studio.script.model.ir.parts
 
 /**
  * What the way to a goal can still depend on, read once from the pack. Control only runs forward and a flag is never
@@ -20,15 +20,25 @@ internal class RoadAhead(
     private val pack: EpisodePack,
     private val player: ContactId,
     private val goals: Set<Int>,
+    files: List<FileDef>,
 ) {
     private val ops = pack.ops
     private val guards = guards()
     private val questions = ops.indices.mapNotNull(::question)
 
-    val pins: Map<PinId, Int> = lasting { it.evidence() }
+    /** The last instruction before which something can still help. An answer may be given long after it was asked for. */
+    private val last = goals.maxOf { goal -> questions.find { it.pc == goal }?.until ?: goal }
 
-    /** Conditional messages that an answer points at. Every other message was heard on every road. */
-    val heard: Map<Int, Int> = heard()
+    private val things = RoadThings(pack, files)
+    private val asked: Map<Target, Int> = lasting { it.things() }
+
+    val pins: Map<PinId, Int> = lasting { def -> def.options.flatMap { it.pins } + def.things().flatMap(things::pins) }
+
+    /** Conditional lines that bring what an answer points at. Everything else came on every road. */
+    val heard: Map<Int, Int> = bringing(ops.indices.filter { guards[it].isNotEmpty() }, things::brings)
+
+    /** The same for what comes with an answer: it tells him something, or a lock opens. */
+    val told: Map<OptionKey, Int> = bringing(pack.answers(), things::brings)
 
     /** The last question that closes unasked when the contact has had enough. */
     val tested: Int = questions.filter { it.def.losesPatience() }.maxOfOrNull { it.until } ?: NONE
@@ -90,22 +100,19 @@ internal class RoadAhead(
             }.sortedBy { it.second }
             .toMap()
 
-    private fun heard(): Map<Int, Int> {
-        val texts = lasting { it.messages() }
-        return ops.indices
-            .filter { guards[it].isNotEmpty() }
-            .mapNotNull { pc ->
-                val say = ops[pc] as? Op.Say
-                val words = (say?.body as? Body.Text)?.let { Fold.normalize(it.text) }
-                val uses = texts.filterKeys { say != null && (words == null || it in words) }
-                uses.values.maxOrNull()?.let { pc to it }
+    private fun <T> bringing(
+        facts: List<T>,
+        brings: (T, Target) -> Boolean,
+    ): Map<T, Int> =
+        facts
+            .mapNotNull { fact ->
+                asked.filterKeys { brings(fact, it) }.maxOfOrNull { it.value }?.let { fact to it }
             }.toMap()
-    }
 
     private fun reads(matters: (Int) -> Boolean): Map<FlagId, Int> =
         buildMap {
             for ((pc, op) in ops.withIndex()) {
-                if (op !is Op.JumpUnless || goals.none { it > pc }) continue
+                if (op !is Op.JumpUnless || pc >= last) continue
                 if ((pc.inc() until op.to).any(matters)) op.expr.flags.forEach { put(it, pc) }
             }
         }
@@ -124,7 +131,12 @@ internal class RoadAhead(
         }
     }
 
-    private fun carries(pc: Int): Boolean = pc in heard || (ops[pc] as? Op.Grant)?.pin in pins
+    private fun carries(pc: Int): Boolean =
+        when (val op = ops[pc]) {
+            is Op.Grant -> op.pin in pins
+            is Op.Ask -> told.keys.any { it.interaction == op.interaction }
+            else -> false
+        } || pc in heard
 
     private fun asks(op: Op): Boolean =
         op is Op.Ask || op is Op.Page || (op is Op.Say && op.from == player && !op.meta.dated)
@@ -180,19 +192,12 @@ internal class RoadAhead(
     }
 }
 
-private fun InteractionDef.evidence(): List<PinId> =
-    options.flatMap { it.pins } + parts().filterIsInstance<Target.Pin>().map { it.id }
-
 private fun InteractionDef.losesPatience(): Boolean = present == Presentation.PROOF && resolve != Resolution.COMMIT
 
-private fun InteractionDef.messages(): List<String> =
-    parts().filterIsInstance<Target.Message>().map { Fold.normalize(it.fragment) }
+private fun EpisodePack.answers(): List<OptionKey> =
+    interactions.flatMapIndexed { index, def -> def.options.indices.map { OptionKey(index, it) } }
 
-private fun InteractionDef.parts(): List<Target> = options.flatMap { it.targets }.flatMap { it.parts() }
+/** All that its answers point at, also what stands inside a set, a row or an argument. */
+private fun InteractionDef.things(): List<Target> = options.flatMap { it.targets }.flatMap { it.all() }
 
-private fun Target.parts(): List<Target> =
-    when (this) {
-        is Target.Sequence -> items.flatMap { it.parts() }
-        is Target.Against -> target.parts()
-        else -> listOf(this)
-    }
+private fun Target.all(): List<Target> = parts().flatMap { it.all() } + this

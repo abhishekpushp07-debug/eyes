@@ -47,7 +47,7 @@ private class AppList(
     private val unwritten = apps == AppDef.defaults
     private val built =
         Abilities.rows
-            .filter { it.kind == NeedKind.SCREEN && it.state == NeedState.Ready && it.name != NO_APP }
+            .filter { it.kind == NeedKind.SCREEN && it.state == NeedState.Ready && it.name !in NO_APP }
             .map { it.name }
 
     /** What the writer meant is there already, only under a kind that he has misspelt. */
@@ -140,8 +140,8 @@ private class AppList(
 
 private val ELSEWHERE = setOf(ThreadKind.ARCHIVE, ThreadKind.CALL)
 
-/** A scene outside the phone has a heading like an app, and no icon. */
-private const val NO_APP = "scene"
+/** A scene outside the phone and a call on the line have a heading like an app, and no icon. */
+private val NO_APP = setOf("scene", "call")
 private const val CHAT = "chat"
 private const val FILES = "files"
 private const val EVIDENCE = "evidence"

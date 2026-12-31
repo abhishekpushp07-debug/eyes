@@ -8,6 +8,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import studio.kernel.SourceRef
 import studio.script.cli.DiffKind
+import studio.script.cli.UNSAID
 import studio.script.cli.adviceOn
 import studio.script.cli.chapters
 import studio.script.cli.fresh
@@ -51,6 +52,12 @@ internal class MovePage(
         intake?.waiting().orEmpty().map { (need, phase) -> "${need.known()} (phase $phase)" to need.spot() } +
             intake?.fresh().orEmpty().map { (need, thing) -> need.strange(thing) to need.spot() }
 
+    private val unbound =
+        moved.fits
+            ?.unbound
+            .orEmpty()
+            .map { it.known() to it.spot() }
+
     val headline: String
         get() {
             val first =
@@ -68,7 +75,7 @@ internal class MovePage(
                     tell(moved.questions.size, "question for the writer", "questions for the writer"),
                     tell(made.size, "picture or sound to make", "pictures and sounds to make"),
                     tell(
-                        waits.map { it.first }.distinct().size,
+                        (waits + unbound).map { it.first }.distinct().size,
                         "thing plays as plain text",
                         "things play as plain text",
                     ),
@@ -111,6 +118,7 @@ internal class MovePage(
             )
             versions()
             table("Pictures and sounds to make", "What", made)
+            table(UNSAID, "What", unbound)
             table("These wait for a phase and play as plain text until then", "What", waits)
             table(
                 "Your own rules that do not hold",
@@ -177,18 +185,22 @@ internal class MovePage(
                             .map { it.json() },
                     ),
                 )
-                put(
-                    "make",
-                    JsonArray(
-                        moved.fits?.toMake.orEmpty().map { need ->
-                            buildJsonObject { put("kind", need.kind).also { place(need.place) } }
-                        },
-                    ),
-                )
+                put("make", moved.fits.made())
                 put("wait", JsonArray(intake?.waiting().orEmpty().map { (need, phase) -> need.json("phase" to phase) }))
+                put("unbound", moved.fits.open())
                 put("new", JsonArray(intake?.fresh().orEmpty().map { (need, thing) -> need.json("thing" to thing) }))
             }
         return pageJson.encodeToString(JsonObject.serializer(), page) + "\n"
+    }
+
+    private fun Fits?.made(): JsonArray {
+        val needs = this?.toMake.orEmpty()
+        return JsonArray(needs.map { buildJsonObject { put("kind", it.kind).also { _ -> place(it.place) } } })
+    }
+
+    private fun Fits?.open(): JsonArray {
+        val needs = this?.unbound.orEmpty()
+        return JsonArray(needs.map { it.json() })
     }
 
     private fun Aside.json() =

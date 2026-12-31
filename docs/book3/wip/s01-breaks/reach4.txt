@@ -1,0 +1,15 @@
+Built and tested on 30 December 2026. Two things differ from the plan below: how.call stays with phase 64, because hand = "call" is refused without an app
+of the kind "calls" and a release refuses that app until P64.17; and WaitsFor.unbound gives the page its list, so that there is one judge.
+Built, uncompiled: NoteNeeds.kt (cut out of EpisodeNeeds.kt): how.call is met by [[stage]] hand = "call", realtime by [[stage]] realtime, locked by a [[lock]] of the
+ chapter, fuse by deadline or ring, silence by onTimeout or ringout. SCREEN call (a call on the line) is a row of its own, the app "calls" waits for P64.17.
+ abilities.tsv: ready now PHONE away/change/same, NOTE fuse/silence/how.call/how.search.exact/realtime/locked, SCREEN call; new column 5 says what to type.
+ WaitsFor.kt: binding is quiet when its binding is there; a thing bound before its phase says "take it out first" instead of leading in a circle.
+Stay waiting: SCREEN calls 64, NOTE draft 52, locked.later 58, seen and ticks 29, PROMPT field 65, timeline 67, plea 70, statement and words 71.
+Where each is drawn (read in the code; this is the table for a new test AbilitiesOnThePhoneTest, SCREEN/PICTURE/SOUND/FILM/PHONE/PAPER/NOTE, both ways):
+ change StoryPhone.kt phoneInHand( · away PlaybackNotices.kt cameMeanwhile( · same PhoneTurnsMaker.kt SameMessages( · fuse PlayerClock.kt FirstCountdown(
+ silence TimedReplies.kt LetItPass( · how.call and SCREEN call P64Wiring CallsPlugin( · how.search.exact EpisodeFiles.kt searchedPaper( · realtime StatusBar.kt MinuteRing(
+ locked P58Wiring unlockSurface( · FILM video P54Wiring FilmSlot( (ready before, FilmChatTest) · answer P54Wiring FilmPlugin( · photos social stream casefile external by their PxxWiring
+ EVENT needs no row: PillText.kt shows the words of every event, also of an unknown one.
+Still to do: compile; WaitsForTest (its list of notes without a binding is now draft, seen, ticks; "Write its binding" has the words of column 5 behind it), WaitsForRowsTest, NeedsTableTest (PHONES),
+ the new test; docs/bindings/needs.md; IntakeReport and MovePage: a note that is ready and not bound must not vanish from the page, a list "until a binding says how";
+ golden intake-big.*; the filters in WrittenPagesTest, CallFixture and P54FixtureTest.

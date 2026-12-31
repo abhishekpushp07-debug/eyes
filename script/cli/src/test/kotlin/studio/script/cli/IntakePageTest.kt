@@ -3,9 +3,12 @@ package studio.script.cli
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import studio.script.cli.story.Aside
+import studio.script.cli.story.Found
 import studio.script.cli.story.Move
 import studio.script.cli.story.MoveIn
 import studio.script.cli.story.MovePage
+import studio.script.cli.story.Moved
 import studio.script.compiler.read.ManifestReader
 import studio.testkit.Fixtures
 import java.io.ByteArrayOutputStream
@@ -44,6 +47,16 @@ class IntakePageTest {
             val held = was.resolve(name).takeIf { it.isRegularFile() }?.readText()
             assertEquals(held, text, "Read $now/$name. If all of it is meant, copy it to $was")
         }
+    }
+
+    @Test
+    fun thePageSaysWhatWasReadAndWhatStayedBehind() {
+        fun said(found: Found) = MovePage(Moved(refused = false, emptyList(), found = found)).found
+        assertEquals("Read from the folder: chapter 3.", said(Found(listOf(3))))
+        val aside = "Left aside and not played: 2 files and 1 folder."
+        assertEquals("Read from the folder: chapters 1, 2. $aside", said(Found(listOf(1, 2), Aside(2, 1))))
+        assertEquals("No chapter was read.", said(Found(emptyList())))
+        assertEquals(null, said(Found()), "the folder was not read to its end")
     }
 
     @Test

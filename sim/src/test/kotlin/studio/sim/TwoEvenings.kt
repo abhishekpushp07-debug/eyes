@@ -11,7 +11,9 @@ import kotlin.io.path.writeText
 internal abstract class TwoEvenings {
     @get:Rule val folder = TemporaryFolder()
 
-    /** Twenty seasons of two evenings. The second one is short, unless it asks. */
+    protected var seasons = 20
+
+    /** So many [seasons] of two evenings. The second one is short, unless it asks. */
     protected fun play(
         gate: String,
         first: String,
@@ -20,7 +22,7 @@ internal abstract class TwoEvenings {
         papers: String = PAPERS,
     ): PlaytestResult {
         val made = title(gate, first, second, binding, papers).let { EmittedTitle(it, folder.newFolder().toPath()) }
-        return Playtest(made.inputs.title, made.episodes, emptyList()).run(20, 1)
+        return Playtest(made.inputs.title, made.episodes, emptyList()).run(seasons, 1)
     }
 
     protected fun title(

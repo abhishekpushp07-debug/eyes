@@ -25,6 +25,7 @@ import kotlin.io.path.exists
 import kotlin.io.path.readLines
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
+import studio.script.compiler.report.Need as Beat
 
 /** Chapters of [folder] on their way into the title at [place]. Only the chapters in [replace] may change one that is there. */
 internal class Move(
@@ -52,30 +53,9 @@ internal class Fits(
     val toMake: List<Need>,
     /** What the compiler wonders about, when no question is about it. */
     val noticed: List<Doubt>,
+    /** What the phone can do and no binding says how, so that it plays as plain text. */
+    val unbound: List<Beat> = emptyList(),
 )
-
-/** What came of it. The title lies in its place, unless [refused] or on a dry run; then nothing at all has changed. */
-internal class Moved(
-    /** Nothing moves in until the cause is gone, whatever the writer has answered. */
-    val refused: Boolean,
-    val questions: List<Question>,
-    val faults: List<Doubt> = emptyList(),
-    val found: Found = Found(),
-    val fits: Fits? = null,
-) {
-    /** The compiler knows a road on which the player comes to a question without its answer in his hands */
-    val unfair: Boolean get() = (questions.map { it.doubt } + fits?.noticed.orEmpty()).any { it.code in guesses }
-
-    private companion object {
-        /** He has not seen the answer, or cannot know it. What is only a hint decides nothing: the robot plays the evening. */
-        val guesses =
-            listOf(
-                ProblemCode.STORY_ANSWER_ABSENT,
-                ProblemCode.STORY_WATCH_UNFAIR,
-                ProblemCode.STORY_LEAK_UNFAIR,
-            ).map { it.name }
-    }
-}
 
 /** One command from the writer's folder to a playable title: read, ask, seal, skeleton, compile, take. */
 internal class MoveIn(
@@ -126,7 +106,7 @@ internal class MoveIn(
         // A chapter that the title has under another name keeps that name.
         val named = chapters.map { it.copy(name = held[it.number]?.single() ?: it.name) }
         for (chapter in named) chapter.version(into)?.let { found.versions[chapter.number] = it }
-        val sealed = Seal.take(named, into, move.replace)
+        val sealed = Seal.take(named, into, move.replace, played = title.rows().values)
         val names = sealed.getOrNull()?.sums?.keys ?: return refused(sealed.problemsOrEmpty())
         val all = held.mapValues { it.value.single() } + named.associate { it.number to it.name }
         val there =
@@ -198,16 +178,12 @@ internal class MoveIn(
                 .filter { it.severity == Severity.WARNING && it.code !in shown }
                 .mapNotNull { problem -> problem.ref?.let { Doubt(problem.code.name, it) } }
         val (open, noticed) = warned.partition { it.code in Questions.rows }
-        val doubts = loose + open + Skeleton.renamed(source, season) + Skeleton.open(Skeleton.files(exchange.folder))
+        val own = open + found.versions.flatMap { (number, version) -> version.slipped(bindings(number)) }
+        val doubts = loose + own + Skeleton.renamed(source, season) + Skeleton.open(Skeleton.files(exchange.folder))
         val questions = Questions(::line).of(doubts, Questions.answered(move.place))
-        val toMake =
-            Emitter
-                .look(source)
-                .getOrNull()
-                ?.needs
-                .orEmpty()
-                .filter { need -> need.lacks.any { it in made } }
-        val fits = Fits(intake, toMake, noticed.distinct())
+        val look = Emitter.look(source).getOrNull()
+        val toMake = look?.needs.orEmpty().filter { need -> need.lacks.any { it in made } }
+        val fits = Fits(intake, toMake, noticed.distinct(), look?.unbound.orEmpty())
         return Moved(questions.any { it.ask.stops }, questions, found = found, fits = fits)
     }
 
@@ -239,21 +215,21 @@ internal class MoveIn(
         return if (old == null || old == new) null else NewVersion(name, old.lines(), new.lines())
     }
 
-    /** A fault in the bindings of a chapter that was replaced, when it speaks of a line that is gone. */
+    /**
+     * A fault in what is bound to a chapter that was replaced, when it speaks of a line that is gone. Its own bindings are asked
+     * first. A file, a row of the book and the bindings of another evening can hang on that line as well.
+     */
     private fun lost(ref: SourceRef?): Doubt? {
-        val chapter =
-            ref
-                ?.file
-                ?.substringAfterLast('/')
-                ?.takeIf { it.endsWith(BINDING) }
-                ?.removeSuffix(BINDING)
-        val version =
-            found.versions.entries
-                .find { (number) -> "e$number" == chapter }
-                ?.value
-        val binding = ref?.let(::place)?.readLines()
-        return if (version == null || binding == null) null else version.lost(binding, ref.line)
+        val binding = ref?.takeIf { it.file.endsWith(TOML) }?.let(::place)?.readLines() ?: return null
+        val own = ref.file.substringAfterLast('/').removeSuffix(BINDING)
+        val versions = found.versions.entries.sortedByDescending { (number) -> "e$number" == own }
+        // A row that names a line speaks first, in whichever chapter: any other word may stand in a line that is gone by chance.
+        return listOf(NewVersion::points, { _: String -> true }).firstNotNullOfOrNull { rows ->
+            versions.firstNotNullOfOrNull { it.value.lost(binding, ref.line, rows) }
+        }
     }
+
+    private fun bindings(number: Int) = place(SourceRef("e$number$BINDING", FIRST))?.readLines().orEmpty()
 
     /** The text a question stands on, wherever its file is by now. */
     private fun line(ref: SourceRef): String? = place(ref)?.readText()?.lines()?.getOrNull(ref.line.dec())
@@ -288,6 +264,7 @@ internal class MoveIn(
     private companion object {
         const val TITLE = "title.toml"
         const val BINDING = ".bind.toml"
+        const val TOML = ".toml"
         const val FIRST = 1
         val made = setOf(Lack.FILE, Lack.STAND_IN)
 

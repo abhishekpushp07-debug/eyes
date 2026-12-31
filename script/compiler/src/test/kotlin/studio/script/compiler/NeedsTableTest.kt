@@ -72,9 +72,9 @@ internal class NeedsTableTest {
         assertEquals("pin=30", counts["PAPER"])
         assertEquals("action=4 card=9 clock=5 compare=4 cross=4 dialog=4 proof=5 reply=5 search=5", counts["PROMPT"])
         assertEquals(emptyList(), needs.filter { it.state == NeedState.New })
-        assertEquals("how.channel how.search", counted(needs.filter { it.bound })["NOTE"])
+        assertEquals("how.channel how.search how.search.exact", counted(needs.filter { it.bound })["NOTE"])
         assertEquals(emptyList(), needs.filter { it.bound && it.state != NeedState.Ready })
-        assertEquals(NeedState.Planned(PHONES), needs.first { it.kind == NeedKind.PHONE }.state)
+        assertEquals(NeedState.Planned(TICKS), needs.first { it.name == "ticks" }.state)
         val page = NeedsTable.markdown(needs)
         assertTrue("| a film with its length |  | 1 | 0 | e1.story: " in page, page)
         assertTrue(page.indexOf("play as plain text until then") < page.indexOf("## These play"))
@@ -103,6 +103,37 @@ internal class NeedsTableTest {
             assertEquals(script.readLines().size.dec(), new.ref.line)
             assertTrue("## Nobody knows these yet" in NeedsTable.markdown(listOf(new)))
         }
+
+    /** Bound as a card it is a card, whatever word it begins with. Nobody has to build anything for it. */
+    @Test
+    fun aWordThatIsBoundAsACardIsNoToolThatIsMissing() =
+        copy { folder ->
+            val season = folder.resolve("seasons/s1")
+            val question = "? RADAR · Where is the van?\n- [ok] North => It turns.\n"
+            Files.writeString(season.resolve("e2.story"), question, StandardOpenOption.APPEND)
+            val card = "\n[[choice]]\nat = \"RADAR\"\npresent = \"card\"\n"
+            Files.writeString(season.resolve("e2.bind.toml"), card, StandardOpenOption.APPEND)
+            assertEquals("card", needs(read(folder)).last { it.kind == NeedKind.PROMPT }.name)
+        }
+
+    @Test
+    fun anObjectToTurnStandsOnThePageWithItsLine() =
+        copy { folder ->
+            val file = folder.resolve("seasons/s1/e1.bind.toml")
+            val line = file.readLines().size.inc()
+            Files.writeString(file, "[[model]]\npin = \"P01\"\nasset = \"box\"\n", StandardOpenOption.APPEND)
+            val page = NeedsTable.markdown(needs(read(folder)))
+            assertTrue("| an object to turn |  | 1 | 1 | e1.bind.toml: $line |" in page, page)
+        }
+
+    /** The maker looks the lines up one by one, and one that stands there twice looks like a slip. */
+    @Test
+    fun twoPicturesOfOneLineNameItOnce() {
+        val here = SourceRef("e1.story", SECOND)
+        val photo = Need(NeedKind.PICTURE, "photo", FIRST, here, NeedState.Ready, false)
+        val page = NeedsTable.markdown(listOf(photo, photo, photo.copy(ref = here.copy(line = TICKS))))
+        assertTrue("| a photograph |  | 3 | 0 | e1.story: $SECOND, $TICKS |" in page, page)
+    }
 
     @Test
     fun aMediaNoteIsBoundWhereItsPictureIs() =
@@ -174,7 +205,7 @@ internal class NeedsTableTest {
         const val FIRST = 1
         const val SECOND = 2
         const val ONCE = 1
-        const val PHONES = 52
+        const val TICKS = 29
         const val PROMPTS = 5
         const val SCREENS = 6
     }

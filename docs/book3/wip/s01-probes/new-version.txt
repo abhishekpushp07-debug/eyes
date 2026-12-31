@@ -1,0 +1,9 @@
+P55.02, a new version of a chapter: what was tried by hand on 30 December, 12:20 UTC, with IntakeEvening (script/cli/src/test). Chapter 1 moved in, something bound, a new text, --replace e1.
+Good before the patch: Windows line ends change nothing; an option written anew, a pin taken out, a chapter cut short give one question with both line numbers.
+Mended in ../s01-version.patch, seen in the probe, no test yet:
+  a file in files.toml, or the bindings of another evening, that hang on a line that is gone: before, a bare "line to mend"; now the question with both line numbers.
+  a blank at the end of every line: before, the page said "12 lines are new, 12 are gone"; now none.
+Open, wants a test and a mend:
+  at = "Which" with deadline = 10 stands on "? Which door is open"; the new chapter has "? Which of them lied to you about the money" instead. The ten seconds go over to the new
+  question without a word. Ask, without stopping the evening, when the first words of a binding now stand on a new line that is far from the old one (NewVersion.nearest knows "far").
+Never tried: a chapter of several thousand lines written anew (Stayed.table holds rows times columns in memory), two chapters replaced at once.

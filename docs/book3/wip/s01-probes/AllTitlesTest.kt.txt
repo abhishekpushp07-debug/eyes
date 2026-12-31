@@ -1,0 +1,28 @@
+// Plays every title under titles/ 200 seasons with the robot and prints who gets stuck and which question comes before its proof.
+// Copy to sim/src/test/kotlin/studio/sim/AllTitlesTest.kt, run `bash tools/book3/p.sh :sim:test --tests '*AllTitlesTest'`, read <system-out> of
+// sim/build/test-results/test/TEST-studio.sim.AllTitlesTest.xml, delete it again. It ran on 30 December, 08:19 UTC, in 20 seconds: nobody stuck.
+package studio.sim
+
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
+import studio.testkit.Fixtures
+import kotlin.test.Test
+
+internal class AllTitlesTest {
+    @get:Rule val out = TemporaryFolder()
+
+    @Test fun all() {
+        val titles = Fixtures.repoRoot().resolve("titles")
+        val homes =
+            titles.toFile().walk().maxDepth(4).filter { it.name == "title.toml" && "_template" !in it.path }.map { it.parentFile.toPath() }
+        for (home in homes.sorted()) {
+            val said =
+                runCatching {
+                    val made = EmittedTitle(home, out.newFolder().toPath())
+                    val result = Playtest(made.inputs.title, made.episodes, emptyList()).run(200, 1)
+                    "stops ${result.report.stops} early ${result.proofs.flatten().filter { it.without > 0 }.map { it.sentence() }}"
+                }.getOrElse { "NOT PLAYED ${it.message?.take(160)}" }
+            println("TITLE ${titles.relativize(home)} $said")
+        }
+    }
+}

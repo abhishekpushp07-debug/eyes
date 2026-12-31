@@ -49,6 +49,8 @@ public class DeskRun internal constructor(
     private val episode: LoweredEpisode,
     private val carry: Carry,
     public val script: List<String>,
+    /** What he had in his hands when the evening before ended. */
+    private val before: Vm.Hand? = null,
 ) {
     private val pack = episode.pack
     private val refs = episode.sources.refs
@@ -59,10 +61,11 @@ public class DeskRun internal constructor(
     /** The road before the last flag, and how much of it that flag has left. */
     private var whole = emptyList<Move<Input>>()
     private var cut = emptyList<Move<Input>>()
-    private val steps = mutableListOf(opening())
+    private val stands = mutableListOf(opening())
+    private val steps: List<Step> get() = stands.map { it.step }
     private val words = DeskWords(title, episode, script)
-    private val choices: List<Move<Input>> get() =
-        VmMoves.valid(pack, steps.last(), Rng(SAMPLE), title.manifest.vocab)
+    private val now: World get() = stands.last().step.world
+    private val choices: List<Move<Input>> get() = stands.last().choices()
 
     internal val header get() = pack.header
     public val phone: PhoneProfile get() = title.manifest.phone
@@ -74,9 +77,12 @@ public class DeskRun internal constructor(
     /** The questions that are answered by touching something, and those of them that are open now. */
     public val questions: List<DeskQuestion> = episode.pointed()
     public val asked: List<DeskQuestion> get() {
-        val pending = steps.last().world.pending
+        val pending = now.pending
         return questions.filter { it.number == pending.interaction || it.number in pending.optional }
     }
+
+    /** The answers that fit here and that he cannot give yet: he does not have what they point at. */
+    public val shut: List<SourceRef> get() = stands.last().shut().mapNotNull(::line)
 
     /** Moves that the robot found on its way to a line and the engine refused. Each one is a fault to report. */
     public val refused: Set<Input> get() = lost.toSet()
@@ -89,8 +95,8 @@ public class DeskRun internal constructor(
         ).distinct().sortedBy { it.value }
 
     public val frame: DeskFrame get() {
-        val step = steps.last()
-        val road = steps.indices.map(::brought)
+        val step = stands.last().step
+        val road = stands.indices.map(::brought)
         val lines = DeskLines(refs[step.world.cursor.pc], road.last(), road.flatten().toSet())
         return DeskFrame(
             step,
@@ -117,19 +123,34 @@ public class DeskRun internal constructor(
      */
     public fun to(ref: SourceRef): DeskRoad {
         val goal = goal(ref) ?: return DeskRoad.NONE
-        val played = steps.indices.firstOrNull { goal.met(steps[it], moves.getOrNull(it.dec())?.key) }
+        val played = stands.indices.firstOrNull { goal.met(stands[it].step, moves.getOrNull(it.dec())?.key) }
         if (played != null) {
             rewind(played)
             return DeskRoad.THERE
         }
-        val search = RoadSearch(pack, title.manifest.vocab, goal)
-        val near = search.from(steps.last())
-        val found = if (near.road != null || moves.isEmpty()) near else search.from(steps.first())
+        val search = search(goal)
+        val near = search.from(stands.last().step, stands.last().hand)
+        val found =
+            if (near.road != null || moves.isEmpty()) near else search.from(stands.first().step, stands.first().hand)
         lost += near.refused + found.refused
         val road = found.road ?: return found.end
         if (found !== near) rewind(OPENING)
         check(road.all(::accept)) { "A road that was found does not play" }
         return DeskRoad.THERE
+    }
+
+    /**
+     * Where the way to [ref] is shut, when only that keeps him from it: the first answer that points at something he does not
+     * have by then. Null when no road leads there whatever he has.
+     */
+    public fun lacking(ref: SourceRef): SourceRef? {
+        var stand = stands.first()
+        val road = goal(ref)?.let { search(it).from(stand.step).road }.orEmpty()
+        for (move in road) {
+            if (move.key in stand.shut()) return move.key?.let(::line)
+            stand = stand.next(Vm.apply(pack, stand.step.world, move.input).getOrNull() ?: return null)
+        }
+        return null
     }
 
     /**
@@ -148,10 +169,10 @@ public class DeskRun internal constructor(
         if (on == flag in carry.flags) forced.remove(flag) else forced[flag] = on
         val again = whole.takeIf { moves == cut } ?: moves.toList()
         moves.clear()
-        steps.clear()
-        steps.add(opening())
+        stands.clear()
+        stands.add(opening())
         whole = again
-        cut = again.takeWhile(::accept)
+        cut = again.takeWhile { it.key !in stands.last().shut() && accept(it) }
         return cut == whole
     }
 
@@ -162,7 +183,7 @@ public class DeskRun internal constructor(
     internal fun follow(before: DeskRun) {
         forced.putAll(before.forced.filterKeys(flags::contains))
         rewind(OPENING)
-        steps[OPENING] = opening()
+        stands[OPENING] = opening()
         for (old in before.moves) {
             val same = choices.filter { it.key == old.key }
             val move = same.find { it.input == old.input } ?: same.firstOrNull { old.key != null }
@@ -175,25 +196,43 @@ public class DeskRun internal constructor(
     /** The lines that move brought: the answer itself, then what came of it. */
     private fun brought(step: Int): List<SourceRef> {
         val answer = moves.getOrNull(step.dec())?.key?.let(::line)
-        return (listOfNotNull(answer) + steps[step].visited.map(refs::get)).distinct()
+        return (listOfNotNull(answer) + stands[step].step.visited.map(refs::get)).distinct()
     }
 
-    private fun opening(): Step {
+    private fun opening(): Stand {
         val flags = carry.flags - forced.keys + forced.filterValues { it }.keys
-        return Vm.run(pack, World.start(title, pack, carry.copy(flags = flags.toPersistentSet())))
+        val start = World.start(title, pack, carry.copy(flags = flags.toPersistentSet()))
+        val step = Vm.run(pack, start)
+        return Stand(step, Vm.hand(title, pack, start, before).after(step))
     }
+
+    private fun Stand.choices(hand: Vm.Hand? = this.hand) =
+        VmMoves.valid(pack, step, Rng(SAMPLE), title.manifest.vocab, hand = hand)
+
+    private fun Stand.shut(): Set<OptionKey> =
+        choices(hand = null).mapNotNull { it.key }.toSet() - choices().mapNotNull { it.key }.toSet()
+
+    private fun search(goal: RoadGoal) =
+        RoadSearch(
+            pack,
+            title.manifest.vocab,
+            goal,
+            files =
+                title.files
+                    ?.files
+                    .orEmpty(),
+        )
 
     private fun accept(move: Move<Input>): Boolean {
-        val world = steps.last().world
-        val next = Vm.apply(pack, world, move.input).getOrNull()?.takeIf { it.world !== world } ?: return false
+        val next = Vm.apply(pack, now, move.input).getOrNull()?.takeIf { it.world !== now } ?: return false
         moves.add(move)
-        return steps.add(next)
+        return stands.add(stands.last().next(next))
     }
 
     private fun rewind(length: Int) {
         while (moves.size > length.coerceAtLeast(OPENING)) {
             moves.removeLast()
-            steps.removeLast()
+            stands.removeLast()
         }
     }
 
@@ -231,13 +270,7 @@ public class DeskRun internal constructor(
             else -> "$input"
         }
 
-    private fun waiting(): String? {
-        val pc =
-            steps
-                .last()
-                .world.cursor.pc
-        return ((pack.ops[pc] as? Op.Say)?.body as? Body.Text)?.text
-    }
+    private fun waiting(): String? = ((pack.ops[now.cursor.pc] as? Op.Say)?.body as? Body.Text)?.text
 
     private companion object {
         const val OPENING = 0

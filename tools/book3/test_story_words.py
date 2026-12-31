@@ -91,6 +91,23 @@ class StoryWords(unittest.TestCase):
         self.write("ui/Card.kt", "copperKettle")
         self.assertEqual(["ui/Card.kt:1: 'copper kettle'"], self.found())
 
+    def test_a_later_season_is_read_too(self):
+        self.write("titles/lamp/seasons/s2/e9.story", "+ P09 | Copper kettle | It is cold.\n")
+        self.write("ui/Card.kt", "copperKettle")
+        self.assertEqual(["ui/Card.kt:1: 'copper kettle'"], self.found())
+
+    def test_of_two_names_that_begin_the_same_the_whole_one_is_told(self):
+        self.write("titles/lamp/seasons/s1/e2.story", "+ P02 | Brass | A lump.\n")
+        self.write("ui/Card.kt", "brassWhistle + brass")
+        self.assertEqual(["ui/Card.kt:1: 'brass whistle'", "ui/Card.kt:1: 'brass'"], self.found())
+
+    def test_every_kind_of_file_the_studio_writes_code_in_is_read(self):
+        kinds = "kt kts java py sh xml toml json properties html css js tsv agsl glsl pro".split()
+        for kind in kinds:
+            self.write(f"ui/a.{kind}", "Marrow")
+        self.write("ui/a.png", "Marrow")
+        self.assertEqual(sorted(f"ui/a.{kind}:1: 'marrow'" for kind in kinds), sorted(self.found()))
+
     def test_a_title_added_now_is_covered_and_a_template_is_none(self):
         self.write("ui/Card.kt", "val a = \"Pelham\" // Brine")
         self.title("_template", cast='[[contacts]]\nname = "Al Brine"\n')

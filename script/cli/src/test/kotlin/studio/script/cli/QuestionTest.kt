@@ -28,7 +28,7 @@ class QuestionTest {
 
     /** What intake asks, and not what it calls a fault. */
     private val asked =
-        listOf(PHONE_NAME, WAY_OPEN, LOCK_OPEN, SAME_ALONE, SEARCH_COUNT, NewVersion.LOST) +
+        listOf(PHONE_NAME, WAY_OPEN, LOCK_OPEN, SAME_ALONE, SEARCH_COUNT, NewVersion.LOST, NewVersion.SLIPPED) +
             listOf(Seal.UNLIKE, Skeleton.GONE, Skeleton.RENAMED) +
             ProblemCode.entries.map { it.name }.filter { code ->
                 listOf(

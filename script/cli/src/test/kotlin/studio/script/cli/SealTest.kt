@@ -11,6 +11,7 @@ import studio.script.cli.story.Seal
 import studio.script.cli.story.Sealed
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
+import kotlin.io.path.createSymbolicLinkPointingTo
 import kotlin.io.path.exists
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.moveTo
@@ -100,6 +101,16 @@ class SealTest {
         season.resolve("e2.txt").moveTo(season.resolve("e3.txt"))
         season.resolve(Seal.SUMS).let { it.writeText(it.readText() + "../e9.txt\n") }
         assertEquals(setOf("e2.txt", "e3.txt", Seal.SUMS), Seal.broken(season).mapNotNull { it.ref?.file }.toSet())
+    }
+
+    /** A link points to a file that may be gone tomorrow, so the letters behind it are no chapter of this season. */
+    @Test
+    fun aLinkIsNoNewNameOfAChapter() {
+        take(chapter(1, "a"), chapter(2, "b"))
+        val away = season.resolve("e2.txt").moveTo(drafts.resolve("away.txt"))
+        season.resolve("two.txt").createSymbolicLinkPointingTo(away)
+        val fault = Seal.broken(season, played = listOf("e1.txt", "two.txt")).single()
+        assertEquals(ProblemCode.STORY_CHAPTER_GONE to "e2.txt", fault.code to fault.ref?.file)
     }
 
     @Test

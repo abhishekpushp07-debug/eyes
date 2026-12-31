@@ -14,6 +14,8 @@ import studio.script.compiler.report.Need
 import studio.script.compiler.report.NeedKind
 import studio.script.compiler.report.NeedState
 import studio.script.compiler.report.PlacedNeed
+import studio.script.compiler.report.how
+import studio.script.compiler.report.pointsNowhere
 import studio.script.compiler.report.title
 import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.model.ir.Op
@@ -38,7 +40,7 @@ internal class WaitsFor(
         val placed: PlacedNeed,
         val rows: List<Int>,
         val open: Boolean,
-        /** A block of the binding file speaks of the question, and no answer in it has a target. */
+        /** It asks for a tool, a block of the binding file speaks of the question, and no answer in it has a target. */
         val begun: Boolean,
     )
 
@@ -55,10 +57,17 @@ internal class WaitsFor(
                     season.tree.problems.none { it.severity == Severity.ERROR }
             }
 
+    private val asked by lazy { if (whole) seasons.flatMap(::asked) else emptyList() }
+    private val open by lazy { asked.filter { it.open && it.row()?.met != Met.TEXT } }
+
+    /** Nobody has decided anything about these yet. */
+    private val undecided by lazy { open.filter { it.rows.isEmpty() && it.problem(". ", it.forGood()) !in known } }
+
+    /** What the phone can do and nothing says how, at every place. A draft names each kind of thing only once. */
+    fun unbound(): List<Need> = undecided.map { it.placed.need }.filter { it.state == NeedState.Ready }
+
     fun problems(release: Boolean): List<Problem> {
         if (!whole) return emptyList()
-        val asked = seasons.flatMap(::asked)
-        val open = asked.filter { it.open && it.row()?.met != Met.TEXT }
         val wrong =
             rows.indices.mapNotNull { row ->
                 val text = fault(row, asked) ?: rows[row].unsigned() ?: return@mapNotNull null
@@ -66,8 +75,8 @@ internal class WaitsFor(
                 val severity = if (held) Severity.ERROR else Severity.WARNING
                 Problem(ProblemCode.STORY_NEED_OPEN, severity, text, line(row))
             }
-        if (release) return wrong + open.map { known.held(it.problem(". ", FOR_GOOD)) }
-        return wrong + once(open.filter { it.rows.isEmpty() && it.problem(". ", FOR_GOOD) !in known })
+        if (release) return wrong + open.map { known.held(it.problem(". ", it.forGood())) }
+        return wrong + once(undecided)
     }
 
     /** One line for a kind of thing, however often the story asks for it. */
@@ -81,9 +90,17 @@ internal class WaitsFor(
                     else -> ", at $more more places too"
                 }
             val first = places.first()
-            val quiet = if (first.placed.need.state == NeedState.Ready) "" else LATER
-            first.problem("$here. Only a release waits for it. ", quiet)
+            first.problem("$here. Only a release waits for it. ", first.quiet())
         }
+
+    /** What quiets it tonight. A binding that is written already speaks for itself, once its phase is here. */
+    private fun Asked.quiet(): String {
+        val met = if (placed.place.binding == null) "later" else "binding"
+        return if (placed.need.state == NeedState.Ready) "" else "Quiet until then: met = \"$met\" in book/needs.toml"
+    }
+
+    /** What lets a release go. No row can speak against a binding, so one that comes too early is taken out first. */
+    private fun Asked.forGood() = if (placed.place.binding == null) FOR_GOOD else TOO_EARLY
 
     private fun asked(season: CheckedSeason): List<Asked> {
         val lists = season.lists()
@@ -95,7 +112,8 @@ internal class WaitsFor(
             placed.map { one ->
                 val at = listOfNotNull(one.place.item, episode.under(one.place.item))
                 val (every, here) = rows.indices.filter { rows[it].speaksOf(one) }.partition { rows[it].at == null }
-                val begun = one.place.binding == null && one.place.item in episode.bindings.overrides.choices
+                val asks = one.need.kind == NeedKind.PROMPT || one.asksHow()
+                val begun = asks && episode.bindings.overrides.pointsNowhere(one.place.item)
                 Asked(one, here.filter { season.lineOf(rows[it]) in at }.ifEmpty { every }, one.need.open(left), begun)
             }
         }
@@ -161,29 +179,28 @@ internal class WaitsFor(
     /** What a row says of the way it is met, held against what is bound and what plays. */
     private fun Met.fault(mine: List<Asked>): String? {
         val bound = mine.firstNotNullOfOrNull { it.placed.place.binding }
-        val unbound = mine.firstOrNull { it.placed.place.binding == null }?.placed
+        val still = mine.none { it.open }
+        val plays = PLAYS.takeIf { still && bound == null }
         return when {
-            this == Met.BINDING && unbound != null -> {
-                "Nothing says how it plays at ${unbound.place.item.told()}. Write its binding, or met = \"later\""
-            }
-
-            this != Met.BINDING && bound != null -> {
-                "${bound.told()} says already how it plays. Take that out, or write met = \"binding\""
-            }
-
-            this != Met.BINDING && mine.none { it.open } -> {
-                "This plays by now, and nothing is missing. Take the row out"
-            }
-
-            this == Met.LATER && mine.all { it.placed.need.state == NeedState.Ready } -> {
-                "Its phase is here. Write its binding, or met = \"text\" with why and by if it stays plain text"
-            }
-
-            else -> {
-                null
-            }
+            this == Met.BINDING -> mine.firstOrNull { it.mute }?.placed?.silent() ?: plays
+            bound != null -> "${bound.told()} says already how it plays. Take that out, or write met = \"binding\""
+            still -> PLAYS
+            this == Met.LATER && mine.all { it.placed.need.state == NeedState.Ready } -> mine.first().placed.here()
+            else -> null
         }
     }
+
+    private val Asked.mute get() = placed.place.binding == null && (open || namesATool())
+
+    private fun PlacedNeed.here() = "Its phase is here. ${need.bind()}, or $IF_TEXT"
+
+    private fun PlacedNeed.silent(): String {
+        val or = if (need.state == NeedState.Ready) IF_TEXT else "met = \"later\""
+        return "Nothing says how it plays at ${place.item.told()}. ${need.bind()}, or $or"
+    }
+
+    /** The note asks for a tool, and its question names that tool and nothing to use it on. */
+    private fun Asked.namesATool() = begun && placed.asksHow()
 
     /** What stays text for good is somebody's decision, and he says why. */
     private fun NeedBook.Row.unsigned(): String? =
@@ -226,11 +243,13 @@ internal class WaitsFor(
             when {
                 need.state != NeedState.Ready -> ""
                 begun -> "Its binding names nothing to touch or find: give its answers targets. "
-                else -> "Write its binding. "
+                else -> "${need.bind()}. "
             }
         val message = "$waits: ${need.title}. It plays as plain text$here$bind$end"
         return Problem(code, Severity.WARNING, message.trim(), need.ref)
     }
+
+    private fun Need.bind() = "Write its binding" + how?.let { ": $it" }.orEmpty()
 
     private fun SourceRef.told() = "$file:$line"
 
@@ -242,11 +261,15 @@ internal class WaitsFor(
         /** Their page is made of the options themselves, so nobody writes targets for them. */
         val OWN_PAGE = setOf("devices", CaseTable.ENVELOPE, "night", "objection", "plea")
         const val HOW = "how"
+        const val PLAYS = "This plays by now, and nothing is missing. Take the row out"
         const val NONE = 0
         const val ONE = 1
         const val A_REASON = 3
         const val FOR_GOOD = "For good? Then met = \"text\", with why and by, in book/needs.toml"
-        const val LATER = "Quiet until then: met = \"later\" in book/needs.toml"
+        const val TOO_EARLY =
+            "Its binding is there and plays from then on. To go out before, take it out and write met = \"text\", " +
+                "with why and by, in book/needs.toml"
+        const val IF_TEXT = "met = \"text\" with why and by if it stays plain text"
         const val NO_REASON = "Say in three words or more why this stays plain text: why = \"...\""
         const val NO_NAME =
             "Say who decided that this stays plain text, a part in the work or initials: by = \"writer\""
@@ -256,8 +279,8 @@ internal class WaitsFor(
 }
 
 /**
- * Most things play from their words alone. A note asks for more than the words below it, but not every one: a folder that
- * opens later or a tick has no binding to wait for, so nothing is missing once its phase is here.
+ * Most things play from their words alone. A note asks for more than the words below it, but not every one: a draft or a
+ * tick has no binding to wait for, so nothing is missing once its phase is here.
  */
 internal fun Need.open(lists: Set<SourceRef>): Boolean =
     state != NeedState.Ready ||
@@ -269,4 +292,4 @@ internal fun Need.open(lists: Set<SourceRef>): Boolean =
         }
 
 private const val ANSWER = "answer"
-private val ALONE = setOf("draft", "locked", "realtime", "seen", "ticks")
+private val ALONE = setOf("draft", "seen", "ticks")
