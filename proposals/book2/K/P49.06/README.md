@@ -1,7 +1,7 @@
 # P49.06 · Jump to a line
 
 Run `bash K/P49.06/run.sh` from the extracted checkpoint or
-`bash proposals/book2/K/P49.06/run.sh` from the checkout root. Keep sibling P49.04 and P49.05
+`bash proposals/book2/K/P49.06/run.sh` from the checkout root. Keep sibling P49.02, P49.04 and P49.05
 in place. Use JDK 17+ and existing Kotlin 2.5.0, JUnit 4.13.2 and supporting jars in `lib/`.
 Temporary classes stay in `build/k3/`.
 
@@ -14,9 +14,13 @@ inclusion in release. Only debug and internal may opt in. The JVM check inspects
 source placement. Android wiring and merged manifest, class and release APK scans remain open.
 
 Bind the title, episode, pack, source map and campaign to one checked P49.04 Revision.
-Enroll before reads. Supply that exact object from selected while live. Permanently retire
-it on replacement or loss, including a return to identical bytes. A new selection needs a
-new Jump. Each Step must identify the revision and full past actually used. Never relabel
+Keep one JumpSelection for all CLI and link callbacks for that title and episode.
+Call retire before a change or loss, including before reads that could fail. Enroll
+the checked generation, digest and ordered lines for a fresh revision. Pass it and
+`owner::selected` to a new Jump. Have the owner recheck the active plan on each read.
+An observed mismatch retires the old Jump permanently. A plan check alone can pass
+after an A to B to A edit. The caller must report replacements even between reads.
+Each Step must identify the revision and full past actually used. Never relabel
 cached output. The adapter owns verification of generation, map, pack and carry provenance.
 Use one serialized owner, immutable continuations, ordered moves, terminal-safe names and
 deterministic callbacks. The campaign is copied with one opaque result per earlier day
@@ -33,7 +37,9 @@ sample. On exhaustion, a second bounded search ranks distinct alternatives by ch
 results plus changed flags, then first appearance. The suggestion uses a one-based index
 in the complete sample list. A limited search gives no suggestion. Selection stays explicit.
 
-Fourteen synthetic tests compile internal sim, CLI and app declarations in one JVM module.
+Sixteen synthetic tests compile the cache, sim, CLI and app declarations in one JVM module.
+One uses P49.02 with a test lowering that moves a line and restores the original inputs
+without changing pack bytes. Only the current link dispatches across equal continuations.
 The app parser takes a callback. Cross-module visibility for the route API, actual CLI,
 mini replay, source maps and real VM/director snapshots remain open. The in-memory
 rehearsal type and three local refusal probes exercise policy only. No production save,

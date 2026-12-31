@@ -47,6 +47,30 @@ internal enum class Effect {
     }
 }
 
+// One serialized caller owns all jumps for a title and episode, including retained link callbacks.
+internal class JumpSelection(private val matches: (PlayDraft.Revision) -> Boolean) {
+    private var current: PlayDraft.Revision? = null
+
+    fun retire() {
+        current = null
+    }
+
+    fun enroll(generation: String, packDigest: String, lines: List<Int?>): PlayDraft.Revision {
+        retire()
+        val revision = PlayDraft.Revision(generation, packDigest, lines)
+        if (revision.valid) current = revision
+        return revision
+    }
+
+    fun selected(): PlayDraft.Revision? {
+        val pin = current ?: return null
+        val live = matches(pin)
+        if (current !== pin) return null
+        if (!live) retire()
+        return current
+    }
+}
+
 internal class Jump<S : Any>(
     val title: String,
     private val episode: Int,
@@ -62,9 +86,13 @@ internal class Jump<S : Any>(
     private val valid = campaign.filter { it.finished.size == episode - 1 }.map(Past::snapshot)
 
     private class Changed : RuntimeException()
+    private var retired = false
 
     private fun live() {
-        if (!revision.valid || selected() !== revision) throw Changed()
+        if (retired || !revision.valid || selected() !== revision) {
+            retired = true
+            throw Changed()
+        }
     }
 
     fun play(args: List<String>, past: Past?, write: (String) -> Unit): LocalSlot.Rehearsal? {

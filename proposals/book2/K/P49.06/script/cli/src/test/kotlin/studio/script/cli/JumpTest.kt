@@ -6,12 +6,22 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import studio.app.dev.JumpLink
+import studio.script.compiler.incremental.CompileCache
+import studio.script.compiler.incremental.CompiledEpisode
+import studio.script.compiler.incremental.EpisodeSource
+import studio.script.compiler.incremental.EpisodeSummary
+import studio.script.compiler.incremental.InputHashes
+import studio.script.compiler.incremental.OrderedWitness
+import studio.script.compiler.incremental.SourceNames
 import studio.sim.route.FlagSite
 import studio.sim.route.GuardCheck
 
 class JumpTest {
+    @get:Rule val temp = TemporaryFolder()
     private val closed = Past(listOf("r1"), emptySet())
     private val near = Past(listOf("r2"), setOf("A"))
     private val far = Past(listOf("r3"), setOf("A", "B"))
@@ -145,6 +155,85 @@ class JumpTest {
         }
         assertNull(lost.play(command, near, notes::add))
         assertTrue(notes.all { it.contains("Replay") })
+    }
+
+    @Test fun onlyCurrentJumpCanDispatchAfterTheOriginalCachePlanReturns() {
+        val source = EpisodeSource("1", temp.newFile(), temp.newFile(), sourceNames = SourceNames("s", "b"))
+        val manifest = temp.newFile()
+        val cast = temp.newFile()
+        val cache = CompileCache(temp.newFolder(), "jump")
+        fun matches(revision: PlayDraft.Revision) = cache.matchesPlan(
+            manifest, cast, listOf(source), listOf("1" to revision.generation), mapOf("1" to EpisodeSummary()),
+        )
+        val owner = JumpSelection(::matches)
+        val stamp = source.script.lastModified()
+        val past = Past(emptyList(), emptySet())
+        val starts = mutableListOf<PlayDraft.Revision>()
+        fun select(text: String): Pair<PlayDraft.Revision, Jump<Int>> {
+            owner.retire()
+            source.script.writeText(text)
+            assertTrue(source.script.setLastModified(stamp))
+            val witness = cache.buildWithWitness(manifest, cast, listOf(source), { row, key ->
+                val rows = row.script.bytes().decodeToString().lines().withIndex().filter { it.value != "#" }
+                val pack = rows.joinToString("") { it.value }.encodeToByteArray()
+                val lines = rows.map { (it.index + 1).toByte() }.toByteArray()
+                val map = OrderedWitness(key, InputHashes.sha256(pack).toHexString(), lines)
+                CompiledEpisode(pack, EpisodeSummary(), map)
+            }, {}).getValue("1").witness
+            val revision = owner.enroll(witness.generation, witness.packDigest, witness.bytes().map(Byte::toInt))
+            return revision to Jump(
+                "demo", 1, listOf(past), emptyList(), revision, owner::selected,
+                start = {
+                    starts += revision
+                    Step(revision, it, 0, emptyList())
+                },
+                moves = { if (it == 0) listOf("a", "b") else emptyList() },
+                advance = { carry, _, input ->
+                    val line = checkNotNull(revision.line(if (input == "a") 0 else 1))
+                    Step(revision, carry, 1, listOf(line))
+                },
+            )
+        }
+        val (old, first) = select("a\nb\n#")
+        val (moved, second) = select("a\n#\nb")
+        assertFalse(matches(old))
+        assertEquals(old.packDigest, moved.packDigest)
+        assertEquals(listOf("b"), second.at(1, 3, null, notes::add)?.journal)
+        // The first link was never polled during B. Its plan now passes again.
+        val (restored, current) = select("a\nb\n#")
+        assertTrue(matches(old))
+        assertTrue(old !== restored)
+        assertEquals(old.generation, restored.generation)
+        starts.clear()
+        val dispatched = listOf(first, second, current).mapNotNull { jump ->
+            JumpLink.open("studio://title/demo?episode=1&line=2", true, jump.title) { day, line ->
+                jump.at(day, line, null, notes::add)
+            }
+        }
+        assertEquals(listOf(restored, restored), starts)
+        val slot = dispatched.single()
+        assertSame(restored, slot.revision)
+        assertEquals(listOf("b"), slot.journal)
+        assertEquals(listOf(2), slot.pending)
+        assertNull(first.play(listOf("play", "--at", "e1:2"), null, notes::add))
+    }
+
+    @Test fun observedLossCannotBeReversedByAPlanMatch() {
+        var available = true
+        val owner = JumpSelection { available }
+        val initial = owner.enroll(pin.generation, pin.packDigest, listOf(21))
+        val jump = converging({ pin.takeIf { available } })
+        assertSame(initial, owner.selected())
+        available = false
+        assertNull(owner.selected())
+        assertNull(jump.play(command, near, notes::add))
+        available = true
+        assertNull(owner.selected())
+        assertNull(jump.play(command, near, notes::add))
+        val fresh = owner.enroll(pin.generation, pin.packDigest, listOf(21))
+        assertSame(fresh, owner.selected())
+        owner.enroll("", pin.packDigest, listOf(21))
+        assertNull(owner.selected())
     }
 
     @Test fun snapshotEarlierRevealsBeforeTheAdapterReusesItsBuffer() {
