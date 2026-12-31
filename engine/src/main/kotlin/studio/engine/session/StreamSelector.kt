@@ -79,14 +79,17 @@ private fun SessionState.arrivals(): List<Item> {
     return contexts.flatMap { view.items(it) }.filter { isOfThisPhone(it) && view.isDue(it) }
 }
 
-/** Its own last line, or the first scene in another place on a road that does not have that line. */
+/**
+ * Its own last line, or the first scene in another place on a road that does not have that line. Where the evening begins with
+ * the broadcast, the first scene says where he is, and only the next place is another one.
+ */
 private fun StreamDef.endAfter(
     open: Item,
     rows: List<Item>,
     lines: Map<StoryLine, Item>,
 ): Item? {
     val scenes = rows.filterIsInstance<Item.SceneHeader>()
-    val place = scenes.lastOrNull { it.seq < open.seq }?.place
+    val place = (scenes.lastOrNull { it.seq < open.seq } ?: scenes.firstOrNull())?.place
     val left = scenes.firstOrNull { it.seq > open.seq && it.place != place }
     return listOfNotNull(end?.let(lines::get), left).minByOrNull { it.seq }
 }

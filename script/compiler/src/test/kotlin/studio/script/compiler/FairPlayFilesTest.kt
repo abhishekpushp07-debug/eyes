@@ -52,6 +52,15 @@ internal class FairPlayFilesTest {
         assertTrue("the message of line 7 comes later or not at all, and the message of line 8" in none, none)
     }
 
+    /** The binding calls a voice note by its length, and so does whoever looks whether it came in time. */
+    @Test
+    fun aVoiceNoteIsAnAnswer() {
+        val note = "06:06 Tove: [voice note, 0.08]\n06:06 Tove: \"The van is behind the mill.\""
+        val target = "message(tove,06:06,\"[\")"
+        assertEquals(emptyList(), find("$note\n$ASK", target).map { it.message })
+        assertEquals(1, find("$ASK\n$note", target).size)
+    }
+
     /** The only findings of the last season. [before] is the first season, if there is one. */
     private fun find(
         story: String,

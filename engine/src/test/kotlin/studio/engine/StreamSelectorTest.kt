@@ -384,6 +384,25 @@ internal class StreamSelectorTest {
         assertIs<StreamState.Live>(states.last(), "He came back to the place where he opened it")
     }
 
+    /** An evening may begin with the broadcast. The first scene after it only says where he has been sitting. */
+    @Test
+    fun theFirstSceneOfAnEveningIsNoOtherPlace() {
+        fun scene(
+            name: String,
+            minute: StoryInstant,
+        ) = listOf(Op.Enter(OpContext.InScene), Op.Scene(PlaceId(name), emptyList(), minute))
+        val opening = listOf(Op.Enter(room), ops[3], ops[4], ops[5])
+        val script = opening + scene("yard", nine + 4) + Op.Enter(room) + ops[6] + scene("hall", nine + 8) + ops.last()
+        val early = StreamDef(live, at(1))
+        val states =
+            Road(episode(script)).run {
+                (1..rest.world.seq).map { at(rest.world, DirectorState(revealed = it), streams = listOf(early)) }
+            }
+        val live = states.map { it is StreamState.Live }
+        assertEquals(listOf(true, true, true, true, true, false), live, "the hall is the first other place")
+        assertIs<StreamState.Ended>(states.last())
+    }
+
     @Test
     fun aTitleWithoutABroadcastHasNone() {
         val road = Road(episode())

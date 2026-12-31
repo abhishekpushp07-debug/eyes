@@ -22,6 +22,7 @@ import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
 import studio.script.model.ir.parts
+import studio.script.model.ir.words
 import studio.script.model.story.PhotoTable
 
 /** Finds the lines that bring what an answer points at. */
@@ -250,15 +251,6 @@ internal class Things(
     }
 
     private fun LoweredEpisode.line(spot: Spot) = sources.refs[spot.pc].line
-
-    /** What the engine searches in a message. */
-    private fun Body.words(): String =
-        when (this) {
-            is Body.Text -> text
-            is Body.Doc -> name
-            is Body.Forward -> what
-            is Body.Media -> listOfNotNull(kind, caption, transcript).joinToString(" ")
-        }
 
     private companion object {
         const val COMPARE = "compare"
