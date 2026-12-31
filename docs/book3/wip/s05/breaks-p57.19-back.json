@@ -5,5 +5,6 @@
  ["theWordsHeTakesBackOnAFullPhoneAreGoneTomorrow", "panel/src/main/kotlin/studio/panel/PanelDesk.kt", "notes.letGo(wordsText())", "notes.letGo(\"\")"],
  ["aPageThatCannotBeMadeSmallerIsThrownAway", "panel/src/main/kotlin/studio/panel/PanelDisk.kt", "        writeText(text)\n    } catch (_: IOException) {\n        delete()", "        writeText(text)\n    } catch (_: IOException) {\n        isFile"],
  ["aTapIsNotedOnceItLiesOnTheDisk", "panel/src/main/kotlin/studio/panel/PanelDesk.kt", "        val tap = held\n        if (tap == null)", "        val tap = held\n        lying.value = tap?.at\n        if (tap == null)"],
- ["theRingClosesWhenTheTapLiesOnTheDisk", "ui/settings/src/main/kotlin/studio/ui/settings/panel/LostMe.kt", "report != null && report.at == held", "report != null"]
+ ["theRingClosesWhenTheTapLiesOnTheDisk", "ui/settings/src/main/kotlin/studio/ui/settings/panel/LostMe.kt", "report != null && report.at == held", "report != null"],
+ ["nothingIsCalledNotedBeforeTheDiskHasAnswered", "app/src/main/kotlin/studio/app/book3/P57Wiring.kt", "LostMe(state, Modifier.safeTop(), lost, kept, held)", "LostMe(state, Modifier.safeTop(), lost, kept)"]
 ]
