@@ -77,3 +77,4 @@ P53.18,accept,30e0abb55,2026-12-31,"WatchedRoadTest read by the CTO: the tick tu
 P58.12,pending-device,eba669bb8,2026-12-31,"Accepted; broken by S06 (42, 41 noticed) and by the examiner (2 of 2: a row that is gone, an open picture that is taken away). Open: 2,000 pictures scrolling on a real phone. A phone's check does not hold up what stands on it (marks.csv)."
 P58.13,accept,,2026-12-31,"Was accepted and waited for P58.12, which stands now (175)."
 P58.15,accept,,2026-12-31,"Was accepted and waited for P58.12, which stands now (175)."
+P52.12,waiting,ef2eb3d08,2026-12-31,"Accepted by the CTO, SameMessages.kt and SameCheck.kt read whole: one message on several phones is one for every answer, and each refusal says to the writer what to change and where. 12 breaks by one who built none of it, 12 noticed. It stands on P52.11, which is back. Owed: the breaks of its four last mends (7fb49804e)."
