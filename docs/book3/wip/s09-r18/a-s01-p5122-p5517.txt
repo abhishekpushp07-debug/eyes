@@ -3,7 +3,7 @@ unbroken: FairPlayTest,FairPlayFilesTest,FairPlayOldChatTest,ShutLockTest,OldCha
 unbroken: ProofInHandTest,EveningTest,RoadHandTest,DeskHandTest 21 tests
 GREEN | P51.22 the same words in another chat are the answer | 
 GREEN | P51.22 a paper behind something he may do comes with every answer | 
-RED | P51.22 a wrong answer that he can give makes the question fair | aRoadWithoutTheAnswerStopsAReleaseUnlessItIsMeant: java.util.NoSuchElementException: List is empty.; everyTitleInTheTreeIsFairOrItsFindingsAreListed: java.lang.AssertionError: expected:<{tareekh=[seasons/s1/e1.txt:137], _fixtures/mini=[], demo-two=[], _fixtur
+RED | P51.22 a wrong answer that he can give makes the question fair | aRoadWithoutTheAnswerStopsAReleaseUnlessItIsMeant: java.util.NoSuchElementException: List is empty.; everyTitleInTheTreeIsFairOrItsFindingsAreListed
 RED | P51.22 what comes one line too late is in time | aQuestionOnTooManyFlagsIsNeverPassedOverInSilence: java.util.NoSuchElementException: List is empty.; aRoadIsSaidWithNoMoreWordsThanItNeeds: java.util.NoSuchElementException: List is empty.; aPaperThatComesLaterInTheSameEpisodeIsTooLate: java.util.NoSuchElementException: List
 GREEN | P51.22 a picture on the card of a pin is on no phone | 
 GREEN | P51.22 what a voice note says is no answer | 
