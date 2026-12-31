@@ -1,0 +1,674 @@
+# base 857ac4f7560673c01f8c064514a0106fdd5921db (joined, round fourteen). S15's tests for rules of S09 (post and comment as an answer) and S10 (the sleeping page) that no test held. 46 tests with theirs: 45 green, 1 red on purpose:
+# CoveredGlassTest.aPhoneThatIsBuiltAnewUnderACallShowsTheCallAndThenTheBench shows a gap of today (hand/s15.md). S09 takes engine and apps/social, S10 the rest.
+diff --git a/app/src/test/kotlin/studio/app/book3/CoveredGlassTest.kt b/app/src/test/kotlin/studio/app/book3/CoveredGlassTest.kt
+index ef98c804f..c36dc1a7f 100644
+--- a/app/src/test/kotlin/studio/app/book3/CoveredGlassTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/CoveredGlassTest.kt
+@@ -18,6 +18,7 @@ import org.robolectric.annotation.Config
+ import org.robolectric.shadows.ShadowSystemClock
+ import studio.app.ActivityFrames
+ import studio.app.FrameApp
++import studio.app.RootState
+ import studio.app.SlicePlayer
+ import studio.app.chat
+ import studio.app.labels
+@@ -83,6 +84,24 @@ internal class CoveredGlassTest {
+             assertTrue(benchIsOpen(), "Back closed the bench behind the call: ${words()}")
+         }
+ 
++    /** He turns the phone while it rings. The call is still in front, and the bench is there again after it. */
++    @Test
++    @Config(application = RingingPhone::class)
++    fun aPhoneThatIsBuiltAnewUnderACallShowsTheCallAndThenTheBench() =
++        atTheBench {
++            pass("the ring") { state.call is CallState.Ringing }
++            settle(A_WHILE)
++            owner.recreate()
++            advanceUntil("the phone again") { host.state.value is RootState.InTitle && host.title.value != null }
++            settle(A_WHILE)
++            assertTrue(state.call is CallState.Ringing, "${state.call}")
++            assertTrue(sees(word(P64Words.ANSWER)), "Nobody sees that somebody calls: ${words()}")
++            assertTrue(!benchIsOpen(), "The bench lies over the call")
++            pass("the end of the ring") { state.call == CallState.Idle }
++            settle(A_WHILE)
++            assertTrue(benchIsOpen(), "The bench is gone: ${words()}")
++        }
++
+     /** A question with eight seconds waits for him behind the page, however long he listens. */
+     @Test
+     @Config(application = AskingPhone::class)
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/HandInTest.kt b/apps/social/src/test/kotlin/studio/apps/social/HandInTest.kt
+new file mode 100644
+index 000000000..d243a5227
+--- /dev/null
++++ b/apps/social/src/test/kotlin/studio/apps/social/HandInTest.kt
+@@ -0,0 +1,254 @@
++package studio.apps.social
++
++import android.os.Looper
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.After
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.annotation.Config
++import studio.apps.social.reel.ReelSamples
++import studio.engine.social.Social
++import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.CommentTarget
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.PostTarget
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
++import studio.script.model.ir.SysEvent
++import studio.script.model.ir.Target
++import studio.script.model.story.Comment
++import studio.script.model.story.Edit
++import studio.script.model.story.EditTable
++import studio.script.model.story.Post
++import studio.script.model.story.Reel
++import studio.script.model.story.SocialTable
++import studio.script.model.story.Story
++import java.time.Duration
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++/** Whatever stands on a page can be handed in there: a post, a reel, a story, and what somebody wrote under one of them. */
++@Suppress("MagicNumber")
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
++internal class HandInTest {
++    private val film = ReelSamples.film()
++    private val before = RuntimeEnvironment.getFontScale()
++
++    @After
++    fun back() = RuntimeEnvironment.setFontScale(before)
++
++    private fun ask(
++        prompt: String,
++        target: Target,
++    ) = InteractionDef(
++        Presentation.TOOL,
++        "search",
++        Resolution.RETRY,
++        prompt,
++        null,
++        listOf(OptionDef("That one", result = ChoiceResult.RIGHT, targets = listOf(target))),
++    )
++
++    private fun evening(vararg answers: Target): EpisodePack {
++        val asks = answers.indices.flatMap { listOf(say(ann, "Which is it, number $it?", 21, it), Op.Ask(it)) }
++        val told =
++            evening(
++                Op.Enter(OpContext.InThread(pond)),
++                say(ann, HOME, 20),
++                say(ben, ASKS, 20, 5),
++                say(ann, NIGHT, 20, 10),
++                say(ben, UNDER, 20, 11),
++                say(ann, VISIT, 20, 15),
++                say(ann, HATE, 20, 20),
++                Op.Sys(SysEvent(Edit.DELETED), at(20, 21)),
++                Op.Enter(OpContext.InThread(talk)),
++                *asks.toTypedArray(),
++                say(ann, "Thank you.", 22),
++                Op.Lock("Night", true),
++                social =
++                    SocialTable(
++                        post = listOf(Post("home", lineAt(1)), Post("regret", lineAt(6))),
++                        story = listOf(Story("night", lineAt(3), minutes = 600)),
++                        reel = listOf(Reel("visit", lineAt(5), film.id, film.stills.poster, FILM)),
++                        comment =
++                            listOf(
++                                Comment(lineAt(2), on = "home", id = "asks"),
++                                Comment(lineAt(4), on = "night", id = "under"),
++                            ),
++                    ),
++                edits = EditTable(listOf(Edit(lineAt(7), lineAt(6)))),
++                films = listOf(film),
++            )
++        val questions = answers.mapIndexed { at, target -> ask("Question $at", target) }
++        return EpisodePack(told.header, told.ops, questions, direction = told.direction, tables = told.tables)
++    }
++
++    private fun asked(
++        vararg answers: Target,
++        check: RunningPhone.() -> Unit,
++    ) = played(evening(*answers)) {
++        turnTo(OpContext.InApp(square))
++        waits(0)
++        check()
++    }
++
++    /** He looked into the chat, and has the feed before him again on the same page. */
++    private fun RunningPhone.waits(question: Int?) {
++        turnTo(OpContext.InThread(talk))
++        assertEquals(question?.let { "Question $it" }, frame.interaction?.prompt, "${screen.said()}")
++        turnTo(OpContext.InApp(square))
++    }
++
++    private fun RunningPhone.uses() = screen.nodes().filter { USE in it.said() && !it.boundsInRoot.isEmpty }
++
++    /** The phone asks once more whether he means it, and does not take a double tap for a yes. */
++    private fun RunningPhone.means() {
++        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(TAPS))
++        settle()
++        val yes = screen.nodes().filter { "Confirm" in it.said() }
++        assertTrue(yes.any { it.whole() }, "He cannot reach the yes: ${yes.map { it.boundsInRoot }}")
++        touch("Confirm")
++        settle()
++    }
++
++    private fun SemanticsNode.whole() =
++        boundsInRoot.run { width >= FINGER && height >= FINGER && right <= WIDE && bottom <= HIGH }
++
++    private fun RunningPhone.handIn() {
++        val use = uses()
++        assertTrue(use.any { it.whole() }, "He cannot reach the word: ${use.map { it.boundsInRoot }} ${screen.said()}")
++        val word = use.last { it.whole() }
++        val press = word.config.getOrNull(SemanticsActions.OnClick)?.action
++        assertTrue(checkNotNull(press)())
++        settle()
++        means()
++    }
++
++    @Test
++    fun aReelIsHandedInWhereItPlays() =
++        asked(PostTarget("visit")) {
++            follow(pond, row(VISIT))
++            handIn()
++            waits(null)
++        }
++
++    @Test
++    fun aStoryIsHandedInWhereItIsRead() =
++        asked(PostTarget("night")) {
++            follow(pond, row(NIGHT))
++            handIn()
++            waits(null)
++        }
++
++    /** The page still lies open from the first question. The word on it belongs to the second one now. */
++    @Test
++    fun theSamePageAnswersTheNextQuestionToo() =
++        asked(PostTarget("home"), PostTarget("home")) {
++            follow(pond, row(HOME))
++            handIn()
++            waits(1)
++            handIn()
++            waits(null)
++        }
++
++    /** He had touched the word for the first question and not said yes. The next question does not take that for its own. */
++    @Test
++    fun anotherPostRightAfterTheFirst() =
++        asked(PostTarget("home"), PostTarget("visit")) {
++            follow(pond, row(HOME))
++            handIn()
++            waits(1)
++            follow(pond, row(VISIT))
++            handIn()
++            waits(null)
++        }
++
++    @Test
++    fun whatSheTookDownOffersNothing() =
++        asked(PostTarget("home")) {
++            val feed = Social.feed(frame, square).entries.filterIsInstance<Social.PostView>()
++            val gone = feed.single { it.id == "regret" }
++            follow(pond, gone.line.place.seq)
++            assertTrue(sees("Taken down") && !sees(HATE), "${screen.said()}")
++            assertEquals(emptyList(), uses(), "${screen.said()}")
++        }
++
++    /** Asked for a comment, a post does not offer itself, and the other way round. */
++    @Test
++    fun onlyTheKindThatIsAskedForOffersItself() {
++        asked(CommentTarget("asks")) {
++            for (words in listOf(HOME, NIGHT, VISIT)) {
++                follow(pond, row(words))
++                assertEquals(emptyList(), uses(), words)
++            }
++        }
++        asked(PostTarget("home")) {
++            follow(pond, row(HOME))
++            touch(ASKS)
++            assertEquals(1, uses().size, "the word of the post alone: ${screen.said()}")
++            assertNull(deed(ASKS), "nobody asks for a comment")
++        }
++    }
++
++    /** Whoever only hears the phone takes the action of the comment, also of one that is closed and stands under a story. */
++    @Test
++    fun theReadersActionOnACommentHandsItIn() {
++        for ((id, on, words) in listOf(Triple("asks", HOME, ASKS), Triple("under", NIGHT, UNDER))) {
++            asked(CommentTarget(id)) {
++                follow(pond, row(on))
++                assertTrue(checkNotNull(deed(words)) { "No action on $words: ${screen.said()}" }())
++                settle()
++                means()
++                waits(null)
++            }
++        }
++    }
++
++    private fun RunningPhone.deed(words: String): (() -> Boolean)? =
++        screen
++            .nodes()
++            .filter { node -> node.said().any { words in it } }
++            .flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
++            .firstOrNull { it.label == USE }
++            ?.action
++
++    /** Letters twice as large on a narrow phone: the word and the yes are there, whole and as large as a finger. */
++    @Test
++    fun withTheLargestLettersEveryPageStillHandsIn() {
++        RuntimeEnvironment.setFontScale(LARGEST)
++        for ((id, words) in listOf("home" to HOME, "visit" to VISIT, "night" to NIGHT)) {
++            asked(PostTarget(id)) {
++                follow(pond, row(words))
++                handIn()
++                waits(null)
++            }
++        }
++    }
++
++    private companion object {
++        const val HOME = "Shop is shut."
++        const val ASKS = "Which hook?"
++        const val NIGHT = "Never sleeping again."
++        const val UNDER = "Me neither."
++        const val VISIT = "Look what I found."
++        const val HATE = "I hate them all."
++        const val FILM = "Hands count coins into a bag."
++        const val USE = "Use as answer"
++        const val TAPS = 1_000L
++        const val FINGER = 47.5f
++        const val WIDE = 360.5f
++        const val HIGH = 640.5f
++        const val LARGEST = 2f
++    }
++}
+diff --git a/engine/src/test/kotlin/studio/engine/social/PostAnswerTest.kt b/engine/src/test/kotlin/studio/engine/social/PostAnswerTest.kt
+index edab9414f..8e2f2df68 100644
+--- a/engine/src/test/kotlin/studio/engine/social/PostAnswerTest.kt
++++ b/engine/src/test/kotlin/studio/engine/social/PostAnswerTest.kt
+@@ -38,12 +38,17 @@ import kotlin.test.assertTrue
+ @Suppress("MagicNumber")
+ internal class PostAnswerTest {
+     private val square = OpContext.InThread(pond)
+-    private val table =
+-        SocialTable(
+-            post = listOf(Post("home", pc(1)), Post("regret", pc(4)), Post("late", pc(9))),
+-            story = listOf(Story("brief", pc(2), minutes = 30)),
+-            comment = listOf(Comment(pc(3), "home", "asks")),
+-        )
++    private var host = "home"
++
++    /** A question in the chat before she takes her post down, if he is to do something in that moment. */
++    private var stop: List<Op> = emptyList()
++    private val table
++        get() =
++            SocialTable(
++                post = listOf(Post("home", pc(1)), Post("regret", pc(4)), Post("late", pc(9 + stop.size))),
++                story = listOf(Story("brief", pc(2), minutes = 30)),
++                comment = listOf(Comment(pc(3), host, "asks")),
++            )
+ 
+     private fun evening(vararg answers: Target): EpisodePack {
+         val options =
+@@ -59,6 +64,7 @@ internal class PostAnswerTest {
+                 say("Look at the lake", day(1, 20, 1)),
+                 say("With whom?", day(1, 20, 5), bo),
+                 say("I hate them all", day(1, 20, 10)),
++                *stop.toTypedArray(),
+                 Op.Sys(SysEvent(Edit.DELETED), day(1, 20, 12)),
+                 say("Good night", day(1, 21)),
+                 Op.Enter(OpContext.InThread(talk)),
+@@ -66,8 +72,8 @@ internal class PostAnswerTest {
+                 say("One more thing", day(1, 22)),
+                 Op.Lock("Night", true),
+             )
+-        val told = pack(1, ops, table, EditTable(listOf(Edit(pc(5), pc(4)))))
+-        return EpisodePack(told.header, told.ops, listOf(which), direction = told.direction)
++        val told = pack(1, ops, table, EditTable(listOf(Edit(pc(5 + stop.size), pc(4)))))
++        return EpisodePack(told.header, told.ops, listOf(which, CARD), direction = told.direction)
+     }
+ 
+     private fun played(
+@@ -117,6 +123,30 @@ internal class PostAnswerTest {
+         for ((id, why) in gone) assertEquals("refused", handed(PostTarget(id), PostTarget(id)), why)
+     }
+ 
++    /** Its half hour is over, and what somebody wrote under it went with it. */
++    @Test
++    fun aCommentThatNobodySeesIsRefusedToo() {
++        host = "brief"
++        val under = CommentTarget("asks")
++        assertEquals("refused", handed(under, under))
++    }
++
++    /** She took it down after he had kept it. Her words are in his hand, and what he has he can hand in. */
++    @Test
++    fun whatHeKeptBeforeSheTookItDownHeStillHas() {
++        val chat = OpContext.InThread(talk)
++        stop = listOf(Op.Enter(chat), Op.Ask(1), Op.Enter(square))
++        val regret = PostTarget("regret")
++        played(regret) { time ->
++            val session = time.director
++            val deeds = listOf(Input.SavePin(pond, session.row("I hate them all")), Input.Choose(1, 0))
++            for (deed in deeds.map(Intent::Play) + listOf(square, chat).map { Intent.Focus(it) }) time.perform(deed)
++            val now = session.state.value
++            assertEquals("Which?", now.interaction?.prompt)
++            assertTrue(session.submitAnswer(now, Input.Submit(0, regret)) { error("a miss") })
++        }
++    }
++
+     @Test
+     fun whatHeKeptHeStillHas() {
+         val brief = PostTarget("brief")
+@@ -139,4 +169,8 @@ internal class PostAnswerTest {
+         assertEquals(true to true, kinds(PostTarget("home"), CommentTarget("asks")))
+         assertTrue(handed(CommentTarget("asks"), PostTarget("home")) == "refused", "nobody asked for a comment")
+     }
++
++    private companion object {
++        val CARD = InteractionDef(Presentation.CARD, null, Resolution.COMMIT, "Well?", null, listOf(OptionDef("Yes")))
++    }
+ }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/bench/DoorStory.kt b/surfaces/src/test/kotlin/studio/surfaces/bench/DoorStory.kt
+index 3a789962f..71a352f85 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/bench/DoorStory.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/bench/DoorStory.kt
+@@ -49,6 +49,8 @@ import kotlin.coroutines.ContinuationInterceptor
+ @Suppress("MagicNumber")
+ internal class DoorStory(
+     bench: SoundBench,
++    /** The phone goes dark after his first answer, and the evening goes on when he unlocks it. */
++    private val dark: Boolean = false,
+ ) : AutoCloseable {
+     private val me = Contact(ContactId("me"), "B", kind = ContactKind.ME)
+     private val sender = Contact(ContactId("sender"), "Kit")
+@@ -71,13 +73,15 @@ internal class DoorStory(
+     val pack =
+         EpisodePack(
+             PackHeader(manifest.id, SeasonId("s"), 1, "", StoryDate(2024, 1, 1), ""),
+-            listOf(
++            listOfNotNull(
+                 Op.Enter(chat),
+                 voice("note"),
+                 voice("plain"),
+                 Op.Ask(0),
+-                Op.Ask(1),
+-                Op.Ask(2),
++                Op.Lock("Later", false).takeIf { dark },
++                Op.Ask(1).takeUnless { dark },
++                Op.Ask(2).takeUnless { dark },
++                voice("late").takeIf { dark },
+                 Op.Lock("End", true),
+             ),
+             listOf(
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchDoorTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchDoorTest.kt
+index 3949aae68..3f89d6d92 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchDoorTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchDoorTest.kt
+@@ -159,6 +159,33 @@ internal class BenchDoorTest {
+             assertEquals(5_000L to BenchRun.RESTS, desk().reel.placeMs to layers.now, "nothing bursts out after a call")
+         }
+ 
++    /** Android ends the app while somebody calls. What he had found on the page behind the call is written down as well. */
++    @Test
++    fun whatHeFoundIsWrittenDownWhileThePageSleeps() {
++        val memories = List(2) { BenchMemory() }
++        var kept: Map<String, List<Any?>>? = null
++        for (memory in memories) {
++            val registry = SaveableStateRegistry(kept) { true }
++            val door = door(memory)
++            fingerScreen({
++                CompositionLocalProvider(LocalSaveableStateRegistry provides registry) { chat(door = door) }
++            }) {
++                pull()
++                val desk = checkNotNull(memory.desk(BenchFixture.bench.note))
++                if (kept == null) {
++                    desk.reel.move(BenchFixture.CUT)
++                    desk.pin()
++                    pause(100)
++                    inFront(true)
++                    pause(100)
++                    kept = registry.performSave()
++                    inFront(false)
++                }
++                assertEquals(BenchFixture.CUT, desk.mark.pinMs)
++            }
++        }
++    }
++
+     /** The phone sets it when it draws a call over itself. */
+     private fun inFront(called: Boolean) {
+         Glass::class.java.methods
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchUnderLockTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchUnderLockTest.kt
+new file mode 100644
+index 000000000..0d4063e02
+--- /dev/null
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/BenchUnderLockTest.kt
+@@ -0,0 +1,69 @@
++package studio.surfaces.bench
++
++import androidx.activity.OnBackPressedDispatcher
++import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.unit.dp
++import org.junit.After
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.session.Intent
++import studio.engine.vm.Input
++import studio.ui.phone.glass.Glass
++import studio.ui.phone.glass.LocalGlass
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/** The screen goes dark while he listens. No sound comes out of a locked phone. */
++@Suppress("MagicNumber")
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
++internal class BenchUnderLockTest {
++    private val story = DoorStory(BenchFixture.bench, dark = true)
++    private val glass = Glass(story.session)
++    private lateinit var back: OnBackPressedDispatcher
++    private val opened = mutableListOf<QuietAudio>()
++    private val sounds = BenchFixture.phone({ _, at -> QuietAudio(at).also { opened += it } })
++    private val door = BenchDoor(story.session, story.pack, sounds, BenchMemory()) { PullCoach(false) {} }
++
++    @After
++    fun over() = story.close()
++
++    @Test
++    fun theLockSilencesTheBenchAndItStandsThereAfterwards() =
++        fingerScreen({
++            back = checkNotNull(LocalOnBackPressedDispatcherOwner.current).onBackPressedDispatcher
++            CompositionLocalProvider(LocalGlass provides glass) {
++                door.Around {
++                    Column {
++                        door.Handle(story.target("note"), ChatVoice()) { Box(Modifier.fillMaxWidth().height(48.dp)) }
++                    }
++                }
++            }
++        }) {
++            down(180f, 24f)
++            for (step in 1..8) to(180f, 24f + 10 * step)
++            up(180f, 104f)
++            pause(700)
++            val layers = opened.single()
++            layers.play()
++            pause(100)
++            assertEquals(BenchRun.RUNS, layers.now)
++            assertTrue(back.hasEnabledCallbacks())
++            story.session.intent(Intent.Play(Input.Choose(0, 0)))
++            story.time.advanceUntilIdle()
++            assertTrue(story.session.state.value.director.locked)
++            pause(1_000)
++            assertEquals(BenchRun.RESTS, layers.now, "The recording goes on under the lock")
++            assertTrue("closed" !in layers.told, "The bench is gone")
++            assertFalse(back.hasEnabledCallbacks(), "Back on the lock closes a page that nobody sees")
++        }
++}
+diff --git a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/GlassFilmTest.kt b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/GlassFilmTest.kt
+index 0ecede3ad..a8268a946 100644
+--- a/surfaces/src/testDebug/kotlin/studio/surfaces/bench/GlassFilmTest.kt
++++ b/surfaces/src/testDebug/kotlin/studio/surfaces/bench/GlassFilmTest.kt
+@@ -3,7 +3,10 @@ package studio.surfaces.bench
+ import android.os.SystemClock
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.SideEffect
+ import androidx.compose.ui.Modifier
++import androidx.lifecycle.Lifecycle
++import androidx.lifecycle.compose.LocalLifecycleOwner
+ import org.junit.After
+ import org.junit.Test
+ import org.junit.runner.RunWith
+@@ -28,6 +31,8 @@ internal class GlassFilmTest {
+     private val glass = Glass(story.session)
+     private val film = FakeVideoEngine(SystemClock::uptimeMillis, 1).open(Yard.clip, ClipRole.MAIN)
+ 
++    private val born = mutableListOf<Lifecycle.State>()
++
+     @After
+     fun over() = story.close()
+ 
+@@ -52,6 +57,60 @@ internal class GlassFilmTest {
+             assertEquals(PlaybackState.Playing, film.state.value)
+         }
+ 
++    /** He had stopped it himself. A call comes and goes, and it still stands at his picture. */
++    @Test
++    fun aFilmThatRestedStillRestsAfterTheCall() =
++        fingerScreen({
++            CompositionLocalProvider(LocalGlass provides glass) {
++                GlassWindow({}) { ClipSurface(film, Modifier.fillMaxSize()) {} }
++            }
++        }) {
++            film.play()
++            pause(A_SECOND)
++            film.pause()
++            pause(A_SECOND)
++            val rests = film.state.value to film.frame()
++            inFront(true)
++            pause(A_SECOND)
++            inFront(false)
++            pause(A_SECOND)
++            assertEquals(rests, film.state.value to film.frame())
++        }
++
++    /** The film lies under another page. A call silences both, and not only the upper one. */
++    @Test
++    fun aFilmUnderAnotherPageStopsToo() =
++        fingerScreen({
++            CompositionLocalProvider(LocalGlass provides glass) {
++                GlassWindow({}) { ClipSurface(film, Modifier.fillMaxSize()) {} }
++                GlassWindow({}) {}
++            }
++        }) {
++            film.play()
++            pause(A_SECOND)
++            inFront(true)
++            pause(A_SECOND)
++            assertIs<PlaybackState.Paused>(film.state.value)
++        }
++
++    /** The phone builds its screen anew while a call is in front. The page under it is asleep from its first moment. */
++    @Test
++    fun aPageThatIsBuiltUnderACallIsAsleepFromTheStart() {
++        inFront(true)
++        fingerScreen({
++            CompositionLocalProvider(LocalGlass provides glass) {
++                GlassWindow({}) {
++                    val life = LocalLifecycleOwner.current.lifecycle
++                    SideEffect { born += life.currentState }
++                    ClipSurface(film, Modifier.fillMaxSize()) {}
++                }
++            }
++        }) {
++            pause(A_SECOND)
++            assertEquals(emptyList(), born.filter { it.isAtLeast(Lifecycle.State.STARTED) }, "$born")
++        }
++    }
++
+     /** The phone sets it when it draws a call over itself. */
+     private fun inFront(called: Boolean) {
+         Glass::class.java.methods
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/glass/GlassWindowTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/glass/GlassWindowTest.kt
+index aad8ea7aa..c77f8be1a 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/glass/GlassWindowTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/glass/GlassWindowTest.kt
+@@ -6,6 +6,8 @@ import androidx.compose.runtime.DisposableEffect
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.setValue
++import androidx.lifecycle.Lifecycle
++import androidx.lifecycle.compose.LocalLifecycleOwner
+ import kotlinx.serialization.json.JsonObject
+ import kotlinx.serialization.json.JsonPrimitive
+ import org.junit.Test
+@@ -46,6 +48,7 @@ internal class GlassWindowTest {
+     private var open by mutableStateOf(false)
+     private var over by mutableStateOf(false)
+     private var births = 0
++    private var life: Lifecycle? = null
+     private val paper get() = ShadowDialog.getLatestDialog()
+     private val inFront get() = paper.isShowing && paper.window?.decorView?.visibility == View.VISIBLE
+ 
+@@ -125,6 +128,20 @@ internal class GlassWindowTest {
+         }
+     }
+ 
++    /** Two pages, one over the other. The question behind both of them keeps its time as well. */
++    @Test
++    fun aQuestionBehindTwoPagesKeepsItsTime() {
++        val clock = mapOf("deadline" to JsonPrimitive(FUSE_S), "onTimeout" to JsonPrimitive(FIRST))
++        withPaper(hello + Op.Ask(FIRST) + hello, mapOf("choice.${hello.size}" to JsonObject(clock))) {
++            over = true
++            settle()
++            until { state.interaction != null }
++            pass(A_MINUTE_MS)
++            assertNull(state.director.deadline, "A clock runs behind two pages")
++            assertNotNull(state.interaction)
++        }
++    }
++
+     /** A tool had asked already when he opened it. The time of that question runs out, and he may read on. */
+     @Test
+     fun itStaysWhenTheQuestionIsGoneThatWasThereBeforeIt() {
+@@ -150,6 +167,7 @@ internal class GlassWindowTest {
+             until { state.director.locked }
+             settle()
+             assertFalse(inFront, "The paper lies over the lock")
++            assertEquals(Lifecycle.State.CREATED, life?.currentState, "What plays in it goes on under the lock")
+             owner.intent(Intent.Unlock())
+             settle()
+             assertTrue(inFront)
+@@ -180,6 +198,7 @@ internal class GlassWindowTest {
+                         births++
+                         onDispose { }
+                     }
++                    life = LocalLifecycleOwner.current.lifecycle
+                     BasicText("A paper")
+                 }
+             }

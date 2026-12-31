@@ -1,0 +1,1 @@
+[{"pure": false, "tests": {":ui:phone": ["ArgumentLinksTest"]}, "faults": [["124 the way to a paper outlives its question", "ui/phone/src/main/kotlin/studio/ui/phone/plugin/ArgumentLinks.kt", "frame.interaction == request.frame.interaction && ", ""]]}, {"pure": false, "tests": {":ui:phone": ["ArgumentLinksTest"]}, "faults": []}]

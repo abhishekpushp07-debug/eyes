@@ -109,7 +109,8 @@ public object Cases {
     /**
      * Says the sentence with its papers under it. False means that this table cannot be said, and nothing has happened.
      * [refused] is called when the listener is not satisfied, perhaps from the thread of the session. Whoever lays the
-     * same table again hears the same, and it costs him nothing.
+     * same table again hears the same, and it costs him nothing. Neither does a table whose words the writer has changed
+     * since he laid them.
      */
     public fun lay(
         owner: TitleSession,
@@ -133,11 +134,11 @@ public object Cases {
         val case = OpenCase.of(owner, frame) ?: return false
         val answer = case.answer(table.sentence, table.papers) ?: return false
         val weak = { case.weakPoint(table.sentence, table.papers) }
-        if (case.isKnown(answer)) {
+        val holds = case.isHeld(answer)
+        if (case.isKnown(answer) || (!holds && case.isReworded(table.papers))) {
             refused(weak())
             return true
         }
-        val holds = case.isHeld(answer)
         val send = { owner.tell(frame, Input.Submit(case.index, answer)) { if (!holds) refused(weak()) } }
         if (holds) held(send) else send()
         return true

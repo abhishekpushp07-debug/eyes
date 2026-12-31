@@ -1,0 +1,1324 @@
+Base a808fea6a241af71e6decce50078bef135a26e1f (branch s15-b). Replaces s15-b-breaks.patch: do not apply both. RAN on 44acd8cd5: anUpdateOfTheFlagsNeverTellsAnotherStory RED, anUpdateOfTheFlagsLeavesEveryRowDayAndExhibit green (both then in ChaptersTest with two variants of the update, now in CaseUpdatesTest with three), LastScenesTest green with CheckedSeason.kt without 'besides'. DID NOT RUN: everything else here, so History.kt with OtherNames.kt (the mend for the renamed flag), the mends of Envelope, Nightly and CaseTable, every screen test, PaleEdgeTest, EndingsCommandTest's release build, and all break lists (f8, f8b, f9, g1; for f9 add CaseUpdatesTest). Expected red, without a mend yet: aPaperThatNowComesEarlierIsHeldOnce, 'whoever is not in the file any more hides no day', aDayWithoutAnEntryHasNothingToOpen.
+diff --git a/apps/casefile/src/test/kotlin/studio/apps/casefile/CaseFilePluginTest.kt b/apps/casefile/src/test/kotlin/studio/apps/casefile/CaseFilePluginTest.kt
+index 9da3eb305..8795da3e5 100644
+--- a/apps/casefile/src/test/kotlin/studio/apps/casefile/CaseFilePluginTest.kt
++++ b/apps/casefile/src/test/kotlin/studio/apps/casefile/CaseFilePluginTest.kt
+@@ -125,6 +125,16 @@ internal class CaseFilePluginTest {
+             assertEquals(emptyList(), unheard())
+         }
+ 
++    /** They only talked on that day. Its sheet is empty, so nothing asks him to open it. */
++    @Test
++    fun aDayWithoutAnEntryHasNothingToOpen() {
++        val quiet = EveningSample.file().days.map { it.copy(moments = persistentListOf()) }
++        page({ CaseFile(days = quiet.toPersistentList()) }) {
++            assertTrue(quiet.last().date.format() in texts(), texts())
++            assertEquals(emptySet(), offers() intersect listOf(P72Words.OPEN, P72Words.FOLD).map { lexicon.text(it) })
++        }
++    }
++
+     /** The marks of a day are drawn, so whoever hears the page needs a word for each. */
+     @Test
+     fun everyMarkIsHeard() =
+@@ -176,6 +186,9 @@ internal class CaseFilePluginTest {
+ 
+         fun texts(): String = nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.joinToString()
+ 
++        /** What a touch would do, as the reader says it. */
++        fun offers() = nodes().mapNotNull { it.config.getOrNull(SemanticsActions.OnClick)?.label }.toSet()
++
+         fun heard() = nodes().flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+ 
+         /** What the phone's own reader finds. */
+diff --git a/apps/casefile/src/test/kotlin/studio/apps/casefile/CaseFileStateTest.kt b/apps/casefile/src/test/kotlin/studio/apps/casefile/CaseFileStateTest.kt
+index dc4d19822..c3acdf1a1 100644
+--- a/apps/casefile/src/test/kotlin/studio/apps/casefile/CaseFileStateTest.kt
++++ b/apps/casefile/src/test/kotlin/studio/apps/casefile/CaseFileStateTest.kt
+@@ -107,6 +107,18 @@ internal class CaseFileStateTest {
+ 
+     private fun today() = page.sheets.filter { it.today }.map { it.day.number }
+ 
++    /** He begins an evening anew and has not met her yet. Without her face at the edge nothing brings the days back. */
++    @Test
++    fun `whoever is not in the file any more hides no day`() {
++        val all = EveningSample.file()
++        state.show(all)
++        state.choose(EveningSample.olm)
++        state.show(all.copy(people = all.people.removeAt(EveningSample.NONE)))
++        assertNull(page.face)
++        assertEquals(EveningSample.LAST, page.sheets.size)
++        assertEquals(all.open.take(SOME), page.open)
++    }
++
+     @Test
+     fun `a folded day shows what weighs most`() {
+         val day = EveningSample.day(FACED, moments = FACED)
+diff --git a/docs/book3/wip/s15-tools/f8.json b/docs/book3/wip/s15-tools/f8.json
+new file mode 100644
+index 000000000..9c72e3f7d
+--- /dev/null
++++ b/docs/book3/wip/s15-tools/f8.json
+@@ -0,0 +1,170 @@
++[
++ {
++  "pure": false,
++  "tests": {
++   ":surfaces": [
++    "grounds.*"
++   ],
++   ":ui:phone": [
++    "ToolBackTest",
++    "BackHandlingTest",
++    "PinnedPromptTest",
++    "SystemPromptsShotsTest",
++    "SurfaceLayerTest",
++    "SceneLayerTest"
++   ],
++   ":apps:casefile": [
++    "CaseFilePluginTest"
++   ],
++   ":apps:chat": [
++    "EnvelopeFootTest"
++   ]
++  },
++  "faults": [
++   [
++    "84365c432 main: a covering page leaves the phone out",
++    "ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt",
++    "            if (overlay.coversContext) phoneBack(overlay)\n",
++    ""
++   ],
++   [
++    "84365c432 neighbour: a sheet is asked before the phone",
++    "ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt",
++    "            toolVisibility(overlay.pinned) { Box { surfaceContent(request, receiver, overlay, pulse) } }\n            if (!overlay.coversContext) phoneBack(overlay)\n",
++    "            if (!overlay.coversContext) phoneBack(overlay)\n            toolVisibility(overlay.pinned) { Box { surfaceContent(request, receiver, overlay, pulse) } }\n"
++   ],
++   [
++    "b497936ee main: the early tap is lost",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt",
++    "if (opening.value == Seal.OPEN) away() else skip()",
++    "if (opening.value == Seal.OPEN) away()"
++   ],
++   [
++    "b497936ee neighbour: Back waits for the opening",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt",
++    "        PageBackHandler(away)\n        val opening = remember { Animatable(Seal.CLOSED) }\n",
++    "        val opening = remember { Animatable(Seal.CLOSED) }\n        PageBackHandler { if (opening.value == Seal.OPEN) away() }\n"
++   ],
++   [
++    "b497936ee, no animations on the phone",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt",
++    "withContext(Steady) { opening.animateTo(Seal.OPEN, MotionTokens.timed(Seal.MS, LinearEasing)) }",
++    "opening.animateTo(Seal.OPEN, MotionTokens.timed(Seal.MS, LinearEasing))"
++   ],
++   [
++    "d07fa3cc9 neighbour: he waits for the whole dusk",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt",
++    "const val SEEN_MS = 400L",
++    "const val SEEN_MS = 900L"
++   ],
++   [
++    "731e6430c neighbour: the names in the ink of the day",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt",
++    "style = Studio.type.label.copy(textAlign = TextAlign.Center), color = dark.onSurfaceHigh)",
++    "style = Studio.type.label.copy(textAlign = TextAlign.Center), color = Studio.colors.onSurfaceHigh)"
++   ],
++   [
++    "8123ae69b neighbour: after a refusal he may lay no paper",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/CasePlugin.kt",
++    "if (table.canLay()) Page.PAPERS",
++    "if (table.table.value.stage is Stage.Open) Page.PAPERS"
++   ],
++   [
++    "3d610fec5 neighbour: Back never leaves the table",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt",
++    "if (asks) PageBackHandler { asks = false }",
++    "PageBackHandler { asks = false }"
++   ],
++   [
++    "7ba3ad26e main: no edge",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt",
++    "offer(it) }, edge) }",
++    "offer(it) }) }"
++   ],
++   [
++    "7ba3ad26e neighbour: the ways stay below the edge of the screen",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt",
++    "sight.laid.lacks || sight.offers.isNotEmpty(), scroll",
++    "sight.laid.lacks, scroll"
++   ]
++  ]
++ },
++ {
++  "pure": false,
++  "tests": {
++   ":surfaces": [
++    "grounds.*"
++   ],
++   ":ui:phone": [
++    "ToolBackTest"
++   ]
++  },
++  "faults": [
++   [
++    "84365c432 the mend itself",
++    "ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledSurfaces.kt",
++    "            if (overlay.coversContext) phoneBack(overlay)\n            toolVisibility(overlay.pinned) { Box { surfaceContent(request, receiver, overlay, pulse) } }\n            if (!overlay.coversContext) phoneBack(overlay)\n",
++    "            toolVisibility(overlay.pinned) { Box { surfaceContent(request, receiver, overlay, pulse) } }\n            phoneBack(overlay)\n"
++   ],
++   [
++    "b497936ee neighbour: a tap beside the button is lost",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt",
++    "detectTapGestures { skip() }",
++    "detectTapGestures { }"
++   ],
++   [
++    "d07fa3cc9 main: too early",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt",
++    "const val SEEN_MS = 400L",
++    "const val SEEN_MS = 150L"
++   ],
++   [
++    "731e6430c main",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt",
++    "StudioTheme(dark = true, reduceMotion",
++    "StudioTheme(dark = Studio.dark, reduceMotion"
++   ],
++   [
++    "8123ae69b main",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/CasePlugin.kt",
++    "if (table.canLay()) Page.PAPERS else page",
++    "Page.PAPERS"
++   ],
++   [
++    "3d610fec5 main",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt",
++    "    if (asks) PageBackHandler { asks = false }\n",
++    ""
++   ],
++   [
++    "d07fa3cc9 on a slow phone",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt",
++    "            withFrameNanos {}\n",
++    ""
++   ]
++  ]
++ },
++ {
++  "pure": false,
++  "tests": {
++   ":surfaces": [
++    "grounds.*"
++   ],
++   ":ui:phone": [
++    "ToolBackTest",
++    "BackHandlingTest",
++    "PinnedPromptTest",
++    "SystemPromptsShotsTest",
++    "SurfaceLayerTest",
++    "SceneLayerTest"
++   ],
++   ":apps:casefile": [
++    "CaseFilePluginTest"
++   ],
++   ":apps:chat": [
++    "EnvelopeFootTest"
++   ]
++  },
++  "faults": []
++ }
++]
+\ No newline at end of file
+diff --git a/docs/book3/wip/s15-tools/f8b.json b/docs/book3/wip/s15-tools/f8b.json
+new file mode 100644
+index 000000000..c47ca335a
+--- /dev/null
++++ b/docs/book3/wip/s15-tools/f8b.json
+@@ -0,0 +1,82 @@
++[
++ {
++  "pure": false,
++  "tests": {
++   ":surfaces": [
++    "grounds.*"
++   ]
++  },
++  "faults": [
++   [
++    "b497936ee main: the early tap is lost",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt",
++    "if (opening.value == Seal.OPEN) away() else skip()",
++    "if (opening.value == Seal.OPEN) away()"
++   ],
++   [
++    "b497936ee neighbour: Back waits for the opening",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt",
++    "        PageBackHandler(away)\n        val opening = remember { Animatable(Seal.CLOSED) }\n",
++    "        val opening = remember { Animatable(Seal.CLOSED) }\n        PageBackHandler { if (opening.value == Seal.OPEN) away() }\n"
++   ],
++   [
++    "b497936ee, no animations on the phone",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt",
++    "withContext(Steady) { opening.animateTo(Seal.OPEN, MotionTokens.timed(Seal.MS, LinearEasing)) }",
++    "opening.animateTo(Seal.OPEN, MotionTokens.timed(Seal.MS, LinearEasing))"
++   ],
++   [
++    "d07fa3cc9 neighbour: he waits for the whole dusk",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt",
++    "const val SEEN_MS = 400L",
++    "const val SEEN_MS = 900L"
++   ],
++   [
++    "731e6430c neighbour: the names in the ink of the day",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt",
++    "style = Studio.type.label.copy(textAlign = TextAlign.Center), color = dark.onSurfaceHigh)",
++    "style = Studio.type.label.copy(textAlign = TextAlign.Center), color = Studio.colors.onSurfaceHigh)"
++   ],
++   [
++    "8123ae69b neighbour: after a refusal he may lay no paper",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/CasePlugin.kt",
++    "if (table.canLay()) Page.PAPERS",
++    "if (table.table.value.stage is Stage.Open) Page.PAPERS"
++   ],
++   [
++    "3d610fec5 neighbour: Back never leaves the table",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt",
++    "if (asks) PageBackHandler { asks = false }",
++    "PageBackHandler { asks = false }"
++   ],
++   [
++    "7ba3ad26e main: no edge",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt",
++    "offer(it) }, edge) }",
++    "offer(it) }) }"
++   ],
++   [
++    "7ba3ad26e neighbour: the ways stay below the edge of the screen",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt",
++    "sight.laid.lacks || sight.offers.isNotEmpty(), scroll",
++    "sight.laid.lacks, scroll"
++   ]
++  ]
++ },
++ {
++  "pure": false,
++  "tests": {
++   ":surfaces": [
++    "RefusalTest"
++   ]
++  },
++  "faults": [
++   [
++    "7ba3ad26e found: the end of the table is where it was",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt",
++    "        withFrameNanos {}\n",
++    ""
++   ]
++  ]
++ }
++]
+\ No newline at end of file
+diff --git a/docs/book3/wip/s15-tools/f9.json b/docs/book3/wip/s15-tools/f9.json
+new file mode 100644
+index 000000000..a1a77b64c
+--- /dev/null
++++ b/docs/book3/wip/s15-tools/f9.json
+@@ -0,0 +1,131 @@
++[
++ {
++  "pure": true,
++  "tests": {
++   ":engine": [
++    "LateAnswerTest",
++    "ChaptersTest",
++    "HistoryTest",
++    "CaseFilesTest",
++    "SeasonWeightTest",
++    "CompactionTest",
++    "SeasonFactsTest"
++   ],
++   ":script:compiler": [
++    "LastScenesTest",
++    "SuspectsReaderTest",
++    "BadGroundsTest",
++    "GroundsBindingTest",
++    "CompilerIntegrationTest",
++    "FourEndsTest",
++    "EndingProofTest"
++   ]
++  },
++  "faults": [
++   [
++    "f1ef79eeb the list: a plea asks him to find something",
++    "script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt",
++    "\"field\", \"objection\", \"plea\")",
++    "\"field\", \"objection\")"
++   ],
++   [
++    "f1ef79eeb neighbour: only a must may stand there",
++    "script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt",
++    "setOf(Resolution.COMMIT, Resolution.OPTIONAL)",
++    "setOf(Resolution.COMMIT)"
++   ],
++   [
++    "the bare fault speaks beside the line of the grounds",
++    "script/compiler/src/main/kotlin/studio/script/compiler/CheckedSeason.kt",
++    "problems = problems.distinct().withoutEchoes()",
++    "problems = problems.distinct()"
++   ],
++   [
++    "known: the question of the night reports an old fault",
++    "script/compiler/src/main/kotlin/studio/script/compiler/CheckedSeason.kt",
++    " && it !in known }",
++    " }"
++   ],
++   [
++    "SIDES: a plea decides nothing",
++    "engine/src/main/kotlin/studio/engine/casefile/Given.kt",
++    "setOf(\"objection\", \"plea\")",
++    "setOf(\"objection\")"
++   ],
++   [
++    "HistoryTest: every evening is replayed thirty times",
++    "engine/src/main/kotlin/studio/engine/session/History.kt",
++    "        val story = StoryRows.Builder()\n",
++    "        repeat(30) { season.replay(title, pack, key, StoryRows.Builder()) }\n        val story = StoryRows.Builder()\n"
++   ],
++   [
++    "81: a flag that is gone empties the evening",
++    "engine/src/main/kotlin/studio/engine/session/History.kt",
++    "flags.containsAll(old.flags.filter { it in known })",
++    "flags.containsAll(old.flags)"
++   ],
++   [
++    "129: every conversation is written, changed or not",
++    "engine/src/main/kotlin/studio/engine/world/SeasonFacts.kt",
++    "if (state.members == start[id]) known else known",
++    "known"
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":engine": [
++    "LateAnswerTest",
++    "ChaptersTest"
++   ],
++   ":script:compiler": [
++    "LastScenesTest"
++   ]
++  },
++  "faults": [
++   [
++    "f1ef79eeb: a search may stand there",
++    "script/compiler/src/main/kotlin/studio/script/compiler/check/LastScenes.kt",
++    "present == Presentation.TOOL && tool !in OPEN",
++    "tool == \"clock\""
++   ],
++   [
++    "SIDES neighbour: a search is a decision too",
++    "engine/src/main/kotlin/studio/engine/casefile/Given.kt",
++    "(tool == null || tool in SIDES)",
++    "(tool == null || tool !in PROVING)"
++   ],
++   [
++    "81: the exhibits are counted from the evenings that can be read",
++    "engine/src/main/kotlin/studio/engine/casefile/Chapters.kt",
++    "carries.map { it.inventory } +",
++    "chapters.map { it.view.raw.inventory } +"
++   ]
++  ]
++ },
++ {
++  "pure": true,
++  "tests": {
++   ":engine": [
++    "LateAnswerTest",
++    "ChaptersTest",
++    "HistoryTest",
++    "CaseFilesTest",
++    "SeasonWeightTest",
++    "CompactionTest",
++    "SeasonFactsTest"
++   ],
++   ":script:compiler": [
++    "LastScenesTest",
++    "SuspectsReaderTest",
++    "BadGroundsTest",
++    "GroundsBindingTest",
++    "CompilerIntegrationTest",
++    "FourEndsTest",
++    "EndingProofTest"
++   ]
++  },
++  "faults": []
++ }
++]
+\ No newline at end of file
+diff --git a/docs/book3/wip/s15-tools/g1.json b/docs/book3/wip/s15-tools/g1.json
+new file mode 100644
+index 000000000..dca332ebb
+--- /dev/null
++++ b/docs/book3/wip/s15-tools/g1.json
+@@ -0,0 +1,181 @@
++[
++ {
++  "pure": false,
++  "tests": {
++   ":surfaces": [
++    "grounds.EnvelopePluginTest",
++    "grounds.NightPluginTest",
++    "grounds.RefusalTest",
++    "grounds.CasePluginTest"
++   ],
++   ":ui:phone": [
++    "lock.PaleEdgeTest",
++    "lock.PreviouslyTest"
++   ]
++  },
++  "faults": [
++   [
++    "mend: no animations on the phone",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt",
++    "withContext(Steady) { opening.animateTo(Seal.OPEN, MotionTokens.timed(Seal.MS, LinearEasing)) }",
++    "opening.animateTo(Seal.OPEN, MotionTokens.timed(Seal.MS, LinearEasing))"
++   ],
++   [
++    "mend: 400 ms before the first picture",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt",
++    "            withFrameNanos {}\n",
++    ""
++   ],
++   [
++    "mend: the end of the table is where it was",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt",
++    "        withFrameNanos {}\n",
++    ""
++   ],
++   [
++    "f564325fa: nothing grows pale above",
++    "ui/phone/src/main/kotlin/studio/ui/phone/lock/Previously.kt",
++    "if (scroll.canScrollBackward) drawRect(above, blendMode = BlendMode.DstIn)",
++    "if (scroll.maxValue < 0) drawRect(above, blendMode = BlendMode.DstIn)"
++   ]
++  ]
++ },
++ {
++  "pure": false,
++  "tests": {
++   ":surfaces": [
++    "grounds.EnvelopePluginTest",
++    "grounds.NightPluginTest",
++    "grounds.RefusalTest",
++    "grounds.CasePluginTest",
++    "grounds.NightlyShotsTest"
++   ],
++   ":ui:phone": [
++    "lock.PaleEdgeTest",
++    "lock.PreviouslyTest"
++   ]
++  },
++  "faults": [
++   [
++    "b497936ee main: the early tap is lost",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt",
++    "if (opening.value == Seal.OPEN) away() else skip()",
++    "if (opening.value == Seal.OPEN) away()"
++   ],
++   [
++    "b497936ee neighbour: Back waits for the opening",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt",
++    "        PageBackHandler(away)\n        val opening = remember { Animatable(Seal.CLOSED) }\n",
++    "        val opening = remember { Animatable(Seal.CLOSED) }\n        PageBackHandler { if (opening.value == Seal.OPEN) away() }\n"
++   ],
++   [
++    "d07fa3cc9 neighbour: he waits for the whole dusk",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt",
++    "const val SEEN_MS = 400L",
++    "const val SEEN_MS = 900L"
++   ],
++   [
++    "731e6430c neighbour: the names in the ink of the day",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt",
++    "style = Studio.type.label.copy(textAlign = TextAlign.Center), color = dark.onSurfaceHigh)",
++    "style = Studio.type.label.copy(textAlign = TextAlign.Center), color = Studio.colors.onSurfaceHigh)"
++   ],
++   [
++    "8123ae69b neighbour: after a refusal he may lay no paper",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/CasePlugin.kt",
++    "if (table.canLay()) Page.PAPERS",
++    "if (table.table.value.stage is Stage.Open) Page.PAPERS"
++   ],
++   [
++    "3d610fec5 neighbour: Back never leaves the table",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt",
++    "if (asks) PageBackHandler { asks = false }",
++    "PageBackHandler { asks = false }"
++   ],
++   [
++    "7ba3ad26e neighbour: the ways stay below the edge",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt",
++    "sight.laid.lacks || sight.offers.isNotEmpty(), scroll",
++    "sight.laid.lacks, scroll"
++   ],
++   [
++    "f564325fa: nothing grows pale below",
++    "ui/phone/src/main/kotlin/studio/ui/phone/lock/Previously.kt",
++    "if (scroll.canScrollForward) drawRect(below, blendMode = BlendMode.DstIn)",
++    "if (scroll.maxValue < 0) drawRect(below, blendMode = BlendMode.DstIn)"
++   ]
++  ]
++ },
++ {
++  "pure": false,
++  "tests": {
++   ":surfaces": [
++    "grounds.EnvelopePluginTest",
++    "grounds.NightPluginTest",
++    "grounds.RefusalTest",
++    "grounds.CasePluginTest",
++    "grounds.CaseTableShotsTest",
++    "grounds.RefusalShotsTest"
++   ],
++   ":ui:phone": [
++    "lock.PaleEdgeTest",
++    "lock.PreviouslyTest"
++   ]
++  },
++  "faults": [
++   [
++    "b497936ee: a tap beside the button is lost",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt",
++    "detectTapGestures { skip() }",
++    "detectTapGestures { }"
++   ],
++   [
++    "d07fa3cc9 main: too early",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt",
++    "const val SEEN_MS = 400L",
++    "const val SEEN_MS = 150L"
++   ],
++   [
++    "7ba3ad26e main: no edge",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt",
++    "offer(it) }, edge) }",
++    "offer(it) }) }"
++   ],
++   [
++    "f564325fa: the wallpaper goes with the words",
++    "ui/phone/src/main/kotlin/studio/ui/phone/lock/Previously.kt",
++    "graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithCache",
++    "drawWithCache"
++   ]
++  ]
++ },
++ {
++  "pure": false,
++  "tests": {
++   ":surfaces": [
++    "grounds.EnvelopePluginTest",
++    "grounds.NightPluginTest",
++    "grounds.RefusalTest",
++    "grounds.CasePluginTest"
++   ],
++   ":ui:phone": [
++    "lock.PaleEdgeTest",
++    "lock.PreviouslyTest"
++   ]
++  },
++  "faults": [
++   [
++    "b497936ee main: the second tap closes it",
++    "surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt",
++    "if (opening.value == Seal.OPEN) away() else skip()",
++    "away()"
++   ],
++   [
++    "f564325fa: words that all stand there grow pale too",
++    "ui/phone/src/main/kotlin/studio/ui/phone/lock/Previously.kt",
++    "if (scroll.canScrollBackward) drawRect(above, blendMode = BlendMode.DstIn)",
++    "drawRect(above, blendMode = BlendMode.DstIn)"
++   ]
++  ]
++ }
++]
+\ No newline at end of file
+diff --git a/engine/src/main/kotlin/studio/engine/session/History.kt b/engine/src/main/kotlin/studio/engine/session/History.kt
+index 32a19da18..73ad4167b 100644
+--- a/engine/src/main/kotlin/studio/engine/session/History.kt
++++ b/engine/src/main/kotlin/studio/engine/session/History.kt
+@@ -219,7 +219,10 @@ internal class History(
+         val installed = load(key)
+         val corrected = edition.isNotEmpty() && installed?.header?.structureHash != edition
+         val played = if (corrected) earlier(key, edition)?.takeIf { it.isEpisode(key) } else null
+-        val transcript = played?.let { replay(it, key, season) } ?: installed?.let { replay(it, key, season) }
++        val held = season.carryFor(key.episode).flags
++        val lost = corrected && installed?.asksInOtherWords(held, episodes.mapNotNull { it.end }) == true
++        val transcript =
++            played?.let { replay(it, key, season) } ?: installed?.takeUnless { lost }?.let { replay(it, key, season) }
+         // The title counts the lines of the installed script. An evening of another edition is asked about them there.
+         val places = if (played == null) transcript?.end else installed?.let { replay(it, key, season) }?.end
+         return (transcript ?: EMPTY).copy(date = (played ?: installed)?.header?.date, places = places)
+diff --git a/engine/src/main/kotlin/studio/engine/session/OtherNames.kt b/engine/src/main/kotlin/studio/engine/session/OtherNames.kt
+new file mode 100644
+index 000000000..ac302c081
+--- /dev/null
++++ b/engine/src/main/kotlin/studio/engine/session/OtherNames.kt
+@@ -0,0 +1,25 @@
++package studio.engine.session
++
++import studio.engine.director.RevealedWorld
++import studio.kernel.FlagId
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
++
++/**
++ * Whether nobody can say any more which way this evening went. After an update the script may ask for a flag that he does
++ * not hold although his answers leave it now, or that nobody leaves while he holds one that nobody knows any more. Both
++ * may be another name for what he did, and then the script would tell him a road that he never went. [held] is what he had
++ * when the evening began, and [earlier] are the evenings before it as the script tells them now.
++ */
++internal fun EpisodePack.asksInOtherWords(
++    held: Set<FlagId>,
++    earlier: List<RevealedWorld>,
++): Boolean {
++    val left = earlier.flatMapTo(mutableSetOf()) { it.raw.flags }
++    val known = (earlier.mapNotNull { it.pack } + this).flatMapTo(mutableSetOf()) { it.flags() }
++    val lost = !known.containsAll(held)
++    val asked = ops.filterIsInstance<Op.JumpUnless>().flatMap { it.expr.flags }
++    return asked.any { it !in held && (it in left || (lost && it !in known)) }
++}
++
++private fun EpisodePack.flags(): List<FlagId> = interactions.flatMap { def -> def.options.flatMap { it.flags } }
+diff --git a/engine/src/test/kotlin/studio/engine/casefile/CaseUpdatesTest.kt b/engine/src/test/kotlin/studio/engine/casefile/CaseUpdatesTest.kt
+new file mode 100644
+index 000000000..7ae5f52c7
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/casefile/CaseUpdatesTest.kt
+@@ -0,0 +1,115 @@
++package studio.engine.casefile
++
++import kotlinx.coroutines.runBlocking
++import studio.engine.session.History
++import studio.kernel.FlagExpr
++import studio.kernel.FlagId
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/** He has played all of it, and then an update changes the script behind him. */
++internal class CaseUpdatesTest {
++    private val days = FourDays(mapOf(FourDays.ANY to SECOND_OPTION))
++    private val season = days.play()
++
++    private fun history(load: (Int) -> EpisodePack?) = History(days.title) { load(it.episode) }
++
++    private fun finished(history: History = history { FourDays.packs[it.dec()] }): Book =
++        runBlocking { history.book(season.evenings.last().frame(), season.file.season) }
++
++    /** In the update he can find a paper on the first day already. He found it on the third, and he holds it once. */
++    @Test
++    fun aPaperThatNowComesEarlierIsHeldOnce() {
++        val all = finished().caseFile()
++        val (first, later) = FourDays.packs.first() to FourDays.packs[FourDays.THIRD.dec()]
++        val paper = later.ops.filterIsInstance<Op.Grant>().first()
++        val ops = first.ops.toMutableList().apply { add(indexOfLast { it is Op.Say }.inc(), paper) }
++        val pins = (first.pins + later.pins.filter { it.id == paper.pin }).distinctBy { it.id }
++        val update =
++            with(first) {
++                EpisodePack(header, ops, interactions, pages, pins, places, assets, direction, infoPages, tables)
++            }
++        val now = finished(history { if (it == FourDays.FIRST) update else FourDays.packs[it.dec()] }).caseFile()
++        assertEquals(all.exhibits.map { it.pin to it.number }, now.exhibits.map { it.pin to it.number })
++        assertEquals(all.exhibits.map { it.episode }, now.exhibits.map { it.episode })
++        assertEquals(all.days.map { it.moments }, now.days.map { it.moments })
++    }
++
++    /**
++     * The writer gives a flag another name in the whole season, or takes it out, when he has played all of it. The
++     * evenings as he had them are still there, and every row, day and exhibit stays (decision 81).
++     */
++    @Test
++    fun anUpdateOfTheFlagsLeavesEveryRowDayAndExhibit() {
++        val all = finished()
++        val left =
++            season.file.season.results
++                .last()
++                .carry.flags
++        assertTrue(left.size > FourDays.SECOND, "$left")
++        for ((flag, update) in left.flatMap { flag -> updates(flag).map { flag to it } }) {
++            val kept = History(days.title, { key, _ -> FourDays.packs[key.episode.dec()] }) { update[it.episode.dec()] }
++            assertEquals(all.told(), finished(kept).told(), "$flag")
++        }
++    }
++
++    /** Without the evenings as he had them, one that asks for the flag may be left out, but it tells no other story. */
++    @Test
++    fun anUpdateOfTheFlagsNeverTellsAnotherStory() {
++        val all = finished()
++        for (flag in season.evenings.flatMap { it.pack.asked() }.toSet()) {
++            for (update in updates(flag)) {
++                val rest = finished(history { update[it.dec()] })
++                for (chapter in all.chapters) {
++                    val now = rest.chapters.firstOrNull { it.number == chapter.number }
++                    if (now != null || flag !in FourDays.packs[chapter.number.dec()].asked()) {
++                        assertEquals(chapter.rows, now?.rows, "$flag on day ${chapter.number}")
++                    }
++                }
++            }
++        }
++    }
++
++    /** What stands in his case file, day by day, and nothing of what the script calls it. */
++    private fun Book.told(): List<Any?> =
++        chapters.map { listOf(it.number, it.rows, it.papers, it.answers, day(it.date)) } +
++            listOf(
++                season.evenings
++                    .last()
++                    .world.inventory.pins.keys
++                    .associateWith(::number),
++            )
++
++    /** The season asks for [flag] by another name, which is left instead of it, by nobody, and beside it. */
++    private fun updates(flag: FlagId): List<List<EpisodePack>> {
++        val other = FlagId("${flag.value}_NEW")
++
++        fun Op.updated(): Op {
++            if (this !is Op.JumpUnless) return this
++            return copy(expr = FlagExpr(expr.terms.map { if (it.flag == flag) it.copy(flag = other) else it }))
++        }
++        return listOf(listOf(other), emptyList(), listOf(flag, other)).map { left ->
++            FourDays.packs.map { pack ->
++                val asked =
++                    pack.interactions.map { def ->
++                        def.with(def.options.map { if (flag in it.flags) it.leaving(it.flags - flag + left) else it })
++                    }
++                pack.with(asked).run {
++                    val edition = header.copy(structureHash = "$left")
++                    val road = ops.map { it.updated() }
++                    EpisodePack(edition, road, asked, pages, pins, places, assets, direction, infoPages, tables)
++                }
++            }
++        }
++    }
++
++    private fun EpisodePack.asked(): Set<FlagId> =
++        ops.filterIsInstance<Op.JumpUnless>().flatMapTo(mutableSetOf()) { it.expr.flags }
++
++    private companion object {
++        const val SECOND_OPTION = 1
++    }
++}
+diff --git a/script/cli/src/test/kotlin/studio/script/cli/EndingsCommandTest.kt b/script/cli/src/test/kotlin/studio/script/cli/EndingsCommandTest.kt
+index 80e57f9af..14fbd22c9 100644
+--- a/script/cli/src/test/kotlin/studio/script/cli/EndingsCommandTest.kt
++++ b/script/cli/src/test/kotlin/studio/script/cli/EndingsCommandTest.kt
+@@ -70,6 +70,15 @@ internal class EndingsCommandTest {
+         assertContains(judged(), "endings: not written yet")
+     }
+ 
++    /** A build that goes out to the players is not the same as one for the desk, and the gate asks about the first. */
++    @Test
++    fun whatGoesOutToThePlayersIsVouchedForToo() {
++        prepare()
++        run("compile", "p73", "--release")
++        assertContains(run("endings", "p73", "--json"), "$page")
++        assertEquals("passed  endings", judged())
++    }
++
+     private fun prepare() {
+         val home = Fixtures.repoRoot()
+         home.resolve("titles/_fixtures/p73").toFile().copyRecursively(root.resolve("titles/p73").toFile())
+diff --git a/script/compiler/src/main/kotlin/studio/script/compiler/CheckedSeason.kt b/script/compiler/src/main/kotlin/studio/script/compiler/CheckedSeason.kt
+index 7f474e3f4..5f837f90d 100644
+--- a/script/compiler/src/main/kotlin/studio/script/compiler/CheckedSeason.kt
++++ b/script/compiler/src/main/kotlin/studio/script/compiler/CheckedSeason.kt
+@@ -77,21 +77,13 @@ internal fun finishSeasons(
+         val made = rules.make(input, tables)
+         val episodes = season.episodes.map { it.with(made.getOrNull()?.of(it.pack.header.episode) ?: it.tables) }
+         val named = made.problemsOrEmpty() + rules.check(input.with(episodes))
+-        val problems = season.problems.besides(named) + named
++        val problems = season.problems + named
+         season.copy(episodes = episodes, problems = problems.distinct().withoutEchoes(), books = books)
+     }
+ }
+ 
+ private fun CheckedSeason.with(more: List<Problem>) = copy(problems = (problems + more).distinct())
+ 
+-/** A fault that only the finished pack shows has no line. It speaks when no rule could say where it comes from. */
+-private fun List<Problem>.besides(named: List<Problem>): List<Problem> =
+-    if (named.none { it.severity == Severity.ERROR }) {
+-        this
+-    } else {
+-        filterNot { it.code == ProblemCode.PACK_INVARIANT && it.ref == null }
+-    }
+-
+ /** Every evening but the last ends with the question of the night, if the title has one. The files are read again after it. */
+ private fun askAtNight(
+     source: TitleSource,
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt b/surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt
+index 811bdc8af..208fd27b1 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/grounds/CaseTable.kt
+@@ -24,6 +24,7 @@ import androidx.compose.runtime.key
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.setValue
++import androidx.compose.runtime.withFrameNanos
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.clip
+@@ -193,6 +194,8 @@ private fun FollowTheHand(
+         val more = below || count > before.single()
+         before[FIRST] = count
+         if (!more) return@LaunchedEffect
++        // What is new has its height only once it was laid out, and until then the end is where it was before.
++        withFrameNanos {}
+         if (still) scroll.scrollTo(scroll.maxValue) else scroll.animateScrollTo(scroll.maxValue)
+     }
+ }
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt b/surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt
+index 218467993..b77048c57 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/grounds/Envelope.kt
+@@ -22,12 +22,14 @@ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberCoroutineScope
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.MotionDurationScale
+ import androidx.compose.ui.input.pointer.pointerInput
+ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.semantics.text
+ import androidx.compose.ui.text.AnnotatedString
+ import androidx.compose.ui.text.style.TextAlign
+ import kotlinx.coroutines.launch
++import kotlinx.coroutines.withContext
+ import studio.engine.query.CaseFile
+ import studio.engine.query.Cases
+ import studio.engine.query.InteractionView
+@@ -77,7 +79,7 @@ public class EnvelopePlugin(
+         val stills = Studio.reduceMotion
+         val scope = rememberCoroutineScope()
+         LaunchedEffect(opening, envelope?.id) {
+-            opening.animateTo(Seal.OPEN, MotionTokens.timed(Seal.MS, LinearEasing))
++            withContext(Steady) { opening.animateTo(Seal.OPEN, MotionTokens.timed(Seal.MS, LinearEasing)) }
+         }
+         val skip: () -> Unit = { scope.launch { opening.snapTo(Seal.OPEN) } }
+         Box(Modifier.pointerInput(opening) { detectTapGestures { skip() } }) {
+@@ -120,3 +122,8 @@ internal fun OpenedEnvelope(
+ }
+ 
+ private val SHUT = { Seal.CLOSED }
++
++/** A phone without animations shows its stills for as long, or the second of two quick taps would close it at once. */
++private object Steady : MotionDurationScale {
++    override val scaleFactor: Float = 1f
++}
+diff --git a/surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt b/surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt
+index 642fc04b3..f4180a2fc 100644
+--- a/surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt
++++ b/surfaces/src/main/kotlin/studio/surfaces/grounds/Nightly.kt
+@@ -21,6 +21,7 @@ import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.key
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
++import androidx.compose.runtime.withFrameNanos
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.clip
+@@ -83,6 +84,8 @@ public class NightPlugin(
+         // It comes by itself, so a touch that was meant for the conversation must not name a face that he has not seen.
+         val seen = remember(asked.index) { mutableStateOf(false) }
+         LaunchedEffect(seen) {
++            // The first picture is the heavy one. Until it is drawn he still looks at the conversation.
++            withFrameNanos {}
+             delay(SEEN_MS)
+             seen.value = true
+         }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt b/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
+index b48d53e08..fc7500c13 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/SpokenScreen.kt
+@@ -12,6 +12,7 @@ import androidx.compose.runtime.BroadcastFrameClock
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.Recomposer
+ import androidx.compose.runtime.snapshots.Snapshot
++import androidx.compose.ui.MotionDurationScale
+ import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.node.RootForTest
+ import androidx.compose.ui.platform.ComposeView
+@@ -36,11 +37,18 @@ import java.time.Duration
+ internal fun spokenScreen(
+     content: @Composable () -> Unit,
+     play: SpokenScreen.() -> Unit,
++) = spokenScreen(AS_WRITTEN, content, play)
++
++/** The settings of a phone make every animation [motion] times as long. Switched off there, nothing is left of it. */
++internal fun spokenScreen(
++    motion: Float,
++    content: @Composable () -> Unit,
++    play: SpokenScreen.() -> Unit,
+ ) {
+     Robolectric.buildActivity(ComponentActivity::class.java).setup().use { owner ->
+         val screen = ComposeView(owner.get())
+         val clock = BroadcastFrameClock()
+-        val scope = CoroutineScope(Dispatchers.Main.immediate + clock)
++        val scope = CoroutineScope(Dispatchers.Main.immediate + clock + Scale(motion))
+         val recomposer = Recomposer(scope.coroutineContext)
+         scope.launch { recomposer.runRecomposeAndApplyChanges() }
+         try {
+@@ -59,6 +67,12 @@ internal fun spokenScreen(
+     }
+ }
+ 
++private class Scale(
++    override val scaleFactor: Float,
++) : MotionDurationScale
++
++internal const val AS_WRITTEN = 1f
++
+ internal class SpokenScreen(
+     private val screen: ComposeView,
+     private val clock: BroadcastFrameClock,
+@@ -78,6 +92,9 @@ internal class SpokenScreen(
+         }
+     }
+ 
++    /** Time goes by and nothing new is drawn, as on a slow phone. */
++    fun stall(duration: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(duration))
++
+     fun nodes(): List<SemanticsNode> = measuredNodes(SETTLE)
+ 
+     /** Measure without sending even one recomposition frame. */
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/grounds/CasePluginTest.kt b/surfaces/src/test/kotlin/studio/surfaces/grounds/CasePluginTest.kt
+index c2a6ae4d5..70f981a6b 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/grounds/CasePluginTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/grounds/CasePluginTest.kt
+@@ -39,6 +39,7 @@ import studio.ui.phone.plugin.ArgumentOffers
+ import studio.ui.phone.plugin.LocalArgumentLinks
+ import studio.ui.phone.plugin.SurfaceRequest
+ import studio.ui.phone.plugin.TitlePictures
++import studio.ui.phone.shell.PageBackHandler
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
+ import kotlin.test.assertNotNull
+@@ -193,12 +194,20 @@ internal class CasePluginTest {
+         val said = CaseSample.sentences.first()
+         val sight = CaseSample.table(CaseSample.THREE, CaseSample.sentences, said.id)
+         val paper = CaseSample.papers.first().name
+-        spokenScreen({ CaseSample.Words("en") { CaseTable(sight, CaseHands(), CaseSample.pictures) } }) {
++        var left = 0
++        val phone: @Composable () -> Unit = {
++            PageBackHandler { left++ }
++            CaseSample.Words("en") { CaseTable(sight, CaseHands(), CaseSample.pictures) }
++        }
++        spokenScreen(phone) {
+             pick(lexicon.text(P72Words.QUOTE, "text" to said.words))
+             assertTrue(nodes().none { paper in it.label })
+             assertEquals(emptyList(), unheard())
+             back()
+             assertTrue(nodes().any { paper in it.label })
++            assertEquals(0, left)
++            back()
++            assertEquals(1, left, "at the table itself Back is the phone's own")
+         }
+     }
+ 
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/grounds/EnvelopePluginTest.kt b/surfaces/src/test/kotlin/studio/surfaces/grounds/EnvelopePluginTest.kt
+index 944b300e0..4342bd01f 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/grounds/EnvelopePluginTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/grounds/EnvelopePluginTest.kt
+@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.geometry.Offset
+ import androidx.compose.ui.graphics.toArgb
+ import androidx.compose.ui.semantics.SemanticsNode
+ import androidx.compose.ui.semantics.clearAndSetSemantics
+@@ -24,6 +25,7 @@ import studio.script.model.Words
+ import studio.script.model.ir.ChoiceResult
+ import studio.script.model.ir.Target
+ import studio.script.model.words.P72Words
++import studio.surfaces.AS_WRITTEN
+ import studio.surfaces.SpokenScreen
+ import studio.surfaces.ToolSession
+ import studio.surfaces.activate
+@@ -94,20 +96,42 @@ internal class EnvelopePluginTest {
+             }
+         }
+ 
+-    /** The second of two quick taps falls where the way out stands. */
++    /** The second of two quick taps falls where the way out stands, also when his phone has no animations at all. */
+     @Test
+-    fun nobodyPutsItAwayBeforeHeHasReadIt() =
+-        ToolSession("p72").use { phone ->
+-            phone.playToTheEnvelope()
+-            spokenScreen({ phone.Screen() }) {
+-                val asked = assertNotNull(phone.state.interaction)
+-                nodes().single { it.spoken.isNotEmpty() || it.clickable }.activate()
+-                pick(AWAY)
+-                waits(phone)
+-                assertEquals(asked, phone.state.interaction)
+-                phone.play(Input.Choose(asked.index, ONLY)) { pick(AWAY) }
++    fun nobodyPutsItAwayBeforeHeHasReadIt() {
++        for (motion in listOf(AS_WRITTEN, SWITCHED_OFF)) {
++            ToolSession("p72").use { phone ->
++                phone.playToTheEnvelope()
++                spokenScreen(motion, { phone.Screen() }) {
++                    val asked = assertNotNull(phone.state.interaction)
++                    nodes().single { it.spoken.isNotEmpty() || it.clickable }.activate()
++                    pick(AWAY)
++                    waits(phone)
++                    assertEquals(asked, phone.state.interaction)
++                    phone.play(Input.Choose(asked.index, ONLY)) { pick(AWAY) }
++                }
+             }
+         }
++    }
++
++    /** That tap is not lost: it ends the opening, on the way out as anywhere else, and his words lie there at once. */
++    @Test
++    fun aTapEndsTheOpeningWhereverItFalls() {
++        val beside = Offset(ABOVE.toFloat(), EDGE.toFloat())
++        for (tap in listOf<SpokenScreen.() -> Unit>({ pick(AWAY) }, { touch(beside) })) {
++            ToolSession("p72").use { phone ->
++                phone.playToTheEnvelope()
++                spokenScreen({ phone.Screen() }) {
++                    nodes().single { it.spoken.isNotEmpty() || it.clickable }.activate()
++                    val opening = drawn()
++                    tap()
++                    val open = drawn()
++                    advance(SECOND)
++                    assertTrue(open.sameAs(drawn()) && !open.sameAs(opening))
++                }
++            }
++        }
++    }
+ 
+     /** However long he looks at it, nothing comes. */
+     private fun SpokenScreen.waits(phone: ToolSession) {
+@@ -180,6 +204,7 @@ internal class EnvelopePluginTest {
+         const val EDGE = 20
+         const val ABOVE = 140
+         const val ONLY = 0
++        const val SWITCHED_OFF = 0f
+         const val TWICE = 2
+         const val SECOND = 1_000L
+         const val HOUR = 3_600_000L
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/grounds/NightPluginTest.kt b/surfaces/src/test/kotlin/studio/surfaces/grounds/NightPluginTest.kt
+index a376bacdf..649b3ea09 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/grounds/NightPluginTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/grounds/NightPluginTest.kt
+@@ -77,15 +77,34 @@ internal class NightPluginTest {
+         for (still in listOf(true, false)) {
+             val said = mutableListOf<Int>()
+             spokenScreen({ StudioTheme(reduceMotion = still) { plugin.Surface(asked, Chooses(said::add)) } }) {
++                nodes().first { it.description == "Olm" }.activate()
++                advance(HALF_SEEN)
+                 nodes().first { it.description == "Olm" }.activate()
+                 assertEquals(emptyList(), said, "reduced: $still")
+-                advance(DUSK)
++                // Nobody waits for the last of the dusk either: once he can tell the faces apart, one tap counts.
++                advance(HALF_SEEN)
+                 nodes().first { it.description == "Olm" }.activate()
+-                assertEquals(listOf(FIRST), said)
++                assertEquals(listOf(FIRST), said, "reduced: $still")
+             }
+         }
+     }
+ 
++    /** A cheap phone takes its time over the first picture, and until then he still touches the conversation. */
++    @Test
++    fun theTimeCountsFromTheFirstPictureThatHeSees() {
++        val plugin = NightPlugin(CaseSample.pictures)
++        val asked = SurfaceRequest(plugin.kind, question(listOf("Olm", NOBODY)))
++        val said = mutableListOf<Int>()
++        spokenScreen({ plugin.Surface(asked, Chooses(said::add)) }) {
++            stall(DUSK)
++            initialNodes().first { it.description == "Olm" }.activate()
++            assertEquals(emptyList(), said)
++            advance(DUSK)
++            nodes().first { it.description == "Olm" }.activate()
++            assertEquals(listOf(FIRST), said)
++        }
++    }
++
+     /** By day it was the one bright spot in the dark, as if the screen pointed at him. */
+     @Test
+     fun whoHasNoNameIsAsDarkAsTheNight() {
+@@ -143,6 +162,7 @@ internal class NightPluginTest {
+         const val LATER = 0f
+         const val LAST = 2
+         const val DUSK = 1_000L
++        const val HALF_SEEN = 160L
+         const val INSIDE = 12
+         const val WHOLE = 72f
+         const val ROW = 4
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/grounds/RefusalTest.kt b/surfaces/src/test/kotlin/studio/surfaces/grounds/RefusalTest.kt
+index dfbdbda3b..e658f928d 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/grounds/RefusalTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/grounds/RefusalTest.kt
+@@ -52,6 +52,19 @@ internal class RefusalTest {
+         }
+     }
+ 
++    @Test
++    fun theWritersWaysComeUnderHisEyes() {
++        for (still in listOf(true, false)) {
++            table(CaseSample.THREE, still) {
++                offer("Wick had the second key", LAST_WAY)
++                pass(FRAME)
++                pass(A_SECOND)
++                val way = way(LAST_WAY)
++                assertTrue(way.boundsInRoot.height >= way.size.height, "reduced: $still, ${way.boundsInRoot}")
++            }
++        }
++    }
++
+     private fun table(
+         papers: Int,
+         still: Boolean,
+@@ -83,17 +96,25 @@ internal class RefusalTest {
+             sight.value = CaseSample.table(papers, stage = Stage.Refused(strange))
+         }
+ 
++        fun offer(vararg ways: String) {
++            val strange = Cases.Weak.Foreign(CaseSample.papers[FIRST].target)
++            sight.value = CaseSample.table(papers, stage = Stage.Refused(strange), offers = ways.toList())
++        }
++
+         fun pass(ms: Long) {
+             frames.advance(ms)
+             view.measure(exactly(ShotConfig.PhoneSmall.widthDp), exactly(LOW))
+             view.layout(FIRST, FIRST, view.measuredWidth, view.measuredHeight)
+         }
+ 
+-        fun paper(index: Int): SemanticsNode {
++        fun paper(index: Int): SemanticsNode = way(CaseSample.papers[index].name)
++
++        /** Whatever he may touch there under these words. */
++        fun way(words: String): SemanticsNode {
+             val root = view.getChildAt(FIRST) as RootForTest
+             root.measureAndLayoutForTest()
+             return root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).first {
+-                it.clickable && CaseSample.papers[index].name in it.label
++                it.clickable && words in it.label
+             }
+         }
+ 
+@@ -102,6 +123,7 @@ internal class RefusalTest {
+ 
+     private companion object {
+         const val FIRST = 0
++        const val LAST_WAY = "I cannot say who it was"
+         const val SECOND = 1
+         const val SETTLES = 4
+         const val FRAME = 16L
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/lock/PaleEdgeTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/lock/PaleEdgeTest.kt
+new file mode 100644
+index 000000000..1ca76c98f
+--- /dev/null
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/lock/PaleEdgeTest.kt
+@@ -0,0 +1,97 @@
++package studio.ui.phone.lock
++
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.SemanticsProperties
++import kotlinx.collections.immutable.persistentListOf
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.kernel.StoryInstant
++import studio.script.model.Words
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.StudioTheme
++import studio.ui.phone.lockStyle
++import studio.ui.phone.resizeShell
++import studio.ui.phone.settleShell
++import studio.ui.phone.shellNodes
++import studio.ui.phone.withShell
++import kotlin.math.roundToInt
++import kotlin.test.assertEquals
++
++/** A moment that is longer than the lock of a small phone. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class PaleEdgeTest {
++    /** He sees by the paleness that more stands above, and none where all of it stands there. */
++    @Test
++    fun theWordsGrowPaleOnlyWhereTheyGoOn() {
++        moment(LONG) {
++            assertEquals(listOf(true, false), pale(), "he comes in at the end")
++            scroll(-FAR)
++            assertEquals(listOf(false, true), pale(), "at the beginning")
++            scroll(FAR / HALF)
++            assertEquals(listOf(true, true), pale(), "in the middle")
++        }
++        moment(ONCE) { assertEquals(listOf(false, false), pale(), "all of it is there") }
++    }
++
++    private fun moment(
++        times: Int,
++        look: ComposeView.() -> Unit,
++    ) {
++        val road = persistentListOf(scene(ONCE, ASKED.repeat(times), SAID.repeat(times)))
++        withShell({
++            CompositionLocalProvider(LocalStudioLexicon provides Words.of("en"), LocalRoad provides Road({ road }) {}) {
++                StudioTheme(reduceMotion = true) {
++                    recapSurface(Recap(StoryInstant(NOW), persistentListOf()), lockStyle(true), "") {}
++                }
++            }
++        }) { view ->
++            view.resizeShell(WIDE, HIGH)
++            view.turn()
++            view.look()
++        }
++    }
++
++    private fun ComposeView.words() = shellNodes().single { SemanticsProperties.VerticalScrollAxisRange in it.config }
++
++    private fun ComposeView.scroll(by: Float) {
++        words().config[SemanticsActions.ScrollBy].action?.invoke(0f, by)
++        settleShell()
++    }
++
++    /** Whether only the wallpaper is left on the first and on the last line of dots of his words. */
++    private fun ComposeView.pale(): List<Boolean> {
++        val place = words().boundsInRoot
++        val picture = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { draw(Canvas(it)) }
++        val wall = picture.getPixel(0, place.center.y.roundToInt())
++        return listOf(place.top.roundToInt(), place.bottom.roundToInt().dec()).map { line ->
++            (place.left.roundToInt() until place.right.roundToInt()).all { near(picture.getPixel(it, line), wall) }
++        }
++    }
++
++    private fun near(
++        one: Int,
++        other: Int,
++    ) = BYTES.all { shift -> ((one shr shift and WHOLE) - (other shr shift and WHOLE)) in -LITTLE..LITTLE }
++
++    private companion object {
++        const val ONCE = 1
++        const val LONG = 24
++        const val ASKED = "Who was up here after six? "
++        const val SAID = "Wick had a key. "
++        const val WIDE = 360
++        const val HIGH = 640
++        const val NOW = 9_000L
++        const val FAR = 5_000f
++        const val HALF = 40
++        const val WHOLE = 0xFF
++        const val LITTLE = 12
++        val BYTES = listOf(0, 8, 16, 24)
++    }
++}

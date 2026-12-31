@@ -13,6 +13,8 @@ import studio.engine.vm.Journal
 import studio.engine.vm.Vm
 import studio.engine.world.Carry
 import studio.engine.world.World
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.InteractionDef
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -39,17 +41,43 @@ internal class LateAnswerTest {
         assertEquals(taken.proved, late.proved)
     }
 
+    /** To object and to ask something of the court are decisions like a reply. To look for something is none. */
+    @Test
+    fun whereHeTakesASideHeDecides() {
+        val decided =
+            listOf("objection", "plea", "devices", "clock").associateWith { tool ->
+                files(Input.Choose(question, silence), asking(tool)).map { it.said() }.distinct().single()
+            }
+        assertEquals(setOf("objection", "plea"), decided.filterValues { it == listOf(LABEL) }.keys)
+        assertEquals(listOf(emptyList()), (decided - setOf("objection", "plea")).values.distinct())
+    }
+
+    private fun asking(tool: String): EpisodePack {
+        val asked =
+            pack.interactions.mapIndexed { index, def ->
+                if (index != question) return@mapIndexed def
+                def.run { InteractionDef(present, tool, resolve, prompt, anchor, options, closesAt) }
+            }
+        return pack.with(asked)
+    }
+
     /** The file when the evening is over, and the one of the next morning, which comes from the save. */
-    private fun files(own: Input): List<CaseFile> {
-        val evening = evening(own)
+    private fun files(
+        own: Input,
+        pack: EpisodePack = this.pack,
+    ): List<CaseFile> {
+        val evening = evening(own, pack)
         val start = SaveFile(seasons.title.manifest.id, seasons.title.manifest.version)
         val saved = with(seasons) { start.finish(FourDays.FIRST, SEED, evening.journal.inputs) }
-        val history = History(seasons.title) { seasons.pack(it.episode) }
+        val history = History(seasons.title) { pack }
         val live = Season(listOf(evening), saved).book(evening.frame(), history)
         return listOf(live, runBlocking { history.book(evening.frame(), saved.season) }).map { it.caseFile() }
     }
 
-    private fun evening(own: Input): Evening {
+    private fun evening(
+        own: Input,
+        pack: EpisodePack,
+    ): Evening {
         val steps = mutableListOf(Vm.run(pack, World.start(seasons.title, pack, seed = SEED)))
         var journal = Journal()
         while (true) {

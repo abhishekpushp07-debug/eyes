@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.dp
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,7 +59,7 @@ internal class LostMeShotsTest {
             listOf(Color(0xFF1A2340), Color(0xFF05070C)),
         )
 
-    private fun state(tapped: Boolean) = LostMeState({ at }) { _, _ -> }.apply { if (tapped) tap() }
+    private fun state(tapped: Boolean) = LostMeState({ at }, { _, _ -> }) { _, _ -> }.apply { if (tapped) tap() }
 
     @Test
     fun overEveryKindOfScreen() {
@@ -138,11 +139,39 @@ internal class LostMeShotsTest {
         }
     }
 
+    /** "Noted" is a promise. On a full disk he is told what is true and what he can do. */
+    @Test
+    fun onAFullDiskNothingSaysNoted() {
+        val state = state(tapped = true)
+        var kept by mutableStateOf(false)
+        val frames = ViewFrames()
+        frames.mount { view ->
+            view.setContent {
+                StudioTheme {
+                    CompositionLocalProvider(
+                        LocalStudioLexicon provides words,
+                    ) { LostMe(state, lost = true, kept = kept) }
+                }
+            }
+
+            fun heads(): Pair<List<Boolean>, String> {
+                val nodes = view.nodes { repeat(20) { frames.advance(FRAME) } }
+                val said = nodes.flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.map { it.text }
+                val ring = nodes.single { SemanticsProperties.StateDescription in it.config }
+                val heads = listOf(P57Words.LOST_FULL, P57Words.LOST_ASK).map { words.text(it) in said }
+                return heads to ring.config[SemanticsProperties.StateDescription]
+            }
+            assertEquals(listOf(true, false) to words.text(P57Words.LOST_READY), heads())
+            kept = true
+            assertEquals(listOf(false, true) to words.text(P57Words.LOST_NOTED), heads())
+        }
+    }
+
     /** The phone is turned or closed within the six seconds: the tap was the whole report. */
     @Test
     fun aRingThatGoesAwayStillWritesWhatWasSaid() {
         val written = mutableListOf<PanelLine>()
-        val state = LostMeState({ at }) { line, _ -> written.add(line) }
+        val state = LostMeState({ at }, { _, _ -> }) { line, _ -> written.add(line) }
         var there by mutableStateOf(true)
         val frames = ViewFrames()
         frames.mount { view ->

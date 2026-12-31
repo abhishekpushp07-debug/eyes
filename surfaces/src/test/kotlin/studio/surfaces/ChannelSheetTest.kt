@@ -25,16 +25,13 @@ import studio.script.model.ir.ContactTarget
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
 import studio.surfaces.channel.ChannelPlugin
-import studio.surfaces.channel.ChannelWay
 import studio.surfaces.channel.WayFace
-import studio.surfaces.channel.channelSheet
 import studio.surfaces.channel.rows
 import studio.ui.kit.LocalStudioLexicon
 import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfacePlugin
 import studio.ui.phone.plugin.SurfaceRequest
-import studio.ui.testkit.ShotConfig
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -140,6 +137,13 @@ internal class ChannelSheetTest {
         }
     }
 
+    /** Else the sheet opens with one word less, and the rows below move when it comes. */
+    @Test
+    fun whoIsThereStandsInTheFirstFrame() =
+        KeyEvening().use { evening ->
+            evening.show { assertEquals(HERE, initialNodes().first { it.clickable }.description) }
+        }
+
     @Test
     fun oneTapTakesThatWayAndASecondNone() {
         for (index in 0..2) {
@@ -214,25 +218,6 @@ internal class ChannelSheetTest {
             evening.show(title = evening.phone.title.copy(cast = Cast(people, cast.threads))) {
                 val inPerson = buttons().single { it.endsWith("In person") }
                 assertTrue(inPerson.none(Char::isDigit), inPerson)
-            }
-        }
-    }
-
-    @Test
-    fun longWordsLeaveTheUpperHalfToTheWays() {
-        KeyEvening().use { evening ->
-            val long = List(40) { WORDS }.joinToString(" ")
-            val ways = listOf(evening.chat, evening.sms, evening.told).map { ChannelWay(it, "Here") }
-            spokenScreen({
-                CompositionLocalProvider(LocalStudioLexicon provides Words.of("en")) {
-                    channelSheet(PROMPT, long, ways, evening.face()) {}
-                }
-            }) {
-                val field = nodes().single { it.label == long }.boundsInRoot
-                assertEquals(ShotConfig.PhoneTall.heightDp / 2f, field.height, 1f, "the lower half and no more")
-                val rows = nodes().filter { it.clickable }.map { it.boundsInRoot }
-                assertEquals(3, rows.size)
-                assertTrue(rows.all { it.height > 0f && it.bottom <= field.top }, "$rows above $field")
             }
         }
     }

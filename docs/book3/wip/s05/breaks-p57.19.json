@@ -1,0 +1,216 @@
+{
+ "pure": [
+  [
+   {
+    "name": "the tap waits for the six seconds",
+    "file": "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "old": "        held = tap\n        attempt(::writeTap)\n",
+    "new": "        held = tap\n"
+   }
+  ],
+  [
+   {
+    "name": "the next start does not look for a tap",
+    "file": "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "old": "        held = tapped.read(PanelRecord.Lost.serializer())\n",
+    "new": ""
+   }
+  ],
+  [
+   {
+    "name": "the tap goes although the page has nothing",
+    "file": "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "old": "        held = null\n        attempt(::writeTap)\n",
+    "new": "        held = null\n        tapped.delete()\n"
+   }
+  ],
+  [
+   {
+    "name": "a full disk is told to nobody",
+    "file": "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "old": "            } catch (_: IOException) {\n                false\n",
+    "new": "            } catch (_: IOException) {\n                true\n"
+   }
+  ],
+  [
+   {
+    "name": "he comes back and nothing is tried again",
+    "file": "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "old": "        if (!onDisk.value) attempt {}\n",
+    "new": ""
+   }
+  ],
+  [
+   {
+    "name": "what waits for room comes back after he left",
+    "file": "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "old": "        if (gone) return\n        onDisk.value",
+    "new": "        onDisk.value"
+   }
+  ],
+  [
+   {
+    "name": "his words are forgotten when there is room",
+    "file": "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "old": "listOf(::writePage, ::writeWords, ::writeTap)",
+    "new": "listOf(::writePage, ::writeTap)"
+   }
+  ],
+  [
+   {
+    "name": "a second tap gets the day of today",
+    "file": "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "old": "before?.day ?: now().day",
+    "new": "now().day"
+   }
+  ],
+  [
+   {
+    "name": "a second tap forgets the reason",
+    "file": "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "old": "why ?: before?.why",
+    "new": "why"
+   }
+  ],
+  [
+   {
+    "name": "the earlier record stays beside the new one",
+    "file": "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "old": "        if (records.any { it == before }) keep(records.filter { it != before })\n",
+    "new": ""
+   }
+  ],
+  [
+   {
+    "name": "a line of yesterday names one of tonight",
+    "file": "panel/src/main/kotlin/studio/panel/PlayedLine.kt",
+    "old": "it.seq >= TONIGHT",
+    "new": "true"
+   }
+  ],
+  [
+   {
+    "name": "before the first line there is no tap",
+    "file": "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "old": "shown.value = at ?: place.opening(state)",
+    "new": "shown.value = at"
+   }
+  ],
+  [
+   {
+    "name": "the opening is taken for a line he saw",
+    "file": "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "old": "            at = place.of(state)\n            shown.value = at ?: place.opening(state)",
+    "new": "            at = place.of(state) ?: place.opening(state)\n            shown.value = at"
+   }
+  ]
+ ],
+ "android": [
+  [
+   {
+    "name": "the ring says noted on a full disk",
+    "file": "ui/settings/src/main/kotlin/studio/ui/settings/panel/LostMe.kt",
+    "old": "noted = kept && (lost || report != null)",
+    "new": "noted = lost || report != null"
+   }
+  ],
+  [
+   {
+    "name": "the card says noted on a full disk",
+    "file": "ui/settings/src/main/kotlin/studio/ui/settings/panel/LostMe.kt",
+    "old": "if (kept) P57Words.LOST_ASK else P57Words.LOST_FULL",
+    "new": "P57Words.LOST_ASK"
+   }
+  ],
+  [
+   {
+    "name": "the ring is open again where he was lost",
+    "file": "app/src/main/kotlin/studio/app/book3/P57Wiring.kt",
+    "old": "LostMe(state, Modifier.safeTop(), lost, kept)",
+    "new": "LostMe(state, Modifier.safeTop(), kept = kept)"
+   }
+  ],
+  [
+   {
+    "name": "the app never asks whether it was kept",
+    "file": "app/src/main/kotlin/studio/app/book3/P57Wiring.kt",
+    "old": "LostMe(state, Modifier.safeTop(), lost, kept)",
+    "new": "LostMe(state, Modifier.safeTop(), lost)"
+   }
+  ],
+  [
+   {
+    "name": "the tap reaches the desk only at the end",
+    "file": "app/src/main/kotlin/studio/app/book3/P57Wiring.kt",
+    "old": "keep = { at, why -> panel.atDesk(id) { it.tap(at, why) } }",
+    "new": "keep = { _, _ -> }"
+   }
+  ],
+  [
+   {
+    "name": "a reason is not kept at once",
+    "file": "ui/settings/src/main/kotlin/studio/ui/settings/panel/LostMeState.kt",
+    "old": "        open.why = why\n        told()\n",
+    "new": "        open.why = why\n"
+   }
+  ]
+ ],
+ "other": [
+  [
+   {
+    "name": "a tap waiting for room is not brought back with the rest",
+    "file": "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "old": "listOf(::writePage, ::writeWords, ::writeTap)",
+    "new": "listOf(::writePage, ::writeWords)"
+   }
+  ],
+  [
+   {
+    "name": "the first tap after a full disk stands there twice",
+    "file": "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "old": "!(onDisk.value && file.isFile)",
+    "new": "!file.isFile"
+   }
+  ],
+  [
+   {
+    "name": "what he erased gives its reason and day to the next tap",
+    "file": "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "old": "        watch = watch()\n        held = null\n",
+    "new": "        watch = watch()\n"
+   }
+  ],
+  [
+   {
+    "name": "the page is written over itself and not beside",
+    "file": "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "old": "        val half = File(drawer, \"$name.half\")\n        half.writeText(text)\n        if (!half.renameTo(this)) throw IOException(\"Cannot replace $name\")\n",
+    "new": "        writeText(text)\n"
+   }
+  ],
+  [
+   {
+    "name": "a new evening still names the last line of the old one",
+    "file": "panel/src/main/kotlin/studio/panel/PanelDesk.kt",
+    "old": "at = place.of(state)\n",
+    "new": "at = place.of(state) ?: at\n"
+   }
+  ],
+  [
+   {
+    "name": "words said twice name the later place",
+    "file": "panel/src/main/kotlin/studio/panel/PlayedLine.kt",
+    "old": ".filterValues { it.size == ONCE }\n                .mapValues { it.value.first() }",
+    "new": ".filterValues { it.size >= ONCE }\n                .mapValues { it.value.last() }"
+   }
+  ],
+  [
+   {
+    "name": "while the app still starts a tap names the opening",
+    "file": "panel/src/main/kotlin/studio/panel/PlayedLine.kt",
+    "old": "if (state.status == SessionStatus.BOOTING) null else script(state)",
+    "new": "script(state)"
+   }
+  ]
+ ]
+}

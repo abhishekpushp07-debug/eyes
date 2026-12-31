@@ -1,0 +1,92 @@
+[
+ {
+  "tests": {
+   ":engine": [
+    "PostAnswerTest"
+   ]
+  },
+  "faults": [
+   [
+    "S09 a post he has not reached or that is gone is taken",
+    "engine/src/main/kotlin/studio/engine/social/Attend.kt",
+    "return !named || apps.any",
+    "return apps.isNotEmpty() || apps.any"
+   ]
+  ]
+ },
+ {
+  "tests": {
+   ":engine": [
+    "PostAnswerTest"
+   ]
+  },
+  "faults": [
+   [
+    "S09 a line that no row names is no post",
+    "engine/src/main/kotlin/studio/engine/social/Attend.kt",
+    "return !named || apps.any",
+    "return apps.any"
+   ]
+  ]
+ },
+ {
+  "tests": {
+   ":engine": [
+    "PostAnswerTest"
+   ]
+  },
+  "faults": [
+   [
+    "S09 a comment that nobody sees is taken",
+    "engine/src/main/kotlin/studio/engine/query/RevealedMessages.kt",
+    "is CommentTarget -> {\n            frame.standsOnPage(target.id)",
+    "is CommentTarget -> {\n            true"
+   ]
+  ]
+ },
+ {
+  "tests": {
+   ":engine": [
+    "PostAnswerTest"
+   ]
+  },
+  "faults": [
+   [
+    "S09 a page takes a post when only a comment is asked for",
+    "engine/src/main/kotlin/studio/engine/query/InteractionView.kt",
+    "post = targets.any { it is PostTarget }",
+    "post = targets.any { it is PostTarget || it is CommentTarget }"
+   ]
+  ]
+ },
+ {
+  "tests": {
+   ":engine": [
+    "PostAnswerTest"
+   ]
+  },
+  "faults": [
+   [
+    "S09 what he kept is gone with its page",
+    "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+    "(kept + entries.filterIsInstance<PostView>() + stories)",
+    "(entries.filterIsInstance<PostView>() + stories)"
+   ]
+  ]
+ },
+ {
+  "tests": {
+   ":engine": [
+    "PostAnswerTest"
+   ]
+  },
+  "faults": [
+   [
+    "S09 what was taken down still counts",
+    "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+    "        .filter { it.line.body != null }\n",
+    ""
+   ]
+  ]
+ }
+]

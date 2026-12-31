@@ -12,6 +12,8 @@ public data class StandIn(
     val real: Boolean = false,
     /** Every season counts its episodes from one. */
     val season: Int = 1,
+    /** What the digest covers when that is more than one file: a room and its views. Only for whoever is asked. */
+    val files: List<String> = emptyList(),
 )
 
 /** What the owner has said about one [StandIn]. A yes to a file that was exchanged since is no yes to this one. */

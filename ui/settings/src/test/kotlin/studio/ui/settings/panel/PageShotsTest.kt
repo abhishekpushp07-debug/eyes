@@ -17,19 +17,8 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import studio.kernel.Lexicon
-import studio.panel.AfterAnswer
-import studio.panel.AfterQuestion
-import studio.panel.Away
-import studio.panel.LostWhy
-import studio.panel.MissKind
-import studio.panel.PanelDay
-import studio.panel.PanelFile
-import studio.panel.PanelLine
-import studio.panel.PanelRecord
-import studio.panel.PanelWords
 import studio.panel.PanelYes
 import studio.script.model.Words
-import studio.script.model.seal.BuildMark
 import studio.script.model.words.P57PageWords
 import studio.script.model.words.P57Words
 import studio.ui.kit.LocalStudioLexicon
@@ -44,51 +33,22 @@ import kotlin.test.assertEquals
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "mdpi")
 @Suppress("MagicNumber") // Fixed sample screens.
 internal class PageShotsTest {
-    private val day = PanelDay(20_000)
-    private val at = PanelLine(season = 1, episode = 2, line = 40, edition = 1)
-    private val end = at.copy(line = 90)
-    private val empty =
-        PanelFile(BuildMark.create(ByteArray(BuildMark.LENGTH) { it.toByte() }), PanelYes(promise = WORDING))
-    private val full =
-        empty.copy(
-            yes = PanelYes(WORDING, WORDING),
-            records =
-                listOf(
-                    PanelRecord.Stop(at, day, Away.DAY),
-                    PanelRecord.Miss(at.copy(line = 52), day, MissKind.OPTION, nth = 1, option = 2),
-                    PanelRecord.Solved(at.copy(line = 52), day, hint = 2),
-                    PanelRecord.Lost(at.copy(line = 61), day, LostWhy.WHO),
-                    PanelRecord.Finished(end, day),
-                    PanelRecord.Answer(end, day, AfterQuestion.HARDEST, AfterAnswer.PACE),
-                ),
-            words = listOf(PanelWords(end, day, "The letter under the stairs.")),
-        )
+    private val empty = SamplePage.empty
+    private val full = SamplePage.full
 
-    private object Nothing : PageActions {
-        override fun agree(yes: PanelYes) = Unit
-
-        override fun say(words: PanelWords) = Unit
-
-        override fun erase() = Unit
-
-        override fun save(text: String) = Unit
-
-        override fun leave(done: (Boolean) -> Unit) = done(true)
-    }
-
-    private fun asked() = PageState(Nothing).apply { askToLeave() }
+    private fun asked() = PageState(NoActions).apply { askToLeave() }
 
     @Test
     fun emptyFullStoppedAndAfterLeaving() {
         val stopped = full.copy(yes = PanelYes(promise = WORDING), records = full.records.take(1), words = emptyList())
         val screens =
             listOf(
-                Triple("hi-Latn", empty, PageState(Nothing)),
+                Triple("hi-Latn", empty, PageState(NoActions)),
                 Triple("en", full, asked()),
-                Triple("hi", stopped, PageState(Nothing).apply { askToLeave(byPromise = true) }),
+                Triple("hi", stopped, PageState(NoActions).apply { askToLeave(byPromise = true) }),
                 Triple("hi-Latn", empty, asked().apply { leave() }),
             )
-        Shot.matrix("page", scales = listOf(1.5f), devices = listOf(ShotConfig(4 * 360, 2160))) {
+        Shot.matrix("page", scales = listOf(1.5f), devices = listOf(ShotConfig(4 * 360, 2700))) {
             Row {
                 for ((tag, page, state) in screens) {
                     CompositionLocalProvider(LocalStudioLexicon provides Words.of(tag)) {
@@ -105,7 +65,7 @@ internal class PageShotsTest {
         var page by mutableStateOf(full)
         val state =
             PageState(
-                object : PageActions by Nothing {
+                object : PageActions by NoActions {
                     override fun agree(yes: PanelYes) {
                         page = page.copy(yes = yes)
                     }
@@ -126,7 +86,7 @@ internal class PageShotsTest {
 
             fun shows(key: String) = stops().any { words.text(key) in it.texts() }
 
-            val row = listOf("$day · Day 2, line 61", "This lost you. Who is this?")
+            val row = listOf("4 Oct 2024 · Day 2, line 61", "This lost you. Who is this?")
             assertEquals(1, stops().count { it.texts() == row }, "one stop for one record")
             assertEquals(
                 3,

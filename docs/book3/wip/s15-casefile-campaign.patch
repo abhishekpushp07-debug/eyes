@@ -1,0 +1,270 @@
+# base 44acd8cd5 P72.15 CaseFileCampaignTest: 2,000 seasons of p72 on the real session against a second count from the saved journals. Never compiled, never run; lint clean but for one complexity line
+diff --git a/sim/src/test/kotlin/studio/sim/CaseFileCampaignTest.kt b/sim/src/test/kotlin/studio/sim/CaseFileCampaignTest.kt
+new file mode 100644
+index 000000000..537055af5
+--- /dev/null
++++ b/sim/src/test/kotlin/studio/sim/CaseFileCampaignTest.kt
+@@ -0,0 +1,263 @@
++package studio.sim
++
++import kotlinx.coroutines.CoroutineDispatcher
++import kotlinx.coroutines.launch
++import org.junit.Test
++import studio.engine.casefile.caseFile
++import studio.engine.director.Pace
++import studio.engine.query.CaseFile
++import studio.engine.query.Cases
++import studio.engine.save.AtomicStore
++import studio.engine.save.SaveCodec
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.SessionStorage
++import studio.engine.session.TitleSession
++import studio.engine.vm.Emit
++import studio.engine.vm.Input
++import studio.engine.vm.Vm
++import studio.engine.world.Carry
++import studio.engine.world.Item
++import studio.engine.world.World
++import studio.kernel.FlagId
++import studio.kernel.PinId
++import studio.kernel.Rng
++import studio.script.model.ir.ChoiceResult
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.SetOf
++import studio.script.model.ir.Target
++import studio.script.model.story.CaseTable
++import studio.script.model.story.Mark
++import studio.script.model.story.SuspectTable
++import studio.script.model.story.Threads
++import studio.testkit.VirtualDirector
++import java.util.stream.Collectors
++import kotlin.coroutines.ContinuationInterceptor
++import kotlin.test.assertEquals
++import kotlin.test.assertTrue
++
++/**
++ * Whole seasons on the real session, with its save. At every night the case file is held against a second count that
++ * has never seen it: it reads only what he did, night by night, and the packs.
++ */
++@Suppress("MagicNumber")
++internal class CaseFileCampaignTest {
++    private val title = CaseSeasons().title
++    private val packs = title.episodes
++
++    @Test
++    fun atEveryNightTheCaseFileIsWhatHisJournalsSay() {
++        val seasons =
++            (0L until SEASONS)
++                .toList()
++                .parallelStream()
++                .map(::season)
++                .collect(Collectors.toList())
++        assertEquals(emptyList(), seasons.flatMap { it.wrong }.take(FEW))
++        val nights = seasons.flatMap { it.nights }
++        assertEquals(SEASONS.toInt() * packs.size, nights.size)
++        // A file that is always empty would be right as well, so every kind has to come up, and not only once.
++        val met =
++            mapOf(
++                "proved" to nights.count { it.proved.isNotEmpty() },
++                "open" to nights.count { it.open.isNotEmpty() },
++                "opened" to nights.count { "true" in "${it.sealed}" },
++                "named" to nights.count { it.named.isNotEmpty() },
++            )
++        assertTrue(met.values.all { it > SEASONS / FEW }, "$met")
++    }
++
++    /** What he holds at the end of an evening, in the few facts that two counts can agree on. */
++    private data class Page(
++        val papers: List<PinId>,
++        val proved: List<String>,
++        val open: List<String>,
++        val sealed: List<String>,
++        val named: List<String>,
++    )
++
++    private class Season(
++        val nights: List<Page>,
++        val wrong: List<String>,
++    )
++
++    private fun season(seed: Long): Season {
++        val shelf = Shelf(mutableMapOf())
++        val count = SecondCount(title)
++        val pages =
++            open(shelf).use { time ->
++                packs.map { pack ->
++                    play(time, pack, count.carry, seed)
++                    count.evening(pack, shelf.journal())
++                    var file: CaseFile? = null
++                    time.scope.launch { file = time.director.run { caseFile(state.value) } }
++                    time.advanceUntilIdle()
++                    checkNotNull(file).page() to count.page()
++                }
++            }
++        val wrong = pages.withIndex().filter { (_, night) -> night.first != night.second }
++        return Season(pages.map { it.second }, wrong.map { "Season $seed, evening ${it.index.inc()}: ${it.value}" })
++    }
++
++    private fun open(shelf: Shelf) =
++        VirtualDirector<TitleSession, SessionState>(
++            { scope, clock ->
++                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++                TitleSession(
++                    scope,
++                    title.title,
++                    packs.first(),
++                    clock,
++                    dispatcher = dispatcher,
++                    storage = SessionStorage(AtomicStore(shelf), dispatcher),
++                    episodes = { packs.getOrNull(it.dec()) },
++                )
++            },
++            { it.state },
++        )
++
++    private fun play(
++        time: VirtualDirector<TitleSession, SessionState>,
++        pack: EpisodePack,
++        carry: Carry,
++        seed: Long,
++    ) {
++        val session = time.director
++        if (pack != packs.first()) session.intent(Intent.StartEpisode(pack.header.episode))
++        session.intent(Intent.SetPace(Pace.INSTANT))
++        time.advanceUntilIdle()
++        val opening = Vm.run(pack, World.start(title.title, pack, carry))
++        val player = LiveSession(session, title.title, pack, time::advance, opening)
++        assertEquals(Stop.ENDED, player.run(Random(), Rng(seed).fork("${pack.header.episode}")).stop, "Season $seed")
++        time.advanceUntilIdle()
++    }
++
++    /** What the phone itself has written down of this evening. */
++    private fun Shelf.journal(): List<Input> {
++        val save = checkNotNull(read(AtomicStore.MAIN)) { "Nothing was saved" }
++        return checkNotNull(SaveCodec.decode(save).getOrNull()?.current).journal.inputs
++    }
++
++    private fun CaseFile.page() =
++        Page(
++            exhibits.sortedBy { it.number }.map { it.pin },
++            proved.map { "${it.answer.episode}.${it.answer.interaction} ${it.exhibits.sorted()}" },
++            open.map { it.id }.filterNot { it.first().isDigit() }.sorted(),
++            sealed.map { "${it.id} ${it.said != null}" }.sorted(),
++            suspected.map { "${it.episode} ${it.contact}" },
++        )
++
++    /** Goes through the journals once more, and knows nothing of chapters, places or books. */
++    private class SecondCount(
++        private val title: CompiledInputs,
++    ) {
++        var carry = Carry()
++            private set
++        private val papers = linkedSetOf<PinId>()
++        private val proved = mutableListOf<Pair<String, List<PinId>>>()
++        private val sealed = mutableMapOf<String, List<Mark>>()
++        private val named = mutableListOf<String>()
++        private val reached = mutableSetOf<Pair<Int, Int>>()
++        private val flags = mutableSetOf<FlagId>()
++        private val promises = mutableListOf<Threads.Promise>()
++
++        fun evening(
++            pack: EpisodePack,
++            journal: List<Input>,
++        ) {
++            val number = pack.header.episode
++            var step = Vm.run(pack, World.start(title.title, pack, carry))
++            val emits = step.emits.toMutableList()
++            for (input in journal) {
++                step = checkNotNull(Vm.apply(pack, step.world, input).getOrNull()) { "$input" }
++                emits += step.emits
++            }
++            carry = checkNotNull(step.world.result) { "The journal ends before the evening" }.carry
++            for (row in emits.filterIsInstance<Emit.ItemAdded>()) {
++                row.pc?.let { reached += number to it }
++                (row.item as? Item.PinDrop)?.let { papers += it.pin }
++            }
++            promises +=
++                Threads.TABLE
++                    .of(pack)
++                    ?.all
++                    .orEmpty()
++            answers(pack, journal)
++        }
++
++        private fun answers(
++            pack: EpisodePack,
++            journal: List<Input>,
++        ) {
++            val seals =
++                CaseTable.TABLE
++                    .of(pack)
++                    ?.seals
++                    .orEmpty()
++                    .associateBy { it.interaction }
++            val nights =
++                SuspectTable.TABLE
++                    .of(pack)
++                    ?.nights
++                    .orEmpty()
++                    .associateBy { it.interaction }
++            for (input in journal) {
++                val (question, option) = input.taken() ?: continue
++                val def = pack.interactions[question]
++                val taken = def.options.getOrNull(option) ?: continue
++                flags += taken.flags
++                nights[question]?.people?.getOrNull(option)?.let { named += "${pack.header.episode} $it" }
++                val seal = seals[question]
++                if (seal != null) sealed[seal.id] = seal.opens
++                val held = seal == null && taken.result == ChoiceResult.RIGHT
++                if (held && def.isProof()) proved += "${pack.header.episode}.$question" to input.papers()
++            }
++        }
++
++        private fun InteractionDef.isProof() = tool == Cases.KIND || present == Presentation.PROOF
++
++        private fun Input.taken(): Pair<Int, Int>? =
++            when (this) {
++                is Input.Choose -> interaction to option
++                is Input.Present -> option?.let { interaction to it }
++                is Input.Submit -> option?.let { interaction to it }
++                else -> null
++            }
++
++        private fun Input.papers(): List<PinId> {
++            val laid = (this as? Input.Submit)?.target.let { (it as? Target.Against)?.target ?: it }
++            val things = (laid as? SetOf)?.items ?: listOfNotNull(laid)
++            return things.mapNotNull { (it as? Target.Pin)?.id } + listOfNotNull((this as? Input.Present)?.pin)
++        }
++
++        private fun Mark.isReached(): Boolean =
++            when (this) {
++                is Mark.Reached -> (episode to op) in reached
++                is Mark.Holds -> flags.holds(this@SecondCount.flags)
++            }
++
++        fun page(): Page {
++            val numbers = papers.withIndex().associate { it.value to it.index.inc() }
++            val open =
++                promises.groupBy { it.id }.filterValues { parts ->
++                    val kept = parts.flatMap { it.closes }.count { it.isReached() }
++                    check(kept <= 1) { "${parts.first().id} is kept twice" }
++                    kept == 0 && parts.any { it.words != null } && parts.flatMap { it.opens }.any { it.isReached() }
++                }
++            return Page(
++                papers.toList(),
++                proved.map { (id, laid) -> "$id ${laid.mapNotNull(numbers::get).sorted()}" },
++                open.keys.sorted(),
++                sealed.map { (id, opens) -> "$id ${opens.any { it.isReached() }}" }.sorted(),
++                named.toList(),
++            )
++        }
++    }
++
++    private companion object {
++        const val SEASONS = 2_000L
++        const val FEW = 10
++    }
++}

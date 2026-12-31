@@ -42,10 +42,10 @@
   "\""
  ],
  [
-  "everyDoorHasItsLetterAndEveryLetterItsCode",
+  "everyLetterSaysWhereToTapAndWhatToDoWhenThereIsNothing",
   "script/cli/src/main/kotlin/studio/script/cli/round/RoundLetters.kt",
-  "Words.of(spoken)",
-  "Words.of(guest.language.tag)"
+  "P60LetterWords.inApp(spoken)",
+  "P60LetterWords.inApp(guest.language.tag)"
  ],
  [
   "theNextLetterSaysThatADayMayBeginAgain",

@@ -5,8 +5,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
-import androidx.compose.runtime.saveable.SaveableStateRegistry
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import org.junit.Test
@@ -333,24 +331,21 @@ internal class CasePluginTest {
     @Test
     fun whatHeLaidLiesThereInItsOrderWhenThePhoneWasClosed() {
         val order = listOf(STRANGE, RIGHT)
-        var kept: Map<String, List<Any?>> = emptyMap()
-        table {
+        val disk = ToolStorage()
+        table(disk = disk) {
             order.forEach(::lay)
             assertEquals(order, onTheTable())
-            kept = saved.performSave()
         }
         table { assertEquals(emptyList(), onTheTable()) }
-        table(kept) { assertEquals(order, onTheTable()) }
+        table(disk = disk) { assertEquals(order, onTheTable()) }
     }
 
     private fun table(
-        kept: Map<String, List<Any?>> = emptyMap(),
         disk: ToolStorage = ToolStorage(),
         play: Room.() -> Unit,
     ) = ToolSession(::caseFixture, disk).use { phone ->
         val felt = mutableListOf<String>()
         val walked = mutableListOf<Pair<ThreadId, Int>>()
-        val saved = SaveableStateRegistry(kept) { true }
         val open = mutableStateOf(true)
         val table = TablePhone(TitlePictures(phone.title, null), felt::add) { room, row -> walked.add(room to row) }
         val host = SpokenTarget()
@@ -366,13 +361,12 @@ internal class CasePluginTest {
             val request = SurfaceRequest(plugins.value.kind, asked)
             CompositionLocalProvider(
                 LocalStudioLexicon provides lexicon,
-                LocalSaveableStateRegistry provides saved,
                 LocalArgumentLinks provides rows,
                 LocalHapticPlayer provides { felt.add(it.toString()) },
             ) { if (open.value) plugins.value.Surface(request, host) }
         }
         spokenScreen(content) {
-            Room(phone, this, felt, walked, open to saved, rows) { plugins.value = fresh() }.play()
+            Room(phone, this, felt, walked, open, rows) { plugins.value = fresh() }.play()
         }
     }
 
@@ -396,12 +390,10 @@ internal class CasePluginTest {
         val screen: SpokenScreen,
         val felt: MutableList<String>,
         val walked: List<Pair<ThreadId, Int>>,
-        app: Pair<MutableState<Boolean>, SaveableStateRegistry>,
+        val open: MutableState<Boolean>,
         val rows: Rows,
         val again: () -> Unit,
     ) {
-        val open = app.first
-        val saved = app.second
         val sentence = lexicon.text(P72Words.SAY, "name" to assertNotNull(Cases.board(phone.state)).listener)
 
         fun name(paper: Int): String = phone.pack.pins[paper].title

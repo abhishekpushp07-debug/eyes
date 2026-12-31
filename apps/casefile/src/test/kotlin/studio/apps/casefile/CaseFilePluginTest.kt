@@ -125,6 +125,16 @@ internal class CaseFilePluginTest {
             assertEquals(emptyList(), unheard())
         }
 
+    /** They only talked on that day. Its sheet is empty, so nothing asks him to open it. */
+    @Test
+    fun aDayWithoutAnEntryHasNothingToOpen() {
+        val quiet = EveningSample.file().days.map { it.copy(moments = persistentListOf()) }
+        page({ CaseFile(days = quiet.toPersistentList()) }) {
+            assertTrue(quiet.last().date.format() in texts(), texts())
+            assertEquals(emptySet(), offers() intersect listOf(P72Words.OPEN, P72Words.FOLD).map { lexicon.text(it) })
+        }
+    }
+
     /** The marks of a day are drawn, so whoever hears the page needs a word for each. */
     @Test
     fun everyMarkIsHeard() =
@@ -175,6 +185,9 @@ internal class CaseFilePluginTest {
         }
 
         fun texts(): String = nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }.joinToString()
+
+        /** What a touch would do, as the reader says it. */
+        fun offers() = nodes().mapNotNull { it.config.getOrNull(SemanticsActions.OnClick)?.label }.toSet()
 
         fun heard() = nodes().flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
 

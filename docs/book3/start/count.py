@@ -14,8 +14,8 @@ wait=['P65.10','P65.11','P55.13']
 for k,x in v.items():
     if x=='accept' and k not in wait: st[k]='done'
     elif x=='reject': st[k]='back'
-    elif x in('built',) or x.startswith('pending'): st[k]=x
-    elif k in wait: st[k]='built'
+    elif x in('built','waiting') or x.startswith('pending'): st[k]=x
+    elif k in wait: st[k]='waiting'
 c=collections.Counter(st.values()); print(c,'no row',625-len(st))
 per=collections.defaultdict(collections.Counter)
 for k,x in st.items(): per[int(k[1:3])][x]+=1
