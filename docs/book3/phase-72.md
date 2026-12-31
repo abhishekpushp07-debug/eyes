@@ -205,6 +205,9 @@ The question may be a list, a proof, or a whole case.
 Done when:
 - [JVM] SealBindingTest: a sealed choice and a sealed case; six faults with their lines; without the file the pack has the same bytes
 
+Decided 31 December, after S07 broke it: a sealed question has no `deadline` and no `onTimeout`, for what the clock says is not his answer and the envelope would never be there. The record of a hearing counts as a reader: a line is struck or a paper put in after one option and not after another. A hearing whose last line stands in a branch closes behind
+that branch too. What has too many roads to be proved is a warning and is never called fair.
+
 ## P72.10 [U] :engine: Nothing tells
 
 Depends on: P72.09. Builder: B.

@@ -98,7 +98,7 @@ private class SealRules(
         val ask = asked.pack.ops[seal.place.op] as? Op.Ask
         val def = ask?.let { asked.pack.interactions[it.interaction] } ?: return listOf(seal.fault(NO_QUESTION))
         val leaks = SealLeaks(seal, def)
-        val shape = shape(def) ?: placed() ?: leaks.refusal()
+        val shape = shape(def) ?: clock(asked.pack) ?: placed() ?: leaks.refusal()
         return if (shape != null) listOf(shape) else leaks.told() + roads() + leaks.read()
     }
 
@@ -108,6 +108,12 @@ private class SealRules(
             def.resolve != Resolution.COMMIT -> seal.fault(COMES_BACK)
             else -> null
         }
+
+    /** What the clock says is not his answer, so there would be nothing to put away. */
+    private fun clock(pack: EpisodePack): Problem? {
+        val direction = pack.direction["choice.${seal.place.op}"].orEmpty()
+        return if (TIMED.none(direction::containsKey)) null else seal.fault(RUNS_OUT)
+    }
 
     /** The envelope stands in a conversation or a scene, behind its question. */
     private fun placed(): Problem? = row.opens.firstNotNullOfOrNull(::misplaced)?.let { seal.fault(it, opens) }
@@ -179,6 +185,10 @@ private class SealRules(
         const val COMES_BACK =
             "This question comes back until he is right, or can be left open, and that tells him. " +
                 "Give it resolve = \"commit\"."
+        val TIMED = setOf("deadline", "onTimeout")
+        const val RUNS_OUT =
+            "Its time can run out, and then there is no answer in the envelope. A sealed question waits for him: " +
+                "take deadline and onTimeout away."
         const val AT_A_PIN = "It opens at a pin, and nobody can read there. Take the line before or behind it."
     }
 }

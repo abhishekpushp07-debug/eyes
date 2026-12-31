@@ -12,7 +12,7 @@ opens = ['e4 message(olm, 08:41, "Here is what you wrote")']
 | table | key | meaning |
 |---|---|---|
 | `seal` | `id` | A name of its own. The player never sees it. |
-| `seal` | `at` | The question, with its episode in front. A list, a proof or a whole case, with `resolve = "commit"`. |
+| `seal` | `at` | The question, with its episode in front. A list, a proof or a whole case, with `resolve = "commit"`, without `deadline` and `onTimeout`. |
 | `seal` | `opens` | The lines before which the envelope opens, with their episodes. Several when the roads differ, but never two on one road. |
 
 What he sealed and opened also stands in his case file, an app that lies on his phone only when `title.toml` lists it: `[[apps]]` with

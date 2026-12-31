@@ -62,19 +62,6 @@ private fun SeasonInput.devices(): List<FlagReader> {
     return book.watch.mapNotNull { row(it.given, it.from) } + book.device.mapNotNull { row(it.given, it.from) }
 }
 
-/** The outcome of a hearing is chosen when it closes, and it never turns. */
-private fun SeasonInput.hearings(): List<FlagReader> =
-    episodes.flatMap { episode ->
-        episode.tables
-            .of(Sittings.TABLE)
-            ?.value
-            .orEmpty()
-            .map { (id, sitting) ->
-                val flags = sitting.degrees.flatMap { it.whenever?.flags.orEmpty() }.toSet()
-                FlagReader("chooses the outcome of the hearing \"$id\"", flags, from = here(sitting.until), once = true)
-            }
-    }
-
 /** Which end he has is read when the last evening closes. */
 private fun SeasonInput.end(): FlagReader? {
     val table = endings()?.getOrNull() ?: return null
@@ -91,7 +78,7 @@ private fun SeasonInput.others(): List<FlagReader> =
 
 private fun Written<*>.file() = at("").file
 
-private fun SeasonInput.here(line: StoryLine) =
+internal fun SeasonInput.here(line: StoryLine) =
     Fact.Passed(line.episode, line.pc).takeIf { line.season == tree.season.id }
 
 private fun SeasonInput.comesLater(line: StoryLine): Boolean {

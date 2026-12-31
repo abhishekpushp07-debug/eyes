@@ -3,6 +3,7 @@ package studio.script.compiler.check
 import studio.kernel.FlagId
 import studio.kernel.PinId
 import studio.kernel.Problem
+import studio.kernel.Severity
 import studio.script.compiler.bind.SealPills
 import studio.script.compiler.bind.question
 import studio.script.model.ir.EpisodePack
@@ -84,9 +85,15 @@ internal class SealLeaks(
     fun read(): List<Problem> {
         val same = def.options.map { it.flags.toSet() }.reduce(Set<FlagId>::intersect)
         val own = def.options.flatMap { it.flags }.toSet() - same
-        val beside = seal.input.flagReaders().firstNotNullOfOrNull { beside(it, own) }
-        val told = beside ?: readings(own).firstNotNullOfOrNull { (place, flag) -> read(place, flag, "is read") }
-        return listOfNotNull(told)
+        val beside =
+            seal.input
+                .flagReaders()
+                .asSequence()
+                .mapNotNull { beside(it, own) }
+        val told = beside + readings(own).asSequence().mapNotNull { (place, flag) -> read(place, flag, "is read") }
+        val open = mutableListOf<Problem>()
+        val sure = told.onEach(open::add).firstOrNull { it.severity == Severity.ERROR }
+        return listOfNotNull(sure ?: open.firstOrNull())
     }
 
     private fun beside(
@@ -137,16 +144,20 @@ internal class SealLeaks(
         does: String,
     ): Problem? {
         val fact = flag?.let(Fact::Flagged)
-        val roads = seal.roads(listOfNotNull(place, fact)).getOrNull() ?: return null
+        val text = "${name(flag)} $does at ${seal.words.place(place)}"
+        // What nobody can prove is not called fair.
+        val roads =
+            seal.roads(listOfNotNull(place, fact)).getOrNull()
+                ?: return seal.fault("$text. $UNPROVEN").copy(severity = Severity.WARNING)
         val before = roads.at(place).filter(seal::isClosed)
         val road =
             before.minWithOrNull(compareBy({ fact != null && fact !in it.facts }, { it.turns.size })) ?: return null
-        val text = "${name(flag)} $does at ${seal.words.place(place)}, before it opens."
-        return seal.fault("$text What stands there tells him.${seal.words.example(road)}")
+        return seal.fault("$text, before it opens. What stands there tells him.${seal.words.example(road)}")
     }
 
     private companion object {
         const val SOME = "which only some of the options set"
+        const val UNPROVEN = "There are too many roads to prove that the envelope is open by then."
         val ANYTHING = Grounds(emptyList())
     }
 }
