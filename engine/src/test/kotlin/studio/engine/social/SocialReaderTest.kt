@@ -11,6 +11,7 @@ import studio.engine.world.Inventory
 import studio.engine.world.PlayerPin
 import studio.engine.world.World
 import studio.kernel.AppId
+import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.SeasonId
 import studio.kernel.StoryDate
@@ -39,8 +40,11 @@ import studio.script.model.story.Comment
 import studio.script.model.story.Edit
 import studio.script.model.story.EditTable
 import studio.script.model.story.Post
+import studio.script.model.story.Reel
 import studio.script.model.story.SocialTable
 import studio.script.model.story.Story
+import studio.script.model.story.Tally
+import studio.script.model.story.Watcher
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -81,8 +85,9 @@ internal class SocialReaderTest {
         pack: EpisodePack,
         revealed: Int? = null,
         vararg kept: PlayerPin,
+        title: TitlePack = villageTitle,
     ): RevealedWorld {
-        val step = CheckedVm.run(pack, World.start(villageTitle, pack))
+        val step = CheckedVm.run(pack, World.start(title, pack))
         val world = step.world.copy(inventory = Inventory(playerPins = persistentSetOf(*kept)))
         val rows = StoryRows.Builder().record(step).build()
         return RevealedWorld(world, revealed ?: world.seq, pack, rows)
@@ -223,5 +228,133 @@ internal class SocialReaderTest {
         val night = played(pack(1, ops, SocialTable(account = listOf(Account(bo, "Boats and weather")))))
         val page = Social.account(frame(played(morning, revealed = 0)), square, Social.Past(listOf(night)), bo)
         assertEquals("Boats and weather", page?.about)
+    }
+
+    /** The page says this morning what it says this morning, and until then what it said last night. */
+    @Test
+    fun whatStandsUnderANameIsOfTheLastEvening() {
+        fun evening(
+            number: Int,
+            about: String,
+        ) = pack(
+            number,
+            listOf(Op.Enter(OpContext.InThread(pond)), say("Hello", day(number, 20)), Op.Lock("End", true)),
+            SocialTable(account = listOf(Account(ann, about))),
+        )
+        val past = Social.Past(listOf(played(evening(1, "Late trains"))))
+        val page = Social.account(frame(played(evening(2, "Early trains"))), square, past, ann)
+        assertEquals("Early trains", page?.about)
+    }
+
+    /** A title may have two such apps. What ended in the second one the phone must not find either. */
+    @Test
+    fun whatEndedInTheSecondAppIsGoneToo() {
+        val den = ThreadDef(ThreadId("den"), "Den", ThreadKind.APP, "Den", AppId("den"), listOf(ann, bo))
+        val two = villageTitle.copy(cast = villageTitle.cast.run { Cast(contacts, threads + den) })
+        val night =
+            pack(
+                1,
+                listOf(
+                    Op.Enter(OpContext.InThread(den.id)),
+                    say("Look at this sleeve", day(1, 20)),
+                    say("Good night", day(1, 21)),
+                    Op.Lock("Night", true),
+                ),
+                SocialTable(story = listOf(Story("sleeve", pc(1), minutes = 60))),
+            )
+        val gone = (1..2).map { frame(played(night, it, title = two)).goneLines(Social.Past.None) }
+        assertEquals(listOf(emptySet(), setOf(PlayerPin(den.id, 1, 1))), gone)
+    }
+
+    private val busyNight =
+        pack(
+            1,
+            listOf(
+                Op.Enter(OpContext.InThread(pond)),
+                say("Shut again", day(1, 20)),
+                Op.Enter(OpContext.InThread(lake)),
+                say("Since when", day(1, 20, 5), bo),
+                Op.Enter(OpContext.InThread(talk)),
+                say("Did you see it", day(1, 20, 6), bo),
+                Op.Enter(OpContext.InThread(lake)),
+                say("Look at this cuff", day(1, 22, 10), bo),
+                Op.Enter(OpContext.InThread(pond)),
+                say("Whose is that", day(1, 22, 12)),
+                say("On the way home", day(1, 22, 20)),
+                Op.Sys(SysEvent("app.notice", mapOf("text" to "New name")), day(1, 22, 40)),
+                Op.Lock("Night", true),
+            ),
+            SocialTable(
+                post = listOf(Post("p-gate", pc(1), listOf(Tally(day(1, 20, 1), 41), Tally(day(2, 7), 977)))),
+                story = listOf(Story("s-sleeve", pc(7), 600, listOf(Watcher(ContactId("cleo"), day(1, 22, 15))))),
+                reel = listOf(Reel("r-cart", pc(10), AssetId("clip"), AssetId("poster"), "Wheels on stones")),
+                comment = listOf(Comment(pc(3), "p-gate", "c-when"), Comment(pc(9), "s-sleeve", "c-whose")),
+            ),
+        )
+
+    private val busyDay =
+        pack(
+            2,
+            listOf(
+                Op.Enter(OpContext.InThread(talk)),
+                say("Up yet", day(2, 6, 50), bo),
+                Op.Enter(OpContext.InThread(pond)),
+                say("Still shut", day(2, 7)),
+                Op.Enter(OpContext.InThread(lake)),
+                say("Good morning", day(2, 7, 5), bo),
+                say("Same minute", day(2, 7, 5), bo),
+                say("After the end", day(2, 8, 10), bo),
+                Op.Lock("Day", true),
+            ),
+            SocialTable(comment = listOf(Comment(pc(3, 2), "p-gate", "c-still"))),
+        )
+
+    // What each line brings, and what may only be told after it.
+    private val brings =
+        listOf(
+            listOf("Shut again", "p-gate"),
+            listOf("Since when", "c-when"),
+            emptyList(),
+            listOf("Look at this cuff", "s-sleeve"),
+            listOf("Whose is that", "c-whose"),
+            listOf("On the way home", "r-cart", "clip", "poster", "Wheels on stones"),
+            listOf("New name"),
+            emptyList(),
+            listOf("Still shut", "c-still", "977"),
+            listOf("Good morning"),
+            listOf("Same minute"),
+            listOf("After the end"),
+        )
+
+    /** [printed] is the feed after so many lines. When it is [over], the story has ended and only its name is left. */
+    private fun assertTold(
+        printed: String,
+        index: Int,
+        over: Boolean,
+    ) {
+        for ((line, words) in brings.withIndex()) {
+            for (word in words) {
+                val there = line <= index && !(over && line in 3..4 && !word.startsWith("s-"))
+                assertEquals(there, word in printed, "'$word' of line ${line + 1} after ${index + 1}")
+            }
+        }
+        assertFalse("Did you see it" in printed || "Up yet" in printed, "a chat is no page")
+        assertEquals(index in 5..10, "cleo" in printed, "she looks at 22.15 and the ring is empty at 08.10")
+    }
+
+    /** Twelve lines on two pages and in one chat, on two evenings. After each of them nothing of a later one is anywhere in the feed. */
+    @Test
+    fun twelveLinesInThreeThreadsAreOneFeedAndNothingComesBeforeItsLine() {
+        val last = Social.Past(listOf(played(busyNight)))
+        val feeds =
+            (1..7).map { Social.feed(frame(played(busyNight, it)), square) } +
+                (1..5).map { Social.feed(frame(played(busyDay, it)), square, last) }
+        feeds.forEachIndexed { index, feed -> assertTold(feed.toString(), index, over = index == feeds.lastIndex) }
+        val feed = feeds.last()
+        val ids = feed.entries.map { (it as? Social.PostView)?.id ?: "note" }
+        assertEquals(listOf("line-2-5", "line-2-4", "line-2-3", "note", "r-cart", "p-gate", "line-2--1"), ids)
+        val gate = feed.entries[5] as Social.PostView
+        assertEquals(listOf("Since when", "Still shut") to 977L, gate.comments.map { it.words } to gate.likes)
+        assertFalse(feed.stories.single().up)
     }
 }

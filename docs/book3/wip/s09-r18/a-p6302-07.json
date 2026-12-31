@@ -1,0 +1,92 @@
+{
+ "where": {
+  "WordingTest,EditedRowsTest,EditedSeasonTest,EditedAnswerTest,StandingTest,KeptAgainTest,KeptEveningTest,NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest,StreamSelectorTest": ":engine:test",
+  "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest,StreamSelectorTest": ":engine:test"
+ },
+ "breaks": [
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+   "named[row.on]?.comments?.add(CommentView(id, shown))",
+   "named[row.on]?.comments?.add(0, CommentView(id, shown))",
+   "02 the last comment stands first under a post",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest,StreamSelectorTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
+   "from = if (it === this) Int.MIN_VALUE else FIRST_LIVE",
+   "from = Int.MIN_VALUE",
+   "02 what lay there before the story stands there once for each evening",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest,StreamSelectorTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+   "stories = stories.filter { it.leavesARing(minute) }",
+   "stories = stories.filter { it.line.kept || it.leavesARing(minute) }",
+   "03 a story he kept keeps its ring for ever",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest,StreamSelectorTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+   "until != null && it.at <= until",
+   "until == null || it.at <= until",
+   "03 before the clock is told everybody has watched it already",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest,StreamSelectorTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Accounts.kt",
+   "minute != null && it.at <= minute",
+   "minute == null || it.at <= minute",
+   "04 without a clock he has all the followers he will ever get",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest,StreamSelectorTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
+   "    val views = past.episodes + this\n    val packs",
+   "    val views = listOf(this) + past.episodes\n    val packs",
+   "04 this morning the page of a person says what it said last night",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest,StreamSelectorTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Wording.kt",
+   "            if (last.text != null) {\n                states.add(State(seq, Wording(words, line.at, last.before.adding(last.text))))",
+   "            if (last.text != null || words != null) {\n                states.add(State(seq, Wording(words, line.at, last.before.adding(last.text.orEmpty()))))",
+   "05 late words bring back what was taken down",
+   "WordingTest,EditedRowsTest,EditedSeasonTest,EditedAnswerTest,StandingTest,KeptAgainTest,KeptEveningTest,NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest,StreamSelectorTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/edit/Worded.kt",
+   "    filterNot { it.repeated }.map { row ->",
+   "    map { row ->",
+   "05 a change goes to the second copy of what lay there before the story",
+   "WordingTest,EditedRowsTest,EditedSeasonTest,EditedAnswerTest,StandingTest,KeptAgainTest,KeptEveningTest,NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest,StreamSelectorTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/SocialFold.kt",
+   "        .filter { it.line.body != null }\n",
+   "",
+   "06 what is gone is still found by who wrote it",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest,StreamSelectorTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/FeedLines.kt",
+   "            .mapTo(mutableSetOf()) { it.host }\n",
+   "            .take(1).mapTo(mutableSetOf()) { it.host }\n",
+   "06 the phone finds what ended in the second app",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest,StreamSelectorTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/session/StreamSelector.kt",
+   "director.threadBeats?.released ?: director.scene?.partialBeats",
+   "director.scene?.partialBeats",
+   "07 the words of a broadcast come only as a whole line",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest,StreamSelectorTest"
+  ],
+  [
+   "engine/src/main/kotlin/studio/engine/social/Room.kt",
+   "source.shown(it, it.item as Item.Bubble) }",
+   "source.shown(it, it.item as Item.Bubble).copy(kept = false) }",
+   "07 what he kept in the room has no mark there",
+   "NextMorningAnswerTest,PostAnswerTest,SocialAccountTest,SocialAttendTest,SocialEditTest,SocialFeedTest,SocialFrameTest,SocialMorningTest,SocialPhonesTest,SocialReaderTest,SocialReplyTest,SocialRoomTest,SocialSearchTest,SocialWayBackTest,StoryLifeTest,TakenDownTest,StreamSelectorTest"
+  ]
+ ]
+}

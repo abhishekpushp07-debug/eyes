@@ -126,7 +126,10 @@ class SocialFeedTest {
     @Test
     fun withoutATableEveryLineIsAPlainPost() {
         val feed = source(lines, day(2, 7)).feed()
-        assertEquals(lines.size, feed.entries.size)
+        val newestFirst = lines.asReversed()
+        assertEquals(newestFirst.map { it.place }, feed.entries.map { it.place })
+        val said = newestFirst.map { (it.item as? Item.Bubble)?.body }
+        assertEquals(said, feed.entries.map { (it as? Social.PostView)?.line?.body })
         assertTrue(feed.stories.isEmpty() && feed.kept.isEmpty())
     }
 

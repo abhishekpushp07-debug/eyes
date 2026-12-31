@@ -10,16 +10,22 @@ import studio.engine.world.Item
 import studio.engine.world.PlayerPin
 import studio.engine.world.World
 import studio.kernel.AssetId
+import studio.kernel.ContactId
 import studio.kernel.PinId
 import studio.kernel.ProblemCode
 import studio.kernel.Rng
 import studio.kernel.ThreadId
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
+import studio.script.model.StreamTable
 import studio.script.model.ir.Body
 import studio.script.model.ir.Moment
+import studio.script.model.ir.Op
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.Edit
+import studio.script.model.story.EditTable
+import studio.script.model.story.SocialTable
+import studio.script.model.story.StoryLine
 import studio.testkit.Fixtures
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -168,6 +174,26 @@ internal class SocialTitleTest {
                 .pack.pins
                 .single { it.id == PinId("P03") }
         assertContains(roll.description, "Rasmus")
+    }
+
+    /** The evening has all that the app can show: a comment that came down, the list of who looked, a live room to its end. */
+    @Test
+    fun theFirstEveningHasACommentThatCameDownAListAndALiveRoom() {
+        val night = episodes.first().pack
+        val seen = assertNotNull(SocialTable.TABLE.of(night)).story.single().watchers
+        val list = night.pins.single { it.id == PinId("P02") }.description
+        val opened =
+            seen
+                .first { it.who == ContactId("rasmus") }
+                .at.clock
+                .format()
+        assertContains(list, "Rasmus opened it at ${opened.replace(':', '.')}")
+        val says = { at: StoryLine -> (night.ops[at.pc] as Op.Sys).event }
+        val edits = assertNotNull(EditTable.TABLE.of(night)).edit
+        assertEquals(listOf(Edit.EDITED, Edit.DELETED), edits.map { says(it.at).kind })
+        val stream = assertNotNull(StreamTable.TABLE.of(night)).stream.single()
+        val room = listOf(stream.open, stream.captions.single(), stream.effects.single().at, assertNotNull(stream.end))
+        assertEquals(room.sortedBy { it.pc }, room, "it opens, she holds up the key, the lamp goes out, it ends")
     }
 
     /** What the writer is told when the [line] is not in his script. */

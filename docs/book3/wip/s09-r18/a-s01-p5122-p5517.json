@@ -1,0 +1,99 @@
+{
+ "where": {
+  "FairPlayTest,FairPlayFilesTest,FairPlayOldChatTest,ShutLockTest,OldChatClueTest,RoadPapersTest": ":script:compiler:test",
+  "ProofInHandTest,EveningTest,RoadHandTest,DeskHandTest": ":sim:test"
+ },
+ "breaks": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt",
+   "lowered.thread(pc) == target.thread && words in",
+   "words in",
+   "P51.22 the same words in another chat are the answer",
+   "FairPlayTest,FairPlayFilesTest,FairPlayOldChatTest,ShutLockTest,OldChatClueTest,RoadPapersTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt",
+   "            .filter { action.options[it].result == ChoiceResult.RIGHT }\n",
+   "",
+   "P51.22 a paper behind something he may do comes with every answer",
+   "FairPlayTest,FairPlayFilesTest,FairPlayOldChatTest,ShutLockTest,OldChatClueTest,RoadPapersTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt",
+   "val right = question.options.filter { it.result == ChoiceResult.RIGHT }",
+   "val right = question.options.toList()",
+   "P51.22 a wrong answer that he can give makes the question fair",
+   "FairPlayTest,FairPlayFilesTest,FairPlayOldChatTest,ShutLockTest,OldChatClueTest,RoadPapersTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/RoadsWithout.kt",
+   "pc < episodes[episode].closes(question.pc))",
+   "pc <= episodes[episode].closes(question.pc))",
+   "P51.22 what comes one line too late is in time",
+   "FairPlayTest,FairPlayFilesTest,FairPlayOldChatTest,ShutLockTest,OldChatClueTest,RoadPapersTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt",
+   " || shown.pins[ref]?.card == asset",
+   "",
+   "P51.22 a picture on the card of a pin is on no phone",
+   "FairPlayTest,FairPlayFilesTest,FairPlayOldChatTest,ShutLockTest,OldChatClueTest,RoadPapersTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt",
+   "listOfNotNull(kind, caption, transcript).joinToString",
+   "listOfNotNull(kind, caption).joinToString",
+   "P51.22 what a voice note says is no answer",
+   "FairPlayTest,FairPlayFilesTest,FairPlayOldChatTest,ShutLockTest,OldChatClueTest,RoadPapersTest"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/FairPlay.kt",
+   "is LogRowTarget -> file(target.file.value)",
+   "is LogRowTarget -> null",
+   "P51.22 the row of a list is always there",
+   "FairPlayTest,FairPlayFilesTest,FairPlayOldChatTest,ShutLockTest,OldChatClueTest,RoadPapersTest"
+  ],
+  [
+   "sim/src/main/kotlin/studio/sim/ProofInHand.kt",
+   "offered += pending.offers.keys",
+   "offered = pending.offers.keys",
+   "P55.17 a paper that no longer lies there was never there",
+   "ProofInHandTest,EveningTest,RoadHandTest,DeskHandTest"
+  ],
+  [
+   "sim/src/main/kotlin/studio/sim/ProofInHand.kt",
+   "before?.offered.orEmpty()",
+   "emptySet<PinId>().takeIf { before != null }.orEmpty()",
+   "P55.17 what he left lying last night was never there",
+   "ProofInHandTest,EveningTest,RoadHandTest,DeskHandTest"
+  ],
+  [
+   "sim/src/main/kotlin/studio/sim/ProofInHand.kt",
+   "tried.isNotEmpty() && seen.optional && seen.proved",
+   "tried.isNotEmpty() && seen.proved",
+   "P55.17 whoever guesses is not told of",
+   "ProofInHandTest,EveningTest,RoadHandTest,DeskHandTest"
+  ],
+  [
+   "sim/src/main/kotlin/studio/sim/ProofInHand.kt",
+   "option.targets.filterNot { it is Target.Hotspot && tool == VmMoves.COMPARE }",
+   "option.targets.toList()",
+   "P55.17 a comparison lacks its own two pictures",
+   "ProofInHandTest,EveningTest,RoadHandTest,DeskHandTest"
+  ],
+  [
+   "sim/src/main/kotlin/studio/sim/ProofInHand.kt",
+   "proofs.any { hand.holds(it, offered) }",
+   "proofs.all { hand.holds(it, offered) }",
+   "P55.17 he needs all the proofs at once",
+   "ProofInHandTest,EveningTest,RoadHandTest,DeskHandTest"
+  ],
+  [
+   "sim/src/main/kotlin/studio/sim/ProofInHand.kt",
+   "seen.proved += episode.pack",
+   "seen.proved = episode.pack",
+   "P55.17 a proof he had while it was open is forgotten",
+   "ProofInHandTest,EveningTest,RoadHandTest,DeskHandTest"
+  ]
+ ]
+}

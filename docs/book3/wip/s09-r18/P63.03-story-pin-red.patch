@@ -1,0 +1,59 @@
+diff --git a/engine/src/test/kotlin/studio/engine/social/StoryPinTest.kt b/engine/src/test/kotlin/studio/engine/social/StoryPinTest.kt
+new file mode 100644
+index 000000000..bcce52c1a
+--- /dev/null
++++ b/engine/src/test/kotlin/studio/engine/social/StoryPinTest.kt
+@@ -0,0 +1,53 @@
++package studio.engine.social
++
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import studio.engine.CheckedVm
++import studio.engine.director.DirectorState
++import studio.engine.director.RevealedWorld
++import studio.engine.session.SessionState
++import studio.engine.session.SessionStatus
++import studio.engine.vm.StoryRows
++import studio.engine.world.World
++import studio.kernel.PinId
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
++import studio.script.model.ir.PinDef
++import studio.script.model.story.SocialTable
++import studio.script.model.story.Story
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/** The order of P63.03: kept "by a pin of the story whose source is this line, it stands under Kept for ever". */
++@Suppress("MagicNumber")
++internal class StoryPinTest {
++    @Test
++    fun whatTheStoryKeptForHimStandsUnderKeptToo() {
++        val cuff = PinId("CUFF")
++        val source = """message($pond, 20:00, "Look at this")"""
++        val table = SocialTable.TABLE
++        val pack =
++            EpisodePack(
++                pack(1, emptyList()).header,
++                listOf(
++                    Op.Enter(OpContext.InThread(pond)),
++                    say("Look at this sleeve", day(1, 20)),
++                    Op.Grant(cuff),
++                    say("Good night", day(1, 21)),
++                    Op.Lock("Night", true),
++                ),
++                pins = listOf(PinDef(cuff, "A cuff", "")),
++                direction =
++                    mapOf(
++                        "pin.2" to JsonObject(mapOf("source" to JsonPrimitive(source))),
++                        table.name to table.encode(SocialTable(story = listOf(Story("sleeve", pc(1), minutes = 60)))),
++                    ),
++            )
++        val step = CheckedVm.run(pack, World.start(villageTitle, pack))
++        assertEquals(setOf(cuff), step.world.inventory.pins.keys)
++        val view = RevealedWorld(step.world, step.world.seq, pack, StoryRows.Builder().record(step).build())
++        val frame = SessionState(view, DirectorState(revealed = view.revealed), SessionStatus.PLAYING)
++        assertEquals(listOf("Look at this sleeve"), Social.feed(frame, square).kept.map { it.words })
++    }
++}
