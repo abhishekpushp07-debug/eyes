@@ -122,6 +122,14 @@ class ReliefTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "not named"):
             relief.judge("'time', top", found, False)
 
+    def test_a_dent_is_judged_by_the_numbers_of_its_brief(self):
+        """1.6 times bare paper where it is named, 1.2 where it is not. A little less, and the player tilts the lamp for nothing."""
+        relief.judge("'time', left, still", 1.6, True)
+        relief.judge("'time', top, still", 1.2, False)
+        for found, named in ((1.59, True), (1.21, False)):
+            with self.subTest(found), self.assertRaisesRegex(ValueError, "dent 'time'"):
+                relief.judge("'time'", found, named)
+
     def test_the_line_written_on_the_sheet_is_pressed_into_it(self):
         """Ink on a smooth sheet looks printed. Under a low lamp the pen's own line stands out from every side."""
         empty = {**PAD, "lines": []}
@@ -131,6 +139,10 @@ class ReliefTest(unittest.TestCase):
             written, blank = (relief.light(sheet, SIZE, lamp).mean(axis=2) for sheet in (self.heights, bare))
             with self.subTest(side):
                 self.assertGreater(relief.play(written, line, blank), 1.5)
+
+    def test_a_height_picture_keeps_every_bit(self):
+        """Loss that no eye sees in a photo is a blotch under a low lamp."""
+        self.assertTrue(np.array_equal(self.heights, relief.opened(relief.exact(self.heights))))
 
     def test_a_height_picture_over_its_limit_is_refused_by_name(self):
         """The pad three times as long, by its own road. No half of a sheet is ever handed on."""

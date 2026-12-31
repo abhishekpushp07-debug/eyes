@@ -99,6 +99,31 @@ class CompareBindingTest {
         refused(first.lines().size, first + sent)
     }
 
+    /** What he touches is told by the name of its place, and who hears the page is told its label. Their order says nothing. */
+    @Test
+    fun aPlaceIsTheSameByItsNameAndItsLabelInAnyOrder() {
+        val tree = firstAnchors.tree
+        val places = scene.substringAfter("aspect = \"8:6\"\n").substringBefore("[[choice]]")
+        val rows = places.trim().split("[[art.regions]]").filter(String::isNotBlank)
+
+        fun kept(rows: List<String>) =
+            "[[art]]\nat = \"pin(P06)\"\nassets = [\"stage-after\"]\naspect = \"4:3\"\n" +
+                rows.joinToString("") { "[[art.regions]]\n${it.trim()}\n" }
+
+        fun faults(text: String) =
+            Binder.apply(tree, mapOf(firstAnchors.episode.number to bindingFile(text))).problems - tree.problems.toSet()
+        assertEquals(emptyList<Any>(), faults("$scene\n${kept(rows.reversed())}"))
+        val second = ProblemCode.BIND_INVALID to scene.lines().size.inc()
+        for (other in listOf("id = \"edge\"", "id = \"side\"\naltLabel = \"The edge\"")) {
+            val told =
+                faults("$scene\n${kept(rows.map { it.replace("id = \"side\"", other) })}").map {
+                    it.code to
+                        it.ref?.line
+                }
+            assertTrue("$other in $told", second in told)
+        }
+    }
+
     private companion object {
         val scene =
             """

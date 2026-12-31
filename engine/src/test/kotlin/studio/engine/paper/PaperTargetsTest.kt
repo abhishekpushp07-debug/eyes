@@ -105,6 +105,19 @@ internal class PaperTargetsTest {
         assertFalse(Target.Against(ClaimId("same"), pins).matches(Target.Against(ClaimId("same"), more)), "Pages")
     }
 
+    /** To say that they are two can take more than to say that they are one. The word he says counts, not the cheaper one. */
+    @Test
+    fun eachWordTakesItsOwnNumberOfPlaces() {
+        val apart = listOf(listOf("tail", "bar"), listOf("tail", "bar", "dot"))
+        val (few, enough) = apart.map { proof("apart", "second", *it.toTypedArray()) }
+        val asking = PaperDesk(sheets, listOf(same), wrong = listOf(enough))
+        asking.ask("form" to "hand", "earlier" to "first", "later" to "second") { frame ->
+            val prompt = assertNotNull(frame.interaction)
+            val seen = listOf(same, few, enough).map { visiblePaperTarget(frame, prompt, it) }
+            assertEquals(listOf(true, false, true), seen, "Two places say one hand, three say two")
+        }
+    }
+
     @Test
     fun aSingleThingLiesOnThePaperOfTheQuestion() {
         assertSeen(listOf("light", "dented"), place("dented", "sum"))

@@ -127,8 +127,10 @@ Files:
 - `engine/src/main/kotlin/studio/engine/query/PaperTargets.kt`
 - `engine/src/test/kotlin/studio/engine/paper/PaperTargetsTest.kt`
 
-Refuse a submitted paper target unless every place in it belongs to a paper of this question that is revealed. Forms: hand and machine take
+Refuse a paper target unless every place in it belongs to a paper of this question that is revealed. Forms: hand and machine take
 `Against(same | apart, SetOf(places))`; light and layers take `Hotspot`; fit takes `File`; bars take `Hotspot` or `Against(word, Hotspot)`.
+The question is put wherever the phone offers an answer by itself. What a table hands in has been counted by the table before: too few places never
+leave it, and it says how many it takes (P59.14, P59.16).
 
 Contract:
 ```kotlin
