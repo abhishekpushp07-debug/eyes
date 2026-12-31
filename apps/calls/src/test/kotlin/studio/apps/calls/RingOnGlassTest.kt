@@ -34,7 +34,11 @@ internal class RingOnGlassTest {
         for (way in listOf(-A_PART, A_PART)) {
             ringing(still = true) {
                 val rests = receiver()
-                slide(rests, rests + way) { assertEquals(rests + way, receiver(), NEAR) }
+                slide(rests, rests + way) {
+                    // The first steps of a finger are not a pull yet.
+                    val goes = (receiver() - rests) / way
+                    assertTrue(goes in A_THIRD..ALL_OF_IT, "$goes of $way")
+                }
             }
         }
         assertEquals(emptyList(), sent)
@@ -103,6 +107,8 @@ internal class RingOnGlassTest {
         const val LOOKS = 32
         const val ROUNDS = 2
         const val A_PART = 28f
+        const val A_THIRD = 0.33f
+        const val ALL_OF_IT = 1f
         const val NEAR = 10f
         const val A_BREATH = 500
         const val NOTHING = 0

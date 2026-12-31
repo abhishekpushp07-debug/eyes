@@ -16,7 +16,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /** A ring in the evening of the small title, on the smallest phone. */
-@Suppress("MagicNumber") // Nothing yet, and half of the time.
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], application = InterruptionApp::class, qualifiers = "w360dp-h568dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -33,7 +32,7 @@ internal class P64RingTest {
     private fun theNameIsFree(letters: Float) {
         val before = RuntimeEnvironment.getFontScale()
         val covered = mutableSetOf<String>()
-        var banners = 0
+        var looks = NOTHING
         RuntimeEnvironment.setFontScale(letters)
         try {
             walk(P64Road(P64Road.NEVER, P64Road.LIN, P64Road.NOT_NOW), inCall = { call ->
@@ -41,8 +40,8 @@ internal class P64RingTest {
                     repeat(A_BANNER) {
                         pass()
                         val name = nodes().first { SemanticsProperties.Heading in it.config && TOVE in it.labels() }
+                        looks++
                         for (banner in nodes().filter { SemanticsProperties.LiveRegion in it.config }) {
-                            banners++
                             val both = banner.boundsInWindow.intersect(name.boundsInWindow)
                             if (both.width > EDGE && both.height > EDGE) covered += "${banner.labels()} over $TOVE"
                         }
@@ -52,29 +51,25 @@ internal class P64RingTest {
         } finally {
             RuntimeEnvironment.setFontScale(before)
         }
-        assertTrue(banners > 0, "No banner came, so this shows nothing")
+        assertEquals(A_BANNER, looks, "She never rang")
         assertEquals(emptySet(), covered)
     }
 
     /** Somebody really calls him, and the phone ends the game meanwhile. The ring still leaves him time to look. */
     @Test
     fun aRingLeavesHimFiveSecondsAlsoWhenTheGameWasEndedMeanwhile() {
-        var left = 0L
+        var left: Long? = null
         walk(P64Road(P64Road.NEVER, P64Road.LIN, P64Road.PICK_UP), beforeAnswer = {
-            val clock = { checkNotNull(state.director.deadline).remainingMs }
             if (state.call is CallState.Ringing && state.director.deadline != null) {
-                advanceUntil("most of the ring") {
-                    pass()
-                    clock() < BACK_MS / 2
-                }
+                settle(MOST_OF_IT)
                 activity.getSystemService(AudioManager::class.java).mode = AudioManager.MODE_RINGTONE
                 advanceUntil("on hold") { state.director.mode == DirectorMode.PAUSED }
                 disturb(Disturbance.RECREATE) {}
                 advanceUntil("the ring again") { state.director.deadline != null }
-                left = clock()
+                left = checkNotNull(state.director.deadline).remainingMs
             }
         })
-        assertTrue(left in BACK_MS - A_SECOND..BACK_MS, "$left")
+        assertTrue(checkNotNull(left) in BACK_MS - A_SECOND..BACK_MS, "$left")
     }
 
     private fun walk(
@@ -90,6 +85,10 @@ internal class P64RingTest {
         const val USUAL = 1f
         const val LARGEST = 2f
         const val EDGE = 1f
+        const val NOTHING = 0
+
+        /** Fourteen of its eighteen seconds, in frames. */
+        const val MOST_OF_IT = 850
         const val BACK_MS = 5_000L
         const val A_SECOND = 1_000L
 

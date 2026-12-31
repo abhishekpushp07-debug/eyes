@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
@@ -130,7 +133,7 @@ internal class RingWaysTest {
         repeat(MANY * MANY) {
             val line = nodes().single { it.words == words }
             if (line.boundsInRoot.height + PIXEL >= line.size.height) return line
-            nodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.ScrollBy)?.action }(STILL, THUMB)
+            assertTrue(nodes().firstNotNullOf { it.config.getOrNull(SemanticsActions.ScrollBy)?.action }(STILL, THUMB))
             advance(A_MOMENT)
         }
         error("Nobody can read $words")
@@ -164,15 +167,19 @@ internal class RingWaysTest {
     @Test
     fun aTapThatMissesEveryKeyStaysInTheRoom() {
         var through = 0
+        var rings by mutableStateOf(false)
         onPhone({
             Box(Modifier.fillMaxSize()) {
                 Box(Modifier.fillMaxSize().clickable { through++ })
-                sampleCall(ringing, hand)
+                if (rings) sampleCall(ringing, hand)
             }
         }) {
+            tap(STEP.toFloat())
+            assertEquals(1, through, "Nothing lies over the chat yet")
+            rings = true
             advance(A_MOMENT)
             for (y in STEP..ShotConfig.PhoneTall.heightDp step STEP) tap(y.toFloat())
-            assertEquals(0, through)
+            assertEquals(1, through)
         }
     }
 
