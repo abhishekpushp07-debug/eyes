@@ -183,9 +183,12 @@ internal fun Playback.runClocks(live: Boolean) {
     if (seen && clocks.overdue) endClocks()
     clocks.closeSpent()
     val asked = if (current.mode == DirectorMode.IDLE) queue.isEmpty() && !hidden else awaitsReturn()
-    clocks.run(seen && (!current.locked || calls.line != null), asked)
+    clocks.run(seen && inHand, asked)
     showClocks()
 }
+
+/** A call stands over a locked phone. Over a lock screen of the story it does not: nothing goes on behind that one. */
+private val Playback.inHand: Boolean get() = !current.locked || (calls.line != null && !midLock)
 
 /** Something lies over the question, and he has not seen it yet. */
 private val Playback.hidden: Boolean
