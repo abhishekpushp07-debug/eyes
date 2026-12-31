@@ -101,6 +101,20 @@ class PictureShotsTest {
         opened("film-rest", picture("yard", 9, Photo.Kind.CLIP, clip = clip("yard", 72, words, NoPicture)))
     }
 
+    /** The smallest glass, the largest letters, and words twice as long as ours. */
+    @Test
+    fun filmSmall() {
+        val seen = "A van stops at the gate and its lights go out, and nobody gets out of it before the bell"
+        val heard =
+            listOf(HeardLine(10, 14, "Leave it open, somebody comes back tonight", "Guard"), HeardLine(2, 4, "A bell"))
+        val words = FilmWords(listOf(MomentMark(6, 9, seen)), heard)
+        for ((name, player) in listOf("words" to null, "rest" to NoPicture)) {
+            val film = picture("yard", 9, Photo.Kind.CLIP, clip = clip("yard", 72, words, player))
+            val seat = Seat().apply { move { it.look(Open(film.key, 0)) } }
+            shoot("film-$name-long", ShotConfig.Smallest) { photosScreen(gallery(listOf(film)), seat, PaintedPictures) }
+        }
+    }
+
     private object NoPicture : VideoSlot {
         @Composable
         override fun Clip(
