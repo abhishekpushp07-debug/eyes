@@ -1,185 +1,446 @@
 {
- "B1": [
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
-   "op is Op.Scene || (scene && op.at != null && op !is Op.Lock)",
-   "op is Op.Scene && scene && op.at == null"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
-   "if (span.capMs !in seconds) {",
-   "if (span.capMs !in seconds && (span.capMs ?: SECOND_MS) < SECOND_MS) {"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
-   ".distinctBy { refs[it.fromIndex] }",
-   ".distinctBy { it.fromIndex }"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
-   "checkTimed(span, until, spans.getOrNull(index.inc())?.fromIndex ?: ops.size)",
-   "checkTimed(span, until, spans.getOrNull(index.inc() + spans.size)?.fromIndex ?: ops.size)"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
-   "\"closesAt\" to JsonPrimitive(closesAt.epochMinute)",
-   "\"closesAt\" to JsonPrimitive(now.epochMinute)"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
-   "if (asked.resolve == Resolution.RETRY) {",
-   "if (asked.resolve == Resolution.RETRY && open) {"
-  ],
-  [
-   "script/model/src/main/kotlin/studio/script/model/PacingProfile.kt",
-   "    @EncodeDefault(EncodeDefault.Mode.NEVER)\n    @IntroducedAt(\"1.1\")\n    val timedStretches",
-   "    @EncodeDefault(EncodeDefault.Mode.ALWAYS)\n    @IntroducedAt(\"1.1\")\n    val timedStretches"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
-   "roles.distinct().size < roles.size ->",
-   "roles.distinct().size > roles.size ->"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
-   "JsonPrimitive(rings.toLong() * CYCLE_SECONDS)",
-   "JsonPrimitive(rings.toLong() + CYCLE_SECONDS)"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
-   "from == null || callers.singleOrNull() == source.cast.caller(from) -> null",
-   "from == null || callers.isNotEmpty() -> null"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
-   "            else -> Unit\n        }\n    }\n    return false",
-   "            is Op.Ask -> Unit\n            else -> open += at.inc()\n        }\n    }\n    return false"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
-   "it.event.kind == EventKinds.CALL_DIALING }",
-   "it.event.kind in setOf(EventKinds.CALL_DIALING, EventKinds.CALL_INCOMING) }"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
-   "BindingBlock(JsonObject(block.data - \"deadline\"), block.ref)",
-   "BindingBlock(JsonObject(block.data), block.ref)"
-  ]
- ],
- "B2": [
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
-   "left !in NEXT_MINUTE..HALF_DAY",
-   "left !in PASSED..DAY_MINUTES"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
-   ".drop(pacing.timedStretches)) {",
-   ".drop(pacing.timedStretches + spans.size)) {"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
-   "JsonObject(fields - \"seconds\" + clock)",
-   "JsonObject(fields + clock)"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
-   "return op is Op.Page || (op is Op.Ask",
-   "return (op is Op.Ask"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
-   "(until.minuteOfDay - it.clock.minuteOfDay).mod(DAY_MINUTES)",
-   "(until.minuteOfDay - it.clock.minuteOfDay)"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
-   "message != null && message.say == null ->",
-   "message != null && message.say != null && message.label.isEmpty() ->"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
-   "if (options.none { \"role\" in it.data }) return this",
-   "if (options.none { \"rolle\" in it.data }) return this"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
-   "is Op.JumpUnless -> open += listOf(at.inc(), op.to)",
-   "is Op.JumpUnless -> open += at.inc()"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
-   "source.manifest.apps.none { it.kind == CALLS_APP }",
-   "source.manifest.apps.isEmpty()"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
-   "present in things ->",
-   "present == Presentation.TOOL ->"
-  ]
- ],
- "B3": [
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
-   "now = listOfNotNull(now, roads.remove(pc)).maxOrNull()",
-   "now = listOfNotNull(now, roads.remove(pc)).minOrNull()"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/ClockValues.kt",
-   " && keys.all { it in stretchKeys }",
-   ""
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
-   "if (until == null && block[\"seconds\"] != null) {",
-   "if (until == null && block[\"seconds\"] != null && block[\"deadline\"] == null) {"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
-   "?: pacing.deadlineSeconds(closesAt - now)",
-   "?: PacingProfile().deadlineSeconds(closesAt - now)"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
-   "if (option[ROLE] == last) option.data +",
-   "if (option[ROLE] == last + last) option.data +"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
-   "if (roles.isEmpty()) return from?.let {",
-   "if (roles.isEmpty()) return from?.takeIf { it.isEmpty() }?.let {"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
-   "item.options.map { option ->\n            val mark = marks.firstOrNull { option.label.startsWith(it[\"at\"].orEmpty()) }\n",
-   "item.options.mapIndexed { at, _ ->\n            val mark = marks.getOrNull(at)\n"
-  ]
- ],
- "B4": [
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
-   "item.options.map { option ->\n            val mark = marks.firstOrNull { option.label.startsWith(it[\"at\"].orEmpty()) }\n",
-   "item.options.mapIndexed { at, _ ->\n            val mark = marks.getOrNull(at)\n"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
-   "spans.filter { it.capMs != null }.drop(pacing.timedStretches)",
-   "spans.drop(pacing.timedStretches)"
-  ],
-  [
-   "script/model/src/main/kotlin/studio/script/model/ir/RealtimeSpan.kt",
-   "return if (minutes == SAME_MINUTE) null else start + minutes.toLong()",
-   "return if (minutes == SAME_MINUTE) start + DAY_MINUTES.toLong() else start + minutes.toLong()"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
-   "source.cast.caller(who) == null ->",
-   "who.isBlank() ->"
-  ],
-  [
-   "script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
-   "callers.isEmpty() ->",
-   "callers.isEmpty() && from != null ->"
-  ]
- ]
+"B1": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+"op is Op.Scene || (scene && op.at != null && op !is Op.Lock)",
+"op is Op.Scene && scene && op.at == null"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+"if (span.capMs !in seconds) {",
+"if (span.capMs !in seconds && (span.capMs ?: SECOND_MS) < SECOND_MS) {"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+".distinctBy { refs[it.fromIndex] }",
+".distinctBy { it.fromIndex }"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+"checkTimed(span, until, spans.getOrNull(index.inc())?.fromIndex ?: ops.size)",
+"checkTimed(span, until, spans.getOrNull(index.inc() + spans.size)?.fromIndex ?: ops.size)"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+"\"closesAt\" to JsonPrimitive(closesAt.epochMinute)",
+"\"closesAt\" to JsonPrimitive(now.epochMinute)"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+"if (asked.resolve == Resolution.RETRY) {",
+"if (asked.resolve == Resolution.RETRY && open) {"
+],
+[
+"script/model/src/main/kotlin/studio/script/model/PacingProfile.kt",
+"    @EncodeDefault(EncodeDefault.Mode.NEVER)\n    @IntroducedAt(\"1.1\")\n    val timedStretches",
+"    @EncodeDefault(EncodeDefault.Mode.ALWAYS)\n    @IntroducedAt(\"1.1\")\n    val timedStretches"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+"roles.distinct().size < roles.size ->",
+"roles.distinct().size > roles.size ->"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+"JsonPrimitive(rings.toLong() * CYCLE_SECONDS)",
+"JsonPrimitive(rings.toLong() + CYCLE_SECONDS)"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+"from == null || callers.singleOrNull() == source.cast.caller(from) -> null",
+"from == null || callers.isNotEmpty() -> null"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+"            else -> Unit\n        }\n    }\n    return false",
+"            is Op.Ask -> Unit\n            else -> open += at.inc()\n        }\n    }\n    return false"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+"it.event.kind == EventKinds.CALL_DIALING }",
+"it.event.kind in setOf(EventKinds.CALL_DIALING, EventKinds.CALL_INCOMING) }"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+"BindingBlock(JsonObject(block.data - \"deadline\"), block.ref)",
+"BindingBlock(JsonObject(block.data), block.ref)"
+]
+],
+"B2": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+"left !in NEXT_MINUTE..HALF_DAY",
+"left !in PASSED..DAY_MINUTES"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+".drop(pacing.timedStretches)) {",
+".drop(pacing.timedStretches + spans.size)) {"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+"JsonObject(fields - \"seconds\" + clock)",
+"JsonObject(fields + clock)"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+"return op is Op.Page || (op is Op.Ask",
+"return (op is Op.Ask"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+"(until.minuteOfDay - it.clock.minuteOfDay).mod(DAY_MINUTES)",
+"(until.minuteOfDay - it.clock.minuteOfDay)"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+"message != null && message.say == null ->",
+"message != null && message.say != null && message.label.isEmpty() ->"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+"if (options.none { \"role\" in it.data }) return this",
+"if (options.none { \"rolle\" in it.data }) return this"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+"is Op.JumpUnless -> open += listOf(at.inc(), op.to)",
+"is Op.JumpUnless -> open += at.inc()"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+"source.manifest.apps.none { it.kind == CALLS_APP }",
+"source.manifest.apps.isEmpty()"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+"present in things ->",
+"present == Presentation.TOOL ->"
+]
+],
+"B3": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+"now = listOfNotNull(now, roads.remove(pc)).maxOrNull()",
+"now = listOfNotNull(now, roads.remove(pc)).minOrNull()"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/ClockValues.kt",
+" && keys.all { it in stretchKeys }",
+""
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+"if (until == null && block[\"seconds\"] != null) {",
+"if (until == null && block[\"seconds\"] != null && block[\"deadline\"] == null) {"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+"?: pacing.deadlineSeconds(closesAt - now)",
+"?: PacingProfile().deadlineSeconds(closesAt - now)"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+"if (option[ROLE] == last) option.data +",
+"if (option[ROLE] == last + last) option.data +"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+"if (roles.isEmpty()) return from?.let {",
+"if (roles.isEmpty()) return from?.takeIf { it.isEmpty() }?.let {"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+"item.options.map { option ->\n            val mark = marks.firstOrNull { option.label.startsWith(it[\"at\"].orEmpty()) }\n",
+"item.options.mapIndexed { at, _ ->\n            val mark = marks.getOrNull(at)\n"
+]
+],
+"B4": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+"item.options.map { option ->\n            val mark = marks.firstOrNull { option.label.startsWith(it[\"at\"].orEmpty()) }\n",
+"item.options.mapIndexed { at, _ ->\n            val mark = marks.getOrNull(at)\n"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/lower/ClockLowering.kt",
+"spans.filter { it.capMs != null }.drop(pacing.timedStretches)",
+"spans.drop(pacing.timedStretches)"
+],
+[
+"script/model/src/main/kotlin/studio/script/model/ir/RealtimeSpan.kt",
+"return if (minutes == SAME_MINUTE) null else start + minutes.toLong()",
+"return if (minutes == SAME_MINUTE) start + DAY_MINUTES.toLong() else start + minutes.toLong()"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+"source.cast.caller(who) == null ->",
+"who.isBlank() ->"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+"callers.isEmpty() ->",
+"callers.isEmpty() && from != null ->"
+]
+],
+"V1": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt",
+"if (key in calls) return refuse(",
+"if (key in calls && block.children(PIECE).isNotEmpty()) return refuse("
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt",
+"if (pieces.isEmpty() && STILL !in block.data) return",
+"if (STILL !in block.data) return"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt",
+"checkPeople(block, speakers + call.call.with)",
+"checkPeople(block, speakers)"
+],
+[
+"script/model/src/main/kotlin/studio/script/model/story/CallReel.kt",
+"null !in faces(pc)",
+"faces(pc).any { it != null }"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt",
+"val inside = places.filter { it in call.opensAt..call.endsAt }",
+"val inside = places.filter { it >= call.opensAt }"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt",
+"if (block[\"kept\"] == YES) put",
+"if (\"kept\" in block.data) put"
+],
+[
+"script/model/src/main/kotlin/studio/script/model/story/CallReel.kt",
+"roads(pc).singleOrNull()?.takeIf { it !in pieces }",
+"roads(pc).firstOrNull()?.takeIf { it !in pieces }"
+],
+[
+"script/model/src/main/kotlin/studio/script/model/story/CallReel.kt",
+"pieces[at]?.takeIf { !it.loop }?.lengthMs",
+"pieces[at]?.lengthMs"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt",
+"listOfNotNull(still) + clips",
+"listOfNotNull(still) + clips.take(1)"
+]
+],
+"V2": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt",
+"call.takeIf { rings == listOf(pc to call.call.with) }",
+"call.takeIf { rings.isNotEmpty() }"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt",
+"firstOrNull { it.size > ONE }",
+"firstOrNull { same -> same.count { !it.loop } > ONE }"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/FilmFiles.kt",
+"it[\"filmed\"] == JsonPrimitive(true)",
+"\"filmed\" in it"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt",
+"VideoCall.Piece(at, clip, loop, files.lengthMs(clip))",
+"VideoCall.Piece(at, clip, loop, if (loop) 0L else files.lengthMs(clip))"
+],
+[
+"script/model/src/main/kotlin/studio/script/model/story/CallReel.kt",
+"val here = pieces[at]?.takeIf { it.loop }?.let(::setOf) ?: faces[at] ?: continue",
+"val here = faces[at]?.takeIf { null !in it } ?: pieces[at]?.takeIf { it.loop }?.let(::setOf) ?: faces[at] ?: continue"
+]
+],
+"V3": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/VideoCallBinding.kt",
+"if (lines(piece).isEmpty()) return",
+"if (lines(piece).isEmpty() && piece.loop) return"
+],
+[
+"script/model/src/main/kotlin/studio/script/model/story/CallReel.kt",
+"listOf(all.min(), all.max())",
+"listOf(all.max(), all.max())"
+]
+],
+"R1": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
+"if (before != null) refuse(ref, CallProblems.BUSY)",
+"if (before != null && inside) refuse(ref, CallProblems.BUSY)"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
+"if (if (who == null) incoming else who == phone?.owner)",
+"if (if (who == null) false else who == phone?.owner)"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
+"return line?.id ?: ThreadId(\"call-${other.value}\")",
+"return line?.id ?: ThreadId(\"call-\" + Slug.of(name.title))"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
+"answers.rings(item, context).forEach {",
+"answers.rings(item, context).drop(item.options.size).forEach {"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
+"if (call != null) problems.add(CallProblems.handedOver",
+"if (call != null && inside) problems.add(CallProblems.handedOver"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
+"if (call != null && !end.last)",
+"if (call != null && !end.last && inside)"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
+"if (writtenHere) strayEnds",
+"if (writtenHere || !inside) strayEnds"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
+"if (thread(item.ref)?.kind == ThreadKind.ARCHIVE) spoken(item.ref) else event(item)",
+"event(item)"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/sem/DefaultGrammar.kt",
+"^Incoming (?<kind>voice|video) call",
+"^Incoming (?<kind>voice) call"
+],
+[
+"script/model/src/main/kotlin/studio/script/model/story/CallScript.kt",
+"minutes.toInt() * MINUTE_SEC + seconds.toInt()",
+"minutes.toInt() + seconds.toInt()"
+]
+],
+"R2": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
+"listOfNotNull(open, half).forEach(::neverEnds)",
+"listOfNotNull(half).forEach(::neverEnds)"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
+"} else if (call.line.members.singleOrNull { it != player } != who) {",
+"} else if (who == null) {"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
+"            half = beforeBranch\n",
+"            half = null\n"
+],
+[
+"script/model/src/main/kotlin/studio/script/model/story/CallScript.kt",
+"last.copy(endsAt = pc)",
+"last.copy(endsAt = minOf(last.endsAt, pc))"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallResolver.kt",
+"gone?.let { refuse(it, CallProblems.GONE) }",
+"gone?.takeIf { inside }?.let { refuse(it, CallProblems.GONE) }"
+],
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/resolve/CallAnswers.kt",
+"return mode != ResolveMode.PATIENCE && roads",
+"return roads"
+]
+],
+"L1": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/RingRules.kt",
+"ring == null || ends.any",
+"ring != null && ends.any"
+]
+],
+"L2": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/RingRules.kt",
+"it > ring && passed(it)",
+"passed(it)"
+]
+],
+"L3": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/RingRules.kt",
+"rings.lastOrNull { passed(it)",
+"rings.firstOrNull { passed(it)"
+]
+],
+"L4": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/RingRules.kt",
+"Triple(episode.pack.guard(at), branches(at), rings.count { it < at })",
+"Triple(episode.pack.guard(at), branches(at), 0)"
+]
+],
+"L5": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/RingRules.kt",
+"Triple(episode.pack.guard(at), branches(at), rings.count { it < at })",
+"Triple(episode.pack.guard(at), 0, rings.count { it < at })"
+]
+],
+"L6": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/RingRules.kt",
+"block == null || CALL_ROLES !in block.data",
+"block == null"
+]
+],
+"L7": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/bind/CallBinding.kt",
+"this is Op.Enter || this is Op.Hold",
+"this is Op.Hold"
+]
+],
+"L8": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/RingRules.kt",
+"silent.minByOrNull { it.turns.size }",
+"roads.at(passed(pc)).minByOrNull { it.turns.size }"
+]
+],
+"S1": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StretchRules.kt",
+"(pc == begins.op || begins in road.facts)",
+"pc >= begins.op"
+]
+],
+"S2": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StretchRules.kt",
+".filter { it.capMs != null }",
+".filter { it.capMs != null }.take(1)"
+]
+],
+"S3": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StretchRules.kt",
+"if (op is Op.Enter) scene = op.context == OpContext.InScene",
+"if (op is Op.Enter && op.context == OpContext.InScene) scene = true"
+]
+],
+"S4": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StretchRules.kt",
+"?.let { it >= until } == true",
+"?.let { it > until } == true"
+]
+],
+"S5": [
+[
+"script/compiler/src/main/kotlin/studio/script/compiler/check/StretchRules.kt",
+"asked.firstNotNullOfOrNull { pc ->",
+"asked.take(1).firstNotNullOfOrNull { pc ->"
+]
+]
 }
