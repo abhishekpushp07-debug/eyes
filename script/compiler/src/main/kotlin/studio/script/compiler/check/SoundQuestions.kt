@@ -88,6 +88,7 @@ internal class SoundQuestions(
         for (answer in right.flatMap { it.targets }) form.rule(question, answer)
         strange(question, binding.options)
         told(question)
+        if (!shown.counts(pc)) refuse(block.ref, Shown.TOO_MANY)
     }
 
     private val forms: Map<String?, Form> =
@@ -122,12 +123,21 @@ internal class SoundQuestions(
         message: String,
     ) = sound.refuse(ref, message)
 
+    /** Says that something may be missing on some road. Where we cannot count the roads, [check] says that instead. */
+    private fun unsure(
+        question: Question,
+        ref: SourceRef,
+        message: String,
+    ) {
+        if (shown.counts(question.pc)) refuse(ref, message)
+    }
+
     private fun got(
         question: Question,
         needed: Recording,
     ) {
         if (shown.carried(needed.note, question.pc)) return
-        refuse(question.ref, "The player has not surely got '${needed.note}' at this question")
+        unsure(question, question.ref, "The player has not surely got '${needed.note}' at this question")
     }
 
     /** All that he reads at this question: his recording, and beside it the room of each one that he can lay against it. */
@@ -231,7 +241,8 @@ internal class SoundQuestions(
         if (other == null) return wrongForm(question)
         got(question, other)
         if (keys.alone(about, other, question.pc)) {
-            refuse(question.ref, "Only the right recording has surely come, so its key is the answer. Send one more")
+            val key = "Only the right recording has surely come, so its key is the answer. Send one more"
+            unsure(question, question.ref, key)
         }
         for (one in listOf(about, other)) {
             leads(question, one.marks(LayerKind.ROOM), "No mark tells how the room of '${one.note}' sounds")
@@ -269,20 +280,12 @@ internal class SoundQuestions(
                 "With the hour half a second beside the sound '$note' no longer begins at $begins",
             )
         }
-        val known = steady.filter { (hour, _) -> shown.seen(hour.source, words(hour), question.pc) }
+        val known = steady.filter { (hour, _) -> shown.seen(hour.source, sound.typed(hour), question.pc) }
         if (known.isEmpty()) {
             val ref = sound.at("hour[${sound.hours.indexOf(steady.first().first)}].source")
-            return refuse(ref, "The player has not surely seen the source of this hour in time")
+            return unsure(question, ref, "The player has not surely seen the source of this hour in time")
         }
         leads(question, known.map { (_, mark) -> mark }, "")
-    }
-
-    private fun words(hour: SoundHour): String {
-        val typed =
-            sound.bindings.file
-                ?.blocks("hour")
-                .orEmpty()
-        return typed.getOrNull(sound.hours.indexOf(hour))?.get("source").orEmpty()
     }
 
     private fun SoundHour.at(ms: Long) = SoundClock(this, ms).answer

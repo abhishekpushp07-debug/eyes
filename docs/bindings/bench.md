@@ -88,6 +88,8 @@ One who hears nothing must find every answer by reading, and nobody may be hande
 - no hour laid on the mark with its `id` gives the minute that is the answer, or half a second off it is another minute;
 - the player has not surely seen the source of that hour when the question comes: a pin that some road does not give, or a file behind a `[[lock]]` that may have
   stayed shut. Or the source of any hour is something the phone does not look for;
+- so many answers lead to its question that the roads cannot be counted. "Not proven, too many roads" is our limit and no fault of the story: let the
+  question, and what shows its answer, hang on fewer answers;
 - an option of its question has no target, because one such option lays the whole list open;
 - an option of its question, a wrong one too, has a target of another form: the phone chooses the keys for the answer by the options;
 - an option in the form `rooms`, a wrong one too, names only recordings that he cannot lay beside this one: the recording of the question

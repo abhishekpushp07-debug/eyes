@@ -84,6 +84,12 @@ internal class EpisodeSound(
         return if (faults.isEmpty()) files.sidecar(row.note)?.let { Recording(index, row, it) } else null
     }
 
+    /** The source of [hour] in the words of the writer. */
+    fun typed(hour: SoundHour): String {
+        val blocks = bindings.file?.blocks("hour").orEmpty()
+        return blocks.getOrNull(hours.indexOf(hour))?.get("source").orEmpty()
+    }
+
     fun at(path: String): SourceRef = checkNotNull(rows).at(path)
 
     fun refuse(

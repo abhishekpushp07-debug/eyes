@@ -1,6 +1,11 @@
 package studio.engine.phone
 
+import studio.engine.MemoryFileSpace
+import studio.engine.SamplePacks
+import studio.engine.SaveRig
+import studio.engine.director.Pace
 import studio.engine.perform
+import studio.engine.save.AtomicStore
 import studio.engine.search.PhoneSearch
 import studio.engine.session.Intent
 import studio.engine.session.TitleSession
@@ -92,5 +97,31 @@ internal class ShutFolderTest {
         assertEquals(listOf("papers", "zip"), open.folders)
         assertEquals(listOf("list", "sheet", "hidden", "year"), open.files)
         assertEquals(1, open.hits)
+    }
+
+    /** He left it shut, and the next evening asks no lock of its own: the folder lies open. The compiler counts on it. */
+    @Test
+    fun aLockHoldsForItsOwnEvening() {
+        val packs = SamplePacks { _, number -> title to if (number == 1) pack else sample.episode(number = 2) }
+        SaveRig(AtomicStore(MemoryFileSpace()), title.manifest.id, packs).use { rig ->
+            val session = rig.open()
+            session.intent(Intent.SetPace(Pace.INSTANT))
+            rig.goOn(session)
+
+            fun files() = assertNotNull(session.revealedFiles(session.state.value)).files.map { it.id.value }
+            assertEquals(listOf("list", "sheet"), files())
+            session.intent(Intent.Look(session.state.value.playback, sample.chat))
+            rig.goOn(session)
+            session.intent(Intent.Play(Input.Timeout(0)))
+            rig.goOn(session)
+            assertEquals(listOf("list", "sheet"), files())
+            session.intent(Intent.Play(Input.Choose(1, 0)))
+            rig.goOn(session)
+            session.intent(Intent.StartEpisode(2))
+            rig.goOn(session)
+            assertEquals(2, session.state.value.episode.episode)
+            assertEquals(listOf("list", "sheet", "hidden", "year"), files())
+            rig.close(session)
+        }
     }
 }

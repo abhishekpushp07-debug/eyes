@@ -7,6 +7,7 @@ import kotlin.io.path.moveTo
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
@@ -84,18 +85,37 @@ internal class SoundHoursTest : SoundFaults() {
     /** What lies in a shut folder is in no list of his. He may have left the lock as it was, or not come to it yet. */
     @Test
     fun aPaperBehindALockIsHisOnceItIsOpen() {
-        val asks = "? UNLOCK · What opens the papers?\n- [ok] It was in the note => Open. {OPEN}\n- [x] Never => No.\n"
-        val must = asks.replace(" {OPEN}", "").replace("- [x] Never", "- [ok] It hangs on the wall")
+        val must = ASKS.replace(" {OPEN}", "").replace("- [x] Never", "- [ok] It hangs on the wall")
 
         fun behind(
             script: String,
             folder: String = "papers",
         ) = told(script, PINNED + LOCK.replace("papers\" }", "$folder\" }"), opens = "\"always\"")
-        assertEquals(LOST, behind(changed(CLOCK, asks + CLOCK, SCRIPT)), "He has left it shut")
+        assertEquals(LOST, behind(changed(CLOCK, ASKS + CLOCK, SCRIPT)), "He has left it shut")
         assertEquals(LOST, behind(changed(CLOCK, CLOCK + must, SCRIPT)), "It opens too late")
         assertEquals(emptyList(), behind(changed(CLOCK, must + CLOCK, SCRIPT)))
-        assertEquals(emptyList(), behind(changed(CLOCK, asks + on("OPEN", CLOCK), SCRIPT)))
-        assertEquals(emptyList(), behind(changed(CLOCK, asks + CLOCK, SCRIPT), "letters"), "Another folder")
+        assertEquals(emptyList(), behind(changed(CLOCK, ASKS + on("OPEN", CLOCK), SCRIPT)))
+        assertEquals(emptyList(), behind(changed(CLOCK, ASKS + CLOCK, SCRIPT), "letters"), "Another folder")
+    }
+
+    /** The lock of a phone or of an album shuts no folder, and yesterday's lock is gone today: the phone asks tonight's only. */
+    @Test
+    fun aLockShutsNothingButItsOwnFolderTonight() {
+        for (door in listOf("phone = \"found\"", "album = \"trips\"")) {
+            val lock = PINNED + LOCK.replace("folder = \"papers\"", door)
+            assertEquals(emptyList(), told(changed(CLOCK, ASKS + CLOCK, SCRIPT), lock, opens = "\"always\""), door)
+        }
+        assertEquals(emptyList(), told(before = ASKS, first = LOCK, opens = "\"always\""), "The lock of yesterday")
+    }
+
+    /** What we cannot count is our limit, and no word may say that his story has a fault. */
+    @Test
+    fun moreRoadsThanCanBeCountedAreNotHisFault() {
+        val flags = List(MANY) { "F$it" }
+        val asked = flags.joinToString("") { WAITS.replace("Do you wait", "Do you wait at $it").replace("LATE", it) }
+        val script = changed(CLOCK, asked + on(flags.joinToString("+"), PIN) + CLOCK, SCRIPT)
+        val said = told(script).single()
+        assertContains(said, "Not proven, too many roads lead to this question")
     }
 
     private fun on(
@@ -134,6 +154,9 @@ internal class SoundHoursTest : SoundFaults() {
         const val PIN = "+ P01 | The card on the wall | The gong goes at 16:12.\n"
         const val AWAY = "* 16:25 · You are at West Library\n@ Nell\n"
         const val MANUAL = "[[pin]]\nid = \"P01\"\ngrant = \"manual\"\nsource = \"scene\"\n"
+        const val MANY = 60
+        const val ASKS =
+            "? UNLOCK · What opens the papers?\n- [ok] It was in the note => Open. {OPEN}\n- [x] Never => No.\n"
         const val LOCK =
             "[[lock]]\nid = \"case\"\npad = { kind = \"digits\", length = 4 }\nminutes = 1\n" +
                 "before = { folder = \"papers\" }\nat = \"UNLOCK\"\nclues = []\n"

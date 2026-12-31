@@ -24,6 +24,10 @@ internal class Shown(
     private val number = pack.header.episode
     private val files by lazy { input.source.fileDeclarations().getOrNull() }
     private val sources by lazy { PaperSources(input.tree, input.episodes, files) }
+    private val uncounted = mutableSetOf<Int>()
+
+    /** False: more roads lead to [here] than could be looked at. Then nothing is sure there, and the story has no fault. */
+    fun counts(here: Int): Boolean = here !in uncounted
 
     /** A message of this episode brings this voice note or picture. */
     fun comes(asset: AssetId): Boolean = pack.ops.any { it.carries(asset) }
@@ -98,6 +102,7 @@ internal class Shown(
     ): List<Boolean>? {
         val place = Fact.Passed(number, here)
         val roads = Roads.of(input.episodes.map { it.pack }, ways + place, input.source.player).getOrNull()
+        if (roads == null) uncounted += here
         return roads?.at(place)?.map { road -> ways.any(road.facts::contains) }
     }
 
@@ -121,14 +126,14 @@ internal class Shown(
         before: Int,
     ): Boolean = came(file, before) && locks(file).all { surely(before, it) }
 
-    /** For every lock before the folder of [file]: the answers that open it. A locked folder names nothing that lies in it. */
+    /** For every lock of tonight before the folder of [file]: the answers that open it. The phone knows no lock of yesterday. */
     private fun locks(file: AssetId): List<List<Fact>> {
         val folder =
             files
                 ?.byId
                 ?.get(file)
                 ?.details
-                ?.folder
+                ?.folder ?: return emptyList()
         val shut =
             episode.tables
                 .of(lockRows)
@@ -167,6 +172,10 @@ internal class Shown(
     }
 
     companion object {
+        const val TOO_MANY =
+            "Not proven, too many roads lead to this question to go them all. It is no fault of the story: " +
+                "let the question, and what shows its answer, hang on fewer answers"
+
         /** The phone looks for these kinds only, see `RevealedSound.kt` in the engine. An hour with any other never appears. */
         fun looksFor(source: Target): Boolean = source::class in kinds
 

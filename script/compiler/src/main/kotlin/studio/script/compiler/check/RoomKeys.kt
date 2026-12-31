@@ -8,11 +8,11 @@ internal class RoomKeys(
     private val recordings: List<Recording>,
     private val shown: Shown,
 ) {
-    /** What he may have at [pc], on one road or on all of them. */
+    /** What he may have at [pc], on one road or on all of them. Nothing where the roads cannot be counted. */
     fun beside(
         about: Recording,
         pc: Int,
-    ): List<Recording> = others(about).filter { shown.comes(it.note, pc) }
+    ): List<Recording> = others(about).filter { shown.comes(it.note, pc) }.takeIf { shown.counts(pc) }.orEmpty()
 
     /** Why there is no key for an answer that names [notes]. What no message brings is reported where it stands. */
     fun missing(

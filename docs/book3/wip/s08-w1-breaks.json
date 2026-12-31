@@ -321,5 +321,37 @@
    "locks(file).all { surely(before, it) }",
    "locks(file).all { surely(pack.ops.size, it) }"
   ]
+ ],
+ "count": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "if (roads == null) uncounted += here",
+   ""
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "here !in uncounted",
+   "true"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "here !in uncounted",
+   "uncounted.isEmpty()"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "if (!shown.counts(pc)) refuse(block.ref, Shown.TOO_MANY)",
+   ""
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/SoundQuestions.kt",
+   "if (shown.counts(question.pc)) refuse(ref, message)",
+   "refuse(ref, message)"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/RoomKeys.kt",
+   ".takeIf { shown.counts(pc) }.orEmpty()",
+   ""
+  ]
  ]
 }

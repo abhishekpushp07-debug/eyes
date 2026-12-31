@@ -30,12 +30,13 @@ internal class SoundRoomsTest : SoundFaults() {
         assertEquals(emptyList(), told(changed(ROOMS, on("NEVER", ROOMS), SCRIPT)), "Nobody is ever asked")
     }
 
-    /** So many answers that nobody can go every road: then nothing is sure, and nothing is called impossible. */
+    /** So many answers that nobody can go every road: then nothing is sure, and no fault of the story is named. */
     @Test
     fun whatCannotBeCountedIsNotSure() {
         val flags = List(ROADS) { "F$it" }
         val asked = flags.joinToString("") { WAITS.replace("Do you wait", "Do you wait at $it").replace("LATE", it) }
-        assertEquals(listOf(ALONE), told(changed(THIRD, asked + on(flags.joinToString("+"), THIRD), SCRIPT)))
+        val said = told(changed(THIRD, asked + on(flags.joinToString("+"), THIRD), SCRIPT)).single()
+        assertContains(said, "Not proven, too many roads lead to this question")
     }
 
     /** A flag that a wrong answer gives is a flag as well, and what he may leave open he can answer later. */
