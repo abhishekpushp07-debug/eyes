@@ -63,6 +63,7 @@ import studio.ui.kit.tokens.TypeTokens
 internal const val CHAT_TARGET_DP = 48
 private const val LINE = 22
 private const val MAX_LINES = 5
+private const val ALL_LINES = 8
 private const val HORIZONTAL = 10
 private const val VERTICAL = 6
 private const val PULSE = 1.07f
@@ -104,8 +105,11 @@ internal open class ComposerActions(
     /** One more button between the words and Send. */
     open val beside: @Composable () -> Unit = {}
 
-    /** Longer words show their end, as while they are typed. */
-    open val lines: Int = MAX_LINES
+    /**
+     * He decides about these words, so he reads them from their beginning. They have more lines, and he can move what is
+     * still too long for them. Any others show their end, as while they are typed.
+     */
+    open val reads: Boolean = false
 }
 
 @Composable
@@ -139,7 +143,7 @@ internal fun composer(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (state != ComposerState.Idle || !actions.travelling()) {
-                fieldText(field, style, actions.lines, Modifier.weight(NORMAL))
+                fieldText(field, style, actions.reads, Modifier.weight(NORMAL))
                 if (state == ComposerState.Idle) inertIcons(style)
             }
         }
@@ -155,11 +159,15 @@ internal fun composer(
 private fun fieldText(
     field: ComposerField,
     style: ComposerStyle,
-    lines: Int,
+    reads: Boolean,
     modifier: Modifier,
 ) {
     val line = style.text.lineHeight.takeIf { it.isSp } ?: LINE.sp
-    val height = with(LocalDensity.current) { lineHeight(style.text.fontSize, line) * lines }
+    val height =
+        with(LocalDensity.current) {
+            lineHeight(style.text.fontSize, line) *
+                if (reads) ALL_LINES else MAX_LINES
+        }
     val said =
         modifier.clearAndSetSemantics {
             contentDescription = field.spoken
@@ -170,7 +178,7 @@ private fun fieldText(
         said
             .padding(vertical = VERTICAL.dp)
             .heightIn(max = height)
-            .verticalScroll(rememberScrollState(), enabled = rest != null, reverseScrolling = rest == null),
+            .verticalScroll(rememberScrollState(), enabled = reads, reverseScrolling = !reads),
     ) {
         val laid = remember { mutableStateOf<TextLayoutResult?>(null) }
         val pale = Studio.colors.onSurfaceLow
