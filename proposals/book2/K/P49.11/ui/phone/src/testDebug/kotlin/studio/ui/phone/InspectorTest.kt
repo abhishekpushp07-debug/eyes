@@ -1,6 +1,7 @@
 package studio.ui.phone
 
 import java.io.File
+import java.io.IOException
 import org.junit.Assert.*
 import org.junit.Test
 import studio.ui.phone.dev.Inspector
@@ -143,6 +144,118 @@ class InspectorTest {
         val surface = checkNotNull(inspector.bind(true))
         val panel = checkNotNull(surface.tap("m1") { intents++ })
         retireAt = "binder"
+        assertFalse(surface.copy(panel))
+        assertTrue(copied.isEmpty())
+        assertEquals(0, intents)
+    }
+
+    @Test fun observedLossIsFinalForBothModesEvenIfTheSameReaderReturns() {
+        val surface = checkNotNull(inspector.bind(true))
+        val panel = checkNotNull(surface.tap("m1") { intents++ })
+        selected = null
+        assertFalse(surface.copy(panel))
+        selected = initial
+        assertFalse(surface.copy(panel))
+        assertNull(surface.tap("m1") { intents++ })
+        assertEquals(2, reads)
+        val off = checkNotNull(inspector.bind(false))
+        selected = initial.copy()
+        assertNull(off.tap("m1") { intents++ })
+        selected = initial
+        assertNull(off.tap("m1") { intents++ })
+        assertEquals(0, intents)
+        selected = initial.copy()
+        val fresh = checkNotNull(inspector.bind(true))
+        assertFalse(fresh.copy(panel))
+        val next = checkNotNull(fresh.tap("m1") { intents++ })
+        assertTrue(fresh.copy(next))
+        assertEquals(listOf(exact), copied)
+    }
+
+    @Test fun evenMissingMetadataAndLastBinderMissObserveWithdrawal() {
+        for (step in listOf("item", "map", "binder")) {
+            selected = initial
+            val router = Inspector({ selected }, { _, _ ->
+                if (step == "item") selected = null
+                if (step == "item") null else Item(1, listOf(short), message.details)
+            }, { _, _ ->
+                if (step == "map") selected = null
+                null
+            }, { _, _ ->
+                selected = null
+                emptyList()
+            }, { copied += it })
+            val surface = checkNotNull(router.bind(true))
+            val panel = surface.tap("m1") { intents++ }
+            if (step == "binder") assertFalse(surface.copy(checkNotNull(panel))) else assertNull(panel)
+            selected = initial
+            val stale = surface.tap("m1") { intents++ }
+            assertNull(stale)
+            assertSame(initial, selected)
+        }
+        assertTrue(copied.isEmpty())
+        assertEquals(0, intents)
+    }
+
+    @Test fun aLostWriteReplyCannotRepeatAStoryOrClipboardEffect() {
+        for (enabled in listOf(true, false)) {
+            val lost = IOException()
+            var effects = 0
+            fun effect() {
+                if (++effects == 1) throw lost
+            }
+            val router = Inspector({ selected }, { _, _ -> message }, { _, _ -> 37 },
+                { _, anchor -> matches[anchor].orEmpty() }, { effect() })
+            val surface = checkNotNull(router.bind(enabled))
+            if (enabled) {
+                val panel = checkNotNull(surface.tap("m1") { intents++ })
+                assertSame(lost, assertThrows(IOException::class.java) { surface.copy(panel) })
+                assertFalse(surface.copy(panel))
+            } else {
+                assertSame(lost, assertThrows(IOException::class.java) { surface.tap("m1", ::effect) })
+            }
+            assertNull(surface.tap("m1", ::effect))
+            assertEquals(1, effects)
+            assertEquals(0, intents)
+        }
+    }
+
+    @Test fun throwingBinderObservesSelectionOnceAndPreservesThePrimaryFailure() {
+        for (same in listOf(false, true)) {
+            val lost = IOException()
+            val fault = if (same) lost else IllegalStateException()
+            var failed = false
+            var observations = 0
+            val router = Inspector({
+                if (failed) {
+                    observations++
+                    throw fault
+                }
+                selected
+            }, { _, _ -> message }, { _, _ -> 37 }, { _, _ ->
+                failed = true
+                throw lost
+            }, { copied += it })
+            val surface = checkNotNull(router.bind(true))
+            val panel = checkNotNull(surface.tap("m1") { intents++ })
+            assertSame(fault, assertThrows(Exception::class.java) { surface.copy(panel) })
+            assertEquals(if (same) emptyList() else listOf(lost), fault.suppressed.toList())
+            assertFalse(surface.copy(panel))
+            assertEquals(1, observations)
+        }
+        assertTrue(copied.isEmpty())
+        assertEquals(0, intents)
+    }
+
+    @Test fun aLostSelectionReplyRequiresANewBinding() {
+        var fail = false
+        val router = Inspector({ if (fail) throw IOException() else selected }, { _, _ -> message },
+            { _, _ -> 37 }, { _, anchor -> matches[anchor].orEmpty() }, { copied += it })
+        val surface = checkNotNull(router.bind(true))
+        val panel = checkNotNull(surface.tap("m1") { intents++ })
+        fail = true
+        assertThrows(IOException::class.java) { surface.copy(panel) }
+        fail = false
         assertFalse(surface.copy(panel))
         assertTrue(copied.isEmpty())
         assertEquals(0, intents)

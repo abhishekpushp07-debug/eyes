@@ -11,6 +11,16 @@ Select one immutable live occurrence before reading anything. Retire it permanen
 on loss or edit. Even identical bytes need a new identity. Keep calls and callbacks
 serialized and non-reentrant under the session owner.
 
+Check the selection before a tap or copy and after each callback, including a missing
+item, an unsuccessful resolution or a completed write. A changed or missing selection
+retires this surface even if the reader later returns. A callback or selector failure
+also retires it. After a failed callback observe selection once, then propagate the
+failure. If both throw, preserve the callback failure unless only that failure is an
+IOException. Suppress the other distinct failure. Never retry a lost reply. A returned
+clipboard write still counts as sent if selection changed during it. Rebind to a fresh
+selection and require a new gesture. The host remains responsible for changes between
+observations and for discarding the visible overlay when a binding retires.
+
 Route each tap once through the bound surface. Only its story callback may invoke the
 normal P13.04 action. Null means no panel to render. Never fall through to a second
 story handler. In inspection mode missing metadata consumes the tap. Do not include

@@ -1,5 +1,7 @@
 package studio.ui.phone.dev
 
+import java.io.IOException
+
 /** A debug-only tap router. Bind once for each mode, scene or live occurrence change. */
 public class Inspector<P : Any>(
     private val selected: () -> P?,
@@ -63,21 +65,48 @@ public class Inspector<P : Any>(
     public inner class Surface internal constructor(private val pin: P, private val enabled: Boolean) {
         private var shown: Panel? = null
 
-        private fun live(): Boolean = bound === this && selected() === pin
+        private fun live(): Boolean {
+            if (bound !== this) return false
+            bound = null
+            if (selected() !== pin) return false
+            bound = this
+            return true
+        }
+
+        // Observe even a missing or lost reply before the host can restore its previous reader.
+        private inline fun <T> observe(block: () -> T): T {
+            val reply = try {
+                block()
+            } catch (failure: Throwable) {
+                bound = null
+                try {
+                    selected().let { Unit }
+                } catch (other: Throwable) {
+                    if (failure is IOException && other !is IOException) {
+                        other.addSuppressed(failure)
+                        throw other
+                    }
+                    if (other !== failure) failure.addSuppressed(other)
+                }
+                throw failure
+            }
+            live()
+            return reply
+        }
 
         /** Consume the tap even on missing metadata. Only this function can forward it. */
         public fun tap(target: String, story: () -> Unit): Panel? {
             shown = null
             if (!live()) return null
             if (!enabled) {
-                story()
+                observe(story)
                 return null
             }
             if (target.isBlank()) return null
-            val item = describe(pin, target) ?: return null
-            if (!live() || item.instruction < 0) return null
-            val line = lookup(pin, item.instruction)
-            if (!live()) return null
+            val item = observe { describe(pin, target) } ?: return null
+            if (bound !== this || item.instruction < 0) return null
+            val line = observe { lookup(pin, item.instruction) }
+            if (bound !== this) return null
             return Panel(target, item, line?.takeIf { it > 0 }).also { shown = it }
         }
 
@@ -85,10 +114,11 @@ public class Inspector<P : Any>(
         public fun copy(panel: Panel): Boolean {
             if (shown !== panel || !live()) return false
             for (anchor in panel.item.anchors) {
-                if (shown !== panel || !live()) return false
-                if (anchor.isBlank() || resolve(pin, anchor).singleOrNull() != panel.target) continue
-                if (shown !== panel || !live()) return false
-                clipboard(anchor)
+                if (anchor.isBlank()) continue
+                val match = observe { resolve(pin, anchor).singleOrNull() }
+                if (bound !== this) return false
+                if (match != panel.target) continue
+                observe { clipboard(anchor) }
                 return true
             }
             return false
