@@ -268,4 +268,45 @@ internal class NamingTest {
         assertNull(gone.personStamp(thread, me, other))
         assertEquals("+0 7•• 12", notice.text())
     }
+
+    @Test fun equalPeerNamesKeepSeparateHostDestinationsAcrossRenameAndReplay() {
+        val other = ContactId("second")
+        val mask = "8•• 34"
+        val cast = assertNotNull(Naming.start(mapOf(id to identity, other to Identity(NumberId(mask), saved = false))))
+        val a = ThreadId("chat-one")
+        val b = ThreadId("chat-two")
+        val c = ThreadId("chat-three")
+        fun delivery(seq: Int, route: ThreadId, host: String, peer: ContactId, name: SysEvent?) =
+            RevealedInbox.Step(
+                ThreadBirth.Reveal(ThreadBirth.Position(1, seq), route),
+                ThreadDef(route, "same", ThreadKind.CHAT, "same", AppId(host), listOf(me, peer)),
+                name,
+            )
+        val prefix = listOf(
+            delivery(1, a, "alpha", id, event()),
+            delivery(2, b, "beta", id, null),
+            delivery(3, c, "alpha", other, event("number" to mask)),
+        )
+        val before = assertNotNull(RevealedInbox.resume(cast, prefix))
+        val notice = assertNotNull(before.directStamp(b, me))
+        val rename = ThreadBirth.Reveal(ThreadBirth.Position(1, 4))
+        val change = event("name" to "Blue Sky")
+        val live = assertNotNull(before.advance(rename, null, change))
+        val history = prefix.reversed() + RevealedInbox.Step(rename, null, change)
+        val replay = assertNotNull(RevealedInbox.resume(cast, history))
+        val renamed = setOf(a, b)
+        for ((state, sky) in listOf(before to emptySet(), live to renamed, replay to renamed)) {
+            fun routes(query: String, expected: Set<ThreadId>) {
+                val hits = state.search(query, me)
+                assertEquals(expected.size, hits.size)
+                assertEquals(expected, hits.toSet())
+            }
+            routes("Blue", setOf(a, b, c))
+            routes("12", setOf(a, b))
+            routes("34", setOf(c))
+            routes("Sky", sky)
+            assertEquals("Blue", assertNotNull(state.directStamp(c, me)).text())
+        }
+        assertEquals("Blue", notice.text())
+    }
 }

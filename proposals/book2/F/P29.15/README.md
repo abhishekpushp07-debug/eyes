@@ -2,7 +2,7 @@
 
 Use `Naming.start` with a validated cast and fold only revealed events in order. The event kind is `contact.named`. Supply the exact masked `number`, the new `name` and optional `saved` as "true" or "false". Missing saved preserves the current value. Keep the returned stamp on each message and notice at arrival. Read the current stamp for headers, lists and group members. Search receives visible private threads only.
 
-From the checkout root use JDK 21, LIB as in P29.04 and SERIAL pointing at kotlinx-serialization-core-jvm 1.10.0. Run `bash proposals/book2/F/P29.15/check.sh`. Tests reuse the P29.04 model, with ContactKind, SysEvent and frozenMap extracted without wire machinery. Tests live in engine so script model does not depend on engine.
+From the checkout root use JDK 21, LIB as in P29.04 and SERIAL pointing at kotlinx-serialization-core-jvm 1.13.0. Run `bash proposals/book2/F/P29.15/check.sh`. Tests reuse the P29.04 model, with ContactKind, SysEvent and frozenMap extracted without wire machinery. Tests live in engine so script model does not depend on engine.
 
 Title pattern decoding, durable replay, UI wiring and the mini scenario are pending.
 
@@ -47,3 +47,10 @@ contact) on the current snapshot with the original contact ID. A null result
 means clear that view. The same test command covers a threadless rename,
 replacement by a different masked peer, then removal. The old
 notice retains its original mask. Phone lifecycle wiring remains pending.
+
+To check shared names, run the same command with the Kotlin 2.5.0 test jars.
+Two hosts carry three distinct chat IDs for two contacts named Blue. Rename the
+first contact to Blue Sky. Live and restored search must still find three hits
+for Blue, two for Sky and one for the second masked suffix. The old notice
+keeps Blue. This exercises the inbox projection only. Host receipts, locale
+changes and mounted navigation still require their own checks.
