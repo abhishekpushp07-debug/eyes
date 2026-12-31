@@ -110,7 +110,10 @@ internal class P70RoadsTest {
             if ("Proof 2 of 2: still empty." !in seen()) pressOn("Proof 2 of 2")
             layDown(paper)
             settle(QUIET)
+            // A room is no search. The bench lets him go on, and after a refusal it says why.
+            assertTrue("No matches found." !in seen(), "${seen()}")
         }
+        assertTrue("Go on." in seen(), "${seen()}")
     }
 
     /** Along the edge there is room for one or two papers in these letters. He pulls until he sees the one he wants. */
