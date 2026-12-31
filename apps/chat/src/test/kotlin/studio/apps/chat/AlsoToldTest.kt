@@ -17,11 +17,13 @@ import studio.apps.chat.live.messageInfo
 import studio.apps.chat.live.messageTime
 import studio.engine.director.Pace
 import studio.engine.session.Intent
+import studio.engine.session.ViewState
 import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.AppId
 import studio.kernel.ContactId
 import studio.kernel.FactId
+import studio.kernel.PhoneId
 import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.Cast
@@ -33,7 +35,11 @@ import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.OpContext
+import studio.script.model.pack.TitlePack
+import studio.script.model.story.Device
 import studio.script.model.story.LedgerTable
+import studio.script.model.story.PhoneTurns
+import studio.script.model.story.PhonesTable
 import studio.script.model.story.Told
 import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
@@ -41,9 +47,13 @@ import studio.ui.kit.components.BottomSheet
 import studio.ui.kit.components.OverlayHost
 import studio.ui.phone.plugin.AppPluginHost
 import studio.ui.phone.plugin.AppRoute
+import studio.ui.phone.plugin.Plugins
 import studio.ui.phone.plugin.SessionPhoneHost
 import studio.ui.phone.plugin.SurfaceRequest
+import studio.ui.phone.shell.PhoneInstallation
 import studio.ui.phone.shell.PhoneNavigator
+import studio.ui.phone.shell.PhoneTools
+import studio.ui.phone.shell.StoryPhone
 import studio.ui.testkit.Shot
 import studio.ui.testkit.ShotConfig
 import kotlin.test.Test
@@ -150,6 +160,29 @@ internal class AlsoToldTest {
             }
         }
 
+    /** The script says Rask, and the phone in his hand has saved her as somebody else. Mounted as the app mounts it. */
+    @Test
+    fun aChatIsCalledAsThePhoneInHandCallsIt() {
+        val his = Device(PhoneId("red"), player, title.cast.threads.map { it.id }, names = mapOf(RASK to "Aunt R."))
+        val phones = PhonesTable.TABLE.run { mapOf(name to encode(PhonesTable(listOf(his, Device(BLUE, TOVE))))) }
+        val written = title.copy(tables = phones)
+        val held = PhoneTurns.TABLE.run { mapOf(name to encode(PhoneTurns(his.id, player))) }
+        val story = pack.withTables(held).withHashes()
+        started(written, story, Pace.INSTANT).use { time ->
+            for (chat in listOf(TOVE_CHAT, RASK_CHAT, ONA_TEXTS)) time.sendIn(chat)
+            time.director.intent(Intent.View(ViewState(route = "app/chat", openThread = TOVE_CHAT)))
+            time.advanceUntilIdle()
+            val graph = InstalledChat(time.director, written, story)
+            val install = { shown: TitlePack -> Plugins(ChatPlugins.forTitle(shown), listOf(ExchangeSheet)) }
+            val phone = PhoneInstallation(time.director, written, install, PhoneTools(time.clock)) { graph.services }
+            val screen = @Composable { StudioTheme { StoryPhone(phone, { null }, emit = {}, leave = {}) } }
+            withConversation(content = screen) { view ->
+                view.page(MINE)
+                assertEquals(listOf(TITLE, "Aunt R. · 18:22", "Ona · 18:25"), view.rows())
+            }
+        }
+    }
+
     @Test
     fun onHerMessageThereIsNothingOfTheKind() =
         evening { time, _, screen ->
@@ -200,6 +233,7 @@ internal class AlsoToldTest {
         val HOUR = FactId("hour")
         val RASK = ContactId("rask")
         val RASK_CHAT = ThreadId("rask-chat")
+        val BLUE = PhoneId("blue")
         const val MINE = "Nine, by the pump."
         const val HERS = "Nine it is."
         const val TITLE = "Also written to"
