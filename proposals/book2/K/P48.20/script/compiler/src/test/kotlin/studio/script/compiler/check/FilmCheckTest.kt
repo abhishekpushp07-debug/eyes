@@ -14,24 +14,29 @@ class FilmCheckTest {
     private val section = listOf("asset" to film.asset, "words" to film.words, "seen" to film.seen)
     private val source = FilmSource(ClipKind.FILM, 120_000, 12_000_000)
 
+    private val words = mapOf(film.words to "0\tS\tX")
+    private val seen = mapOf(film.seen to "0\tY")
+
     private fun check(
         fields: List<Pair<String, AssetId>>? = section,
         movie: FilmSource? = source,
-        words: Set<AssetId> = setOf(film.words),
-        seen: Set<AssetId> = setOf(film.seen),
+        words: Map<AssetId, String> = this.words,
+        seen: Map<AssetId, String> = this.seen,
         refs: List<AssetId> = emptyList(),
     ) = checkFilm(fields, movie?.let { mapOf(film.asset to it) }.orEmpty(), words, seen, refs)
 
     @Test fun titleAcceptsBothExactLimits() {
         val result = check(section.reversed(), refs = listOf(AssetId("intro-2")))
-        assertEquals(FilmCheck(film), result)
+        assertEquals(film, result.film)
+        assertNull(result.error)
+        assertEquals(listOf("X", "Y"), result.rows.map { it.source })
         val title = TitleManifest(TitleId("a"), "A", 1, 1, seasons = emptyList(), film = result.film)
         assertEquals(film, title.film)
     }
 
     @Test fun absencePreservesTheOldConstructorAndNeedsNoAssets() {
         val old = TitleManifest(TitleId("a"), "A", 1, 1, seasons = emptyList())
-        val result = check(null, null, emptySet(), emptySet())
+        val result = check(null, null, emptyMap(), emptyMap())
         assertEquals(FilmCheck(), result)
         assertNull(old.film)
         assertEquals(old, TitleManifest(TitleId("a"), "A", 1, 1, seasons = emptyList(), film = result.film))
@@ -56,10 +61,10 @@ class FilmCheckTest {
     @Test fun bothTracksAreRequiredAndMustResolveToSeparateAssets() {
         assertEquals("CLIP_WORDS_MISSING", check(section.filterNot { it.first == "words" }).error)
         assertEquals("CLIP_SEEN_MISSING", check(section.dropLast(1)).error)
-        assertEquals("CLIP_WORDS_MISSING", check(words = emptySet()).error)
-        assertEquals("CLIP_SEEN_MISSING", check(seen = setOf(film.words)).error)
+        assertEquals("CLIP_WORDS_MISSING", check(words = emptyMap()).error)
+        assertEquals("CLIP_SEEN_MISSING", check(seen = words).error)
         val alias = section.dropLast(1) + ("seen" to film.words)
-        assertEquals("CLIP_SEEN_MISSING", check(alias, seen = setOf(film.words)).error)
+        assertEquals("CLIP_SEEN_MISSING", check(alias, seen = words).error)
     }
 
     @Test fun refuseMissingEpisodeOnlyOrInvalidMovies() {
@@ -67,6 +72,42 @@ class FilmCheckTest {
             source.copy(bytes = 0), source.copy(bytes = -1), source.copy(durationMs = -1))) {
             assertEquals(FilmCheck(error = "FILM_INVALID"), check(movie = item))
         }
+    }
+
+    @Test fun aLookupByLengthDoesNotResolveAnotherMovie() {
+        val other = AssetId("other")
+        val movies = sortedMapOf(compareBy<AssetId> { it.value.length }, other to source)
+        val actual = checkFilm(section, movies, words, seen, emptyList())
+        assertEquals(FilmCheck(error = "FILM_INVALID"), actual)
+    }
+
+    @Test fun bothTracksUseTheFilmWindowAndItsExclusiveEnd() {
+        for (duration in listOf(90_000L, 90_001L, 120_000L)) {
+            val movie = source.copy(durationMs = duration)
+            val last = duration - 1
+            val ok = check(movie = movie, words = mapOf(film.words to "$last\tS\tX"),
+                seen = mapOf(film.seen to "$last\tY"))
+            assertEquals(film, ok.film)
+            assertEquals(listOf(last.toInt(), last.toInt()), ok.rows.map { it.startMs })
+            val failure = FilmCheck(error = "BIND_CLIP_TIME")
+            assertEquals(failure, check(movie = movie, words = mapOf(film.words to "$duration\tS\tX")))
+            assertEquals(failure, check(movie = movie, seen = mapOf(film.seen to "$duration\tY")))
+        }
+    }
+
+    @Test fun invalidOrAliasedRowsCannotProduceAPartialFilm() {
+        val order = compareBy<AssetId> { it.value.length }
+        val wrongWords = sortedMapOf(order, AssetId("other") to "0\tS\tX")
+        val wrongSeen = sortedMapOf(order, AssetId("else") to "0\tY")
+        for (bad in listOf(wrongWords, mapOf(film.words to "  "))) {
+            assertEquals(FilmCheck(error = "CLIP_WORDS_MISSING"), check(words = bad))
+        }
+        for (bad in listOf(wrongSeen, mapOf(film.seen to "  "))) {
+            assertEquals(FilmCheck(error = "CLIP_SEEN_MISSING"), check(seen = bad))
+        }
+        assertEquals(FilmCheck(error = "CLIP_WORDS_FORMAT"), check(words = mapOf(film.words to "0\tX")))
+        assertEquals(FilmCheck(error = "CLIP_WORDS_ORDER"), check(seen = mapOf(film.seen to "1\tX\n1\tY")))
+        assertEquals(film, check(words = mapOf(film.words to "0\t[beep]")).film)
     }
 
     @Test fun noEmptyDuplicateOrStoryFields() {

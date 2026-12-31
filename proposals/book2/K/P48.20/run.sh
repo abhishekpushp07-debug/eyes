@@ -8,8 +8,10 @@ ref=$(cd "${3:?directory with pinned Ids.kt and TitleManifest.kt}" && pwd)
 prior=$(cd "${4:-$root/..}" && pwd)
 assets=$prior/P48.07/script/compiler/src/main/kotlin/studio/script/compiler/assets
 compiler=$prior/P48.08/script/compiler/src/main/kotlin/studio/script/compiler
+tracks=$root/../P48.10/script/compiler/src/main/kotlin/studio/script/compiler/bind/ClipWords.kt
 model=$root/script/model/src/main/kotlin/studio/script/model
 sha256sum -c - <<CHECK
+60f05972ff09cae23717772cfbb7ab359dcada6c9275d849dd92448079138c6b  $tracks
 919e47b54ee2cb934d3adead1c24ec99682d3c186c9c78d50e2471145748fe4b  $ref/Ids.kt
 895d9856146832db7a67514d3fc5ffdc1b95ffdb3ff81919a89aac56fc946f42  $ref/TitleManifest.kt
 cdc7642f2662514ce6bdda6d36351e3c4aec57bb1fb7fd404c96560b1d2f47a9  $assets/ClipFacts.kt
@@ -52,5 +54,5 @@ jvm=(java -XX:-UsePerfData -Djava.io.tmpdir="$out" -XX:ActiveProcessorCount=2
 "${jvm[@]}" -cp "$cp" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect \
     -jvm-target 17 -classpath "$cp" -d "$out/classes" "$out"/*.kt \
     "$assets"/{ClipFacts,ClipProvenance}.kt "$compiler"/{report/VideoBudget,delivery/VideoUnits}.kt \
-    "$root/script/compiler/src"
+    "$tracks" "$root/script/compiler/src"
 "${jvm[@]}" -cp "$out/classes:$cp" org.junit.runner.JUnitCore studio.script.compiler.check.FilmCheckTest
