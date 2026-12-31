@@ -6,3 +6,4 @@ who calls it: PlayerClock.kt:73 and AppGraph.kt:136 (setTimePolicy), CallsPlugin
 when it finds nothing: a save that names no question calls him to it, as before (anOldSaveCallsHimAsBefore); the question of another number is ignored; a clock that an update brings starts full
 on the screen: no screen of its own. S06's two red rows of OpenQuestionWalkTest (library, ended app) are the walk for it; that file is not in this tree, so nobody has seen it in the app
 did not run: any :app test, whole detekt (quick.sh 0 on the changed files). apiCheck is red without us: `Intent.Return` is missing in engine.api, no line of this mend is. Not covered: a page that the story waits for (`NeedsPage`) still calls him after a restore
+not in the block above: checkPurity and checkGenericity did not run on 5df8efdcd (green on 2c7cb0e64, before it)

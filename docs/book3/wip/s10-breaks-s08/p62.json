@@ -1,0 +1,5 @@
+{"t1": [["titles/_fixtures/p62/seasons/s1/e1.story", "17:04 Una: The second is Jory. He says he was not near my house all day.", "17:04 Una: The second is Hobb. He says he was not near my house all day."], ["titles/_fixtures/p62/seasons/s1/e1.story", "17:05 Una: The third is Hobb, with his sister.", "17:05 Una: The third is Jory, with his sister."]],
+ "t2": [["titles/_fixtures/p62/seasons/s1/e1.story", "while I was out.\" {JORY}", "while I was out.\""]],
+ "t3": [["titles/_fixtures/p62/seasons/s1/e1.story", "- [ok] In the first half =>", "- [x] In the first half =>"], ["titles/_fixtures/p62/seasons/s1/e1.story", "- [x] In the last three seconds =>", "- [ok] In the last three seconds =>"]],
+ "t4": [["titles/_fixtures/p62/seasons/s1/e1.story", "The big bell goes at 16:12 every day.", "The big bell goes at 16:13 every day."]],
+ "t5": [["titles/_fixtures/p62/seasons/s1/e1.bind.toml", "text = \"A high voice answers\"", "text = \"Hobb's sister answers\""]]}

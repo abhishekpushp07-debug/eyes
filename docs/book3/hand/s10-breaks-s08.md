@@ -36,3 +36,15 @@ Whole code: 181 tests, 0 failed. Of S08's ten groups **one ran whole, g1: 16 bre
 
 ## For whoever goes on
 `desk.sh` is not free of the Android lock: `look.sh:6` takes `/tmp/book3-gradle.lock`. The first run took 8.5 minutes after 11 of waiting, g1 six with its wait.
+
+# 31 December: the three pieces of `s08-for-the-breaker.md`
+
+**The practice title, 9f293f52e: confirmed.** 5 breaks, 5 noticed. Two speakers exchanged, and a name in a mark: `everyNoteBelongsToSomebodyAndTheLastNameChangesTheEnd`. The bell a minute late:
+`theChatSaysTheSameLengthsAndTheSameHourAsTheBench`. No answer sets {JORY} (SEMANTIC_FLAG_NEVER_SET), another cut asked for (BIND_BENCH_INVALID): the compiler itself. Played with the words only: the fifth answer puts the
+second note on the porch, Jory says he is in the mill, so the sixth can be known.
+
+**The note under a phone call, ce4eff6a7: not confirmed yet.** 7 breaks, 3 noticed by `OneVoiceTest` (n1, n3, n6). Not noticed on that commit: a loss for good that keeps `focusHeld` (n2) and a refusal kept for ever (n4); S08 says that
+its newer head has a test for each, not checked by us. Not noticed and open: `P62Wiring.kt`, twice, `comesBack == true` made `!= null` (n8): the strip under a call that was there first would stop after half a second again, and no test of `:app` sees it.
+
+**The late answer, 5d95a7ec1: not finished.** 12 breaks written, the 3 of group La ran together: 2 tests red (`ofTwoPressesWhileItIsBusyTheLastOneCounts`, `losingTheVisibleDirectoryBetweenTapsRevokesEveryAction`), 62 tests. Probably not noticed:
+`UnlockPlugin.kt`, `!frame.stillAsks(index)` made `request.interaction != frame.interaction`; to be run alone. Groups Lb, Lc and Ld did not run. The breaks: `wip/s10-breaks-s08/late.json`.

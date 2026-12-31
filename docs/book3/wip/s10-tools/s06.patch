@@ -1,0 +1,20 @@
+for S10 (P64.04), base c1dea7b88. Two RED rows of OpenQuestionWalkTest in the wording of the goal: the open question is still there after the library and after an ended app.
+Read from a probe after both roads: status PLAYING, interaction 0 in InThread(mine-nell), decisionContext null, revealed 2 of 2, mode WAITING_FOCUS, focus InApp(photos), one notice without sender and seq ("Your turn, Nell"), no call, no gate, not locked.
+Why: a new session runs enqueueDecision again (SendPlayback.kt:62) and requireFocus sends him to the chat, although he had been there. In the settings and in the pocket the session lives on in IDLE, and the same rows are green.
+What stands against a mend: ClockRestoreTest.aQuestionHeHasSeenRunsOnWhereverHeLooks demands WAITING_FOCUS after a restore for a question he has seen. A mend in the engine was not tried.
+
+diff --git a/app/src/test/kotlin/studio/app/walk/OpenQuestionWalkTest.kt b/app/src/test/kotlin/studio/app/walk/OpenQuestionWalkTest.kt
+index 8b8308dad..562e365dc 100644
+--- a/app/src/test/kotlin/studio/app/walk/OpenQuestionWalkTest.kt
++++ b/app/src/test/kotlin/studio/app/walk/OpenQuestionWalkTest.kt
+@@ -28,6 +28,10 @@ import kotlin.test.assertTrue
+ internal class OpenQuestionWalkTest : WalkCase() {
+     @Test fun `question, the settings`() = thinksOver(settings)
+ 
++    @Test fun `question, the library`() = thinksOver(library)
++
++    @Test fun `question, the app is ended`() = thinksOver(ended)
++
+     @Test fun `question, an hour in his pocket`() = thinksOver(pocket)
+ 
+     @Test fun `paper, he reads on`() = readsTheLastPaper { player.settle(STILL) }

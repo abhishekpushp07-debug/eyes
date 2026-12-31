@@ -1,0 +1,6 @@
+{"n2": [["media/src/main/kotlin/studio/media/audio/TitleSound.kt", "                    if (event == FocusChange.PERMANENT_LOSS) focusHeld = null\n", ""]],
+ "n4": [["media/src/main/kotlin/studio/media/audio/TitleSound.kt", "        if (focusHeld == true) return true\n", "        focusHeld?.let { return it }\n"]],
+ "n1": [["media/src/main/kotlin/studio/media/audio/TitleSound.kt", "return null.also { voice.cancel() }", "return null"]],
+ "n3": [["media/src/main/kotlin/studio/media/audio/TitleSound.kt", "focusHeld = focusHeld?.takeIf { !it } // A refusal stands until somebody asks again.", "focusHeld = null"]],
+ "n6": [["media/src/main/kotlin/studio/media/audio/TitleSound.kt", "        if (!visible) abandon()\n", ""]],
+ "n8": [["app/src/main/kotlin/studio/app/book3/P62Wiring.kt", "if (audio?.comesBack == true) player.regained()", "if (audio?.comesBack != null) player.regained()"], ["app/src/main/kotlin/studio/app/book3/P62Wiring.kt", "if (audio?.comesBack == true) pair.regained()", "if (audio?.comesBack != null) pair.regained()"]]}
