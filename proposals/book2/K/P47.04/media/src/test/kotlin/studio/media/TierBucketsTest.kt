@@ -119,6 +119,46 @@ internal class TierBucketsTest {
         assertEquals(256L, buckets.accountedBytes)
     }
 
+    @Test fun packedCopyCannotPayForUndeclaredBacking() {
+        val source = ByteArray(1024)
+        val picture = Picture("pack://sample/small", Size(8, 8), Hash.sha256(source))
+        for (extra in listOf(0L, 31L, 32L, 33L)) {
+            val budget = 2304L + minOf(extra, 32L)
+            val rejected = discarded.size
+            var attempts = 0
+            lateinit var late: (Long) -> Boolean
+            val buckets = cache(aggregate = budget, read = TierBuckets.packedDecode({ 1024L }, { source }) {
+                _, request, grow ->
+                attempts++
+                late = grow
+                if (attempts == 1 && extra > 0L) {
+                    assertTrue(grow(16L))
+                    assertEquals(extra <= 32L, grow(extra - 16L))
+                }
+                Image(request, bytes = if (attempts == 1 && extra <= 32L) 288L else 256L)
+            })
+            assertTrue(buckets.tryOtherBytes(1024L))
+            buckets.viewport(mapOf(picture.id to 0))
+            fun load() = buckets.load(picture, Slot.Bubble, picture.source)
+            val first = load()
+            assertFalse(late(1L))
+            if (extra != 32L) {
+                assertNull("extra=$extra", first)
+                assertEquals(0L, buckets.accountedBytes)
+                assertEquals(rejected + 1, discarded.size)
+            }
+            val held = checkNotNull(load())
+            assertSame(held, load())
+            assertEquals(if (extra == 32L) 1 else 2, attempts)
+            assertEquals(if (extra == 32L) 288L else 256L, buckets.accountedBytes)
+            assertEquals(1280L + if (extra == 33L) 16L else extra, buckets.peakBytes)
+            assertFalse(buckets.tryOtherBytes(budget))
+            buckets.viewport(emptyMap())
+            assertTrue(buckets.tryOtherBytes(budget))
+            assertEquals(0L, buckets.accountedBytes)
+        }
+    }
+
     @Test fun backdropPreservesSourceAndUsesOneScaleBeforeSlotCap() {
         val cache = cache()
         val picture = Picture("a", Size(1280, 720))

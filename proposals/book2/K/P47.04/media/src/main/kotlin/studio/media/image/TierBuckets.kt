@@ -42,9 +42,25 @@ internal class TierBuckets<I : Any>(
         DeviceTier.Reference -> Limits(256, 1280, 2560, 512, 2048, 80L * MIB)
     }
 
-    private val cache = SizedDecode(
-        limits.cacheBytes, hardwareAllowed, allocationBytes, aggregateLimit, discard, inspectRaster, decode,
-    )
+    private class Decoded<I>(val image: I, val backingLimit: Long)
+
+    // Both charges enter H once. Only ordinary decoder growth can increase the backing allowance.
+    private class Growth(var backingLimit: Long, val reserve: (Long) -> Boolean) : (Long) -> Boolean {
+        override fun invoke(extra: Long): Boolean {
+            if (!reserve(extra)) return false
+            backingLimit += extra
+            return true
+        }
+    }
+
+    private val cache = SizedDecode<Decoded<I>>(
+        limits.cacheBytes, hardwareAllowed,
+        { value -> allocationBytes(value.image).takeIf { it <= value.backingLimit } ?: 0L },
+        aggregateLimit, { discard(it.image) }, { inspectRaster(it.image) },
+    ) { request, reserve ->
+        val growth = Growth(request.output.width.toLong() * request.output.height * 4L, reserve)
+        decode(request, growth)?.let { Decoded(it, growth.backingLimit) }
+    }
 
     val accountedBytes: Long get() = cache.accountedBytes
     val peakBytes: Long get() = cache.peakBytes
@@ -56,7 +72,7 @@ internal class TierBuckets<I : Any>(
     fun load(picture: Picture, slot: Slot, bounds: Size, shader: Boolean = false): I? {
         val cap = limits.longSide(slot)
         val box = Size(minOf(bounds.width, cap), minOf(bounds.height, cap))
-        return cache.slot(picture, box, shader)
+        return cache.slot(picture, box, shader)?.image
     }
 
     /** Above the P36.17 threshold use a clipped, source-coordinate tile, never a full-size decode. */
@@ -69,7 +85,7 @@ internal class TierBuckets<I : Any>(
         require(left in 0L until size.width.toLong() && top in 0L until size.height.toLong())
         val target = Size(minOf(edge, size.width - left.toInt()), minOf(edge, size.height - top.toInt()))
         val tile = Tile(left.toInt(), top.toInt(), target)
-        return cache.viewer(picture, target, zoom, tile, shader)
+        return cache.viewer(picture, target, zoom, tile, shader)?.image
     }
 
     companion object {
@@ -84,7 +100,7 @@ internal class TierBuckets<I : Any>(
             val picture = request.picture
             if (picture.hash == null) return@packed null
             val length = sourceBytes(picture) ?: return@packed null
-            if (length !in 1L..Int.MAX_VALUE.toLong() || !grow(length)) return@packed null
+            if (length !in 1L..Int.MAX_VALUE.toLong() || grow !is Growth || !grow.reserve(length)) return@packed null
             val checked = SizedDecode.verifiedDecode({ item ->
                 read(item)?.takeIf { it.size.toLong() == length }
             }, decode)

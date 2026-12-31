@@ -48,12 +48,25 @@ copying it. A hash mismatch prevents decoding. Read only the checked copy in the
 callback and release it before returning. Every additional allocation, including
 backing beyond four bytes per requested pixel, still needs its own grow approval.
 
-The 14 tests include a one-byte content error and a matching retry on Lite. The private
+The 15 tests include a one-byte content error and a matching retry on Lite. The private
 copy survives a change to the original buffer. The viewer keeps 4,194,304 bytes after
 the three-byte copy is released. For an 8 × 8 bubble the 256-byte output, 1,024-byte
 source and 1,024-byte verification copy fit in 2,304 bytes. One extra peer byte blocks
 the read. The cache peak is 1,280, then 256 remain charged to the cache. Actual pack
 reads, physical allocation measurement and production wiring remain open.
+
+Pass the original grow callback through to packedDecode. A substituted callback lacks
+the separate verification reservation and the read stops. Serialize growth calls and
+finish them before returning an image. Only approved decoder growth adds to the
+backing allowance. H measures the image once and discards it on invalid size. The
+adapter signals zero valid bytes for a result beyond that allowance. It never trims
+a measured allocation down to the limit. A failed grow still disqualifies the result.
+
+An 8 × 8 output with 288 bytes of backing needs 32 more bytes. Zero or 31 approved
+bytes cause rejection, refund and a fresh read. Two approvals of 16 bytes suffice.
+A 33-byte request with only 32 free fails. In the undeclared case, 2,336 bytes of
+payload can already coexist under a 2,304-byte limit. Rejection prevents retention.
+The decoder must still request growth before allocating the extra bytes.
 
 The replacement tests reserve 320 bytes for an 8 × 8 bubble or clipped tile and
 retain 288. A 33-byte request from another pool can evict the retired result.
