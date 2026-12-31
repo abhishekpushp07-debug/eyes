@@ -173,4 +173,23 @@ internal class OneVoiceTest {
             bench.drop()
         }
     }
+
+    /** He started music in the shade above the game. The game never left the glass: whoever presses Play in it wants it back. */
+    @Test
+    fun whoeverPressesPlayAfterAnotherAppTookTheSoundForGoodIsHeard() {
+        val system = shadowOf(sound.app.getSystemService(AudioManager::class.java))
+        for ((who, press) in listOf("bench" to bench::play, "note" to ::noteAgain)) {
+            bench.play()
+            focus(AudioManager.AUDIOFOCUS_LOSS)
+            sound.speaking(false)
+            assertEquals(emptyList(), heard(), "nothing of ours comes back by itself")
+            press()
+            assertEquals(listOf(who), heard())
+        }
+        focus(AudioManager.AUDIOFOCUS_LOSS)
+        system.setNextFocusRequestResponse(AudioManager.AUDIOFOCUS_REQUEST_FAILED)
+        bench.play()
+        assertEquals(emptyList(), heard(), "the phone is asked, and it may say no")
+        assertTrue(bench.state.value.mute)
+    }
 }

@@ -494,5 +494,47 @@
     ""
    ]
   ]
+ ],
+ "taken": [
+  [
+   "media/src/main/kotlin/studio/media/audio/TitleSound.kt",
+   "        if (!foreground || !voiceOn || released) return null\n        takeBack()\n",
+   "        if (!foreground || !voiceOn || released) return null\n"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/audio/TitleSound.kt",
+   "        if (!foreground || !voiceOn || released) return false\n        takeBack()\n",
+   "        if (!foreground || !voiceOn || released) return false\n"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/audio/TitleSound.kt",
+   ".transport != Transport.STOP || !requestFocus()) return",
+   ".transport != Transport.STOP) return"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/audio/TitleSound.kt",
+   "        policy.foreground(true)\n        applyPolicy()\n    }\n\n    /**",
+   "        applyPolicy()\n    }\n\n    /**"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/audio/TitleSound.kt",
+   "if (event == FocusChange.PERMANENT_LOSS) focusHeld = null",
+   ""
+  ],
+  [
+   "media/src/main/kotlin/studio/media/audio/TitleSound.kt",
+   "                applyPolicy(awaitingGain)\n",
+   "                applyPolicy(awaitingGain)\n                if (event == FocusChange.PERMANENT_LOSS) takeBack()\n"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/audio/GameFocus.kt",
+   "AudioManager.AUDIOFOCUS_LOSS -> FocusChange.PERMANENT_LOSS\n",
+   "AudioManager.AUDIOFOCUS_LOSS -> FocusChange.TRANSIENT_LOSS\n"
+  ],
+  [
+   "media/src/main/kotlin/studio/media/audio/GameFocus.kt",
+   "else -> FocusChange.TRANSIENT_LOSS",
+   "else -> FocusChange.PERMANENT_LOSS"
+  ]
  ]
 }

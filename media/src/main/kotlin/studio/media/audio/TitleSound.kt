@@ -1,8 +1,6 @@
 package studio.media.audio
 
 import android.content.Context
-import android.media.AudioAttributes
-import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.os.SystemClock
 import studio.platform.Settings
@@ -40,24 +38,15 @@ public class TitleSound(
     private var targetTension = SILENT
     private var rampUntil = Long.MIN_VALUE
     private val focus =
-        AudioFocusRequest
-            .Builder(AudioManager.AUDIOFOCUS_GAIN)
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build())
-            .setOnAudioFocusChangeListener { change ->
-                if (!released && foreground) {
-                    val event =
-                        when (change) {
-                            AudioManager.AUDIOFOCUS_GAIN -> FocusChange.GAIN
-                            AudioManager.AUDIOFOCUS_LOSS -> FocusChange.PERMANENT_LOSS
-                            else -> FocusChange.TRANSIENT_LOSS
-                        }
-                    if (event == FocusChange.PERMANENT_LOSS) focusHeld = null
-                    awaitingGain = event == FocusChange.TRANSIENT_LOSS
-                    policy.focus(event)
-                    applyPolicy(awaitingGain)
-                    if (event == FocusChange.GAIN) voice.regain()
-                }
-            }.build()
+        gameFocus { event ->
+            if (!released && foreground) {
+                if (event == FocusChange.PERMANENT_LOSS) focusHeld = null
+                awaitingGain = event == FocusChange.TRANSIENT_LOSS
+                policy.focus(event)
+                applyPolicy(awaitingGain)
+                if (event == FocusChange.GAIN) voice.regain()
+            }
+        }
 
     public fun preload(): Unit = cues.preload(sounds.cues)
 
@@ -92,9 +81,19 @@ public class TitleSound(
         applyPolicy()
     }
 
-    internal fun prepareVoice(owner: AudioSlot): Boolean =
+    internal fun prepareVoice(owner: AudioSlot): Boolean {
+        if (!foreground || !voiceOn || released) return false
+        takeBack()
         // An explicit selection cancels the interrupted note even while the mixer is paused.
-        foreground && voiceOn && !released && voice.prepare(owner) && mixer.prepareClip()
+        return voice.prepare(owner) && mixer.prepareClip()
+    }
+
+    /** Another app took the sound for good, such as music from the shade. Whoever presses Play here wants to hear this instead. */
+    private fun takeBack() {
+        if (policy.plan(Bus.AMBIENT).transport != Transport.STOP || !requestFocus()) return
+        policy.foreground(true)
+        applyPolicy()
+    }
 
     /**
      * The one speech slot for what is no voice note, such as a film. Taking it silences a note or an older lease. A note
@@ -110,6 +109,7 @@ public class TitleSound(
         call: Boolean = false,
     ): AutoCloseable? {
         if (!foreground || !voiceOn || released) return null
+        takeBack()
         if (!mixer.prepareClip()) return null.also { voice.cancel() }
         return voice.lease(silence, volume, alone, call) { speaking(false) }?.also { speaking(true) }
     }
