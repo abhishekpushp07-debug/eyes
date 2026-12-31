@@ -1,0 +1,1420 @@
+# base a3a9ff850 · P68.23, .22, .20, .19: the breaker's tests and tables, commit 32791ad9f and what lay beside it; what ran is said in resume/s13.md
+diff --git a/app/src/test/kotlin/studio/app/book3/DoorPhone.kt b/app/src/test/kotlin/studio/app/book3/DoorPhone.kt
+new file mode 100644
+index 000000000..f1e1efd60
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/DoorPhone.kt
+@@ -0,0 +1,128 @@
++package studio.app.book3
++
++import android.view.View
++import android.view.ViewGroup
++import androidx.compose.ui.node.RootForTest
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import androidx.core.view.children
++import kotlinx.coroutines.CoroutineDispatcher
++import studio.app.PlaybackTools
++import studio.app.ProofLinks
++import studio.engine.place.Places
++import studio.engine.query.submitAnswer
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.engine.vm.Input
++import studio.kernel.SeasonId
++import studio.kernel.TitleId
++import studio.script.model.ir.EpisodePack
++import studio.script.model.pack.PackExpectation
++import studio.script.model.pack.PackReader
++import studio.surfaces.search.SearchFeedback
++import studio.testkit.Fixtures
++import studio.testkit.VirtualDirector
++import studio.ui.phone.shell.MessageLinks
++import kotlin.coroutines.ContinuationInterceptor
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++internal const val A_MOMENT = 400L
++internal const val A_SECOND = 1_000L
++internal const val A_MINUTE = 60
++private const val FIRST = 1
++
++/** A story that plays by the clock of the test, without the screens around it. */
++internal typealias DoorTime = VirtualDirector<TitleSession, SessionState>
++
++internal fun DoorTime.touchTheSquare(): Unit = give(Places.Ask.TOUCH, "square")
++
++internal fun DoorTime.give(
++    ask: Places.Ask,
++    name: String,
++) {
++    val state = director.state.value
++    val question = assertNotNull(state.interaction)
++    val answer = assertNotNull(Places.answer(room(), ask, listOf(name)))
++    assertTrue(director.submitAnswer(state, Input.Submit(question.index, answer)) {})
++    advance(A_MOMENT)
++}
++
++internal fun DoorTime.room() = Places.held(director.state.value).single()
++
++internal fun DoorTime.asks() = Places.question(director.state.value, room()) != null
++
++internal fun DoorTime.untilItAsks() {
++    repeat(A_MINUTE) { if (!asks()) advance(A_SECOND) }
++    assertTrue(asks())
++}
++
++internal fun DoorTime.untilARoomIsHeld(rooms: Int = 1) {
++    repeat(A_MINUTE) {
++        val state = director.state.value
++        if (Places.held(state).size == rooms) return
++        state.director.notices
++            .firstOrNull()
++            ?.let { director.intent(Intent.Unlock(it)) }
++        advance(A_SECOND)
++    }
++    error("Nobody was given a room")
++}
++
++/** From the first message to the pin of the book, with the right answers. */
++internal fun DoorTime.untilBothRoomsAreHeld() {
++    untilARoomIsHeld()
++    untilItAsks()
++    touchTheSquare()
++    untilItAsks()
++    give(Places.Ask.STAND, "c")
++    untilARoomIsHeld(rooms = 2)
++}
++
++internal fun playing(
++    folder: String,
++    change: (EpisodePack) -> EpisodePack = { it },
++    play: (PlayingTitle, DoorTime) -> Unit,
++) {
++    val id = TitleId(folder)
++    val files = Fixtures.repoRoot().resolve("build/titles/$folder").toFile()
++    val title = assertNotNull(PackReader.readTitle(files.resolve("title.pack").readBytes(), id).getOrNull())
++    val expected = PackExpectation(id, SeasonId("s1"), FIRST, title.cast)
++    val pack =
++        assertNotNull(
++            PackReader.read(files.resolve("s1/e01.pack").readBytes(), expected).getOrNull(),
++        ).let(change)
++    VirtualDirector(
++        { scope, clock ->
++            val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
++            TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
++        },
++        { it.state },
++    ).use { time ->
++        val owner = time.director
++        val background = assertNotNull(time.scope.coroutineContext[ContinuationInterceptor])
++        val tools = PlaybackTools(MessageLinks(), background, SearchFeedback(owner))
++        play(PlayingTitle(title, pack, owner, tools, ProofLinks(owner, tools.links::openEvidence)), time)
++    }
++}
++
++internal fun View.words(): List<String> =
++    nodes().flatMap { node ->
++        node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
++            node.config
++                .getOrNull(SemanticsProperties.Text)
++                .orEmpty()
++                .map { it.text }
++    }
++
++/** Whatever is composed in this window, a dialog's own window too. */
++internal fun View.nodes(): List<SemanticsNode> =
++    when (this) {
++        is RootForTest -> semanticsOwner.rootSemanticsNode.whole()
++        is ViewGroup -> children.flatMap { it.nodes() }.toList()
++        else -> emptyList()
++    }
++
++private fun SemanticsNode.whole(): List<SemanticsNode> = listOf(this) + children.flatMap { it.whole() }
+diff --git a/app/src/test/kotlin/studio/app/book3/PlaceDoorTest.kt b/app/src/test/kotlin/studio/app/book3/PlaceDoorTest.kt
+index 36102a8c9..20a9d5ce4 100644
+--- a/app/src/test/kotlin/studio/app/book3/PlaceDoorTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/PlaceDoorTest.kt
+@@ -1,7 +1,6 @@
+ package studio.app.book3
+ 
+ import android.view.View
+-import android.view.ViewGroup
+ import androidx.activity.ComponentDialog
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.runtime.getValue
+@@ -9,44 +8,30 @@ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
+ import androidx.compose.runtime.saveable.SaveableStateRegistry
+ import androidx.compose.runtime.setValue
+-import androidx.compose.ui.node.RootForTest
+ import androidx.compose.ui.platform.ComposeView
+ import androidx.compose.ui.semantics.SemanticsActions
+-import androidx.compose.ui.semantics.SemanticsNode
+ import androidx.compose.ui.semantics.SemanticsProperties
+ import androidx.compose.ui.semantics.getOrNull
+-import androidx.core.view.children
+-import kotlinx.coroutines.CoroutineDispatcher
+ import org.junit.Test
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
+ import org.robolectric.shadows.ShadowDialog
+-import studio.app.PlaybackTools
+-import studio.app.ProofLinks
+ import studio.apps.chat.proof.LocalPinDoor
+ import studio.apps.evidence.detail.LocalPinPage
+ import studio.apps.evidence.picker.ProofPin
+ import studio.engine.place.Places
+-import studio.engine.query.submitAnswer
+ import studio.engine.session.Intent
+-import studio.engine.session.SessionState
+-import studio.engine.session.TitleSession
+ import studio.engine.session.ViewState
+-import studio.engine.vm.Input
+ import studio.kernel.PinId
+-import studio.kernel.SeasonId
+-import studio.kernel.TitleId
+-import studio.script.model.pack.PackExpectation
+-import studio.script.model.pack.PackReader
+-import studio.surfaces.search.SearchFeedback
+-import studio.testkit.Fixtures
+-import studio.testkit.VirtualDirector
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.InteractionDef
++import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Presentation
++import studio.script.model.ir.Resolution
+ import studio.ui.kit.StudioTheme
+ import studio.ui.phone.plugin.SurfaceRequest
+-import studio.ui.phone.shell.MessageLinks
+ import studio.ui.testkit.ViewFrames
+-import kotlin.coroutines.ContinuationInterceptor
+ import kotlin.test.assertContains
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
+@@ -63,8 +48,9 @@ internal class PlaceDoorTest {
+     /** The page of one pin as the evidence app leaves room for it, while the story plays. */
+     private fun pinPage(
+         pin: String,
+-        check: (ComposeView, VirtualDirector<TitleSession, SessionState>) -> Unit,
+-    ) = playing("p68") { at, time ->
++        change: (EpisodePack) -> EpisodePack = { it },
++        check: (ComposeView, DoorTime) -> Unit,
++    ) = playing("p68", change) { at, time ->
+         frames.mount { view ->
+             view.setContent { StudioTheme { P68Wiring.Around(at) { LocalPinPage.current(PinId(pin)) } } }
+             frames.advance(A_MOMENT)
+@@ -95,6 +81,17 @@ internal class PlaceDoorTest {
+             assertEquals(emptyList(), view.words())
+         }
+ 
++    @Test
++    fun ofTwoRoomsEachPinOpensItsOwn() {
++        for ((pin, name) in mapOf("P05" to "The store room", "P06" to "The cellar")) {
++            pinPage(pin, EpisodePack::withACellar) { view, time ->
++                time.untilBothRoomsAreHeld()
++                frames.advance(A_MOMENT)
++                assertEquals(listOf(name), view.words())
++            }
++        }
++    }
++
+     private var kept by mutableStateOf(SaveableStateRegistry(null) { true })
+ 
+     private var stands by mutableStateOf(true)
+@@ -117,8 +114,9 @@ internal class PlaceDoorTest {
+     /** The card of one pin as the chat draws it, and what it asks the phone to show. */
+     private fun pinCard(
+         pin: String,
+-        check: (ComposeView, VirtualDirector<TitleSession, SessionState>, List<SurfaceRequest>) -> Unit,
+-    ) = playing("p68") { at, time ->
++        change: (EpisodePack) -> EpisodePack = { it },
++        check: (ComposeView, DoorTime, List<SurfaceRequest>) -> Unit,
++    ) = playing("p68", change) { at, time ->
+         val shown = mutableListOf<SurfaceRequest>()
+         kept = SaveableStateRegistry(null) { true }
+         frames.mount { view ->
+@@ -159,8 +157,7 @@ internal class PlaceDoorTest {
+             frames.advance(A_MOMENT)
+             assertEquals(true, view.touch())
+             assertTrue(visiting())
+-            repeat(A_MINUTE) { if (!time.asks()) time.advance(A_SECOND) }
+-            assertTrue(time.asks())
++            time.untilItAsks()
+             assertFalse(visiting(), "the question brings the same room")
+             assertEquals(ONCE, shown.size)
+         }
+@@ -182,10 +179,11 @@ internal class PlaceDoorTest {
+             assertTrue(visiting())
+         }
+ 
++    /** The cellar, because no question ever comes that would close it as well. */
+     @Test
+     fun whenTheEpisodeBeginsAgainTheRoomClosesAndDoesNotOpenByItself() =
+-        pinCard("P05") { view, time, _ ->
+-            time.touchTheSquare()
++        pinCard("P06", EpisodePack::withACellar) { view, time, _ ->
++            time.untilBothRoomsAreHeld()
+             frames.advance(A_MOMENT)
+             view.touch()
+             assertTrue(visiting())
+@@ -194,10 +192,32 @@ internal class PlaceDoorTest {
+             time.advance(A_MOMENT)
+             assertEquals(emptyList(), Places.held(time.director.state.value))
+             assertFalse(visiting(), "nobody holds this room")
+-            time.untilARoomIsHeld()
++            time.untilBothRoomsAreHeld()
+             assertFalse(visiting())
+         }
+ 
++    /** The first question of the title, asked about a film. */
++    private fun aboutAFilm(pack: EpisodePack): EpisodePack {
++        val film = InteractionDef(Presentation.TOOL, "film", Resolution.RETRY, "When?", null, listOf(OptionDef("Then")))
++        return with(pack) {
++            val questions = listOf(film) + interactions.drop(ONCE)
++            EpisodePack(header, ops, questions, pages, pins, places, assets, direction, infoPages, tables)
++        }
++    }
++
++    @Test
++    fun whoIsAskedAboutSomethingElseStillComesIntoTheRoom() =
++        pinCard("P05", ::aboutAFilm) { view, time, shown ->
++            assertEquals(
++                "film",
++                time.director.state.value.interaction
++                    ?.tool,
++            )
++            assertEquals(true, view.touch())
++            assertTrue(visiting())
++            assertEquals(emptyList(), shown)
++        }
++
+     /** To a screen reader the real card is a stop of its own. Beside it the door would be a button without a name. */
+     @Test
+     fun theCardIsOneButtonThatSaysItsNameAndWhatATouchDoes() =
+@@ -215,19 +235,6 @@ internal class PlaceDoorTest {
+             assertNull(view.touch())
+         }
+ 
+-    private fun VirtualDirector<TitleSession, SessionState>.touchTheSquare() {
+-        val state = director.state.value
+-        val question = assertNotNull(state.interaction)
+-        val square = assertNotNull(Places.answer(room(), Places.Ask.TOUCH, listOf("square")))
+-        assertTrue(director.submitAnswer(state, Input.Submit(question.index, square)) {})
+-        advance(A_MOMENT)
+-    }
+-
+-    private fun VirtualDirector<TitleSession, SessionState>.room() = Places.held(director.state.value).single()
+-
+-    private fun VirtualDirector<TitleSession, SessionState>.asks() =
+-        Places.question(director.state.value, room()) != null
+-
+     @Test
+     fun onlyATitleWithARoomGetsTheTool() {
+         for ((title, tools) in mapOf("p68" to listOf("place"), "mini" to emptyList())) {
+@@ -235,65 +242,7 @@ internal class PlaceDoorTest {
+         }
+     }
+ 
+-    private fun VirtualDirector<TitleSession, SessionState>.untilARoomIsHeld() {
+-        repeat(A_MINUTE) {
+-            val state = director.state.value
+-            if (Places.held(state).isNotEmpty()) return
+-            state.director.notices
+-                .firstOrNull()
+-                ?.let { director.intent(Intent.Unlock(it)) }
+-            advance(A_SECOND)
+-        }
+-        error("Nobody was given a room")
+-    }
+-
+-    private fun playing(
+-        folder: String,
+-        play: (PlayingTitle, VirtualDirector<TitleSession, SessionState>) -> Unit,
+-    ) {
+-        val id = TitleId(folder)
+-        val files = Fixtures.repoRoot().resolve("build/titles/$folder").toFile()
+-        val title = assertNotNull(PackReader.readTitle(files.resolve("title.pack").readBytes(), id).getOrNull())
+-        val expected = PackExpectation(id, SeasonId("s1"), FIRST, title.cast)
+-        val pack = assertNotNull(PackReader.read(files.resolve("s1/e01.pack").readBytes(), expected).getOrNull())
+-        VirtualDirector(
+-            { scope, clock ->
+-                val dispatcher = scope.coroutineContext[ContinuationInterceptor] as CoroutineDispatcher
+-                TitleSession(scope, title, pack, clock, dispatcher = dispatcher)
+-            },
+-            { it.state },
+-        ).use { time ->
+-            val owner = time.director
+-            val background = assertNotNull(time.scope.coroutineContext[ContinuationInterceptor])
+-            val tools = PlaybackTools(MessageLinks(), background, SearchFeedback(owner))
+-            play(PlayingTitle(title, pack, owner, tools, ProofLinks(owner, tools.links::openEvidence)), time)
+-        }
+-    }
+-
+-    private fun View.words(): List<String> =
+-        nodes().flatMap { node ->
+-            node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
+-                node.config
+-                    .getOrNull(SemanticsProperties.Text)
+-                    .orEmpty()
+-                    .map { it.text }
+-        }
+-
+-    /** Whatever is composed in this window, a dialog's own window too. */
+-    private fun View.nodes(): List<SemanticsNode> =
+-        when (this) {
+-            is RootForTest -> semanticsOwner.rootSemanticsNode.whole()
+-            is ViewGroup -> children.flatMap { it.nodes() }.toList()
+-            else -> emptyList()
+-        }
+-
+-    private fun SemanticsNode.whole(): List<SemanticsNode> = listOf(this) + children.flatMap { it.whole() }
+-
+     private companion object {
+-        const val FIRST = 1
+         const val ONCE = 1
+-        const val A_MOMENT = 400L
+-        const val A_SECOND = 1_000L
+-        const val A_MINUTE = 60
+     }
+ }
+diff --git a/app/src/test/kotlin/studio/app/book3/PlaceFilesTest.kt b/app/src/test/kotlin/studio/app/book3/PlaceFilesTest.kt
+new file mode 100644
+index 000000000..b9ffb4db2
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/PlaceFilesTest.kt
+@@ -0,0 +1,73 @@
++package studio.app.book3
++
++import androidx.compose.runtime.CompositionLocalProvider
++import kotlinx.coroutines.Dispatchers
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.app.TestPacks
++import studio.apps.evidence.objectviewer.LocalObjectAllowance
++import studio.apps.evidence.objectviewer.LocalObjects3dEnabled
++import studio.kernel.TitleId
++import studio.script.model.pack.TitlePack
++import studio.script.model.story.placeEntries
++import studio.surfaces.place.PlaceMedia
++import studio.ui.kit.StudioTheme
++import studio.ui.kit.effects.DeviceTier
++import studio.ui.kit.effects.LocalDeviceTier
++import studio.ui.testkit.ViewFrames
++import kotlin.test.assertEquals
++
++/** Which phone draws the model of a room. Every other one turns the baked pictures, and nothing is said about it. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class PlaceFilesTest {
++    private val packs = TestPacks(listOf(TitleId("p68")))
++    private val frames = ViewFrames()
++
++    private fun PlayingTitle.drawsTheModel(
++        tier: DeviceTier = DeviceTier.HIGH,
++        wanted: Boolean = true,
++        allowed: Int = ALL,
++        given: TitlePack = title,
++    ): Boolean {
++        val place =
++            pack
++                .placeEntries()
++                .values
++                .single()
++                .place
++        val seen = mutableListOf<PlaceMedia>()
++        frames.mount { view ->
++            view.setContent {
++                CompositionLocalProvider(
++                    LocalDeviceTier provides tier,
++                    LocalObjects3dEnabled provides wanted,
++                    LocalObjectAllowance provides allowed,
++                ) { StudioTheme { seen += PlaceFiles(given, packs, Dispatchers.Unconfined).media(place) } }
++            }
++            frames.advance(A_MOMENT)
++        }
++        return seen.last().scene != null
++    }
++
++    @Test
++    fun aRoomIsAModelOnlyWhereThePhoneAndThePlayerAndTheTitleSayYes() =
++        playing("p68") { at, _ ->
++            val without = at.title.copy(assets = at.title.assets - "storeroom")
++            val seen =
++                mapOf(
++                    "a strong phone" to at.drawsTheModel(),
++                    "a weak phone" to at.drawsTheModel(tier = DeviceTier.LOW),
++                    "switched off in the settings" to at.drawsTheModel(wanted = false),
++                    "too warm" to at.drawsTheModel(allowed = 0),
++                    "a title without the model" to at.drawsTheModel(given = without),
++                )
++            assertEquals(mapOf("a strong phone" to true) + (seen.keys - "a strong phone").associateWith { false }, seen)
++        }
++
++    private companion object {
++        const val ALL = 100
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt b/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt
+index eead6af61..0f18aa590 100644
+--- a/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt
++++ b/app/src/test/kotlin/studio/app/book3/PlaceWalk.kt
+@@ -61,6 +61,9 @@ internal open class WalkApp : InterruptionApp() {
+     /** The files that this phone has lost. Only a file that is gone is refused on every way that leads to it. */
+     protected open fun lost(asset: String): Boolean = false
+ 
++    /** What else is done to the title before anybody opens it. */
++    protected open fun lay(home: File) = Unit
++
+     override val ports by lazy {
+         val home = File(filesDir, "titles/$TITLE")
+         Fixtures
+@@ -70,6 +73,7 @@ internal open class WalkApp : InterruptionApp() {
+             .copyRecursively(home, overwrite = true)
+         val pack = PackReader.readTitle(home.resolve("title.pack").readBytes(), TitleId(TITLE)).getOrNull()
+         for (file in checkNotNull(pack).assets.filterKeys(::lost).values) check(home.resolve("assets/$file").delete())
++        lay(home)
+         val turn = checkNotNull(tasks.dispatchers.default[ContinuationInterceptor]) as CoroutineDispatcher
+         val time =
+             object : WallClock {
+@@ -95,11 +99,15 @@ internal class BareApp : WalkApp() {
+ @Implements(FilamentScene3d::class)
+ internal class DrawnModel {
+     @Implementation
+-    fun openPlace(place: PlaceScene): PlaceViewer = scene.openPlace(place)
++    fun openPlace(place: PlaceScene): PlaceViewer = scene.openPlace(place).also { room = place }
+ 
+     companion object {
+         private val scene = FakeScene3d()
++        private var room: PlaceScene? = null
+         val model: FakePlace get() = checkNotNull(scene.lastPlace) { "No model was opened" }
++
++        /** The stand through whose eyes the model is seen now. */
++        fun stand(): String? = room?.stands?.find { it.eye == model.sight.value.eye }?.id
+     }
+ }
+ 
+@@ -116,7 +124,7 @@ internal enum class WalkTier(
+ /** The steps that every way through the episode is made of. */
+ internal class PlaceWalker(
+     val phone: SlicePlayer,
+-    private val tier: WalkTier,
++    val tier: WalkTier,
+ ) {
+     /** From the library to the first question. */
+     fun start() {
+@@ -206,7 +214,7 @@ internal fun SlicePlayer.photograph(): Bitmap {
+ internal fun SlicePlayer.reads(text: String): Boolean = nodes().any { node -> node.labels().any { text in it } }
+ 
+ /** Where the picture of the room lies. Nothing else on its page takes the whole width and is no button. */
+-private fun SlicePlayer.picture(): Rect =
++internal fun SlicePlayer.picture(): Rect =
+     nodes()
+         .filter { it.action() == null && it.labels().isNotEmpty() }
+         .map { it.boundsInRoot }
+@@ -241,7 +249,7 @@ internal enum class Spot(
+ }
+ 
+ /** A finger on the glass. */
+-private fun SlicePlayer.finger(at: Offset) {
++internal fun SlicePlayer.finger(at: Offset) {
+     val on: View = root
+     val start = SystemClock.uptimeMillis()
+     for (type in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
+diff --git a/app/src/test/kotlin/studio/app/book3/PlaceWalkTest.kt b/app/src/test/kotlin/studio/app/book3/PlaceWalkTest.kt
+index e9c838498..b4008aceb 100644
+--- a/app/src/test/kotlin/studio/app/book3/PlaceWalkTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/PlaceWalkTest.kt
+@@ -54,6 +54,8 @@ internal class PlaceWalkTest {
+             .single()
+             .place
+ 
++    private val glass by lazy { WalkGlass(folder, title, place) }
++
+     @Test
+     fun inTheModel() = walk(WalkTier.FULL)
+ 
+@@ -71,7 +73,7 @@ internal class PlaceWalkTest {
+     private fun walk(tier: WalkTier) =
+         SlicePlayer(frames).use { phone ->
+             val stations = mutableListOf<Bitmap>()
+-            PlaceWalk(PlaceWalker(phone, tier)) { stations += it.withLines(place, tier) }.run()
++            PlaceWalk(PlaceWalker(phone, tier), glass) { stations += it.withLines(place, tier) }.run()
+             assertEquals(alone(), assertNotNull(phone.session.debugHash()), "another world in $tier")
+             rows[tier] = stations
+             if (rows.keys.containsAll(WalkTier.entries)) walkSheet(rows)
+@@ -103,6 +105,7 @@ internal class PlaceWalkTest {
+ /** The way through all of it. [station] gets a picture wherever a player stops and looks. */
+ private class PlaceWalk(
+     private val walker: PlaceWalker,
++    private val glass: WalkGlass,
+     private val station: (Bitmap) -> Unit,
+ ) {
+     private val phone get() = walker.phone
+@@ -130,6 +133,16 @@ private class PlaceWalk(
+ 
+     private fun look() = station(phone.photograph())
+ 
++    private fun look(stand: String) {
++        sees(stand)
++        look()
++    }
++
++    private fun sees(stand: String) {
++        val expected = if (walker.tier == WalkTier.DRAWING) "${walker.tier}" else "$stand ${walker.tier}"
++        assertEquals(expected, glass.sees(phone.photograph(), phone.picture()))
++    }
++
+     private fun whereItStood() {
+         walker.enter()
+         walker.go("A")
+@@ -138,7 +151,7 @@ private class PlaceWalk(
+         walker.finger(Spot.SQUARE)
+         assertTrue(phone.reads("Clean square in the dust"))
+         assertFalse(phone.reads("Nothing"), "the word lies on what he found")
+-        look()
++        look("a")
+         walker.confirm()
+     }
+ 
+@@ -147,7 +160,7 @@ private class PlaceWalk(
+         assertTrue(phone.reads("Choose where to stand"))
+         walker.go("C")
+         assertTrue(phone.reads("C, under the window"))
+-        look()
++        look("c")
+         walker.confirm()
+     }
+ 
+@@ -158,7 +171,7 @@ private class PlaceWalk(
+         walker.finger(Spot.CRATE_B)
+         assertTrue(phone.reads(CRATE))
+         phone.tap("shelf", "Keep")
+-        look()
++        look("b")
+         walker.confirm()
+     }
+ 
+@@ -172,6 +185,7 @@ private class PlaceWalk(
+         look()
+         walker.enter(ROOM)
+         assertTrue(phone.reads("Back") && !phone.reads(PlaceWalker.CONFIRM))
++        sees("b")
+         phone.tap("way back", "Back")
+         walker.rest()
+         assertTrue(phone.reads("The whole room as a scan"))
+@@ -184,7 +198,7 @@ private class PlaceWalk(
+         walker.finger(Spot.HATCH_C)
+         walker.finger(Spot.HATCH_B)
+         assertTrue(phone.reads("70 cm"))
+-        look()
++        look("d")
+         walker.confirm()
+     }
+ 
+diff --git a/app/src/test/kotlin/studio/app/book3/TwoRooms.kt b/app/src/test/kotlin/studio/app/book3/TwoRooms.kt
+new file mode 100644
+index 000000000..51635286d
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/TwoRooms.kt
+@@ -0,0 +1,77 @@
++package studio.app.book3
++
++import kotlinx.serialization.json.Json
++import kotlinx.serialization.json.JsonArray
++import kotlinx.serialization.json.JsonObject
++import kotlinx.serialization.json.JsonPrimitive
++import kotlinx.serialization.json.jsonArray
++import kotlinx.serialization.json.jsonObject
++import org.robolectric.RuntimeEnvironment
++import studio.kernel.AssetId
++import studio.kernel.Hash
++import studio.kernel.PinId
++import studio.script.model.CanonicalJson
++import studio.script.model.ir.EpisodePack
++import studio.script.model.ir.PinDef
++import studio.script.model.pack.PackCodec
++import studio.script.model.scene.PlaceRef
++import studio.script.model.scene.RoomThings
++import studio.script.model.story.PlaceEntry
++import studio.script.model.story.PlaceTable
++import studio.script.model.story.placeEntries
++import java.io.File
++
++private const val EPISODE = "s1/e01.pack"
++
++/**
++ * The evening of phase 68 with a cellar behind the pin of the book. It is as large as the store room and looks like it;
++ * only its name and the names of its things say where he is, as with two rooms of one house.
++ */
++internal class TwoRoomsApp : WalkApp() {
++    override fun lay(home: File) = home.rewrite { it.withACellar() }
++
++    companion object {
++        const val CELLAR = "The cellar"
++
++        /** What is called at the door in each room. */
++        const val COAL = "by the coal"
++        const val DOOR = "by the door"
++
++        /** The next version of the title. It has one more pin, so a saved evening cannot go on in it. */
++        fun update() =
++            File(RuntimeEnvironment.getApplication().filesDir, "titles/p68").rewrite {
++                it.run {
++                    val more = pins + PinDef(PinId("P09"), "A key", "Nobody has it yet.")
++                    EpisodePack(header, ops, interactions, pages, more, places, assets, direction, infoPages, tables)
++                }
++            }
++    }
++}
++
++internal fun EpisodePack.withACellar(): EpisodePack {
++    val room = placeEntries().values.single()
++    val cellar =
++        with(room.place) {
++            val spots = things.spots.map { it.copy(label = it.label.replace(TwoRoomsApp.DOOR, TwoRoomsApp.COAL)) }
++            PlaceRef(AssetId("cellar"), TwoRoomsApp.CELLAR, floors, stands, RoomThings(spots, things.tape))
++        }
++    val table = PlaceTable(listOf(room, PlaceEntry(PinId("P06"), cellar)))
++    return withTables(tables, mapOf(PlaceTable.TABLE.run { name to encode(table) }))
++}
++
++/** Changes the episode of an installed title, and its row in the index, without which no phone would read it. */
++private fun File.rewrite(change: (EpisodePack) -> EpisodePack) {
++    val file = resolve(EPISODE)
++    val pack = checkNotNull(PackCodec.V1.decode(file.readBytes()).getOrNull())
++    val bytes = PackCodec.V1.encode(change(pack).withHashes())
++    file.writeBytes(bytes)
++    val list = resolve("index.json")
++    val index = Json.parseToJsonElement(list.readText()).jsonObject
++    val rows =
++        index.getValue("files").jsonArray.map { row ->
++            val own = JsonPrimitive(EPISODE) == row.jsonObject["path"]
++            val now = mapOf("sha256" to JsonPrimitive(Hash.sha256(bytes).hex), "size" to JsonPrimitive(bytes.size))
++            if (own) JsonObject(row.jsonObject + now) else row
++        }
++    list.writeBytes(CanonicalJson.encode(JsonObject.serializer(), JsonObject(index + ("files" to JsonArray(rows)))))
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/TwoRoomsTest.kt b/app/src/test/kotlin/studio/app/book3/TwoRoomsTest.kt
+new file mode 100644
+index 000000000..a5b2e6382
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/TwoRoomsTest.kt
+@@ -0,0 +1,264 @@
++package studio.app.book3
++
++import androidx.compose.ui.semantics.SemanticsNode
++import androidx.compose.ui.semantics.SemanticsProperties
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import org.robolectric.shadows.ShadowDialog
++import studio.app.ActivityFrames
++import studio.app.Disturbance
++import studio.app.RootState
++import studio.app.SlicePlayer
++import studio.app.action
++import studio.app.disturb
++import studio.app.labels
++import studio.app.scroll
++import studio.engine.place.Places
++import studio.engine.place.Places.Ask
++import studio.engine.query.submitAnswer
++import studio.engine.vm.Input
++import studio.kernel.TitleId
++import studio.ui.testkit.audit.readAloud
++import kotlin.test.assertContains
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertNull
++import kotlin.test.assertTrue
++
++/**
++ * Two rooms in one evening, in the real app on a small phone. Whoever touches the card of a room in the chat stands in
++ * that room, wherever he has been in between, and no room opens that he did not touch.
++ */
++@RunWith(RobolectricTestRunner::class)
++@Config(
++    sdk = [Config.NEWEST_SDK],
++    application = TwoRoomsApp::class,
++    shadows = [DrawnModel::class],
++    qualifiers = "w360dp-h568dp-mdpi",
++)
++internal class TwoRoomsTest {
++    @get:Rule
++    val frames = ActivityFrames()
++
++    /** He holds both rooms, and is asked for a length in the store room. */
++    private fun evening(play: SlicePlayer.() -> Unit) =
++        SlicePlayer(frames).use { phone ->
++            PlaceWalker(phone, WalkTier.ROUND).start()
++            phone.toTheLength()
++            phone.play()
++        }
++
++    private fun SlicePlayer.toTheLength() {
++        give(Ask.TOUCH, "square")
++        give(Ask.STAND, "c")
++        reachDecision()
++        settle(PAGE)
++        assertEquals(listOf("storeroom", "cellar"), Places.held(state).map { it.id.value })
++    }
++
++    private fun SlicePlayer.give(
++        ask: Ask,
++        name: String,
++    ) {
++        reachDecision()
++        val now = state
++        val answer = assertNotNull(Places.answer(Places.held(now).first(), ask, listOf(name)))
++        val given = Input.Submit(assertNotNull(now.interaction).index, answer)
++        assertTrue(session.submitAnswer(now, given) {})
++        settle(PAGE)
++    }
++
++    /** The card of a pin in the chat, wherever it has scrolled to, and a finger on it. */
++    private fun SlicePlayer.touchCard(name: String) {
++        layTheQuestionAside()
++        repeat(LOOKS) {
++            val card = nodes().firstOrNull { name in it.labels() && it.action() != null && it.isWhole() }
++            if (card != null) {
++                finger(card.boundsInRoot.center)
++                settle(PAGE)
++                return
++            }
++            scroll(-UP)
++        }
++        error("No card of $name: ${nodes().flatMap { it.labels() }}")
++    }
++
++    /** A new question rises over the chat, and Back leaves it to its line at the top. */
++    private fun SlicePlayer.layTheQuestionAside() {
++        settle(PAGE)
++        if (!reads(PINS)) back()
++        assertTrue(reads(PINS), "the chat is free")
++    }
++
++    private fun SemanticsNode.isWhole() = boundsInRoot.height >= size.height && size.height > 0
++
++    /** Where he stands, as the stand at the door is called there. Nothing in the chat. */
++    private fun SlicePlayer.where(): String? {
++        val rooms = listOf(TwoRoomsApp.COAL to TwoRoomsApp.CELLAR, TwoRoomsApp.DOOR to STORE)
++        val here = rooms.filter { (stand, _) -> reads(stand) }.map { it.second }
++        assertTrue(here.size <= 1, "two rooms at once: $here")
++        return here.singleOrNull()
++    }
++
++    private fun SlicePlayer.isVisiting(): Boolean = ShadowDialog.getLatestDialog()?.isShowing == true
++
++    private fun SlicePlayer.isAsked(): Boolean = reads(PlaceWalker.CONFIRM)
++
++    private fun SlicePlayer.out() {
++        tap("out", "Back")
++        settle(PAGE)
++        assertNull(where(), "Back leads out of the room")
++    }
++
++    private val roads: Map<String, SlicePlayer.() -> Unit> =
++        mapOf(
++            "at once" to {},
++            "after the settings" to {
++                host.openPlayerSettings()
++                settle(PAGE)
++                host.settingsVisible.value = false
++                settle(PAGE)
++            },
++            "after the library" to {
++                leave()
++                host.open(PLACES)
++                advanceUntil("the title again") { host.state.value is RootState.InTitle && host.title.value != null }
++                reachDecision()
++                settle(PAGE)
++            },
++            "after a turn" to { disturb(Disturbance.ROTATE) {} },
++            "after an hour" to { disturb(Disturbance.BACKGROUND_HOUR) {} },
++            "after the app was killed" to { disturb(Disturbance.RECREATE) {} },
++        )
++
++    /** The question is about the store room. Its card leads to it, and the other card still leads into the cellar. */
++    @Test
++    fun whereverHeWasEachCardLeadsIntoItsOwnRoom() =
++        evening {
++            for ((road, go) in roads) {
++                go(this)
++                touchCard(BOOK)
++                assertEquals(TwoRoomsApp.CELLAR, where(), road)
++                assertTrue(isVisiting() && !isAsked(), "nobody asks in the cellar, $road")
++                assertTrue(reads(TwoRoomsApp.CELLAR), "its name stands over it, $road")
++                out()
++                touchCard(STORE)
++                assertEquals(STORE, where(), road)
++                assertTrue(isAsked(), "only on the page of the question his hand counts, $road")
++                out()
++            }
++        }
++
++    /** The app is ended while he looks around in the room that nobody asks about. */
++    @Test
++    fun theRoomHeStandsInIsStillThatRoomInTheNextProcess() =
++        evening {
++            touchCard(BOOK)
++            for (road in listOf(Disturbance.RECREATE, Disturbance.ROTATE, Disturbance.BACKGROUND_HOUR)) {
++                disturb(road) { assertEquals(TwoRoomsApp.CELLAR, where(), "$road") }
++            }
++            out()
++            disturb(Disturbance.RECREATE) { assertNull(where(), "he has left it") }
++        }
++
++    /** The two rooms look alike. Where he stood in one of them says nothing about the other. */
++    @Test
++    fun heStandsInEachRoomWhereHeStoodInIt() =
++        evening {
++            touchCard(STORE)
++            stand("B")
++            out()
++            touchCard(BOOK)
++            assertEquals("A, ${TwoRoomsApp.COAL}", standing())
++            stand("C")
++            out()
++            touchCard(STORE)
++            assertEquals("B, in the corner", standing())
++        }
++
++    private fun SlicePlayer.stand(letter: String) {
++        tap("stand", letter)
++        settle(PAGE)
++    }
++
++    private fun SlicePlayer.standing(): String? =
++        nodes()
++            .filter { it.config.getOrNull(SemanticsProperties.Selected) == true }
++            .flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
++            .singleOrNull { ", " in it }
++
++    /** He laid the phone away in the cellar, and overnight there was an update that saved evenings cannot go on in. */
++    @Test
++    fun afterAnUpdateNoRoomOpensByItself() =
++        evening {
++            touchCard(BOOK)
++            assertEquals(TwoRoomsApp.CELLAR, where())
++            TwoRoomsApp.update()
++            disturb(Disturbance.RECREATE) {
++                assertEquals(emptyList(), Places.held(state), "the evening begins again")
++                assertNull(where(), "nobody holds this room")
++            }
++            toTheLength()
++            assertNull(where(), "the pin has come, and the room with it")
++            touchCard(BOOK)
++            assertEquals(TwoRoomsApp.CELLAR, where())
++        }
++
++    /** The page of a pin in the evidence has a door too. */
++    @Test
++    fun thePageOfEachPinLeadsIntoItsOwnRoom() =
++        evening {
++            for ((card, room) in mapOf(STORE to STORE, BOOK to TwoRoomsApp.CELLAR)) {
++                layTheQuestionAside()
++                tap("pins", PINS)
++                settle(PAGE)
++                tap("card", card)
++                settle(PAGE)
++                assertTrue(reads("Open"))
++                tap("door", room)
++                settle(PAGE)
++                assertEquals(room, where())
++                assertTrue(isVisiting() && !isAsked() && reads(room), "its name stands over it")
++                disturb(Disturbance.ROTATE) { assertEquals(room, where(), "he only turned the phone") }
++                out()
++                repeat(PAGES) { back() }
++            }
++        }
++
++    @Test
++    fun withTheLargestLettersAndAReaderEachCardSaysItsNameAndOpens() {
++        val before = RuntimeEnvironment.getFontScale()
++        try {
++            RuntimeEnvironment.setFontScale(LARGEST)
++            evening {
++                touchCard(BOOK)
++                assertEquals(TwoRoomsApp.CELLAR, where())
++                assertContains(root.readAloud(), TwoRoomsApp.CELLAR)
++                out()
++                assertContains(root.readAloud(), BOOK)
++                touchCard(STORE)
++                assertEquals(STORE, where())
++                out()
++            }
++        } finally {
++            RuntimeEnvironment.setFontScale(before)
++        }
++    }
++
++    private companion object {
++        val PLACES = TitleId("p68")
++        const val STORE = "The store room"
++        const val BOOK = "The book"
++        const val PINS = "Evidence items: 2"
++        const val PAGE = 40
++        const val PAGES = 2
++        const val LOOKS = 12
++        const val UP = 160f
++        const val LARGEST = 2f
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/WalkGlass.kt b/app/src/test/kotlin/studio/app/book3/WalkGlass.kt
+new file mode 100644
+index 000000000..3561af7e0
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/WalkGlass.kt
+@@ -0,0 +1,74 @@
++package studio.app.book3
++
++import android.graphics.Bitmap
++import android.graphics.BitmapFactory
++import androidx.compose.ui.geometry.Rect
++import studio.render.scene3d.api.PLACE_BACKDROP
++import studio.script.model.pack.TitlePack
++import studio.script.model.scene.PlaceRef
++import java.io.File
++import kotlin.math.abs
++
++private const val STILL_SHAPE = 0.75f
++private const val HALF = 0.5f
++private const val INSIDE = 1
++private const val TILES = 12
++private const val CHANNELS = 3
++private const val BYTE = 8
++private const val WHITE = 0xFF
++
++/** So many of 255 steps a tile may be off, for the marks that lie on a picture. Another stand is off by twenty and more. */
++private const val ALIKE = 10
++
++/**
++ * What stands in the picture of the room, read off the glass, as "b STILL". The answers cannot tell: they are right
++ * over a wrong picture as well.
++ */
++internal class WalkGlass(
++    folder: File,
++    title: TitlePack,
++    place: PlaceRef,
++) {
++    private val stills =
++        place.stands.associate { stand ->
++            val file = title.assets.getValue(checkNotNull(stand.pictures).still.asset.value)
++            stand.id to BitmapFactory.decodeFile("$folder/assets/$file").tiles()
++        }
++
++    fun sees(
++        glass: Bitmap,
++        room: Rect,
++    ): String {
++        val left = room.left.toInt() + INSIDE
++        val rim = (room.top.toInt() + INSIDE until room.bottom.toInt() - INSIDE).map { glass.getPixel(left, it) }
++        if (rim.first() == PLACE_BACKDROP) return "${DrawnModel.stand()} ${WalkTier.FULL}"
++        val seen = glass.middle(room).tiles()
++        val (stand, away) = stills.mapValues { (_, still) -> still.awayFrom(seen) }.minBy { it.value }
++        // Beside a still there is one colour, a round goes on.
++        val tier = if (rim.distinct().size == INSIDE) WalkTier.STILL else WalkTier.ROUND
++        return if (away > ALIKE) "${WalkTier.DRAWING}" else "$stand $tier"
++    }
++
++    /** Every tier shows the whole still in the middle. */
++    private fun Bitmap.middle(room: Rect): Bitmap {
++        val width = minOf(room.width, room.height * STILL_SHAPE)
++        val height = width / STILL_SHAPE
++        val corner = room.center.let { (it.x - width * HALF).toInt() to (it.y - height * HALF).toInt() }
++        return Bitmap.createBitmap(this, corner.first, corner.second, width.toInt(), height.toInt())
++    }
++
++    private fun List<Double>.awayFrom(other: List<Double>): Double = zip(other) { a, b -> abs(a - b) }.average()
++
++    /** The mean colour of twelve by twelve tiles. */
++    private fun Bitmap.tiles(): List<Double> {
++        val pixels = IntArray(width * height).also { getPixels(it, 0, width, 0, 0, width, height) }
++        val sums = List(CHANNELS) { DoubleArray(TILES * TILES) }
++        val counts = IntArray(TILES * TILES)
++        for (at in pixels.indices) {
++            val tile = at / width * TILES / height * TILES + at % width * TILES / width
++            counts[tile]++
++            sums.forEachIndexed { channel, sum -> sum[tile] += (pixels[at] shr channel * BYTE and WHITE).toDouble() }
++        }
++        return sums.flatMap { sum -> sum.mapIndexed { tile, all -> all / counts[tile] } }
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/book3/ZDoorLookTest.kt b/app/src/test/kotlin/studio/app/book3/ZDoorLookTest.kt
+new file mode 100644
+index 000000000..f5a35f32d
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/book3/ZDoorLookTest.kt
+@@ -0,0 +1,88 @@
++package studio.app.book3
++
++import android.graphics.Bitmap
++import org.junit.Rule
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import studio.app.ActivityFrames
++import studio.app.SlicePlayer
++import studio.app.action
++import studio.app.labels
++import studio.app.scroll
++import studio.engine.place.Places
++import studio.engine.place.Places.Ask
++import studio.engine.query.submitAnswer
++import studio.engine.vm.Input
++import studio.ui.testkit.audit.readAloud
++import java.io.File
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], application = TwoRoomsApp::class, shadows = [DrawnModel::class], qualifiers = "w360dp-h568dp-mdpi")
++internal class ZDoorLookTest {
++    @get:Rule
++    val frames = ActivityFrames()
++
++    private fun SlicePlayer.save(name: String) {
++        File("/tmp/claude-0/s/678034537761/scratchpad/a/look/png/door-$name.png").outputStream().use {
++            check(photograph().compress(Bitmap.CompressFormat.PNG, 100, it))
++        }
++        println("SAID $name\n" + root.readAloud().joinToString("\n"))
++    }
++
++    private fun SlicePlayer.give(
++        ask: Ask,
++        name: String,
++    ) {
++        reachDecision()
++        val now = state
++        val answer = assertNotNull(Places.answer(Places.held(now).first(), ask, listOf(name)))
++        assertTrue(session.submitAnswer(now, Input.Submit(assertNotNull(now.interaction).index, answer)) {})
++        settle(40)
++    }
++
++    private fun SlicePlayer.card(name: String) {
++        repeat(20) {
++            val card = nodes().firstOrNull { name in it.labels() && it.action() != null && it.boundsInRoot.height >= it.size.height }
++            if (card != null) {
++                save("chat-${name.takeLast(5).trim()}")
++                println("FINGER $name ${card.boundsInRoot}")
++                finger(card.boundsInRoot.center)
++                settle(40)
++                return
++            }
++            scroll(-160f)
++        }
++        error("no $name")
++    }
++
++    @Test
++    fun look() {
++        RuntimeEnvironment.setFontScale(2f)
++        try {
++            SlicePlayer(frames).use { phone ->
++                PlaceWalker(phone, WalkTier.ROUND).start()
++                phone.give(Ask.TOUCH, "square")
++                phone.give(Ask.STAND, "c")
++                phone.reachDecision()
++                phone.settle(40)
++                phone.save("asked")
++                if (!phone.reads("Evidence items: 2")) phone.back()
++                phone.settle(40)
++                phone.save("aside")
++                phone.card("The book")
++                phone.save("cellar")
++                phone.tap("out", "Back")
++                phone.settle(40)
++                phone.card("The store room")
++                phone.save("storeroom")
++            }
++        } finally {
++            RuntimeEnvironment.setFontScale(1f)
++        }
++    }
++}
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/RoundFrameTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/RoundFrameTest.kt
+index 63e8fab95..ad72e67b1 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/place/RoundFrameTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/RoundFrameTest.kt
+@@ -3,8 +3,9 @@ package studio.surfaces.place
+ import android.graphics.Bitmap
+ import android.graphics.Canvas
+ import android.graphics.Color
++import android.os.SystemClock
++import android.view.MotionEvent
+ import android.view.View.MeasureSpec
+-import androidx.activity.ComponentActivity
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.ui.Modifier
+@@ -13,15 +14,14 @@ import androidx.compose.ui.graphics.asImageBitmap
+ import androidx.compose.ui.platform.ComposeView
+ import org.junit.Test
+ import org.junit.runner.RunWith
+-import org.robolectric.Robolectric
+ import org.robolectric.RobolectricTestRunner
+-import org.robolectric.Shadows.shadowOf
+ import studio.render.scene3d.api.PlaceLook
+ import studio.render.scene3d.api.PlaceSight
+ import studio.render.scene3d.api.PlaceView
+ import studio.render.scene3d.camera.PlacePictures
+ import studio.surfaces.StoreRoomPlace
+ import studio.ui.kit.StudioTheme
++import studio.ui.testkit.ViewFrames
+ import studio.ui.testkit.hardwareFrame
+ import kotlin.test.assertEquals
+ import kotlin.test.assertNotEquals
+@@ -30,6 +30,10 @@ import kotlin.test.assertNotEquals
+ @RunWith(RobolectricTestRunner::class)
+ internal class RoundFrameTest {
+     private val drawn = mutableListOf<PlaceSight>()
++    private val touched = mutableListOf<List<String>>()
++
++    /** A touch waits for a second one. In a window of its own it would wait by the clock of the wall. */
++    private val time = ViewFrames()
+ 
+     private fun open(
+         id: String,
+@@ -47,17 +51,16 @@ internal class RoundFrameTest {
+         val image = strip ?: StoreRoomPlace.image(picture.asset.value)
+         val math = RoundMath(StoreRoomPlace.scene.stands.first { it.id == id }, image.width, image.height)
+         val pictures = PlacePictures(StoreRoomPlace.scene, turns).apply { go(PlaceView.Inside(id)) }
+-        Robolectric.buildActivity(ComponentActivity::class.java).setup().use { controller ->
+-            val view = ComposeView(controller.get()).also(controller.get()::setContentView)
++        time.mount { view ->
+             val shot = StandShot(picture, image, math.takeIf { turns })
+             view.setContent {
+                 StudioTheme(dark = true) {
+                     Box(Modifier.hardwareFrame()) {
+-                        RoundView(shot, pictures, {}, Modifier.fillMaxSize()) { drawn += it }
++                        RoundView(shot, pictures, { touched += it }, Modifier.fillMaxSize()) { drawn += it }
+                     }
+                 }
+             }
+-            shadowOf(controller.get().mainLooper).idle()
++            time.advance(A_MOMENT)
+             view.play(pictures)
+         }
+     }
+@@ -117,7 +120,27 @@ internal class RoundFrameTest {
+         }
+     }
+ 
++    /** A region shrinks with its picture, a finger does not. */
++    @Test
++    fun onASmallPictureACrossIsStillAsLargeAsAFinger() {
++        open("b", turns = false) { pictures ->
++            frame(150, 200)
++            val cross = StoreRoomPlace.scene.holds.first { it.id == "crate-a" }
++            val at = checkNotNull(pictures.sight.value.project(cross.at))
++            for (aside in listOf(18f, 40f)) {
++                val start = SystemClock.uptimeMillis()
++                for (deed in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
++                    val (x, y) = at.x.toFloat() * 150 - aside to at.y.toFloat() * 200
++                    dispatchTouchEvent(MotionEvent.obtain(start, start + deed, deed, x, y, START))
++                }
++                time.advance(A_MOMENT)
++            }
++        }
++        assertEquals(listOf(true, false), touched.map { "crate-a" in it })
++    }
++
+     private companion object {
+         const val START = 0
++        const val A_MOMENT = 400L
+     }
+ }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/ZLookTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/ZLookTest.kt
+new file mode 100644
+index 000000000..701520bd4
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/ZLookTest.kt
+@@ -0,0 +1,77 @@
++package studio.surfaces.place
++
++import android.graphics.Bitmap
++import android.view.accessibility.AccessibilityManager
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.layout.wrapContentSize
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.unit.dp
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.annotation.Config
++import studio.engine.place.Places.Ask
++import studio.surfaces.StoreRoomPlace
++import studio.surfaces.spokenScreen
++import studio.ui.kit.StudioTheme
++import java.io.File
++
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class ZLookTest {
++    private val place = StoreRoomPlace.named
++
++    private fun look(
++        name: String,
++        ask: Ask,
++        touched: List<String>,
++        listed: Boolean,
++        rounds: Boolean = true,
++        dark: Boolean = false,
++        plan: Boolean = false,
++    ) {
++        val manager = RuntimeEnvironment.getApplication().getSystemService(AccessibilityManager::class.java)
++        shadowOf(manager).setTouchExplorationEnabled(listed)
++        RuntimeEnvironment.setFontScale(2f)
++        try {
++            val open = OpenPlace(place, ask, PlaceSession(place).open(PlaceMeans(model = false, rounds = rounds)))
++            touched.forEach { open.touch(listOf(it)) }
++            spokenScreen({
++                Box(Modifier.wrapContentSize(Alignment.TopStart).size(360.dp, 568.dp)) {
++                    InWords {
++                        StudioTheme(dark = dark, reduceMotion = true) {
++                            PlaceSheet(open, PlaceMedia(null) { StoreRoomPlace.image(it.value) }, PlaceDeeds({ null }, "Where did the crate stand before?", onBack = {}) {})
++                        }
++                    }
++                }
++            }) {
++                advance(800)
++                if (plan) pick("Plan")
++                advance(800)
++                val seen = drawn()
++                File("/tmp/claude-0/s/678034537761/scratchpad/a/look/png/$name.png").outputStream().use {
++                    check(Bitmap.createBitmap(seen, 0, 0, 360, 568).compress(Bitmap.CompressFormat.PNG, 100, it))
++                }
++                println("SAID $name\n" + readAloud().joinToString("\n"))
++            }
++        } finally {
++            RuntimeEnvironment.setFontScale(1f)
++        }
++    }
++
++    @Test
++    fun all() {
++        look("round-light", Ask.TOUCH, listOf("a", "crate"), listed = false)
++        look("round-dark", Ask.TOUCH, listOf("a", "crate"), listed = false, dark = true)
++        look("still-tape", Ask.TAPE, listOf("b", "crate-a", "crate-b"), listed = false, rounds = false)
++        look("list-light", Ask.TOUCH, listOf("c", "crate"), listed = true)
++        look("list-dark", Ask.TOUCH, listOf("c", "crate"), listed = true, dark = true)
++        look("list-tape", Ask.TAPE, listOf("d", "hatch-b", "hatch-c"), listed = true)
++        look("plan-light", Ask.TOUCH, listOf("b", "crate"), listed = false, plan = true)
++        look("plan-dark", Ask.TOUCH, listOf("b", "crate"), listed = false, plan = true, dark = true)
++    }
++}
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/PlanLinesTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/PlanLinesTest.kt
+index 38f41bf47..8c477355a 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/PlanLinesTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/PlanLinesTest.kt
+@@ -5,6 +5,8 @@ import androidx.compose.ui.geometry.Rect
+ import androidx.compose.ui.geometry.Size
+ import androidx.compose.ui.graphics.Canvas
+ import androidx.compose.ui.graphics.ImageBitmap
++import androidx.compose.ui.graphics.Paint
++import androidx.compose.ui.graphics.PaintingStyle
+ import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+ import androidx.compose.ui.graphics.toPixelMap
+ import androidx.compose.ui.text.TextMeasurer
+@@ -70,6 +72,29 @@ internal class PlanLinesTest {
+         assertEquals(Rect.Zero, fine(OpeningKind.GAP))
+     }
+ 
++    /** A tool may write the openings of a wall in any order. */
++    @Test
++    fun aWallIsOpenAtEachOfItsOpenings() {
++        val openings =
++            listOf(300 to 80, 100 to 50).map { (start, width) ->
++                PlanOpening("$start", OpeningKind.GAP, "Gap", start, width)
++            }
++        val wall = PlanWall("wall", PlanPoint(0, 200), PlanPoint(400, 200), openings)
++        val picture = ImageBitmap(600, 455)
++        val pen =
++            Paint().apply {
++                style = PaintingStyle.Stroke
++                strokeWidth = 4f
++            }
++        Canvas(picture).drawPath(paths(walls = listOf(wall)).walls, pen)
++        val seen = picture.toPixelMap()
++        val solid =
++            listOf(50, 125, 200, 340, 390).filter { along ->
++                layout.toPicture(PlanPoint(along, 200)).let { seen[it.x.toInt(), it.y.toInt()] }.alpha > 0.5f
++            }
++        assertEquals(listOf(50, 200, 390), solid)
++    }
++
+     @Test
+     fun aCameraSeesToWhereItLooksAndNotThroughAWall() {
+         fun sees(
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/PlanTouchTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/PlanTouchTest.kt
+new file mode 100644
+index 000000000..e7946ad2d
+--- /dev/null
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/PlanTouchTest.kt
+@@ -0,0 +1,50 @@
++package studio.ui.phone
++
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.semantics.CustomAccessibilityAction
++import androidx.compose.ui.semantics.SemanticsActions
++import androidx.compose.ui.semantics.getOrNull
++import org.junit.Assert.assertEquals
++import org.junit.Assert.assertTrue
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.ui.kit.StudioTheme
++import studio.ui.phone.plan.PlanDrawing
++import studio.ui.phone.plan.PlanPins
++import studio.ui.phone.plan.PlanTouch
++import studio.ui.phone.plan.pins
++
++/** Who cannot see the plan goes from sign to sign by its name. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class PlanTouchTest {
++    private val floor = StoreRoom.place.floors.first()
++    private val pins = StoreRoom.place.pins(floor.id)
++
++    private fun ComposeView.actions(): List<CustomAccessibilityAction> =
++        shellNodes().flatMap { it.config.getOrNull(SemanticsActions.CustomActions).orEmpty() }
++
++    private fun plan(
++        touch: ((PlanTouch) -> Unit)?,
++        check: (ComposeView) -> Unit,
++    ) = withShell({
++        StudioTheme { PlanDrawing(floor, Modifier.fillMaxSize(), PlanPins(pins), touch) }
++    }) { view -> check(view) }
++
++    @Test
++    fun aReaderTouchesEverySignByItsName() {
++        val touched = mutableListOf<PlanTouch>()
++        plan(touched::add) { view ->
++            assertEquals(pins.map { it.label }, view.actions().map { it.label })
++            view.actions().forEach { assertTrue(it.label, it.action()) }
++            assertEquals(pins.map { PlanTouch(it.at, listOf(it.id)) }, touched)
++        }
++    }
++
++    @Test
++    fun aPlanThatIsOnlySeenOffersNothing() = plan(null) { assertEquals(emptyList<Any>(), it.actions()) }
++}

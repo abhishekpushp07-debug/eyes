@@ -1,0 +1,2151 @@
+# base 057564a40 · the breaks of the wall and the button of an open picture (commit d097447e4 and what lay beside it), never run; the P68.21 tests of the breaker below it
+diff --git a/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt b/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
+index 42fd59a1e..8ce7b6c8b 100644
+--- a/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
++++ b/app/src/test/kotlin/studio/app/book3/PlaceRoadsTest.kt
+@@ -122,6 +122,58 @@ internal class PlaceRoadsTest {
+             assertFalse(phone.reads(CRATE), "he has let it go")
+         }
+ 
++    /** The crate lies on the hatch, the telephone rings, and Android ends the app behind the call. It still lies there. */
++    @Test
++    fun whatLiesOnTheHatchLiesThereAfterTheAppWasEnded() =
++        walk {
++            enter()
++            phone.tap("tape", "Measure")
++            go("B")
++            finger(Spot.CRATE_A)
++            finger(Spot.CRATE_B)
++            phone.tap("shelf", "Keep")
++            go("D")
++            finger(Spot.HATCH_C)
++            finger(Spot.HATCH_B)
++            phone.tap("row", "Lay it here")
++            assertTrue(phone.reads(TOO_LONG))
++            phone.disturb(Disturbance.RECREATE) {}
++            rest()
++            assertTrue(phone.reads(TAPING) && phone.reads(TOO_LONG))
++        }
++
++    /** He measures the crate on the first evening, and on the next one the question of the hatch waits for its length. */
++    @Test
++    fun theLengthOfYesterdayLiesInTheQuestionAndTheSameWrongAnswerTwiceIsToldAsSuch() =
++        walk {
++            upToTheLength()
++            enter()
++            go("B")
++            finger(Spot.CRATE_A)
++            finger(Spot.CRATE_B)
++            phone.tap("shelf", "Keep")
++            confirm()
++            nextQuestion()
++            phone.swipeAway()
++            rest()
++            phone.host.forceTier(WalkTier.ROUND.phone)
++            phone.openParcel("The Crate")
++            nextQuestion()
++            enter()
++            assertTrue(phone.reads(CRATE), "kept in the question, and here in the question")
++            go("B")
++            finger(Spot.CRATE_B)
++            finger(Spot.CRATE_A)
++            confirm()
++            rest()
++            assertTrue(phone.reads(HAD) && !offered())
++            repeat(TWICE) {
++                confirm()
++                rest()
++            }
++            assertTrue(phone.reads(HAD) && offered(), "he is not left alone with it")
++        }
++
+     private fun PlaceWalker.backToTheTape() {
+         rest()
+         if (phone.reads(TAPING)) return
+@@ -142,6 +194,8 @@ internal class PlaceRoadsTest {
+         const val MEASURED = " cm, "
+         const val TAPING = "Stop measuring"
+         const val CRATE = "100 cm, Crate"
++        const val HAD = "You have had your reply to that"
++        const val TWICE = 2
+         const val TOO_LONG = "The old one is 100 cm, 30 cm too long"
+ 
+         fun PlaceWalker.out() {
+diff --git a/app/src/test/kotlin/studio/app/walk/LastHandsTest.kt b/app/src/test/kotlin/studio/app/walk/LastHandsTest.kt
+new file mode 100644
+index 000000000..2e5c65631
+--- /dev/null
++++ b/app/src/test/kotlin/studio/app/walk/LastHandsTest.kt
+@@ -0,0 +1,94 @@
++package studio.app.walk
++
++import android.graphics.Bitmap
++import androidx.compose.ui.semantics.SemanticsNode
++import kotlinx.coroutines.ExperimentalCoroutinesApi
++import org.junit.Test
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.annotation.Config
++import org.robolectric.shadows.ShadowSystemClock
++import studio.app.FrameApp
++import studio.app.labels
++import studio.app.swipeAway
++import studio.engine.session.SessionStatus
++import studio.sim.walk.Road
++import studio.sim.walk.WalkPlan
++import java.io.File
++import java.time.Duration
++import kotlin.test.assertEquals
++import kotlin.test.assertNotNull
++import kotlin.test.assertTrue
++
++/** The last seconds of an evening in the real app, and what a life does with them: a hand that slips, an app that is gone. */
++@Suppress("MagicNumber") // Letters, frames and heights, written where they are read.
++@Config(application = LastLinesTest.App::class, qualifiers = "w360dp-h568dp-mdpi")
++internal class LastHandsTest : WalkCase() {
++    private fun atTheEnd(
++        held: HeldPhone,
++        look: (WalkStage) -> Unit,
++    ) = stage(held) { stage ->
++        stage.enter()
++        val best = stage.title.evening(1)
++        val plan = WalkPlan.of(stage.title.pack, best.pack, Road.Best, best.before)
++        var frames = 0
++
++        fun lastSeconds() = stage.player.state.run { view.ended && director.ending == null }
++        val eyes =
++            object : Glass by stage.glass {
++                override fun pause(ms: Long) {
++                    if (stage.player.state.committedInputs < plan.beats.size) return stage.glass.pause(ms)
++                    repeat((ms / FRAME).toInt()) {
++                        stage.glass.pause(FRAME)
++                        if (lastSeconds() && ++frames == 32) look(stage)
++                    }
++                }
++            }
++        Walk(eyes, stage.words) { stage.player.session }.play(plan)
++        assertTrue(frames >= 32, "Nobody has seen the last seconds")
++        assertEquals(SessionStatus.EPISODE_ENDED, stage.player.state.status)
++    }
++
++    private fun WalkStage.row(words: String): SemanticsNode? =
++        player.nodes().lastOrNull { node -> node.labels().any { words in it } }
++
++    private fun SemanticsNode?.whole(): Boolean = this != null && boundsInWindow.height > size.height - 1
++
++    @Test fun `a stroke that begins on the pill does not lead away from the last words`() =
++        atTheEnd(HeldPhone("over the pill")) { stage ->
++            stage.finger.stroke(stage.player.root.height - 24f, 200f)
++            assertTrue(stage.row(LAST).whole(), "He has left the chat and nothing leads back")
++        }
++
++    @OptIn(ExperimentalCoroutinesApi::class)
++    private fun backAfter(hours: Long) =
++        atTheEnd(HeldPhone("back after $hours")) { stage ->
++            stage.player.swipeAway()
++            ShadowSystemClock.advanceBy(Duration.ofHours(hours))
++            (RuntimeEnvironment.getApplication() as FrameApp).tasks.scheduler.advanceTimeBy(
++                Duration.ofHours(hours).toMillis(),
++            )
++            stage.enter()
++            repeat(30) { stage.glass.pause(FRAME) }
++            if (hours > 6) {
++                assertNotNull(stage.player.state.restoredRecap, "No page tells him what has happened")
++                stage.shot("page")
++                stage.glass.swipeUp()
++                repeat(30) { stage.glass.pause(FRAME) }
++            }
++            stage.shot("back")
++            assertTrue(stage.row(LAST).whole(), "The last words are not there. ${stage.player.state.director}")
++        }
++
++    @Test fun `after an app that was ended the last words stand there`() = backAfter(0)
++
++    @Test fun `after a night a page comes first and then the last words`() = backAfter(9)
++
++    private fun WalkStage.shot(name: String) {
++        val file = File("build/walk/LastHands/$name.png").also { it.parentFile.mkdirs() }
++        file.outputStream().use { player.root.photo().compress(Bitmap.CompressFormat.PNG, 100, it) }
++    }
++
++    private companion object {
++        const val LAST = "It never left this room."
++    }
++}
+diff --git a/app/src/test/kotlin/studio/app/walk/LastLinesTest.kt b/app/src/test/kotlin/studio/app/walk/LastLinesTest.kt
+index 7d518e65e..899095d45 100644
+--- a/app/src/test/kotlin/studio/app/walk/LastLinesTest.kt
++++ b/app/src/test/kotlin/studio/app/walk/LastLinesTest.kt
+@@ -60,7 +60,9 @@ internal class LastLinesTest : WalkCase() {
+                     if (stage.player.state.committedInputs < plan.beats.size) return stage.glass.pause(ms)
+                     repeat((ms / FRAME).toInt()) {
+                         stage.glass.pause(FRAME)
+-                        if (lastSeconds() && ++frames == HALF_A_SECOND) look(stage)
++                        if (!lastSeconds() || ++frames != HALF_A_SECOND) return@repeat
++                        stage.glass.picture("last seconds")
++                        look(stage)
+                     }
+                 }
+             }
+diff --git a/docs/book3/hand/s13.md b/docs/book3/hand/s13.md
+index 74eaf9d1d..b101ab139 100644
+--- a/docs/book3/hand/s13.md
++++ b/docs/book3/hand/s13.md
+@@ -1,12 +1,13 @@
+ # S13 · hand page · the new crew, since 30 December 2026, 16:24 UTC
+ 
+-NOW, 31 December, 01:29 UTC. The computer slept through the night: the unattended run stopped at 21:09, `:app` whole never ran in it.
+-- **The wall (170) is in the tree**: 1385e12ff (engine), 06e2b4371 (page), 22c32f9ef (an old line of a test). One of us who did not write it breaks it now; the hand-in follows.
+-- **The run before the JOIN** goes on a3a9ff850: `:app` whole, then `:ui:phone`, `:surfaces`, `:render:scene3d`, `:apps:chat`, then the pure modules, the guards, detekt per module.
+-- **172, first half, is built** (859def8d9, not pushed before the wider run): a reply owes 0.6 s and its letters at 16 a second, never under 2 s. `ReplyTimeTest` 7 of 7 red before, now 51 engine tests around it with 0 failed.
+-  **Second half written, compiling:** the page pushes the last reply up above the sheet; without room the bar calls in the words of the question. `ReplyAboveSheetTest` in the kit, `ReplyInSightTest` in the real app (p59, p68, letters 1.0 to 2.0, and with a service on).
+-- At work: one breaks the wall, then P68.21 and P68.24 · one breaks S04's P54.21, then P69.05, .10, .13, .15 · one breaks P68.23, .22, .20, .19, then finishes senses-3.
++STOP LINE, 30 December, 21:03 UTC. Everybody rests. The unattended run began at 21:02: the wall (170) in the real app with and without its mend, then `:app` whole, `:ui:phone`, the rest, guards, ktlint, detekt. Where its log lies and the first step: `resume/s13.md`.
++- **The wall (170) is green in the real app**, 21:05: 10 tests, 0 failed; without the mend 7 of 7 red. Kit 11 and engine 9, 0 failed. It lies in `wip/s13-wall.patch`; not handed in, because nobody has broken it yet.
++- **No JOIN.** The place classes on the merged head 075a06e99: 183 tests, 2 red. One test was behind the new order of the words (mended in `wip/s13-wall.patch`), one picture is not steady (alone it is green).
++- **Not handed in yet, because nobody has broken them:** P68.21, P68.24, P69.05, P69.15, P69.10 (the fairer film). Their breaks are half way. One real fault found in P69.05 and one in P69.15 (`resume/s13.md`), both with a mend in `wip/s13-e-breaks.patch`.
++- **172, measured, not built.** The number that covers a reply: `PacingMath.readingFor`, 24 letters a second without a floor, read by `hasReadOn` in `InstalledQuestion.kt`. From the last reply to the sheet, best road, in ms: p59 2503, 1458, 1333, 875, 1417, 2375
++  for 44, 35, 32, 21, 34, 57 letters; p62 6871, 792, 1083, 1458, 1208, 1250 for 68, 19, 26, 35, 29, 30; p63 2208, 1333; p68 1833, 2083, 1167; p72 2250.
+ - Open point: `studioc media` calls a film question untold that the gate of a release lets pass.
++- No step was refused. Side branches lie only on this computer and, as patches, in `docs/book3/wip`.
+ 
+ HAND-IN
+ - P69.13 | 5a9aae5b4 | no question asks about a film, a wall or a room that he never had in his hands | red before: no; the owed test for "only the right answer counts" was green over the broken rule until it was written |
+diff --git a/docs/book3/ledger/s13.csv b/docs/book3/ledger/s13.csv
+index b2256202e..4106ae899 100644
+--- a/docs/book3/ledger/s13.csv
++++ b/docs/book3/ledger/s13.csv
+@@ -12,7 +12,7 @@ P68.10,done,a9ddb0a69,2026-12-29,JVM PlaceBindingTest PlaceRulesTest MediaGateTe
+ P68.11,done,8accd6ad9,2026-12-29,"JVM PlaceBudgetTest 6, none skipped","a level that stands twice stayed unseen when the lead broke the rule: test written, red, then green"
+ P68.12,done,8e3f3a5ee,2026-12-29,JVM PlacesTest 11,"AUDIT-1 S13.2 mended by the lead, three breaks red; a second agent repeated them, all red"
+ P68.13,done,5084e8748,2026-12-29,SIM PlaceStoryTest 6,"one rule broken by the lead, red, then green; binds from seasons/s1 like every episode"
+-P68.14,done,36186378d,2026-12-29,SIM PlaceTiersTest (27 equal hashes),"one rule broken by the lead, red, then green; it proves the same names and the same world on all three tiers, not the finger: that a finger on each of them gives the answer is proved by PlaceAnswerTest and PlaceWalkTest"
++P68.14,done,36186378d,2026-12-29,SIM PlaceTiersTest (27 equal hashes),"one rule broken by the lead, red, then green"
+ P68.15,done,f17a00e98,2026-12-29,JVM FakePlaceTest 7 in the real Android build (scene3d 106 of 106),"two rules broken by a second agent, both red, then green; both needed a new test"
+ P68.16,done,4482e62a5,2026-12-29,JVM PlaceCameraTest 10 PlaceStepsTest 7 in the real Android build (10000 gestures),"two rules broken by a second agent, both red, then green; three expectations of Book 1 changed their sign, because the near side of an object now follows the finger"
+ P68.17,pending-device,8c3422aec,2026-12-29,JVM PlacePreflightTest PlaceLevelsTest in the real Android build,"six rules broken by a second agent, four stayed green: two tests written and one mended, that was red for another reason; first frame, ten minutes of turning, handles and tone mapping need a phone"
+diff --git a/docs/book3/wip/s13-172.patch b/docs/book3/wip/s13-172.patch
+deleted file mode 100644
+index ffe4b89c3..000000000
+--- a/docs/book3/wip/s13-172.patch
++++ /dev/null
+@@ -1,1212 +0,0 @@
+-# base b352ecbba (book3/s13) · 172, both halves, waits by order of the CTO (01:24 UTC). First half: 51 engine tests, 0 failed, ReplyTimeTest 7 of 7 red before; :ui:phone, :apps:chat, :app not run with it. Second half: compiles; ReplyAboveSheetTest and ReplyInSightTest never ran
+-diff --git a/app/src/test/kotlin/studio/app/walk/ReplyInSightTest.kt b/app/src/test/kotlin/studio/app/walk/ReplyInSightTest.kt
+-new file mode 100644
+-index 000000000..22fe792fb
+---- /dev/null
+-+++ b/app/src/test/kotlin/studio/app/walk/ReplyInSightTest.kt
+-@@ -0,0 +1,167 @@
+-+package studio.app.walk
+-+
+-+import android.accessibilityservice.AccessibilityServiceInfo
+-+import android.graphics.Bitmap
+-+import android.graphics.Color
+-+import android.view.accessibility.AccessibilityManager
+-+import androidx.compose.ui.geometry.Rect
+-+import androidx.compose.ui.semantics.SemanticsNode
+-+import androidx.compose.ui.semantics.SemanticsProperties
+-+import androidx.compose.ui.semantics.getOrNull
+-+import kotlinx.coroutines.ExperimentalCoroutinesApi
+-+import org.junit.Test
+-+import org.robolectric.RuntimeEnvironment
+-+import org.robolectric.Shadows.shadowOf
+-+import org.robolectric.annotation.Config
+-+import studio.app.FrameApp
+-+import studio.app.labels
+-+import studio.engine.world.Item
+-+import studio.kernel.TitleId
+-+import studio.script.model.ContactKind
+-+import studio.script.model.ir.OpContext
+-+import studio.script.model.ir.Presentation
+-+import studio.script.model.ir.words
+-+import studio.sim.walk.WalkPlan
+-+import kotlin.math.sqrt
+-+import kotlin.test.assertEquals
+-+import kotlin.test.assertTrue
+-+
+-+/**
+-+ * In front of every question of an evening on the smallest phone: what was said last stands on the glass, whole, before the
+-+ * sheet rises and while it stands there. Where there is no room for both, the bar asks and nothing rises (decision 172).
+-+ */
+-+@Suppress("MagicNumber") // Letters, frames and shares of a colour, written where they are read.
+-+@Config(application = ReplyInSightTest.Parcel::class, qualifiers = "w360dp-h568dp-mdpi")
+-+@OptIn(ExperimentalCoroutinesApi::class) // The clock of the test, by which the phone knows what he can have read.
+-+internal class ReplyInSightTest : WalkCase() {
+-+    /** Its questions follow a reply at once, and one of them follows five. */
+-+    internal class Parcel : WalkApp(TitleId("p59"))
+-+
+-+    /** The rooms of phase 68. */
+-+    internal class Rooms : WalkApp(TitleId("p68"))
+-+
+-+    /** Looks once before the sheet rises and once when it stands there. */
+-+    private class Look(
+-+        private val stage: WalkStage,
+-+        private val spoken: Boolean = false,
+-+    ) : AtStop {
+-+        var risen = 0
+-+        var asked = 0
+-+
+-+        private val state get() = stage.player.state
+-+        private val now get() = (RuntimeEnvironment.getApplication() as FrameApp).tasks.scheduler.currentTime
+-+        private val wait get() = state.director.readUntilMs - now
+-+
+-+        override fun stop(
+-+            plan: WalkPlan,
+-+            answer: Int,
+-+        ) {
+-+            val question = state.interaction?.takeIf { it.present == Presentation.TOOL } ?: return
+-+            val chat = state.director.focus as? OpContext.InThread ?: return
+-+            val me =
+-+                plan.title.cast.contacts
+-+                    .first { it.kind == ContactKind.ME }
+-+                    .id
+-+            val said =
+-+                state.view.items(chat).lastOrNull { it is Item.Bubble && it.from != me } as? Item.Bubble ?: return
+-+            val words = said.body.words()
+-+            val place = "question ${answer.inc()}, \"${words.take(20)}\""
+-+            assertTrue(state.director.readUntilMs == 0L || sheet() == null, "$place: covered before it can be read")
+-+            if (state.director.readUntilMs == 0L) return
+-+            asked++
+-+            // A little before he can have read it.
+-+            stage.finger.pause((wait - 200).coerceAtLeast(0))
+-+            assertEquals(null, sheet(), "$place: covered before it can be read")
+-+            val row = row(words)
+-+            val before = stage.player.root.photo()
+-+            stage.finger.pause(1_500)
+-+            val edge = sheet()?.boundsInRoot?.top
+-+            val after = stage.player.root.photo()
+-+            stage.finger.picture("question ${answer.inc()}")
+-+            if (edge == null) return stays(place, words, question.prompt)
+-+            assertTrue(!spoken, "$place: a sheet came under the finger that listens")
+-+            risen++
+-+            checkNotNull(row) { "$place: a sheet, although the last reply was not on the glass" }
+-+            val seen = row.boundsInRoot
+-+            assertTrue(seen.height > row.size.height - 1, "$place: a sheet, although the last reply was cut off")
+-+            val up = (0..seen.top.toInt()).firstOrNull { before.sameAs(after, seen, it) }
+-+            checkNotNull(up) { "$place: the last reply is not whole on the glass any more" }
+-+            assertTrue(seen.bottom - up <= edge, "$place: ends at ${seen.bottom - up}, and the sheet begins at $edge")
+-+        }
+-+
+-+        /** No sheet: then the bar says the question, and the last reply is as it was. */
+-+        private fun stays(
+-+            place: String,
+-+            words: String,
+-+            prompt: String,
+-+        ) {
+-+            assertTrue(stage.player.nodes().any { node -> node.labels().any { it == prompt } }, "$place: nobody asks")
+-+            if (spoken) assertTrue(row(words) != null, "$place: the last reply cannot be heard any more")
+-+        }
+-+
+-+        private fun row(words: String): SemanticsNode? =
+-+            stage.player.nodes().lastOrNull { node -> node.labels().any { words in it } }
+-+
+-+        private fun sheet(): SemanticsNode? =
+-+            stage.player.nodes().firstOrNull { it.config.getOrNull(SemanticsProperties.PaneTitle) != null }
+-+
+-+        /** The same pattern [up] pixels higher, perhaps under a veil: a veil changes the colours and not their order. */
+-+        private fun Bitmap.sameAs(
+-+            other: Bitmap,
+-+            place: Rect,
+-+            up: Int,
+-+        ): Boolean {
+-+            val pairs =
+-+                (place.top.toInt() + 1 until place.bottom.toInt() - 1).flatMap { y ->
+-+                    (place.left.toInt() + 1 until place.right.toInt() - 1 step 2).map { x ->
+-+                        light(getPixel(x, y)) to light(other.getPixel(x, y - up))
+-+                    }
+-+                }
+-+            val (one, two) = pairs.unzip().let { (a, b) -> a.aroundZero() to b.aroundZero() }
+-+            val size = sqrt(one.sumOf { it * it } * two.sumOf { it * it })
+-+            return size > 0 && one.zip(two).sumOf { (a, b) -> a * b } / size > 0.98
+-+        }
+-+
+-+        private fun List<Double>.aroundZero(): List<Double> = average().let { middle -> map { it - middle } }
+-+
+-+        private fun light(color: Int) = (Color.red(color) + Color.green(color) * 2 + Color.blue(color)).toDouble()
+-+    }
+-+
+-+    private fun evening(
+-+        letters: Float,
+-+        spoken: Boolean = false,
+-+        check: (Look) -> Unit,
+-+    ) = stage(
+-+        HeldPhone("letters $letters${if (spoken) ", by ear" else ""}", letters = letters, spoken = spoken),
+-+    ) { stage ->
+-+        val look = Look(stage, spoken)
+-+        stage.play(listOf(stage.season().first()), atStop = listOf(look))
+-+        assertTrue(look.asked >= 2, "Only ${look.asked} questions came after something to read")
+-+        check(look)
+-+    }
+-+
+-+    @Test fun `the last reply stands above the sheet`() =
+-+        evening(
+-+            1f,
+-+        ) { assertTrue(it.risen >= 2, "${it.risen} sheets") }
+-+
+-+    @Test fun `also with large letters`() = evening(1.5f) {}
+-+
+-+    @Test fun `also with the largest letters`() = evening(2f) {}
+-+
+-+    @Test
+-+    @Config(application = Rooms::class)
+-+    fun `also in front of a room`() = evening(1f) { assertTrue(it.risen >= 1, "${it.risen} sheets") }
+-+
+-+    @Test
+-+    fun `who hears the phone hears the last reply and the question and nothing rises`() {
+-+        val manager = RuntimeEnvironment.getApplication().getSystemService(AccessibilityManager::class.java)
+-+        val reader = AccessibilityServiceInfo().apply { feedbackType = AccessibilityServiceInfo.FEEDBACK_SPOKEN }
+-+        shadowOf(checkNotNull(manager)).run {
+-+            setEnabledAccessibilityServiceList(listOf(reader))
+-+            setEnabled(true)
+-+            setTouchExplorationEnabled(true)
+-+        }
+-+        evening(1f, spoken = true) { assertEquals(0, it.risen) }
+-+    }
+-+}
+-diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/InSight.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/InSight.kt
+-index e02632902..40fe1fb66 100644
+---- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/InSight.kt
+-+++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/InSight.kt
+-@@ -2,6 +2,7 @@ package studio.apps.chat.timeline
+- 
+- import androidx.compose.foundation.lazy.LazyListLayoutInfo
+- import studio.engine.world.Item
+-+import studio.kernel.ContactId
+- 
+- private const val NEWEST = 0
+- 
+-@@ -23,4 +24,22 @@ internal fun LazyListLayoutInfo.showsAll(
+-     showsNewest(rows, cut) &&
+-         visibleItemsInfo.any { it.key == first && it.offset + it.size <= viewportEndOffset }
+- 
+-+/**
+-+ * Where the last reply stands on the page, from its upper to its lower edge. Null while he looks at older rows, and an empty
+-+ * range when nobody but [player] has said what stands before his eyes. It looks at the rows on the page and at no others.
+-+ */
+-+internal fun LazyListLayoutInfo.lastReply(
+-+    rows: Timeline<Item?>,
+-+    player: ContactId,
+-+): IntRange? {
+-+    if (visibleItemsInfo.none { it.index == NEWEST }) return null
+-+    val reply = visibleItemsInfo.firstOrNull { rows.getOrNull(it.index).isReply(player) } ?: return IntRange.EMPTY
+-+    val bottom = viewportEndOffset - reply.offset
+-+    return bottom - reply.size..bottom
+-+}
+-+
+-+private fun Timeline<Item?>.getOrNull(index: Int): Item? = if (index in NEWEST until size) this[index] else null
+-+
+-+private fun Item?.isReply(player: ContactId) = (this is Item.Bubble && from != player) || this is Item.Narration
+-+
+- private fun Item?.isMessage() = this is Item.Bubble || this is Item.Deleted
+-diff --git a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt
+-index c3e9a5248..283e763cd 100644
+---- a/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt
+-+++ b/apps/chat/src/main/kotlin/studio/apps/chat/timeline/MessengerTimeline.kt
+-@@ -41,6 +41,7 @@ import studio.ui.kit.Studio
+- import studio.ui.kit.components.Pill
+- import studio.ui.phone.plugin.AppPluginHost
+- import studio.ui.phone.plugin.evidenceSource
+-+import studio.ui.phone.shell.keepsReplyInSight
+- import studio.ui.phone.shell.reportHistory
+- import studio.ui.phone.shell.threadNoticeSpace
+- 
+-@@ -133,7 +134,8 @@ private class Display(
+-         val edges = follow.edges
+-         val clock by host.session.storyClock.collectAsStateWithLifecycle(initialValue = host.session.currentClock)
+-         val day = clock?.date
+--        area.history(follow, words, edges.modifier) {
+-+        val replies = edges.modifier.keepsReplyInSight { state.layoutInfo.lastReply(rows, graphics.cast.player) }
+-+        area.history(follow, words, replies) {
+-             val watch = visit.viewport.then(follow.watch())
+-             val placement = if (visit.route.at == null) watch else with(selection.jump) { watch.listFade() }
+-             wordedRows(rows, state, placement, follow.rowAlignment(area.covered)) { index ->
+-diff --git a/engine/src/main/kotlin/studio/engine/director/PacingMath.kt b/engine/src/main/kotlin/studio/engine/director/PacingMath.kt
+-index b70b8f6ba..ae14d9dd1 100644
+---- a/engine/src/main/kotlin/studio/engine/director/PacingMath.kt
+-+++ b/engine/src/main/kotlin/studio/engine/director/PacingMath.kt
+-@@ -45,6 +45,13 @@ internal class PacingMath(
+-     /** The title's quickest typist writes about as fast as people read. */
+-     fun readingFor(text: String): Long = (Graphemes.count(text) * SECOND_MS / profile.maxCps).roundToLong()
+- 
+-+    /**
+-+     * How long a reply stands before a question may lie over it: he finds it, and reads it no quicker than most people do.
+-+     * The story keeps its own pace, only the question waits. These numbers stand here and nowhere else (decision 172).
+-+     */
+-+    fun standingFor(text: String): Long =
+-+        (FINDING_MS + Graphemes.count(text) * SECOND_MS / READ_CPS).roundToLong().coerceAtLeast(LEAST_MS)
+-+
+-     fun typingFor(
+-         bubble: Item.Bubble,
+-         pace: Pace = Pace.NORMAL,
+-@@ -79,5 +86,8 @@ internal class PacingMath(
+-     private companion object {
+-         const val NONE = 0L
+-         const val SECOND_MS = 1_000.0
+-+        const val FINDING_MS = 600
+-+        const val READ_CPS = 16
+-+        const val LEAST_MS = 2_000L
+-     }
+- }
+-diff --git a/engine/src/main/kotlin/studio/engine/director/SceneBeats.kt b/engine/src/main/kotlin/studio/engine/director/SceneBeats.kt
+-index c204e9880..c83efe87a 100644
+---- a/engine/src/main/kotlin/studio/engine/director/SceneBeats.kt
+-+++ b/engine/src/main/kotlin/studio/engine/director/SceneBeats.kt
+-@@ -45,7 +45,7 @@ internal fun Playback.owe(
+-     context: Ctx,
+-     item: Item,
+- ) {
+--    unseen[context] = (unseen[context] ?: ZERO_MS) + readingAll(context, item)
+-+    unseen[context] = (unseen[context] ?: ZERO_MS) + standing(context, item)
+- }
+- 
+- /** What a scene shows of something that happens in it. */
+-@@ -67,17 +67,17 @@ internal fun Playback.endReading() {
+-     if (readingLeft() == ZERO_MS) current = current.copy(readUntilMs = ZERO_MS)
+- }
+- 
+--private fun Playback.readingAll(
+-+private fun Playback.standing(
+-     context: Ctx,
+-     item: Item,
+- ): Long =
+-     when {
+-         item is Item.Bubble && item.from == player -> ZERO_MS
+- 
+--        item is Item.Bubble -> pacing.readingFor(item.body.words())
+-+        item is Item.Bubble -> pacing.standingFor(item.body.words())
+- 
+-         // A scene waits for each of its beats itself, a card in a chat only lets them follow each other.
+--        item is Item.Narration && context != OpContext.InScene -> item.beats.sumOf(pacing::readingFor)
+-+        item is Item.Narration && context != OpContext.InScene -> pacing.standingFor(item.beats.joinToString(""))
+- 
+-         else -> readingAfter(item)
+-     }
+-diff --git a/engine/src/test/kotlin/studio/engine/director/ReadOnGapsTest.kt b/engine/src/test/kotlin/studio/engine/director/ReadOnGapsTest.kt
+-index ea05c5714..c04755789 100644
+---- a/engine/src/test/kotlin/studio/engine/director/ReadOnGapsTest.kt
+-+++ b/engine/src/test/kotlin/studio/engine/director/ReadOnGapsTest.kt
+-@@ -51,7 +51,7 @@ internal class ReadOnGapsTest {
+-             val first = time.nowMs
+-             while (state.value.revealed == 0) time.advance(STEP)
+-             val readBy = state.value.readUntilMs
+--            assertTrue(readBy >= first + beats.sumOf(words::readingFor), "read by $readBy, begun at $first")
+-+            assertTrue(readBy >= first + words.standingFor(beats.joinToString("")), "read by $readBy, begun at $first")
+-         }
+-     }
+- 
+-@@ -84,7 +84,7 @@ internal class ReadOnGapsTest {
+-             while (time.director.state.value.mode != DirectorMode.IDLE || time.nowMs == opened) time.advance(STEP)
+-             val state = time.director.state.value
+-             assertEquals(DirectorMode.IDLE to story.one, state.mode to state.focus)
+--            val came = listOf("Are you there", "Good").sumOf(words::readingFor)
+-+            val came = listOf("Are you there", "Good").sumOf(words::standingFor)
+-             assertTrue(state.readUntilMs >= opened + came, "${state.readUntilMs} of $opened and $came")
+-         }
+-     }
+-diff --git a/engine/src/test/kotlin/studio/engine/director/ReadOnTest.kt b/engine/src/test/kotlin/studio/engine/director/ReadOnTest.kt
+-index db31b762b..d3c49fdfd 100644
+---- a/engine/src/test/kotlin/studio/engine/director/ReadOnTest.kt
+-+++ b/engine/src/test/kotlin/studio/engine/director/ReadOnTest.kt
+-@@ -70,7 +70,7 @@ internal class ReadOnTest {
+-     private fun director() =
+-         VirtualDirector({ scope, clock -> RevealLoop(scope, title, pack, clock, locked = false) }, { it.state })
+- 
+--    private fun reading(line: String): Long = PacingMath(title.manifest.pacing, title.cast).readingFor(line)
+-+    private fun reading(line: String): Long = PacingMath(title.manifest.pacing, title.cast).standingFor(line)
+- 
+-     private companion object {
+-         const val STEP = 1L
+-diff --git a/engine/src/test/kotlin/studio/engine/director/ReplyTimeTest.kt b/engine/src/test/kotlin/studio/engine/director/ReplyTimeTest.kt
+-new file mode 100644
+-index 000000000..58a62c214
+---- /dev/null
+-+++ b/engine/src/test/kotlin/studio/engine/director/ReplyTimeTest.kt
+-@@ -0,0 +1,116 @@
+-+package studio.engine.director
+-+
+-+import studio.engine.CheckedVm
+-+import studio.engine.referenceId
+-+import studio.engine.sample
+-+import studio.engine.world.World
+-+import studio.script.model.ContactKind
+-+import studio.script.model.ir.Body
+-+import studio.script.model.ir.EpisodePack
+-+import studio.script.model.ir.InteractionDef
+-+import studio.script.model.ir.Op
+-+import studio.script.model.ir.OpContext
+-+import studio.script.model.ir.OptionDef
+-+import studio.script.model.ir.Presentation
+-+import studio.script.model.ir.Resolution
+-+import studio.testkit.VirtualDirector
+-+import kotlin.test.Test
+-+import kotlin.test.assertEquals
+-+import kotlin.test.assertTrue
+-+
+-+/**
+-+ * How long a reply stands before the next question may lie over it (decision 172): 0.6 s to find it, 16 letters in a second,
+-+ * and never under 2 s. All times are counted by hand here, so that a changed number is seen.
+-+ */
+-+@Suppress("MagicNumber")
+-+internal class ReplyTimeTest {
+-+    private val title = sample(referenceId).first
+-+    private val header = sample(referenceId).second.header
+-+    private val room = title.cast.threads.first()
+-+    private val chat = OpContext.InThread(room.id)
+-+    private val other =
+-+        title.cast.contacts
+-+            .first { it.kind != ContactKind.ME && it.id in room.members }
+-+            .id
+-+
+-+    @Test
+-+    fun theShortestReplyStandsTwoSeconds() = assertEquals(2_000, stands("Ok."))
+-+
+-+    @Test
+-+    fun aLongerOneStandsAsLongAsItsLetters() = assertEquals(3_600, stands(THREE_SECONDS))
+-+
+-+    /** 34 letters as a reader counts them: a vowel sign and the consonants joined to another are none of their own. The line has 48 signs. */
+-+    @Test
+-+    fun aHindiLineCountsTheLettersThatAReaderSees() = assertEquals(600 + 2_125, stands(HINDI))
+-+
+-+    @Test
+-+    fun aPictureWithoutAWordIsLookedAt() {
+-+        assertEquals(2_000, stands(Op.Say(other, Body.Media("photo"))))
+-+    }
+-+
+-+    /** From the first of them on: what he has not read of the one before is added to the next. */
+-+    @Test
+-+    fun severalRepliesAddUp() {
+-+        val (came, free) = play(said(THREE_SECONDS), said("Look."), said(THREE_SECONDS))
+-+        assertTrue(came[1] - came[0] < 3_600, "The lines themselves do not wait for him: $came")
+-+        assertEquals(3_600 + 2_000 + 3_600, free - came.first())
+-+    }
+-+
+-+    @Test
+-+    fun aCardInTheChatIsOneReply() {
+-+        val beats = listOf(THREE_SECONDS, THREE_SECONDS)
+-+        assertEquals(600 + 3_000 + 3_000, stands(Op.Narrate(beats)))
+-+    }
+-+
+-+    @Test
+-+    fun whoPlaysFastWaitsLessAndAtOnceNotAtAll() {
+-+        val fast = (3_600 * title.manifest.pacing.fastMultiplier).toLong()
+-+        assertEquals(fast, stands(said(THREE_SECONDS), Pace.FAST))
+-+        assertEquals(0, stands(said(THREE_SECONDS), Pace.INSTANT))
+-+    }
+-+
+-+    private fun said(text: String) = Op.Say(other, Body.Text(text))
+-+
+-+    private fun stands(text: String) = stands(said(text))
+-+
+-+    private fun stands(
+-+        line: Op,
+-+        pace: Pace = Pace.NORMAL,
+-+    ): Long = play(line, pace = pace).let { (came, free) -> free - came.last() }
+-+
+-+    /** When each line came, and when the question might lie over them. */
+-+    private fun play(
+-+        vararg lines: Op,
+-+        pace: Pace = Pace.NORMAL,
+-+    ): Pair<List<Long>, Long> {
+-+        val ops = listOf(Op.Enter(chat)) + lines + Op.Ask(0) + Op.Lock("Finish", true)
+-+        val pack = EpisodePack(header, ops, listOf(ask))
+-+        return VirtualDirector(
+-+            { scope, clock -> RevealLoop(scope, title, pack, clock, locked = false) },
+-+            { it.state },
+-+        ).use {
+-+            val state = it.director.state
+-+            it.director.setPace(pace)
+-+            it.director.focus(chat)
+-+            it.director.onStep(CheckedVm.run(pack, World.start(title, pack)))
+-+            val came =
+-+                lines.indices.map { row ->
+-+                    while (state.value.revealed <= row) it.advance(STEP)
+-+                    it.nowMs
+-+                }
+-+            while (state.value.readUntilMs != 0L) it.advance(STEP)
+-+            came to it.nowMs
+-+        }
+-+    }
+-+
+-+    private val ask =
+-+        InteractionDef(Presentation.TOOL, "search", Resolution.COMMIT, "?", null, listOf(OptionDef("Yes")))
+-+
+-+    private companion object {
+-+        const val STEP = 1L
+-+
+-+        // 48 letters.
+-+        const val THREE_SECONDS = "The gate was shut at nine, and his bill says 21."
+-+        const val HINDI = "नमस्ते, तुम घर कब पहुँची? दरवाज़ा नौ बजे बंद था।"
+-+    }
+-+}
+-diff --git a/ui/kit/src/main/kotlin/studio/ui/kit/components/SheetEdge.kt b/ui/kit/src/main/kotlin/studio/ui/kit/components/SheetEdge.kt
+-new file mode 100644
+-index 000000000..09128edb3
+---- /dev/null
+-+++ b/ui/kit/src/main/kotlin/studio/ui/kit/components/SheetEdge.kt
+-@@ -0,0 +1,43 @@
+-+package studio.ui.kit.components
+-+
+-+import androidx.compose.foundation.layout.Box
+-+import androidx.compose.foundation.layout.WindowInsetsSides
+-+import androidx.compose.foundation.layout.fillMaxSize
+-+import androidx.compose.runtime.Composable
+-+import androidx.compose.runtime.remember
+-+import androidx.compose.ui.Modifier
+-+import androidx.compose.ui.focus.FocusRequester
+-+import androidx.compose.ui.layout.Layout
+-+import androidx.compose.ui.layout.boundsInRoot
+-+import androidx.compose.ui.layout.onGloballyPositioned
+-+import androidx.compose.ui.semantics.clearAndSetSemantics
+-+import studio.ui.kit.Studio
+-+import studio.ui.kit.layout.toEdges
+-+
+-+/**
+-+ * Says where the upper edge of [sheet] will stand, in pixels of the window, before it rises. It is measured exactly as it
+-+ * will be drawn, and nothing of it is placed: nobody sees it, touches it or hears it.
+-+ */
+-+@Composable
+-+public fun SheetEdge(
+-+    sheet: BottomSheet,
+-+    tell: (Float) -> Unit,
+-+) {
+-+    val widest = Studio.dimens.maxContentWidth
+-+    val height = remember { Height() }
+-+    val ground = Modifier.toEdges(WindowInsetsSides.Bottom).fillMaxSize().clearAndSetSemantics {}
+-+    Layout(
+-+        { Box { OverlayContent(sheet, remember { FocusRequester() }, Modifier) } },
+-+        ground.onGloballyPositioned { tell(it.boundsInRoot().bottom - height.pixels) },
+-+    ) { parts, room ->
+-+        val width = minOf(room.maxWidth, widest.roundToPx())
+-+        height.pixels = parts.single().measure(room.copy(minWidth = width, maxWidth = width, minHeight = NONE)).height
+-+        layout(room.maxWidth, room.maxHeight) {}
+-+    }
+-+}
+-+
+-+private class Height {
+-+    var pixels = NONE
+-+}
+-+
+-+private const val NONE = 0
+-diff --git a/ui/kit/src/main/kotlin/studio/ui/kit/components/Sheets.kt b/ui/kit/src/main/kotlin/studio/ui/kit/components/Sheets.kt
+-index dd2d4aa3c..1b2a0c8ee 100644
+---- a/ui/kit/src/main/kotlin/studio/ui/kit/components/Sheets.kt
+-+++ b/ui/kit/src/main/kotlin/studio/ui/kit/components/Sheets.kt
+-@@ -183,7 +183,7 @@ private fun BoxScope.OverlayLayer(
+- }
+- 
+- @Composable
+--private fun OverlayContent(
+-+internal fun OverlayContent(
+-     overlay: Overlay,
+-     focus: FocusRequester,
+-     grip: Modifier,
+-diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt
+-index b40ed5278..924d97e84 100644
+---- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt
+-+++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/InstalledQuestion.kt
+-@@ -61,7 +61,6 @@ internal fun installedQuestion(
+-     val aside = state.overlay?.pinned == true
+-     val prompt = installation.askedAtTheBar(state)
+-     val kind = prompt?.tool.orEmpty()
+--    val bar = QuestionBar.visible(prompt?.prompt, kind, state.locked)
+-     val shut = LocalShutPhone.current != null
+-     val tool = installation.toolLabel(kind, prompt?.prompt.orEmpty())
+-     val dismiss = { if (prompt != null) seen.value += prompt.index }
+-@@ -77,17 +76,23 @@ internal fun installedQuestion(
+-     // Under an open call nobody would see it, and it would take the first Back away from the call.
+-     val covered = shut || LocalCallPlace.current?.open == true
+-     val fresh =
+--        prompt?.takeIf { !covered && it.index !in seen.value && state.modal == null && installation.hasReadOn(it) }
+--    val intro = toIntroduce(fresh, state.current, open)?.let { introSheet(it.prompt, tool) { open(kind) } }
+-+        prompt?.takeIf {
+-+            !covered && it.index !in seen.value && state.modal == null &&
+-+                installation.hasReadOn(it)
+-+        }
+-+    val sheet = toIntroduce(fresh, state.current, open)?.let { introSheet(it.prompt, tool) { open(kind) } }
+-+    val replies = remember(installation) { ReplyPlace() }
+-+    val rise = replies.riseFor(prompt?.index, sheet)
+-+    val bar = QuestionBar.visible(prompt?.prompt, kind, state.locked, rise.calling)
+-     val offer = installation.hasOptions(prompt)
+--    val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && intro == null)
+--    reportPhoneFrame(surfaces, intro != null, bar != null)
+--    PhoneOverlayHost(intro, dismiss) {
+-+    val pulse = rememberOptionPulse(prompt?.index, offer, state.modal == null && rise.sheet == null)
+-+    reportPhoneFrame(surfaces, rise.sheet != null, bar != null)
+-+    PhoneOverlayHost(rise.sheet, dismiss) {
+-         Column {
+-             CompositionLocalProvider(LocalQuestion provides (bar != null)) {
+-                 state.ifOpen(status)
+-             }
+--            CompositionLocalProvider(LocalToolAside provides aside) {
+-+            CompositionLocalProvider(LocalToolAside provides aside, LocalReplyPlace provides replies) {
+-                 questionFrame(
+-                     bar?.takeIf { state.modal == null },
+-                     initiallyExpanded = pulse.opens(offer),
+-diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/QuestionBar.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/QuestionBar.kt
+-index 1ad1bc804..c6a888e89 100644
+---- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/QuestionBar.kt
+-+++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/QuestionBar.kt
+-@@ -8,15 +8,18 @@ internal class QuestionBar private constructor(
+-     val headline: String,
+-     val spokenPrompt: String,
+-     val glyph: String,
+-+    /** The words of a question for which no sheet could rise, because it would lie over the last reply. */
+-+    val calling: String?,
+- ) {
+-     companion object {
+-         fun visible(
+-             prompt: String?,
+-             glyph: String,
+-             locked: Boolean,
+-+            calling: String? = null,
+-         ): QuestionBar? {
+-             if (locked || prompt.isNullOrBlank()) return null
+--            return QuestionBar(prompt.lineSequence().first { it.isNotBlank() }, prompt, glyph)
+-+            return QuestionBar(prompt.lineSequence().first { it.isNotBlank() }, prompt, glyph, calling)
+-         }
+-     }
+- }
+-diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/QuestionFrame.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/QuestionFrame.kt
+-index ea69f13fb..a9c307ed7 100644
+---- a/ui/phone/src/main/kotlin/studio/ui/phone/shell/QuestionFrame.kt
+-+++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/QuestionFrame.kt
+-@@ -1,9 +1,12 @@
+- package studio.ui.phone.shell
+- 
+-+import androidx.compose.animation.core.Animatable
+-+import androidx.compose.foundation.background
+- import androidx.compose.foundation.clickable
+- import androidx.compose.foundation.layout.Arrangement
+- import androidx.compose.foundation.layout.Box
+- import androidx.compose.foundation.layout.Row
+-+import androidx.compose.foundation.layout.RowScope
+- import androidx.compose.foundation.layout.fillMaxSize
+- import androidx.compose.foundation.layout.fillMaxWidth
+- import androidx.compose.foundation.layout.heightIn
+-@@ -13,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
+- import androidx.compose.foundation.verticalScroll
+- import androidx.compose.runtime.Composable
+- import androidx.compose.runtime.CompositionLocalProvider
+-+import androidx.compose.runtime.LaunchedEffect
+- import androidx.compose.runtime.ProvidableCompositionLocal
+- import androidx.compose.runtime.collectAsState
+- import androidx.compose.runtime.compositionLocalOf
+-@@ -23,7 +27,10 @@ import androidx.compose.runtime.setValue
+- import androidx.compose.ui.Alignment
+- import androidx.compose.ui.Modifier
+- import androidx.compose.ui.draw.rotate
+-+import androidx.compose.ui.graphics.Color
+-+import androidx.compose.ui.graphics.graphicsLayer
+- import androidx.compose.ui.graphics.vector.ImageVector
+-+import androidx.compose.ui.platform.LocalDensity
+- import androidx.compose.ui.semantics.LiveRegionMode
+- import androidx.compose.ui.semantics.Role
+- import androidx.compose.ui.semantics.clearAndSetSemantics
+-@@ -31,6 +38,7 @@ import androidx.compose.ui.semantics.contentDescription
+- import androidx.compose.ui.semantics.liveRegion
+- import androidx.compose.ui.semantics.onClick
+- import androidx.compose.ui.semantics.role
+-+import androidx.compose.ui.unit.Dp
+- import androidx.compose.ui.unit.dp
+- import kotlinx.coroutines.flow.distinctUntilChanged
+- import kotlinx.coroutines.flow.map
+-@@ -58,6 +66,7 @@ private const val DOWN = 90f
+- private const val UP = -90f
+- private const val FILL = 1f
+- private const val SINGLE = 1
+-+private const val PULSE = 0.4f
+- 
+- @Composable
+- internal fun questionIndicator() {
+-@@ -103,7 +112,7 @@ internal fun questionFrame(
+- ) {
+-     CompositionLocalProvider(LocalQuestion provides (bar != null)) {
+-         Box(Modifier.fillMaxSize()) {
+--            Box(Modifier.padding(top = if (bar == null) NO_INSET.dp else reserved)) { content() }
+-+            Box(Modifier.padding(top = if (bar == null) NO_INSET.dp else barHeight())) { content() }
+-             if (bar != null) {
+-                 androidx.compose.foundation.layout.Column {
+-                     val expanded = promptButton(bar, initiallyExpanded, opened)
+-@@ -123,6 +132,31 @@ internal fun signOf(tool: String): ImageVector =
+-         else -> Icons.Pin
+-     }
+- 
+-+/** One line stands in it whole, however large the letters are. */
+-+@Composable
+-+private fun barHeight(): Dp {
+-+    val line =
+-+        with(LocalDensity.current) {
+-+            Studio.type.label.lineHeight
+-+                .toDp()
+-+        }
+-+    return maxOf(reserved, line + Studio.dimens.space8 + Studio.dimens.space8)
+-+}
+-+
+-+/** A question for which no sheet could rise pulses once. With less motion it only stands lit. */
+-+@Composable
+-+private fun Modifier.callsOnce(lit: Boolean): Modifier {
+-+    val motion = Studio.motion
+-+    val opacity = remember { Animatable(FILL) }
+-+    LaunchedEffect(motion, lit) {
+-+        opacity.snapTo(FILL)
+-+        if (!lit || motion.reduced) return@LaunchedEffect
+-+        opacity.snapTo(PULSE)
+-+        opacity.animateTo(FILL, motion.pillIn.spec)
+-+    }
+-+    return if (lit) graphicsLayer { alpha = opacity.value } else this
+-+}
+-+
+- @Composable
+- private fun promptButton(
+-     bar: QuestionBar,
+-@@ -134,13 +168,17 @@ private fun promptButton(
+-         expanded = !expanded
+-         opened()
+-     }
+--    val icon = signOf(bar.glyph)
+-+    val lit = bar.calling != null && !expanded
+-+    val height = barHeight()
+-+    val ground =
+-+        if (lit) Modifier.background(Studio.colors.accent) else Modifier.glass(PROMPT_GLASS, Studio.colors.surface2)
+-     Row(
+-         modifier =
+-             Modifier
+-                 .fillMaxWidth()
+--                .heightIn(min = reserved, max = if (expanded) expandedLimit else reserved)
+--                .glass(PROMPT_GLASS, Studio.colors.surface2)
+-+                .heightIn(min = height, max = if (expanded) expandedLimit else height)
+-+                .callsOnce(lit)
+-+                .then(ground)
+-                 .clearAndSetSemantics {
+-                     role = Role.Button
+-                     contentDescription = bar.spokenPrompt
+-@@ -154,14 +192,26 @@ private fun promptButton(
+-         verticalAlignment = Alignment.CenterVertically,
+-         horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space12),
+-     ) {
+--        Icon(icon, null, Modifier.size(Studio.dimens.space24), Studio.colors.accent)
+--        Text(
+--            if (expanded) bar.spokenPrompt else bar.headline,
+--            Modifier.weight(FILL).then(if (expanded) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+--            style = Studio.type.label,
+--            maxLines = if (expanded) Int.MAX_VALUE else SINGLE,
+--        )
+--        Icon(Icons.Chevron, null, Modifier.size(Studio.dimens.space16).rotate(if (expanded) UP else DOWN))
+-+        barLine(bar, expanded, if (lit) Studio.colors.onAccent else null)
+-     }
+-     return expanded
+- }
+-+
+-+/** Its sign, its words and the arrow, all of them [lit] in one colour while the bar calls. */
+-+@Composable
+-+private fun RowScope.barLine(
+-+    bar: QuestionBar,
+-+    expanded: Boolean,
+-+    lit: Color?,
+-+) {
+-+    val words = lit ?: Studio.colors.onSurfaceHigh
+-+    Icon(signOf(bar.glyph), null, Modifier.size(Studio.dimens.space24), lit ?: Studio.colors.accent)
+-+    Text(
+-+        if (expanded) bar.spokenPrompt else bar.calling ?: bar.headline,
+-+        Modifier.weight(FILL).then(if (expanded) Modifier.verticalScroll(rememberScrollState()) else Modifier),
+-+        style = Studio.type.label,
+-+        color = words,
+-+        maxLines = if (expanded) Int.MAX_VALUE else SINGLE,
+-+    )
+-+    Icon(Icons.Chevron, null, Modifier.size(Studio.dimens.space16).rotate(if (expanded) UP else DOWN), words)
+-+}
+-diff --git a/ui/phone/src/main/kotlin/studio/ui/phone/shell/ReplyPlace.kt b/ui/phone/src/main/kotlin/studio/ui/phone/shell/ReplyPlace.kt
+-new file mode 100644
+-index 000000000..c44f370a2
+---- /dev/null
+-+++ b/ui/phone/src/main/kotlin/studio/ui/phone/shell/ReplyPlace.kt
+-@@ -0,0 +1,136 @@
+-+package studio.ui.phone.shell
+-+
+-+import androidx.compose.animation.core.Animatable
+-+import androidx.compose.runtime.Composable
+-+import androidx.compose.runtime.DisposableEffect
+-+import androidx.compose.runtime.LaunchedEffect
+-+import androidx.compose.runtime.ProvidableCompositionLocal
+-+import androidx.compose.runtime.Stable
+-+import androidx.compose.runtime.getValue
+-+import androidx.compose.runtime.mutableStateOf
+-+import androidx.compose.runtime.remember
+-+import androidx.compose.runtime.rememberUpdatedState
+-+import androidx.compose.runtime.setValue
+-+import androidx.compose.runtime.staticCompositionLocalOf
+-+import androidx.compose.runtime.withFrameNanos
+-+import androidx.compose.ui.Modifier
+-+import androidx.compose.ui.draw.drawWithContent
+-+import androidx.compose.ui.graphics.drawscope.clipRect
+-+import androidx.compose.ui.graphics.drawscope.translate
+-+import androidx.compose.ui.layout.LayoutCoordinates
+-+import androidx.compose.ui.layout.onGloballyPositioned
+-+import androidx.compose.ui.layout.positionInRoot
+-+import androidx.compose.ui.platform.LocalDensity
+-+import studio.ui.kit.Studio
+-+import studio.ui.kit.components.BottomSheet
+-+import studio.ui.kit.components.SheetEdge
+-+
+-+/**
+-+ * The last reply in the conversation on the glass. A question that rises from below pushes it up and never lies over it.
+-+ * Where there is no room for both, the question stays in its bar until he touches it (decision 172).
+-+ */
+-+@Stable
+-+public class ReplyPlace {
+-+    private val lift = Animatable(NONE)
+-+    private var page: Page? = null
+-+    internal val lifted: Float get() = lift.value
+-+
+-+    internal class Page(
+-+        val reply: () -> IntRange?,
+-+    ) {
+-+        var ground: LayoutCoordinates? = null
+-+    }
+-+
+-+    internal fun opened(next: Page) {
+-+        page = next
+-+    }
+-+
+-+    internal fun left(old: Page) {
+-+        if (page === old) page = null
+-+    }
+-+
+-+    /** How far the reply has to go up for a sheet that begins at [edge]. Null when it would not be whole above it. */
+-+    internal fun wayFor(
+-+        edge: Float,
+-+        gap: Float,
+-+    ): Float? {
+-+        val open = page ?: return NONE
+-+        val ground = open.ground?.takeIf { it.isAttached } ?: return null
+-+        val reply = open.reply() ?: return null
+-+        if (reply.isEmpty()) return NONE
+-+        val hidden = reply.first < TOP || reply.last > ground.size.height
+-+        val way = (ground.positionInRoot().y + reply.last + gap - edge).coerceAtLeast(NONE)
+-+        return way.takeIf { !hidden && reply.first >= way }
+-+    }
+-+
+-+    /** [sheet] rises for [question] when both have room, which is measured once. If not, the bar calls in its words. */
+-+    @Composable
+-+    internal fun riseFor(
+-+        question: Int?,
+-+        sheet: BottomSheet?,
+-+    ): Rise {
+-+        var room by remember(question) { mutableStateOf<Boolean?>(null) }
+-+        val way = remember(question) { Way() }
+-+        val gap = with(LocalDensity.current) { Studio.dimens.space8.toPx() }
+-+        if (sheet != null && room == null) {
+-+            SheetEdge(sheet) { way.edge = it }
+-+            LaunchedEffect(way) { room = way.isFound(gap) }
+-+        }
+-+        val rise = Rise(sheet.takeIf { room == true }, sheet?.label.takeIf { room == false })
+-+        val motion = Studio.motion
+-+        LaunchedEffect(rise.sheet != null, way) {
+-+            val goal = way.up.takeIf { rise.sheet != null } ?: NONE
+-+            if (motion.reduced) lift.snapTo(goal) else lift.animateTo(goal, motion.sheetUp.spec)
+-+        }
+-+        return rise
+-+    }
+-+
+-+    /** The page may still be opening, or its rows on the way to the newest of them. */
+-+    private suspend fun Way.isFound(gap: Float): Boolean {
+-+        repeat(PATIENCE) { frame ->
+-+            withFrameNanos {}
+-+            up = edge?.let { wayFor(it, gap) }
+-+            if (frame > FIRST && up != null) return true
+-+        }
+-+        return false
+-+    }
+-+
+-+    private class Way {
+-+        var edge: Float? = null
+-+        var up: Float? = null
+-+    }
+-+}
+-+
+-+/** What comes of a question: the [sheet] that rises, or the words with which the bar is [calling]. Neither while he still reads. */
+-+internal class Rise(
+-+    val sheet: BottomSheet?,
+-+    val calling: String?,
+-+)
+-+
+-+public val LocalReplyPlace: ProvidableCompositionLocal<ReplyPlace?> = staticCompositionLocalOf { null }
+-+
+-+/**
+-+ * For the rows of a conversation. [reply] says where the last reply stands in them, from its upper to its lower edge in
+-+ * pixels: an empty range when there is none, and null while he looks at something older. Only the drawing moves.
+-+ */
+-+@Composable
+-+public fun Modifier.keepsReplyInSight(reply: () -> IntRange?): Modifier {
+-+    val place = LocalReplyPlace.current ?: return this
+-+    if (LocalPhonePreview.current) return this
+-+    val now by rememberUpdatedState(reply)
+-+    val page = remember(place) { ReplyPlace.Page { now() } }
+-+    DisposableEffect(place, page) {
+-+        place.opened(page)
+-+        onDispose { place.left(page) }
+-+    }
+-+    return onGloballyPositioned { page.ground = it }.drawWithContent {
+-+        val up = place.lifted
+-+        if (up == NONE) return@drawWithContent drawContent()
+-+        clipRect { translate(top = -up) { this@drawWithContent.drawContent() } }
+-+    }
+-+}
+-+
+-+private const val NONE = 0f
+-+private const val TOP = 0
+-+private const val FIRST = 0
+-+private const val PATIENCE = 30
+-diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/QuestionRig.kt b/ui/phone/src/test/kotlin/studio/ui/phone/QuestionRig.kt
+-index abbafdf95..ad0d65c97 100644
+---- a/ui/phone/src/test/kotlin/studio/ui/phone/QuestionRig.kt
+-+++ b/ui/phone/src/test/kotlin/studio/ui/phone/QuestionRig.kt
+-@@ -259,8 +259,8 @@ internal abstract class QuestionRig {
+-         const val CLOSE = "Put it away"
+-         const val LINE = "The bill says ten past nine, but the gate was shut at nine. Look at it, please."
+- 
+--        // 79 letters at 24 in a second, in frames of 16 ms
+--        const val FRAMES_TO_READ = 206
+-+        // 0.6 s and 79 letters at 16 in a second, in frames of 16 ms
+-+        const val FRAMES_TO_READ = 347
+-         const val FRAME_MS = 16L
+-         const val LONG_AGO = 60_000L
+-         const val NEAR = 60f
+-diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/QuestionWaitTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/QuestionWaitTest.kt
+-index c09063050..aed0cdf39 100644
+---- a/ui/phone/src/test/kotlin/studio/ui/phone/QuestionWaitTest.kt
+-+++ b/ui/phone/src/test/kotlin/studio/ui/phone/QuestionWaitTest.kt
+-@@ -211,8 +211,8 @@ internal class QuestionWaitTest {
+-         const val WRONG = "This one"
+-         const val LINE = "The bill says ten past nine, but the gate was shut at nine. Look at it, please."
+- 
+--        // 79 letters at 24 in a second, in frames of 16 ms
+--        const val FRAMES_TO_READ = 206
+-+        // 0.6 s and 79 letters at 16 in a second, in frames of 16 ms
+-+        const val FRAMES_TO_READ = 347
+-         const val NEAR = 60f
+-         const val EDGE = 20f
+-     }
+-diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/ReplyAboveSheetTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/ReplyAboveSheetTest.kt
+-new file mode 100644
+-index 000000000..65b1efddc
+---- /dev/null
+-+++ b/ui/phone/src/test/kotlin/studio/ui/phone/ReplyAboveSheetTest.kt
+-@@ -0,0 +1,308 @@
+-+package studio.ui.phone
+-+
+-+import android.graphics.Bitmap
+-+import android.graphics.Canvas
+-+import android.graphics.Color
+-+import androidx.compose.foundation.background
+-+import androidx.compose.foundation.layout.Box
+-+import androidx.compose.foundation.layout.fillMaxSize
+-+import androidx.compose.foundation.layout.fillMaxWidth
+-+import androidx.compose.foundation.layout.height
+-+import androidx.compose.foundation.layout.offset
+-+import androidx.compose.runtime.Composable
+-+import androidx.compose.ui.Modifier
+-+import androidx.compose.ui.platform.ComposeView
+-+import androidx.compose.ui.semantics.SemanticsActions
+-+import androidx.compose.ui.semantics.SemanticsProperties
+-+import androidx.compose.ui.semantics.getOrNull
+-+import androidx.compose.ui.unit.dp
+-+import org.junit.runner.RunWith
+-+import org.robolectric.RobolectricTestRunner
+-+import org.robolectric.annotation.Config
+-+import org.robolectric.annotation.GraphicsMode
+-+import studio.engine.session.Intent
+-+import studio.engine.session.SessionState
+-+import studio.engine.session.TitleSession
+-+import studio.engine.session.ViewState
+-+import studio.script.model.Vocab
+-+import studio.script.model.ir.Body
+-+import studio.script.model.ir.EpisodePack
+-+import studio.script.model.ir.InteractionDef
+-+import studio.script.model.ir.Op
+-+import studio.script.model.ir.OptionDef
+-+import studio.script.model.ir.Presentation
+-+import studio.script.model.ir.Resolution
+-+import studio.script.model.ir.Target
+-+import studio.testkit.VirtualDirector
+-+import studio.ui.kit.StudioTheme
+-+import studio.ui.kit.icons.Icons
+-+import studio.ui.phone.plugin.AppPlugin
+-+import studio.ui.phone.plugin.AppPluginHost
+-+import studio.ui.phone.plugin.AppRoute
+-+import studio.ui.phone.plugin.PlaybackServices
+-+import studio.ui.phone.plugin.Plugins
+-+import studio.ui.phone.plugin.SurfaceHost
+-+import studio.ui.phone.plugin.SurfacePlugin
+-+import studio.ui.phone.plugin.SurfaceRequest
+-+import studio.ui.phone.shell.PhoneInstallation
+-+import studio.ui.phone.shell.StoryPhone
+-+import studio.ui.phone.shell.keepsReplyInSight
+-+import kotlin.test.Test
+-+import kotlin.test.assertEquals
+-+import kotlin.test.assertFalse
+-+import kotlin.test.assertTrue
+-+
+-+/**
+-+ * A question that rises from below never lies over the last reply (decision 172). The page pushes the reply up, and where
+-+ * there is no room for both the bar asks. The reply here is a red block, so that every row of it can be counted.
+-+ */
+-+@RunWith(RobolectricTestRunner::class)
+-+@Config(sdk = [Config.NEWEST_SDK])
+-+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+-+@Suppress("MagicNumber") // Heights of a page of 412 x 915 pixels, one pixel to a dp.
+-+internal class ReplyAboveSheetTest {
+-+    @Test
+-+    fun theReplyAtTheFootStandsWholeAboveTheSheet() =
+-+        phone(Reply(120)) { view ->
+-+            assertTrue(view.sheet())
+-+            assertEquals(120, view.red().size)
+-+            assertTrue(view.red().last() < view.sheetEdge(), "${view.red()} and the sheet at ${view.sheetEdge()}")
+-+        }
+-+
+-+    @Test
+-+    fun aReplyFarAboveTheSheetIsNotMoved() =
+-+        phone(Reply(120, foot = 220)) { view ->
+-+            val before = view.red()
+-+            view.pressSheetAway()
+-+            assertEquals(before, view.red())
+-+        }
+-+
+-+    @Test
+-+    fun backLeadsToTheReplyWhereItWas() =
+-+        phone(Reply(120)) { view ->
+-+            val above = view.red()
+-+            view.pressSheetAway()
+-+            assertFalse(view.sheet())
+-+            assertEquals(120, view.red().size)
+-+            assertTrue(view.red().first() > above.first())
+-+            assertEquals(1, view.bars())
+-+        }
+-+
+-+    @Test
+-+    fun aReplyWithoutRoomIsNeverCoveredAndTheBarAsksInTheWordsOfTheQuestion() =
+-+        phone(Reply(640)) { view ->
+-+            assertFalse(view.sheet())
+-+            assertEquals(640, view.red().size)
+-+            assertTrue(view.isLit())
+-+            view.press()
+-+            assertFalse(view.isLit())
+-+            assertTrue(WORD in view.shellText())
+-+            view.settleShell(MANY)
+-+            assertFalse(view.sheet())
+-+        }
+-+
+-+    @Test
+-+    fun whoLooksAtOlderLinesKeepsThemAndTheBarAsks() =
+-+        phone(null) { view ->
+-+            assertFalse(view.sheet())
+-+            assertTrue(view.isLit())
+-+        }
+-+
+-+    @Test
+-+    fun aReplyThatHangsOverTheFootOfThePageCountsAsHidden() =
+-+        phone(Reply(120, foot = PAGE + 40)) { view ->
+-+            assertFalse(view.sheet())
+-+            assertTrue(view.isLit())
+-+        }
+-+
+-+    @Test
+-+    fun withoutAReplyTheSheetComesAsBefore() =
+-+        phone(Reply(0)) { view ->
+-+            assertTrue(view.sheet())
+-+            assertFalse(view.isLit())
+-+        }
+-+
+-+    /** Also when he has scrolled since and there would be room now: nothing rises later under his finger. */
+-+    @Test
+-+    fun whatTheBarAskedNoSheetAsksLater() {
+-+        var reply = Reply(640)
+-+        phone({ reply }) { view ->
+-+            assertTrue(view.isLit())
+-+            reply = Reply(60)
+-+            view.settleShell(MANY)
+-+            assertFalse(view.sheet())
+-+            assertTrue(view.isLit())
+-+        }
+-+    }
+-+
+-+    /** The first of them is dim for a moment. With less motion it is lit from the first moment on. */
+-+    @Test
+-+    fun theBarPulsesOnceAndStandsLitWithLessMotion() {
+-+        for (reduced in listOf(true, false)) {
+-+            phone({ Reply(640) }, reduced, settled = false) { view ->
+-+                val seen =
+-+                    List(MANY) {
+-+                        view.settleShell(1)
+-+                        view.isLit() to view.barColor()
+-+                    }.filter { it.first }.map { it.second }
+-+                assertEquals(reduced, seen.distinct().size == 1, "Less motion $reduced: ${seen.distinct()}")
+-+                assertEquals(1, seen.takeLast(10).distinct().size)
+-+            }
+-+        }
+-+    }
+-+
+-+    /** Its [foot] is counted from the top of the page. */
+-+    private class Reply(
+-+        val height: Int,
+-+        val foot: Int = PAGE,
+-+    ) {
+-+        val rows get() = if (height == 0) IntRange.EMPTY else foot - height..foot
+-+    }
+-+
+-+    private fun phone(
+-+        reply: Reply?,
+-+        check: (ComposeView) -> Unit,
+-+    ) = phone({ reply }, check = check)
+-+
+-+    private fun phone(
+-+        reply: () -> Reply?,
+-+        reduced: Boolean = true,
+-+        settled: Boolean = true,
+-+        check: (ComposeView) -> Unit,
+-+    ) {
+-+        val lines =
+-+            listOf(Op.Enter(NoticePlayback.chat), Op.Say(NoticePlayback.sender, Body.Text("Look.")), Op.Ask(0))
+-+        val story = NoticeProgram(lines, follow = true, vocab = Vocab(tools = mapOf(WORD to "search")))
+-+        val ask =
+-+            InteractionDef(
+-+                Presentation.TOOL,
+-+                "search",
+-+                Resolution.COMMIT,
+-+                "$WORD · $QUESTION",
+-+                null,
+-+                listOf(OptionDef("Continue")),
+-+            )
+-+        val episode = EpisodePack(story.episode.header, story.episode.ops, listOf(ask))
+-+        story.session(episode).use { time ->
+-+            val app = NoticePlayback.app
+-+            val plugins = Plugins(listOf(Chat(reply)), listOf("card", "search").map { Tool(it) })
+-+            val installed = PhoneInstallation(time.director, story.title, plugins, time.clock) { Services }
+-+            time.advanceUntilIdle()
+-+            val open = ViewState(route = "app/${app.value}", openThread = NoticePlayback.chat.id)
+-+            time.director.intent(Intent.View(open))
+-+            time.director.intent(Intent.Unlock())
+-+            time.director.intent(Intent.Focus(NoticePlayback.chat))
+-+            time.untilAsked()
+-+            withShell(
+-+                { StudioTheme(reduceMotion = reduced) { StoryPhone(installed, { null }, {}, {}) } },
+-+            ) { view ->
+-+                time.readAll()
+-+                if (settled) view.settleShell(MANY)
+-+                check(view)
+-+            }
+-+        }
+-+    }
+-+
+-+    private fun VirtualDirector<TitleSession, SessionState>.readAll() {
+-+        while (director.state.value.director.readUntilMs != 0L) advance(1)
+-+    }
+-+
+-+    private fun ComposeView.sheet(): Boolean =
+-+        shellNodes().any { it.config.getOrNull(SemanticsProperties.PaneTitle) == QUESTION }
+-+
+-+    private fun ComposeView.sheetEdge(): Float =
+-+        shellNodes().single { it.config.getOrNull(SemanticsProperties.PaneTitle) == QUESTION }.boundsInRoot.top
+-+
+-+    private fun ComposeView.pressSheetAway() {
+-+        val sheet = shellNodes().single { it.config.getOrNull(SemanticsProperties.PaneTitle) == QUESTION }
+-+        assertTrue(sheet.config[SemanticsActions.Dismiss].action?.invoke() == true)
+-+        settleShell(MANY)
+-+    }
+-+
+-+    private fun ComposeView.bar() =
+-+        shellNodes().single {
+-+            it.config
+-+                .getOrNull(SemanticsProperties.ContentDescription)
+-+                ?.singleOrNull()
+-+                ?.endsWith(QUESTION) == true
+-+        }
+-+
+-+    private fun ComposeView.bars(): Int = if (runCatching { bar() }.isSuccess) 1 else 0
+-+
+-+    private fun ComposeView.press() {
+-+        assertTrue(bar().config[SemanticsActions.OnClick].action?.invoke() == true)
+-+        settleShell(MANY)
+-+    }
+-+
+-+    /** The ground of the bar, left of its sign. */
+-+    private fun ComposeView.barColor(): Int = bar().boundsInRoot.let { picture().getPixel(4, it.center.y.toInt()) }
+-+
+-+    private fun ComposeView.isLit(): Boolean {
+-+        val color = barColor()
+-+        val parts = listOf(Color.red(color), Color.green(color), Color.blue(color))
+-+        return parts.max() - parts.min() > 40
+-+    }
+-+
+-+    /** All rows of the picture that are red in the middle of the page, also under the veil of a sheet. */
+-+    private fun ComposeView.red(): List<Int> {
+-+        val picture = picture()
+-+        return (0 until height).filter {
+-+            val color = picture.getPixel(width / 2, it)
+-+            Color.red(color) > 40 && Color.green(color) < Color.red(color) / 4 &&
+-+                Color.blue(color) < Color.red(color) / 4
+-+        }
+-+    }
+-+
+-+    private fun ComposeView.picture(): Bitmap =
+-+        Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { draw(Canvas(it)) }
+-+
+-+    /** A page whose rows are one red block at [reply]. */
+-+    private class Chat(
+-+        private val reply: () -> Reply?,
+-+    ) : AppPlugin {
+-+        override val kind = "chat"
+-+        override val defaultIcon get() = Icons.Phone
+-+        override val labelKey = "inbox"
+-+
+-+        override fun badge(state: SessionState): Int = 0
+-+
+-+        @Composable
+-+        override fun Screen(
+-+            route: AppRoute,
+-+            host: AppPluginHost,
+-+        ) {
+-+            val place = Modifier.fillMaxWidth().height(PAGE.dp)
+-+            Box(place.keepsReplyInSight { reply()?.rows }) {
+-+                val block = reply() ?: return@Box
+-+                Box(
+-+                    Modifier
+-+                        .offset(y = (block.foot - block.height).dp)
+-+                        .fillMaxWidth()
+-+                        .height(block.height.dp)
+-+                        .background(androidx.compose.ui.graphics.Color.Red),
+-+                )
+-+            }
+-+        }
+-+    }
+-+
+-+    private object Services : PlaybackServices {
+-+        override fun close() = Unit
+-+    }
+-+
+-+    private class Tool(
+-+        override val kind: String,
+-+    ) : SurfacePlugin {
+-+        @Composable
+-+        override fun Surface(
+-+            request: SurfaceRequest,
+-+            host: SurfaceHost<Target>,
+-+        ) = Unit
+-+    }
+-+
+-+    private companion object {
+-+        const val WORD = "LOOK"
+-+        const val QUESTION = "Which bill is false?"
+-+        const val MANY = 60
+-+        const val PAGE = 700
+-+    }
+-+}
+diff --git a/docs/book3/wip/s13-tools/tables/f-24-app.py b/docs/book3/wip/s13-tools/tables/f-24-app.py
+new file mode 100644
+index 000000000..c28afb54e
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/f-24-app.py
+@@ -0,0 +1,8 @@
++"""P68.24 through the real phone."""
++MODULE = ':app'
++TESTS = ['studio.app.book3.PlaceRoadsTest']
++D = 'surfaces/src/main/kotlin/studio/surfaces/place/PlaceDelivery.kt'
++BREAKS = [
++    ('u-again-not-wired', D, 'PlaceDelivery(this, send, host, again, miss)', 'PlaceDelivery(this, send, host, null, miss)'),
++    ('u-again-earns-nothing', 'ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt', 'choices?.missed(frame)', 'if (other == null) choices?.missed(frame) else Unit'),
++]
+diff --git a/docs/book3/wip/s13-tools/tables/f-24-page.py b/docs/book3/wip/s13-tools/tables/f-24-page.py
+new file mode 100644
+index 000000000..65294591c
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/f-24-page.py
+@@ -0,0 +1,12 @@
++"""P68.24, the same wrong answer twice, broken by somebody who built none of it. What hurts him: he is told that nothing stood there, or it earns him nothing."""
++MODULE = ':ui:phone'
++TESTS = ['studio.ui.phone.AnswerMissTest', 'studio.ui.phone.EarnedOptionsTest', 'studio.ui.phone.HomeAnswerTest']
++M = 'ui/phone/src/main/kotlin/studio/ui/phone/shell/AnswerMiss.kt'
++HINT = 'Hint(prompt.index, prompt.tool, frame.toolMissLine, pressedAt.takeIf { justNow }, other)'
++BREAKS = [
++    ('t-again-earns-nothing', M, 'choices?.missed(frame)', 'if (other == null) choices?.missed(frame) else Unit'),
++    ('t-lie-comes-back', M, HINT, 'Hint(prompt.index, prompt.tool, frame.toolMissLine, pressedAt.takeIf { justNow })'),
++    ('t-line-of-author-first', M, 'other?.let { words.text(it) } ?: line', 'line ?: other?.let { words.text(it) }'),
++    ('t-outer-window-is-not-told', M, 'also(frame).also { report(frame, P68Words.ANSWERED) }', 'report(frame, P68Words.ANSWERED)'),
++    ('t-stays-under-the-finger', M, 'finger.pressed', 'false'),
++]
+diff --git a/docs/book3/wip/s13-tools/tables/f-24-room.py b/docs/book3/wip/s13-tools/tables/f-24-room.py
+new file mode 100644
+index 000000000..4878cad47
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/f-24-room.py
+@@ -0,0 +1,11 @@
++"""P68.24 in the room: who says that an answer was given before, and that it does not go to the story twice."""
++MODULE = ':surfaces'
++TESTS = ['studio.surfaces.place.' + t for t in ('MeasuredInTheQuestionTest', 'PlaceAnswerTest')]
++D = 'surfaces/src/main/kotlin/studio/surfaces/place/PlaceDelivery.kt'
++BREAKS = [
++    ('r-again-not-wired', D, 'PlaceDelivery(this, send, host, again, miss)', 'PlaceDelivery(this, send, host, null, miss)'),
++    ('r-a-miss-like-any', D, '(again ?: miss)(now)', 'miss(now)'),
++    ('r-nothing-is-said', D, '(again ?: miss)(now)', 'Unit'),
++    ('r-goes-to-the-story-twice', D, 'Places.answered(now, target)', 'false'),
++    ('r-every-answer-is-old', D, 'Places.answered(now, target)', 'true'),
++]
+diff --git a/docs/book3/wip/s13-tools/tables/f-app.py b/docs/book3/wip/s13-tools/tables/f-app.py
+new file mode 100644
+index 000000000..c7b61ac89
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/f-app.py
+@@ -0,0 +1,10 @@
++"""The same rules through the real phone."""
++MODULE = ':app'
++TESTS = ['studio.app.book3.PlaceRoadsTest', 'studio.app.book3.PlaceWalkTest']
++D = 'surfaces/src/main/kotlin/studio/surfaces/place/'
++KEEP = 'intent(Intent.KeepLength(name, on))'
++BREAKS = [
++    ('f-app-question-does-not-keep', D + 'PlacePlugin.kt', KEEP, f'if (open.ask == null) {KEEP} else Unit'),
++    ('f-app-question-forgets', D + 'PlacePlugin.kt', 'Places.lengths(frame, open.place)', 'Places.lengths(frame, open.place).removingAll { open.ask != null }'),
++    ('f-app-puts-down', D + 'Tape.kt', 'carried.takeIf { it in names }', 'null'),
++]
+diff --git a/docs/book3/wip/s13-tools/tables/f-closer.py b/docs/book3/wip/s13-tools/tables/f-closer.py
+new file mode 100644
+index 000000000..598400716
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/f-closer.py
+@@ -0,0 +1,31 @@
++"""P68.21, he bends down. The picture, the marks and the finger go by three ways, so each is broken alone."""
++MODULE = ':surfaces'
++P = 'studio.surfaces.place.'
++TESTS = [P + t for t in ('CloserTest', 'PlaceSheetShotsTest', 'PlaceScreenTest', 'SmallPhoneTest', 'PlaceEyeTest', 'RoundFrameTest', 'TapeShotsTest', 'TapeMarksTest',
++                         'PlaceScreenShotsTest')]
++D = 'surfaces/src/main/kotlin/studio/surfaces/place/'
++R, C, O = (D + n + '.kt' for n in ('RoundView', 'Closer', 'OpenPlace'))
++FINGER = 'PicturePoint(x.toDouble() / width, y.toDouble() / height)'
++NEAR = '(maxOf(across.max() - across.min(), down.max() - down.min()) / FILLS)'
++FROM = '((min() + max() - share) * HALF)'
++BREAKS = [
++    ('f-picture-stays-far', R, 'only(closer.part) { picture(shot, seen) }', 'only(Part()) { picture(shot, seen) }'),
++    ('f-marks-stay-far', R, 'closer.part.of(seen)', 'seen'),
++    ('f-finger-of-the-whole', R, f'part.whole({FINGER})', FINGER),
++    # From close by a finger that means nothing catches a cross that lies far away on the glass, and his tape is gone.
++    ('f-reach-grows', R, 'reach.toDouble() / height * part.share', 'reach.toDouble() / height'),
++    ('f-no-step-back', R, '!closer.back()', 'true'),
++    ('f-near-finger-lost', R, 'names.isNotEmpty()', 'false'),
++    ('f-page-stays-far', D + 'PlacePicture.kt', 'hand.near', 'emptyList()'),
++    ('f-too-close', C, NEAR + '.coerceIn(SMALLEST, ALL)', NEAR + '.coerceIn(0.02, ALL)'),
++    ('f-ten-seconds', C, 'tween(CLOSER_MS)', 'tween(10_000)'),
++    ('f-moves-for-the-calm', C, 'Studio.reduceMotion', 'false'),
++    ('f-turn-keeps-close', C, 'now.look != before.look', 'false'),
++    ('f-new-stand-from-afar', C, 'now.eye == before.eye', 'true'),
++    ('f-out-of-sight', C, 'it.x !in all || it.y !in all', 'false'),
++    ('f-eyes-aside', C, '(sight.centre - left) / share', 'sight.centre'),
++    ('f-eyes-above', C, '(sight.horizon - top) / share', 'sight.horizon'),
++    ('f-beyond-the-edge', C, FROM + '.coerceIn(NONE, ALL - share)', FROM),
++    ('f-first-miss-swallowed', C, 'near.isNotEmpty()', 'true'),
++    ('f-end-not-near', O, 'tape + old.end(tape.first(), tape.last())', 'tape'),
++]
+diff --git a/docs/book3/wip/s13-tools/tables/f-hear.py b/docs/book3/wip/s13-tools/tables/f-hear.py
+new file mode 100644
+index 000000000..0270edcaa
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/f-hear.py
+@@ -0,0 +1,15 @@
++"""What he hears, broken once more on the present code."""
++MODULE = ':surfaces'
++P = 'studio.surfaces.place.'
++TESTS = [P + t for t in ('HeardLengthTest', 'CarriedLengthTest', 'TapeTest', 'PlaceA11yTest', 'PlaceToldTest', 'OpenPlaceTest', 'PlaceAnswerTest', 'PlacePluginTest',
++                         'PlaceHeldAnswerTest', 'PlaceWrittenTest', 'PlaceBarTest', 'LargeLettersTest')]
++D = 'surfaces/src/main/kotlin/studio/surfaces/place/'
++T = D + 'Tape.kt'
++BREAKS = [
++    # The room never asks the phone for its line, so "nothing stood there" is back.
++    ('f-again-not-wired', D + 'PlaceDelivery.kt', 'PlaceDelivery(this, send, host, again, miss)', 'PlaceDelivery(this, send, host, null, miss)'),
++    ('f-long-is-short', T, 'P68Words.LAID_LONG', 'P68Words.LAID_SHORT'),
++    ('f-names-twice', T, 'second.after(first)', 'second'),
++    ('f-slip-stays-with-the-tape', D + 'OpenPlace.kt', 'session.measure(state, on)', 'session.measure(state, on).also { reads = state.thing != null }'),
++    ('f-nobody-hears-the-line', D + 'Steady.kt', 'Modifier.liveRegion(polite = true)', 'Modifier'),
++]
+diff --git a/docs/book3/wip/s13-tools/tables/f-kept-engine.py b/docs/book3/wip/s13-tools/tables/f-kept-engine.py
+new file mode 100644
+index 000000000..1776cc8a1
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/f-kept-engine.py
+@@ -0,0 +1,17 @@
++"""P68.21, the kept length in his save, broken by somebody who built none of it. What hurts him: it is kept on the glass and not on the disk."""
++MODULE = ':engine'
++TESTS = ['studio.engine.' + t for t in ('place.KeptLengthTest', 'place.TapePinsTest', 'SavedPlayerTest', 'AfterTheEndSaveTest', 'save.FinishedEpisodeSaveTest',
++                                        'AutosaveTest', 'AutosaveInputTest', 'SaveLoadLoopTest', 'SaveHealthTest', 'TitleSessionTest', 'HistoricalSaveTest')]
++S = 'engine/src/main/kotlin/studio/engine/session/'
++T = 'engine/src/main/kotlin/studio/engine/place/TapePins.kt'
++KEPT = 'view.copy(player = view.player.copy(kept = latest.view.player.kept))'
++BREAKS = [
++    # A length alone is no change worth writing.
++    ('f-no-change', S + 'SessionSave.kt', 'previous == current && view == latest.view', f'previous == current && {KEPT} == latest.view'),
++    ('f-after-the-end', S + 'SessionSave.kt', 'keep(view)', f'keep({KEPT})'),
++    # Keep, the phone goes into the pocket, the app is gone.
++    ('f-in-the-pocket', S + 'SessionPlayback.kt', 'intent == Intent.Pause', 'false'),
++    ('f-always-two-seconds-late', S + 'Autosave.kt', 'started?.at?.plus(PROGRESS_MS)', '(now + PROGRESS_MS)'),
++    ('f-second-over-first', T, 'mine.adding(length)', 'mine.removingAll { true }.adding(length)'),
++    ('f-drops-all', T, 'mine.removing(length)', 'mine.removingAll { true }'),
++]
+diff --git a/docs/book3/wip/s13-tools/tables/f-kept-surfaces.py b/docs/book3/wip/s13-tools/tables/f-kept-surfaces.py
+new file mode 100644
+index 000000000..3f3f7ab0f
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/f-kept-surfaces.py
+@@ -0,0 +1,20 @@
++"""P68.21, what he keeps, on the page. Two kept lengths, the question of the next day, and a point that an update took out."""
++MODULE = ':surfaces'
++P = 'studio.surfaces.place.'
++TESTS = [P + t for t in ('PlaceMemoryTest', 'TapeTest', 'PlacePluginTest', 'PlaceHeldAnswerTest', 'PlaceWrittenTest', 'OpenPlaceTest',
++                         'CarriedLengthTest', 'PlaceBarTest', 'PlaceReturnTest', 'PlaceScreenTest', 'LargeLettersTest', 'PlaceAnswerTest')]
++D = 'surfaces/src/main/kotlin/studio/surfaces/place/'
++G, V, T, O = (D + n + '.kt' for n in ('PlacePlugin', 'TapeView', 'Tape', 'OpenPlace'))
++KEEP = 'intent(Intent.KeepLength(name, on))'
++BREAKS = [
++    ('f-question-does-not-keep', G, KEEP, f'if (open.ask == null) {KEEP} else Unit'),
++    ('f-visit-does-not-keep', G, KEEP, f'if (open.ask != null) {KEEP} else Unit'),
++    ('f-question-forgets', G, 'Places.lengths(frame, open.place)', 'Places.lengths(frame, open.place).removingAll { open.ask != null }'),
++    ('f-row-removes-the-first', V, 'shelf.drop(old.name)', 'shelf.drop(kept.first().name)'),
++    ('f-row-lays-the-first', V, 'shelf.carry(old.name)', 'shelf.carry(kept.first().name)'),
++    ('f-page-second-over-first', T, 'copy(names = names + name)', 'copy(names = listOf(name))'),
++    ('f-remove-puts-down', T, 'carried.takeIf { it != name }', 'null'),
++    ('f-third-cross-loses-it', V, 'last.takeIf { tape.reading == null }', 'null'),
++    ('f-window-puts-down', O, 'kept.find { it.value == carried }', 'null'),
++    ('f-window-dead-point', O, 'Places.kept(place, it) != null', 'true'),
++]
+diff --git a/docs/book3/wip/s13-tools/tables/f-wall-app.py b/docs/book3/wip/s13-tools/tables/f-wall-app.py
+new file mode 100644
+index 000000000..da5b762aa
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/f-wall-app.py
+@@ -0,0 +1,12 @@
++"""P59.24 through the real phone, 360 x 568. What only shows there: the list that has lost its way to the last row, and the one press that still answers."""
++MODULE = ':app'
++TESTS = ['studio.app.walk.LastLinesTest', 'studio.app.walk.LastHandsTest']
++P = 'ui/phone/src/main/kotlin/studio/ui/phone/lock/'
++L, S = P + 'LastLines.kt', P + 'SessionEnding.kt'
++PAGE = 'lastLines(session, window.readingHold, screen)'
++BREAKS = [
++    ('q-chip-is-dead', L, 'waitForUpOrCancellation() != null', 'waitForUpOrCancellation().let { false }'),
++    ('q-chip-off', L, 'LocalLastLines provides on', '(LocalLastLines provides false)'),
++    ('q-frozen-again', S, PAGE, 'if (window.readingHold) frozenScreen(screen) else screen()'),
++    ('q-moved', S, PAGE, 'if (window.readingHold) Box(Modifier.fillMaxSize()) { lastLines(session, true, screen) } else lastLines(session, false, screen)'),
++]
+diff --git a/docs/book3/wip/s13-tools/tables/f-wall-engine.py b/docs/book3/wip/s13-tools/tables/f-wall-engine.py
+new file mode 100644
+index 000000000..8a26434e9
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/f-wall-engine.py
+@@ -0,0 +1,33 @@
++"""P59.24, how long the last words of an evening stay, broken by somebody who built none of it. What hurts him: they are gone before he has read them."""
++MODULE = ':engine'
++TESTS = ['studio.engine.' + t for t in ('LastWordsMissedTest', 'SilentPillTest', 'LastReadingTest', 'HoldRecapTest', 'HoldsTest', 'EndingBookmarkTest', 'PaidHoldTest', 'LockResumeTest',
++                                        'LockStateTest', 'PaceTest', 'ScenePlaybackTest', 'SceneFocusTest', 'UnseenSceneTest', 'DirectorContractTest',
++                                        'DirectorSnapshotTest', 'HandOverReadingTest', 'director.RestorePlaybackTest', 'TitleSessionTest',
++                                        'RecapClockTest')]
++D = 'engine/src/main/kotlin/studio/engine/director/'
++L = D + 'LockPlayback.kt'
++WORDS = 'there.drop(said.coerceAtLeast(FIRST)).sumOf(::reading) * SLOW / QUICK'
++BREAKS = [
++    ('w-two-seconds', L, WORDS, 'ZERO_MS'),
++    ('w-quick-reader', L, WORDS, 'there.drop(said.coerceAtLeast(FIRST)).sumOf(::reading)'),
++    ('w-last-row-only', L, 'said.coerceAtLeast(FIRST)', 'there.lastIndex'),
++    ('w-the-whole-step', L, 'said.coerceAtLeast(FIRST)', 'FIRST'),
++    ('w-his-own-is-the-last', L, 'it.from != player', 'true'),
++    ('w-another-chat', L, 'it.context == place', 'true'),
++    ('w-scene-too', L, 'place == OpContext.InScene', 'false'),
++    ('w-mid-lock-too', L, 'fixedWait(profile.endHoldMs)', 'run { if (!lock.endsEpisode) lastWordsMs = lastWords(before); fixedWait(profile.endHoldMs) }'),
++    ('w-pace-ignored', L, 'pacing.scale(lastWordsMs - profile.endHoldMs, rhythm)', '(lastWordsMs - profile.endHoldMs)'),
++    ('w-pace-ignored-by-a-finger', L, 'pacing.scale(lastWordsMs, rhythm)', 'lastWordsMs'),
++    ('w-slowly-is-once', L, 'if (slowly) TWICE else ONCE', 'ONCE'),
++    ('w-slowly-is-lost', 'engine/src/main/kotlin/studio/engine/session/Navigation.kt', 'intent.slowly', 'false'),
++    ('w-finger-too-early', L, 'whole - waitMs', 'ZERO_MS'),
++    ('w-finger-too-late', L, 'maxOf(waitMs, whole)', 'waitMs'),
++    ('w-every-touch-adds', L, 'maxOf(waitMs, whole)', '(waitMs + whole)'),
++    ('w-lost-with-the-app', L, 'step.emits\n            .take(until)', 'step.emits.take(until).drop(minOf(progress.completed, until))'),
++    ('w-spent-is-spent', L, 'lastWordsMs > ZERO_MS', 'false'),
++    ('w-fact-counts', L, 'it.item.silent', 'false'),
++    ('w-by-itself-is-read', L, '!composer.alone', 'true'),
++    ('w-ends-behind-a-picture', D + 'Playback.kt', 'lastWordsMs > ZERO_MS', 'false'),
++    ('w-picture-closed-goes-on', D + 'ClockTrack.kt', 'readOn()', 'Unit'),
++    ('w-back-in-the-app-goes-on', D + 'PlaybackControls.kt', 'comeAnyway()\n    readOn()', 'comeAnyway()'),
++]
+diff --git a/docs/book3/wip/s13-tools/tables/f-wall-page.py b/docs/book3/wip/s13-tools/tables/f-wall-page.py
+new file mode 100644
+index 000000000..7c2b13e90
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/f-wall-page.py
+@@ -0,0 +1,31 @@
++"""P59.24, the page in the last seconds: it goes on, and no press reaches it."""
++MODULE = ':ui:phone'
++TESTS = ['studio.ui.phone.lock.LastLinesTest', 'studio.ui.phone.SessionEndingTest', 'studio.ui.phone.EndingReplayTest', 'studio.ui.phone.lock.LastTouchTest']
++P = 'ui/phone/src/main/kotlin/studio/ui/phone/lock/'
++L, S = P + 'LastLines.kt', P + 'SessionEnding.kt'
++PAGE = 'lastLines(session, window.readingHold, screen)'
++BREAKS = [
++    ('p-tap-gets-through', L, 'it.changedToDown()', 'false'),
++    ('p-key-gets-through', L, 'Modifier.onPreviewKeyEvent { true }', 'Modifier'),
++    ('p-back-gets-through', S, '(window.readingHold && !covered) || run != null', 'run != null'),
++    ('p-back-for-ever', S, '(window.readingHold && !covered) || run != null', 'true'),
++    ('p-finger-says-nothing', L, '{ session.intent(Intent.ReadOn(slowly)) }', '{ }'),
++    ('p-resting-finger-is-forgotten', L, 'withTimeoutOrNull(MOMENT_MS) { awaitPointerEvent(PointerEventPass.Initial) }', 'awaitPointerEvent(PointerEventPass.Initial)'),
++    ('p-second-finger-lifts-both', L, 'event.changes.any { it.pressed }', 'event.changes.all { it.pressed }'),
++    ('p-taps-hold-him', L, '!touch.taps(first, viewConfiguration.touchSlop)', 'true'),
++    ('p-pill-leads-home', 'ui/phone/src/main/kotlin/studio/ui/phone/shell/HomePill.kt', 'if (LocalLastLines.current) Modifier else Modifier.pulled(home)', 'Modifier.pulled(home)'),
++    ('p-chip-gives-no-time', L, 'LocalReadOn provides readOn', '(LocalReadOn provides {})'),
++    ('p-picture-has-no-back', S, '!covered', 'true'),
++    ('p-voice-is-not-told', L, 'on && slowly', 'false'),
++    ('p-everybody-is-slow', L, 'needsTime()', 'needsTime().let { true }'),
++    ('p-chip-waits-for-an-untaken-touch', L, 'awaitFirstDown(requireUnconsumed = false)', 'awaitFirstDown()'),
++    ('p-stroke-presses-the-chip', L, 'waitForUpOrCancellation() != null', 'waitForUpOrCancellation().let { true }'),
++    ('p-chip-off', L, 'LocalLastLines provides on', '(LocalLastLines provides false)'),
++    ('p-chip-on-all-evening', L, 'LocalLastLines provides on', '(LocalLastLines provides true)'),
++    ('p-frozen-again', S, PAGE, 'if (window.readingHold) frozenScreen(screen) else screen()'),
++    ('p-moved', S, PAGE, 'if (window.readingHold) Box(Modifier.fillMaxSize()) { lastLines(session, true, screen) } else lastLines(session, false, screen)'),
++    ('p-held-all-evening', S, PAGE, 'lastLines(session, true, screen)'),
++    ('p-asleep-in-a-pause', S, 'director.mode == DirectorMode.PAUSED', 'false'),
++    ('p-under-the-lock-too', S, '!director.locked', 'true'),
++    ('p-in-the-middle-too', S, 'view.ended', 'true'),
++]
+diff --git a/docs/book3/wip/s13-tools/tables/f-wall-picture.py b/docs/book3/wip/s13-tools/tables/f-wall-picture.py
+new file mode 100644
+index 000000000..ae7028915
+--- /dev/null
++++ b/docs/book3/wip/s13-tools/tables/f-wall-picture.py
+@@ -0,0 +1,6 @@
++"""P59.24, a photo that lies open in the last seconds. The way from its window to the engine."""
++MODULE = ':ui:phone'
++TESTS = ['studio.ui.phone.lock.LastTouchTest']
++BREAKS = [
++    ('v-picture-is-not-told', 'ui/phone/src/main/kotlin/studio/ui/phone/glass/Glass.kt', 'snapshotFlow { covered }', 'snapshotFlow { false }'),
++]
+diff --git a/engine/src/test/kotlin/studio/engine/place/KeptLengthTest.kt b/engine/src/test/kotlin/studio/engine/place/KeptLengthTest.kt
+index d5a7bd388..c786b21f9 100644
+--- a/engine/src/test/kotlin/studio/engine/place/KeptLengthTest.kt
++++ b/engine/src/test/kotlin/studio/engine/place/KeptLengthTest.kt
+@@ -35,7 +35,7 @@ internal class KeptLengthTest {
+     private val sack = Target.Hotspot(cell.id, "sack")
+ 
+     private inner class Phone(
+-        private val rig: SaveRig,
++        val rig: SaveRig,
+         val session: TitleSession,
+     ) {
+         val room get() = Places.held(session.state.value).singleOrNull()
+@@ -148,6 +148,43 @@ internal class KeptLengthTest {
+         }
+     }
+ 
++    /** The save waits up to two seconds for more. An app that is put away or dies does not. */
++    @Test
++    fun whatHeKeepsIsOnTheDiskBeforeTheAppCanBeGone() {
++        val store = AtomicStore(MemoryFileSpace())
++
++        fun Phone.atOnce(vararg intents: Intent) {
++            intents.forEach(session::intent)
++            rig.time.advance(NOW)
++        }
++        app(store) {
++            enter()
++            rig.time.advance(HE_MEASURES)
++            atOnce(Intent.KeepLength(gap, kept = true))
++        }
++        app(store) {
++            assertEquals(listOf(gap), lengths, "it died in the moment of his touch")
++            rig.time.advance(HE_MEASURES)
++            atOnce(Intent.KeepLength(box, kept = true))
++            atOnce(Intent.KeepLength(wide, kept = true), Intent.KeepLength(gap, kept = false), Intent.Pause)
++        }
++        app(store) { assertEquals(listOf(box, wide), lengths, "into the pocket with the next touch") }
++    }
++
++    /** The room lies open after the last words too, and what is over is written by another way. */
++    @Test
++    fun whatHeKeepsAfterTheLastWordsIsKept() {
++        val store = AtomicStore(MemoryFileSpace())
++        app(store) {
++            enter()
++            tell(Intent.Play(Input.Submit(ASKED, sack)), Intent.Play(Input.Choose(LAST, STEP)))
++            assertEquals(SessionStatus.EPISODE_ENDED, session.state.value.status)
++            assertEquals(listOf(gap, box), keep(listOf(gap, box)))
++        }
++        app(store) { assertEquals(listOf(box), drop(gap)) }
++        app(store) { assertEquals(listOf(box), lengths) }
++    }
++
+     private fun PlaceRef.without(point: String): PlaceRef {
+         val stands =
+             stands.map { stand ->
+@@ -179,6 +216,9 @@ internal class KeptLengthTest {
+     private companion object {
+         const val STEP = 0
+         const val ASKED = 1
++        const val LAST = 2
++        const val NOW = 0L
++        const val HE_MEASURES = 5_000L
+         const val TWO = 2
+         const val BOX_WIDTH = 120
+     }
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/CloserTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/CloserTest.kt
+index 80d755ee8..01204998e 100644
+--- a/surfaces/src/test/kotlin/studio/surfaces/place/CloserTest.kt
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/CloserTest.kt
+@@ -196,6 +196,47 @@ internal class CloserTest {
+         }
+     }
+ 
++    /** He goes on with his tape to the next corner. The old length lies on the hatch there too, so he bends down there too. */
++    @Test
++    fun fromTheNextStandHeComesCloserOnceMore() {
++        val open = OpenPlace(place, Ask.TAPE, PlaceSession(place).open(PlaceMeans(model = false, rounds = false)))
++        (listOf("b") + ENDS).forEach { open.touch(listOf(it)) }
++        PlaceDesk.open(
++            TestHand(place, open.state),
++            page = { media -> PlaceScreen(place, media, rememberPlaceHand(open)) {} },
++        ) {
++            open.lay()
++            pass()
++            open.touch(listOf("d"))
++            val near = pass().over()
++            open.shelf = open.shelf.carry(crate)
++            open.lay()
++            assertEquals(near, pass().over(), "as if he had laid it here")
++        }
++    }
++
++    /** What lay beside a cross before lies far from it now. A finger there takes no end of his tape away. */
++    @Test
++    fun fromCloseByAFingerIsNoWiderThanBefore() =
++        page("d") { open, pictures ->
++            open.lay()
++            pass()
++            val sight = pictures.sight.value
++            val near = sight.part(open.near()).of(sight)
++            val names = place.things.tape.map { it.id } + place.stands.map { it.id }
++            val crosses =
++                StoreRoomPlace.scene.holds
++                    .filter { it.id in names }
++                    .mapNotNull { near.project(it.at) }
++                    .map { Offset((it.x.toFloat() - 0.5f) * 135, (it.y.toFloat() - 0.5f) * 180) }
++            val beside =
++                (-40..40 step 4)
++                    .flatMap { x -> (-84..84 step 4).map { y -> Offset(x.toFloat(), y.toFloat()) } }
++                    .first { finger -> crosses.minOf { (it - finger).getDistance() } in 34f..42f }
++            touch(PICTURE, beside)
++            assertEquals(0 to ENDS, open.misses to open.state.tape, "$beside, crosses at $crosses")
++        }
++
+     /** The marks lie on the things from everywhere: one part of the picture has the same eyes for all that is drawn. */
+     @Test
+     fun thePartOfThePictureHasTheEyesOfTheWhole() {
+diff --git a/surfaces/src/test/kotlin/studio/surfaces/place/MeasuredInTheQuestionTest.kt b/surfaces/src/test/kotlin/studio/surfaces/place/MeasuredInTheQuestionTest.kt
+new file mode 100644
+index 000000000..fb4415af1
+--- /dev/null
++++ b/surfaces/src/test/kotlin/studio/surfaces/place/MeasuredInTheQuestionTest.kt
+@@ -0,0 +1,190 @@
++package studio.surfaces.place
++
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.CompositionLocalProvider
++import org.junit.Test
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.place.Places
++import studio.engine.place.lengths
++import studio.engine.session.SessionState
++import studio.engine.vm.Input
++import studio.script.model.ir.Target
++import studio.script.model.scene.PlaceRef
++import studio.script.model.scene.RoomThings
++import studio.surfaces.SpokenScreen
++import studio.surfaces.StoreRoomPlace
++import studio.surfaces.ToolSession
++import studio.surfaces.ToolStorage
++import studio.surfaces.activate
++import studio.surfaces.clickable
++import studio.surfaces.label
++import studio.surfaces.spokenScreen
++import studio.ui.phone.plugin.SurfaceHost
++import studio.ui.phone.plugin.SurfacePlugin
++import studio.ui.phone.plugin.SurfaceRequest
++import studio.ui.phone.shell.LocalAnswerAgain
++import studio.ui.phone.shell.LocalAnswerMiss
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertSame
++import kotlin.test.assertTrue
++
++/** What he has kept, where it counts: in the question, on another day, and with more than one length to choose from. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK])
++internal class MeasuredInTheQuestionTest {
++    private val place = StoreRoomPlace.place
++    private val bare = PlaceMedia(null) { null }
++    private val storage = ToolStorage()
++    private val again = mutableListOf<SessionState>()
++    private val missed = mutableListOf<SessionState>()
++
++    private object Card : SurfacePlugin {
++        override val kind = "card"
++
++        @Composable
++        override fun Surface(
++            request: SurfaceRequest,
++            host: SurfaceHost<Target>,
++        ) = Unit
++    }
++
++    /** The phone around the room. It takes every answer that somebody asks for. */
++    private class Phone(
++        private val session: ToolSession,
++    ) : SurfaceHost<Target> {
++        val taken = mutableListOf<Target>()
++
++        override fun submit(target: Target) {
++            taken += target
++            session.session.playMounted(session.state, Input.Submit(FIRST, target), {}) { error("Refused in silence") }
++        }
++
++        override fun choose(optionIndex: Int) = error("Nothing is chosen from a list")
++
++        override fun dismiss() = error("Nothing is put away")
++    }
++
++    /** The question of one day, over the only save. From one day to the next Android has ended the app. */
++    private fun day(
++        room: PlaceRef = place,
++        play: SpokenScreen.(ToolSession, Phone) -> Unit,
++    ) = ToolSession({ measured(it, room) }, storage).use { phone ->
++        val around = Phone(phone)
++        val plugin = PlacePlugin(phone.session, Card) { bare }
++        val request = SurfaceRequest("place", checkNotNull(phone.state.interaction))
++        spokenScreen({
++            InWords {
++                CompositionLocalProvider(LocalAnswerMiss provides missed::add, LocalAnswerAgain provides again::add) {
++                    plugin.Surface(request, around)
++                }
++            }
++        }) {
++            pick("Plan")
++            play(phone, around)
++        }
++    }
++
++    private fun SpokenScreen.measure(thing: String) {
++        for (end in listOf("$thing-a", "$thing-b")) {
++            val point = place.things.tape.first { it.id == end }
++            pick(
++                place.floors
++                    .first { it.id == point.at.floor }
++                    .areas
++                    .single()
++                    .label,
++            )
++            custom(point.label)
++        }
++    }
++
++    private fun SpokenScreen.keep(
++        phone: ToolSession,
++        thing: String,
++    ) {
++        measure(thing)
++        pick("Keep")
++        phone.time.advanceUntilIdle()
++    }
++
++    private fun SpokenScreen.reads(text: String): Boolean = nodes().any { text in it.label }
++
++    /** The button of this name in the row that stands at [row]. */
++    private fun SpokenScreen.press(
++        label: String,
++        row: Int,
++    ) = nodes().filter { it.clickable && it.label == label }[row].activate()
++
++    private fun ToolSession.saved(): List<String> {
++        time.advanceUntilIdle()
++        return Places.held(state).flatMap { Places.lengths(state, it) }.map { it.value.substringAfterLast(":") }
++    }
++
++    @Test
++    fun theLengthOfYesterdayAnswersTheQuestionOfToday() {
++        day { phone, _ -> keep(phone, "crate") }
++        day { _, _ ->
++            measure("hatch")
++            pick("Lay it here")
++            assertTrue(reads("The old one is 100 cm, 40 cm too long"))
++        }
++    }
++
++    @Test
++    fun eachRowLaysAndRemovesItsOwnLength() {
++        day { phone, _ ->
++            keep(phone, "crate")
++            keep(phone, "hatch")
++            measure("window")
++            press("Lay it here", SECOND)
++            assertTrue(reads("The old one is 60 cm, 40 cm short"))
++            pick("Take it off")
++            press("Lay it here", FIRST)
++            assertTrue(reads("The old one is 100 cm too"))
++            press("Remove", SECOND)
++            assertEquals(listOf("crate-b"), phone.saved())
++            assertTrue(reads("The old one is 100 cm too"), "the one that lies there stays")
++        }
++        day { _, _ -> assertTrue(reads("100 cm, crate-a to crate-b") && !reads("60 cm")) }
++    }
++
++    /** An update has moved the window, and one of its crosses is gone. */
++    @Test
++    fun aLengthWhoseCrossIsGoneIsNotOfferedAndTheOthersGoOn() {
++        day { phone, _ -> listOf("window", "crate").forEach { keep(phone, it) } }
++        val tape = place.things.tape.filter { it.id != "window-a" }
++        val room = PlaceRef(place.id, place.label, place.floors, place.stands, RoomThings(place.things.spots, tape))
++        day(room) { phone, _ ->
++            assertTrue(reads("crate-a to crate-b") && !reads("window"))
++            keep(phone, "hatch")
++            pick("Lay it here")
++            assertTrue(reads("The old one is 100 cm, 40 cm too long"))
++            assertEquals(listOf("crate-b", "hatch-b"), phone.saved())
++        }
++    }
++
++    /** The room only knows that he had his reply. The phone around it has the line, so the room has to ask it. */
++    @Test
++    fun theSameWrongLengthTwiceIsToldByThePhoneAroundTheRoom() =
++        day { phone, around ->
++            measure("crate")
++            pick("Confirm")
++            phone.time.advanceUntilIdle()
++            around.taken.single()
++            assertEquals(emptyList(), again, "the story itself replies to the first one")
++            pick("Confirm")
++            phone.time.advanceUntilIdle()
++            around.taken.single()
++            assertSame(phone.state, again.single())
++            assertEquals(emptyList(), missed, "it is none that nobody asks about")
++            assertFalse(reads("This is not asked any more"))
++        }
++
++    private companion object {
++        const val FIRST = 0
++        const val SECOND = 1
++    }
++}
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/EarnedOptionsTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/EarnedOptionsTest.kt
+index 759eea34f..d45d3c64f 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/EarnedOptionsTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/EarnedOptionsTest.kt
+@@ -34,6 +34,7 @@ import studio.ui.phone.plugin.Plugins
+ import studio.ui.phone.plugin.SurfaceHost
+ import studio.ui.phone.plugin.SurfacePlugin
+ import studio.ui.phone.plugin.SurfaceRequest
++import studio.ui.phone.shell.LocalAnswerAgain
+ import studio.ui.phone.shell.LocalAnswerMiss
+ import studio.ui.phone.shell.PhoneInstallation
+ import studio.ui.phone.shell.PhoneTools
+@@ -96,6 +97,16 @@ internal class EarnedOptionsTest {
+             assertFalse(offered(), "he can fold it")
+         }
+ 
++    /** Who can think of nothing else gives the same answer again. He would hear for ever that he had his reply. */
++    @Test
++    fun theSameWrongAnswerOnceMoreEarnsThemToo() =
++        play(needed = TWICE) {
++            tapShell(MISS)
++            tapShell(AGAIN)
++            tapShell(BACK)
++            assertTrue(offered())
++        }
++
+     @Test
+     fun whatWasThereFromTheBeginningStaysFolded() =
+         play(needed = NEVER) {
+@@ -136,8 +147,10 @@ internal class EarnedOptionsTest {
+             host: SurfaceHost<Target>,
+         ) {
+             val miss = LocalAnswerMiss.current
++            val again = checkNotNull(LocalAnswerAgain.current)
+             Column {
+                 PrimaryButton(MISS, { miss(owner.state.value) })
++                PrimaryButton(AGAIN, { again(owner.state.value) })
+                 PrimaryButton(BACK, host::dismiss)
+             }
+         }
+@@ -154,6 +167,7 @@ internal class EarnedOptionsTest {
+         const val KIND = "place"
+         const val PROMPT = "How wide is it?"
+         const val MISS = "Wrong"
++        const val AGAIN = "Wrong as before"
+         const val BACK = "Out"
+     }
+ }
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/lock/LastTouchTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/lock/LastTouchTest.kt
+index 227af8b13..81eb9b51d 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/lock/LastTouchTest.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/lock/LastTouchTest.kt
+@@ -27,6 +27,8 @@ import androidx.lifecycle.LifecycleRegistry
+ import org.junit.runner.RunWith
+ import org.robolectric.RobolectricTestRunner
+ import org.robolectric.annotation.Config
++import org.robolectric.shadows.ShadowDialog
++import studio.ui.phone.glass.GlassWindow
+ import studio.ui.phone.glass.LocalGlass
+ import studio.ui.phone.settleShell
+ import studio.ui.phone.shell.homePill
+@@ -43,6 +45,7 @@ internal class LastTouchTest {
+     private val pressed = mutableListOf<String>()
+     private val focus = FocusRequester()
+     private var open by mutableStateOf(false)
++    private var viewer by mutableStateOf(false)
+ 
+     /** From above: the way to the newest line, a page that takes keys, and the pill of the phone. */
+     @Composable
+@@ -70,6 +73,17 @@ internal class LastTouchTest {
+             LocalGlass.current?.Covered {}
+             BackHandler { pressed.add("picture") }
+         }
++        if (viewer) {
++            LocalGlass.current?.Tells()
++            GlassWindow({ viewer = false }) {
++                Box(
++                    Modifier.fillMaxSize().clickable {
++                        pressed.add("close")
++                        viewer = false
++                    },
++                )
++            }
++        }
+     }
+ 
+     /** Before the last seconds each of them answers, or a test here would say nothing. */
+@@ -173,4 +187,27 @@ internal class LastTouchTest {
+             view.back()
+             assertEquals(listOf("picture"), pressed)
+         }
++
++    /** A photo has a window of its own. A finger closes it as ever, however long he looks at it, and then he has his time. */
++    @Test
++    fun aFingerClosesThePictureAndTheLastLinesBeginAnew() =
++        lastSeconds({ page() }, {
++            begun(it)
++            viewer = true
++        }) { view, time ->
++            time.advance(60_000L)
++            assertNull(time.director.state.value.director.ending)
++            val window = checkNotNull(ShadowDialog.getLatestDialog()?.window).decorView
++            val down = SystemClock.uptimeMillis()
++            for (action in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP)) {
++                window.dispatchTouchEvent(MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, 150f, 300f, 0))
++                view.settleShell(1)
++            }
++            view.settleShell()
++            assertEquals(listOf("close"), pressed)
++            time.advance(1_900L)
++            assertNull(time.director.state.value.director.ending)
++            time.advance(200L)
++            assertNotNull(time.director.state.value.director.ending)
++        }
+ }
