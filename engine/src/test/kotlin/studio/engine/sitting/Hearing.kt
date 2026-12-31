@@ -50,6 +50,8 @@ internal fun hearing(
     vararg rounds: Round,
     before: List<Op> = emptyList(),
     floor: ContactId? = null,
+    /** Has the floor from the last line before the questions on. Its row stands first, as no writer has to keep an order. */
+    later: ContactId? = null,
     showActions: Boolean = true,
     tables: Map<String, JsonObject> = emptyMap(),
     seat: (Sitting.Seat) -> Sitting.Seat = { it },
@@ -75,9 +77,8 @@ internal fun hearing(
             seats = plain.seats.map(seat),
             floors =
                 listOfNotNull(
-                    floor?.let {
-                        Sitting.Floor(line(OPENING), it)
-                    },
+                    later?.let { Sitting.Floor(line(opening.lastIndex), it) },
+                    floor?.let { Sitting.Floor(line(OPENING), it) },
                 ),
         )
     val asked = rounds.map { it.ask() }

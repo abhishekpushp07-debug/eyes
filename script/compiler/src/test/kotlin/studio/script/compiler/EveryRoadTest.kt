@@ -133,6 +133,24 @@ internal class EveryRoadTest : RoadRig() {
         assertEquals(ProblemCode.STORY_ANSWER_UNCHECKED, said.code)
     }
 
+    /** Where he can go on he misses nothing, for nothing was right. */
+    @Test
+    fun nobodyIsToldThatAWrongPaperIsMissed() {
+        val wrong = TABLE.replace("[ok]", "[x]")
+        assertEquals(emptyList(), problems(branch(RECEIPT), resolve = "resolve = \"commit\"", table = wrong))
+    }
+
+    /** Every answer needs a paper. A clock lets him go on without one, so he does not stand still. */
+    @Test
+    fun aClockLetsHimGoOn() {
+        val table = "$TABLE\n- [x] The letter => Nell waits.".replace("- [x] Nothing => Nell waits.\n", "")
+        val papers = branch("$RECEIPT\n$LETTER")
+        val commit = "resolve = \"commit\""
+        problems(papers, TWO_ANSWERS, commit, table).isMissed(Severity.ERROR, "he stands still for good")
+        val late = listOf("at = \"The letter\"" to "at = \"The letter\"\nonTimeout = true")
+        problems(papers, TWO_ANSWERS, "$commit\ndeadline = 30", table, changes = late).isMissed(Severity.WARNING)
+    }
+
     private val many = (LEAST..MOST).map { "P$it" }
     private val anyOfMany = many.joinToString { "'against(shut, pin($it))'" }
     private val manyPapers =

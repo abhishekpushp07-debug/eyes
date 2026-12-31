@@ -65,6 +65,9 @@ internal class LaidAgainstTest : RoadRig() {
         val two = listOf(CLAIM to "$SO\n$CLAIM", "at = \"The receipt\"\ntargets = ['against(so" to RIGHT)
         val again = problems("$RECEIPT\n$LETTER", letter, RETRY, twice, said = "* Nell: \"So.\"", changes = two + words)
         assertEquals(emptyList(), again, "a wrong paper brings it, and he is asked again")
+        val once = "resolve = \"commit\""
+        val over = problems("$RECEIPT\n$LETTER", letter, once, twice, said = "* Nell: \"So.\"", changes = two + words)
+        over.isRefused("\"I closed\" is not on the record")
     }
 
     /** After three misses the list opens, so he does not stand still. But the right paper is turned away three times. */

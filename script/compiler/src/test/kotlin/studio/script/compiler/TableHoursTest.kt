@@ -30,6 +30,22 @@ internal class TableHoursTest : RoadRig() {
         val back = floors(", { from = 'message(nell, \"I closed\")', who = \"ash\" }")
         assertEquals(emptyList(), problems(RECEIPT, resolve = until, table = line, changes = back + seat))
         assertEquals(emptyList(), problems(RECEIPT, resolve = until, table = table(yet), changes = floors()))
+        val turned =
+            "floors = [{ from = 'message(nell, \"I closed\")', who = \"ash\" },\n" +
+                "  { from = 'event(\"All rise\")', who = \"kit\" }]"
+        val rows = seat + ("floors = []" to turned)
+        assertEquals(
+            emptyList(),
+            problems(RECEIPT, resolve = until, table = line, changes = rows),
+            "the later line counts",
+        )
+    }
+
+    /** What stands in the chat since last year is no breath of tonight. */
+    @Test
+    fun anOldLineOfHisIsNoBreath() {
+        val old = problems(RECEIPT, resolve = until, table = table("28 Feb 2028 ME: One moment.")).single()
+        assertContains(old.message, "the story runs on to its until without waiting for the player")
     }
 
     /** The story runs from the last breath to the end of the table without a stop. What comes there comes too late. */
