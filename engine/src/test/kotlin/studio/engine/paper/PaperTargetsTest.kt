@@ -82,6 +82,29 @@ internal class PaperTargetsTest {
         assertFalse(Target.Against(ClaimId("wren"), pins).matches(Target.Against(ClaimId("wren"), more)), "No paper")
     }
 
+    /** Whoever lays down every mark and is right is right, and that holds for both words. */
+    @Test
+    fun bothVerdictsBearAllThatHeSaw() {
+        val owed = SetOf(setOf(place("second", "tail"), place("second", "bar"), place("second", "dot")), 2)
+        for (word in listOf("same", "apart")) {
+            val asked = Target.Against(ClaimId(word), owed)
+            assertTrue(asked.matches(proof(word, "second", "tail", "bar", "dot", "lean", "gap", "joins")), word)
+            assertFalse(asked.matches(proof(word, "second", "tail", "lean", "gap", "joins")), word)
+        }
+    }
+
+    /** Only the two words about two papers bear more than they owe, and only with places on a paper. Each of the two rules alone. */
+    @Test
+    fun nothingElseBearsMoreThanItOwes() {
+        val places = SetOf(setOf(place("second", "tail"), place("second", "bar")), 1)
+        val seen = places.copy(items = places.items + place("second", "gap"))
+        assertTrue(Target.Against(ClaimId("same"), places).matches(Target.Against(ClaimId("same"), seen)))
+        assertFalse(Target.Against(ClaimId("wren"), places).matches(Target.Against(ClaimId("wren"), seen)), "A name")
+        val pins = SetOf(setOf(Target.Pin(PinId("P01")), Target.Pin(PinId("P02"))), 1)
+        val more = pins.copy(items = pins.items + Target.Pin(PinId("P03")))
+        assertFalse(Target.Against(ClaimId("same"), pins).matches(Target.Against(ClaimId("same"), more)), "Pages")
+    }
+
     @Test
     fun aSingleThingLiesOnThePaperOfTheQuestion() {
         assertSeen(listOf("light", "dented"), place("dented", "sum"))
