@@ -85,6 +85,28 @@ class TestEventsTest {
         listen().use { checkNotNull(it.start(task)) }
     }
 
+    @Test fun finalPathLookupCannotChangeTheCreditedReport() {
+        var read = false
+        var effects = 0
+        val inventory = listOf(task to listOf("sample.Check" to "item[1]"))
+        TestEvents(owner, temp.root.toPath(), inventory, { selected ->
+            if (read) temp.root.walk().single { it.extension == "xml" }.appendText(" ")
+            selected.path
+        }, Leaf::className, Leaf::name).use { events ->
+            completeTask(events)
+            val definition = LedgerEligibility.Definition("item", setOf("JVM"), module = ":a", tests = listOf("Check"))
+            val failure = runCatching {
+                events.complete(true, {
+                    read = true
+                    ProducerSwitch.Inputs(listOf(listOf(definition)), listOf(LedgerEligibility.Row("item", "done")))
+                }) { effects++ }
+            }.exceptionOrNull()
+            check(failure is IllegalStateException && failure.message == "Test reports changed during ledger validation")
+            check(!events.complete(true, { error("retry") }) { effects++ })
+            check(effects == 0)
+        }
+    }
+
     @Test fun changedProducerDuringInputReadCannotReachEffect() {
         listen().use { events ->
             completeTask(events)

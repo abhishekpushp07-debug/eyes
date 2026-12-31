@@ -40,7 +40,7 @@ internal class TestEvents<T : Any, D : Any>(
             LedgerEligibility.requireProducer(key.pocket, key.module, key.test, producers, suites)
         }
     }
-    private val reports = TaskReports(owner, registered.map { it.second }, scratch)
+    private val reports = TaskReports(owner, registered.map { it.second }, scratch, ::checkPaths)
 
     private fun checkPaths() {
         for ((task, producer) in registered) {
@@ -106,10 +106,7 @@ internal class TestEvents<T : Any, D : Any>(
             require(unmatched.isEmpty()) { "${unmatched.keys.first()}: planned producer missing from index" }
         }
         data
-    }) { rows ->
-        checkPaths()
-        effect(rows)
-    }
+    }, effect)
 
     override fun close() = reports.close()
 }

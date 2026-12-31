@@ -263,3 +263,10 @@ DiscoveryTest.staleHubCannotEnrollAsSoloAtTheSamePath. Select solo only,
 return a retained hub runner with identical path and test names, then try
 the current runner. Only the current runner may start. Supplying a stale
 runner on both sides remains a supervisor error outside this local check.
+
+In TestEventsTest.finalPathLookupCannotChangeTheCreditedReport, the last
+producer lookup returns the same path but appends a space to the passing XML
+after input loading. Run TestEventsTest with the command above. The producer
+check must finish before the final report comparison. Expect rejection, zero
+effects and no retry. The supervisor still needs exclusive control of scratch
+and stable accessors. This does not cover concurrent external writers.

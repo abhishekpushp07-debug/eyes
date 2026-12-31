@@ -15,6 +15,7 @@ internal class TaskReports(
     owner: ProducerSwitch,
     producers: List<ProducerSwitch.Producer>,
     private val scratch: Path,
+    private val checkProducers: () -> Unit = {},
 ) : AutoCloseable {
     private val run = owner.open(producers)
     private class Directory(val path: Path, val key: Any, val producerPath: String) {
@@ -149,6 +150,7 @@ internal class TaskReports(
         effect: (List<LedgerEligibility.Row>) -> Unit,
     ): Boolean = try {
         succeeded && unchanged() && run.consume(readInputs) { rows ->
+            checkProducers()
             check(unchanged()) { "Test reports changed during ledger validation" }
             effect(rows)
         }
