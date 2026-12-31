@@ -19,7 +19,7 @@ internal class ShortWords(
         index: Int,
     ): String? =
         question.options[index].label.starts().firstOrNull { start ->
-            question.options.indices.singleOrNull { question.options[it].label.startsWith(start) } == index
+            question.option(start) == index
         }
 
     private fun tries(item: Item): Sequence<String> =

@@ -2,8 +2,12 @@ package studio.script.compiler
 
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
+import studio.script.compiler.check.appKinds
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
+import studio.script.compiler.report.Abilities
+import studio.script.compiler.report.NeedKind
+import studio.script.compiler.report.NeedState
 import studio.script.model.AppDef
 import studio.testkit.Fixtures
 import java.nio.file.Path
@@ -29,11 +33,29 @@ internal class AppKindsTest {
         }
     }
 
+    /** The studio knows the word already and has not built it, so the maker hears when it comes and no other word. */
+    @Test fun aKindThatIsStillToComeSaysItsPhase() {
+        for (row in Abilities.rows.filter { it.kind == NeedKind.SCREEN && it.state is NeedState.Planned }) {
+            val app = "[[apps]]\nid = \"later\"\nkind = \"${row.name}\"\nlabel = \"Later\"\n"
+            val stop = told(release = true) { it.replace("[phone]\n", "$app[phone]\n") }.single()
+            assertEquals(Severity.ERROR to ProblemCode.STORY_NEED_PLANNED, stop.severity to stop.code)
+            assertContains(stop.message, "Phase ${(row.state as NeedState.Planned).phase} brings it")
+        }
+    }
+
     @Test fun picturesWithoutAGalleryStopARelease() {
         val changed = { text: String -> text.replace(GALLERY, "") }
         val stop = told(release = true, changed).single { "[[photo]]" in it.message }
         assertEquals(Severity.ERROR, stop.severity)
         assertEquals(TITLE, stop.ref?.file)
+    }
+
+    /** Only the chapters of this release count. The gallery of a later one may come with it. */
+    @Test fun picturesOfAChapterThatIsNotInTheBuildAskForNoGallery() {
+        val source = assertNotNull(ManifestReader.read(copy { it.replace(GALLERY, "") }).getOrNull())
+        val seasons = source.manifest.seasons.map { checkSeason(source, it) }
+        assertEquals(emptyList(), appKinds(source, seasons, release = true) { false })
+        assertEquals(1, appKinds(source, seasons, release = true) { true }.size)
     }
 
     @Test fun aDraftIsOnlyWarned() {

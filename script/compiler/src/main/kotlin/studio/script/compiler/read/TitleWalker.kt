@@ -26,6 +26,9 @@ public object TitleWalker {
 
     /** What a tool or a writer keeps beside a file. The game never reads it. */
     private val records = listOf(".md", ".paper.toml", Missing.RECORD_FILE)
+
+    /** What a computer leaves in a folder by itself, as Word leaves `~$` while a page is open. Nobody has put it there. */
+    private val leavings = setOf("thumbs.db", "ehthumbs.db", "desktop.ini", "icon\r")
     private const val SLUG = "[a-z0-9]+(?:-[a-z0-9]+)*"
 
     /** One line per road. The packager's list in StudioTitlePackPlugin must name the same roads. */
@@ -97,7 +100,8 @@ public object TitleWalker {
         return selected.sortedBy { titleDir.relativize(it).invariantSeparatorsPathString }
     }
 
-    private fun hidden(name: String): Boolean = name.startsWith('.') || name.startsWith('_')
+    private fun hidden(name: String): Boolean =
+        name.startsWith('.') || name.startsWith('_') || name.startsWith("~$") || name.lowercase() in leavings
 
     private fun allowed(path: String): Boolean = path in manifests || roads.any { it.matches(path) }
 }

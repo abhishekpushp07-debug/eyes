@@ -13,6 +13,9 @@ import studio.script.model.nearestKey
 private const val TOP = 0
 private const val MAX_DEPTH = 16
 private const val ONE = 1
+
+/** Whoever asks for advice has the line already. */
+private val NOWHERE = SourceRef("", ONE)
 private const val WITH_ROW = " for a film with its [[film]]"
 
 /** One form of answer: what a writer reads when he misses it, and how it is read. Null for words it cannot use. */
@@ -96,10 +99,12 @@ internal class TargetScope(
         }
         val phones = anchors.threads(raw.removePrefix("thread(").removeSuffix(")"))
         if (phones.size > ONE) return "Several phones have this conversation. Say which: ${phones.joinToString()}"
-        val word = raw.substringBefore('(').trim()
+        val wrong = culprit(raw, NOWHERE)
+        val word = wrong.substringBefore('(').trim()
         val head = TargetHeads.all[word]
         if (head != null) {
-            return "Unknown or malformed target $raw. Such an answer looks like ${head.example}${head.hint}"
+            val missing = namesNothing(wrong, NOWHERE)?.let { "$it " }.orEmpty()
+            return "Unknown or malformed target $raw. ${missing}Such an answer looks like ${head.example}${head.hint}"
         }
         val near = TargetHeads.all[nearestKey(word, TargetHeads.all.keys)]?.example
         return "Unknown or malformed target $raw. The nearest form is $near"

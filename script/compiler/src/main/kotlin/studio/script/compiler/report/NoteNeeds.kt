@@ -1,5 +1,6 @@
 package studio.script.compiler.report
 
+import kotlinx.serialization.json.JsonArray
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.InteractionBinding
 import studio.script.compiler.bind.Overrides
@@ -18,12 +19,24 @@ internal class NoteNeeds(
 ) {
     private val overrides = episode.bindings.overrides
 
-    /** The first lock of this chapter. It asks for its code here, so one that opens in another chapter is not met by it. */
-    private val lock: SourceRef? =
-        overrides.file?.story?.let { story ->
-            val key = LockTable.TABLE.name
-            SourceRef(story.file, story.source.line(key)).takeIf { key in story.source.data }
-        }
+    /** The locks of this chapter in their order. Each asks for its code here, so none meets a note of another chapter. */
+    private val locks: List<SourceRef> =
+        overrides.file
+            ?.story
+            ?.let { story ->
+                val key = LockTable.TABLE.name
+                val rows = (story.source.data[key] as? JsonArray).orEmpty().indices
+                rows.map { SourceRef(story.file, story.source.line("$key[$it]")) }
+            }.orEmpty()
+
+    /** What opens in this chapter by its notes. Two locked things want two locks. */
+    private val locked =
+        episode.story
+            .notes<StoryNote.Locked>()
+            .map { it.note }
+            .filterNot(::opensLater)
+            .map { it.id }
+            .distinct()
 
     /** Null for a note that asks for nothing. */
     fun ability(note: StoryNote): Pair<NeedKind, String>? =
@@ -41,7 +54,8 @@ internal class NoteNeeds(
         when (note) {
             is StoryNote.How -> overrides.says(place) ?: stage(place, HAND)
             is StoryNote.RealTime -> stage(place, RealtimeSpan.FIELD)
-            is StoryNote.Locked -> lock
+            is StoryNote.Locked -> lock(note)
+            is StoryNote.Media -> overrides.shown(place)
             else -> overrides.choices[place]?.block?.ref ?: overrides.picture(place)
         }
 
@@ -51,21 +65,23 @@ internal class NoteNeeds(
     ): Boolean {
         val question = overrides.choices[place]
         return when (note) {
-            is StoryNote.Media -> overrides.picture(place) != null
+            is StoryNote.Media -> overrides.shown(place) != null
             is StoryNote.How -> question?.let { meets(it, note.way) } ?: placed(note.way, place)
             is StoryNote.RealTime -> stage(place, RealtimeSpan.FIELD) != null
-            is StoryNote.Locked -> lock != null && !opensLater(note)
+            is StoryNote.Locked -> lock(note) != null
             else -> question?.says(note) ?: false
         }
     }
 
     private fun InteractionBinding.says(note: StoryNote) =
         when (note) {
-            is StoryNote.Hint -> hints.isNotEmpty()
+            is StoryNote.Hint -> hints.size >= note.step
             is StoryNote.Fuse -> block["deadline"] != null
             is StoryNote.NoAnswer -> onTimeout != null
             else -> false
         }
+
+    private fun lock(note: StoryNote.Locked): SourceRef? = locks.getOrNull(locked.indexOf(note.id))
 
     private fun opensLater(note: StoryNote.Locked) = (note.chapter ?: episode.number) > episode.number
 
@@ -91,8 +107,12 @@ internal class NoteNeeds(
     ): Boolean =
         when (way) {
             is Way.Search -> question.block["tool"] == "search"
-            is Way.Film -> question.block["tool"] == "film"
+
+            // Without what it opens the phone has no film to show, and the answers stand there as a list.
+            is Way.Film -> question.block["tool"] == "film" && question.block["artifact"] != null
+
             is Way.Thing -> question.options.values.any { row -> row.targets.any { it.startsWith("hotspot") } }
+
             else -> question.options.values.any { row -> row.targets.isNotEmpty() }
         }
 
@@ -153,3 +173,9 @@ internal fun Overrides.pointsNowhere(question: SourceRef): Boolean = question in
 
 internal fun Overrides.picture(item: SourceRef): SourceRef? =
     (pins[item]?.block ?: art[item]?.block ?: models[item]?.block)?.ref
+
+/** The block that brings a picture to [item]. A `[[pin]]` shows the one of the message it comes from, and its `card` nobody. */
+private fun Overrides.shown(item: SourceRef): SourceRef? {
+    val pin = pins[item]?.takeIf { it.source != null }
+    return (pin?.block ?: art[item]?.block ?: models[item]?.block)?.ref
+}

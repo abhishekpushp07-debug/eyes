@@ -13,6 +13,7 @@ import studio.script.compiler.report.Need
 import studio.script.compiler.report.NeedKind
 import studio.script.compiler.report.NeedState
 import studio.script.compiler.report.NeedsTable
+import studio.script.compiler.report.unsaid
 import studio.script.compiler.sem.EventKinds
 import studio.script.model.story.StoryTable
 import studio.testkit.Fixtures
@@ -85,6 +86,8 @@ internal class NeedsTableTest {
         val needs = needs(storySource())
         assertEquals(emptyList(), needs.filter { it.state == NeedState.New }.map { it.kind to it.name }.distinct())
         val both = (needs + needs(storySource("_fixtures/big"))).groupBy({ it.kind }, { it.name })
+        // A table that waits for its phase stands in no fixture. It has a test of its own below.
+        assertEquals(NeedKind.entries.toSet() - NeedKind.TABLE, both.keys)
         assertTrue(both.getValue(NeedKind.PROMPT).distinct().size >= PROMPTS)
         assertTrue(both.getValue(NeedKind.SCREEN).distinct().size >= SCREENS)
     }
@@ -125,6 +128,21 @@ internal class NeedsTableTest {
             val page = NeedsTable.markdown(needs(read(folder)))
             assertTrue("| an object to turn |  | 1 | 1 | e1.bind.toml: $line |" in page, page)
         }
+
+    /** Whoever goes through the story from its top wants the notes and the lines in one order. */
+    @Test
+    fun theNeedsOfAChapterStandInItsOrder() {
+        val lines = needs(storySource("_fixtures/big")).filter { it.ref.file.endsWith(".story") }.map { it.ref.line }
+        assertTrue(lines.size > TICKS)
+        assertEquals(lines.sorted(), lines)
+    }
+
+    /** A line of the chat plays from its words alone, so nobody reads that it waits for a binding. */
+    @Test
+    fun whatNeedsNoBindingIsNotSaidToLackOne() {
+        val small = SmallTitle("@ Tove\n06:05 Tove: Look [photo]\n? Who?\n- [ok] Tove => Yes.")
+        assertEquals(emptyList(), needs(small.source).filter { it.unsaid }.map { it.name })
+    }
 
     /** The maker looks the lines up one by one, and one that stands there twice looks like a slip. */
     @Test

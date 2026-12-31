@@ -196,7 +196,8 @@ class TargetHeadsTest {
         val phrase = assertIs<Phrase>(read("""phrase($message, "Voice NOTE")"""))
         assertIs<Target.Message>(phrase.of)
         assertNull(read("""phrase($message, "never said")"""))
-        assertNull(read("""phrase($message, "oice no")"""))
+        assertNull(read("""phrase($message, "oice note")"""))
+        assertNull(read("""phrase($message, "Voice no")"""))
 
         val person = firstAnchors.tree.contacts.first()
         val two = "nothing(), contact($person)"
