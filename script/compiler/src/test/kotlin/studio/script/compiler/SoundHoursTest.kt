@@ -98,6 +98,19 @@ internal class SoundHoursTest : SoundFaults() {
         assertEquals(emptyList(), behind(changed(CLOCK, ASKS + CLOCK, SCRIPT), "letters"), "Another folder")
     }
 
+    /** A line of a paper and a row of a list lie behind the same lock as the whole of it. */
+    @Test
+    fun aLineBehindALockIsHisOnceItIsOpen() {
+        for (reads in listOf("line(register, 1)", "row(register, 1)")) {
+            for (open in listOf(false, true)) {
+                val asked = ASKS + if (open) on("OPEN", CLOCK) else CLOCK
+                val read = PINNED.replace("pin(P01)", reads) + LOCK
+                val said = told(changed(CLOCK, asked, SCRIPT), read, opens = "\"always\"")
+                assertEquals(if (open) emptyList() else LOST, said, reads)
+            }
+        }
+    }
+
     /** The lock of a phone or of an album shuts no folder, and yesterday's lock is gone today: the phone asks tonight's only. */
     @Test
     fun aLockShutsNothingButItsOwnFolderTonight() {
@@ -133,7 +146,9 @@ internal class SoundHoursTest : SoundFaults() {
     ): List<String> {
         val typed = if (opens == null) binding else binding.replace("pin(P01)", "file(register)")
         val root = title(typed, script).titleDir
-        if (opens != null) root.resolve("files.toml").writeText("$REGISTER$opens\n")
+        val list = REGISTER.replace("\"document\"", "\"log\"").replace("doc =", "log =")
+        val files = if ("row(register" in typed) list else REGISTER
+        if (opens != null) root.resolve("files.toml").writeText("$files$opens\n")
         if (before != null) {
             val evenings = root.resolve("title.toml")
             val line = evenings.readText().lines().single { "e1.story" in it }

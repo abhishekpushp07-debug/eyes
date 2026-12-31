@@ -354,16 +354,73 @@
    ""
   ]
  ],
- "again": [
+ "line": [
   [
-   "script/compiler/src/main/kotlin/studio/script/compiler/check/RoomKeys.kt",
-   ".takeIf { shown.counts(pc) }.orEmpty()",
-   ""
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "is Target.Line -> {\n                opened(",
+   "is Target.Line -> {\n                came("
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "is LogRowTarget -> {\n                opened(",
+   "is LogRowTarget -> {\n                came("
+  ]
+ ],
+ "stranger_lock": [
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "locks(file).all { surely(before, it) }",
+   "locks(file).all { it.isEmpty() || surely(before, it) }"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "locks(file).all { surely(before, it) }",
+   "locks(file).all { surely(pack.ops.lastIndex, it) }"
   ],
   [
    "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
    "(it.before as? Door.Folder)?.id == folder",
-   "(it.before as? Door.Folder) != null"
+   "it.before.let { door -> door !is Door.Folder || door.id == folder }"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "(it.before as? Door.Folder)?.id == folder",
+   "it.before is Door.Folder && folder.toString().isNotEmpty()"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "filter { options[it].result == ChoiceResult.RIGHT }",
+   "filter { options[it].result == ChoiceResult.RIGHT || it >= 0 }"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "return right.map {",
+   "return right.take(1).map {"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "is Target.Line -> {\n                opened(",
+   "is Target.Line -> {\n                came("
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "is LogRowTarget -> {\n                opened(",
+   "is LogRowTarget -> {\n                came("
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "here !in uncounted",
+   "uncounted.isEmpty() || here < 0"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "uncounted += here",
+   "uncounted += here + 1"
+  ],
+  [
+   "script/compiler/src/main/kotlin/studio/script/compiler/check/Shown.kt",
+   "            episode.tables\n                .of(lockRows)\n                ?.value\n                ?.locks\n                .orEmpty()",
+   "            input.episodes.flatMap { evening ->\n                evening.tables\n                    .of(lockRows)\n                    ?.value\n                    ?.locks\n                    .orEmpty()\n            }"
   ]
  ]
 }
