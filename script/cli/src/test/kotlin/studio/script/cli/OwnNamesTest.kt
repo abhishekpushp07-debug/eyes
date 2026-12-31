@@ -2,6 +2,7 @@ package studio.script.cli
 
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
+import studio.kernel.SourceRef
 import studio.script.cli.IntakeEvening.Companion.chapter
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
@@ -62,6 +63,34 @@ class OwnNamesTest {
         assertEquals(emptyList(), asked(), "and a second time")
     }
 
+    /** Both names that a third chapter could have are those of the first two. Nobody loses a chapter over it. */
+    @Test
+    fun aNewChapterFindsANameOfItsOwnWhenBothAreTaken() {
+        for (number in 1..2) evening.file("e$number.txt", chapter(number))
+        assertEquals(emptyList(), asked())
+        call("e2.txt", "e3.txt")
+        call("e1.txt", "e3.story")
+        assertEquals(emptyList(), asked(1, 2))
+        evening.file("e3.txt", chapter(3))
+        assertEquals(emptyList(), asked())
+        val texts = played().map { evening.season.resolve(it).readText() }
+        assertEquals((1..3).map { chapter(it) }, texts, "${played()}")
+        assertEquals(emptyList(), asked(), "and a second time")
+    }
+
+    /** Her first chapter is called e2 there and her second one two. A question about the second must not lead her to the first. */
+    @Test
+    fun aQuestionNamesTheChapterAsTheTitleCallsIt() {
+        for (number in 1..2) evening.file("e$number.txt", chapter(number))
+        assertEquals(emptyList(), asked())
+        call("e2.txt", "two.txt")
+        call("e1.txt", "e2.txt")
+        evening.file("e2.txt", chapter(2, "@ Rue\n\n10:00 Rue: Hello.\n10:01 rue: So.\n10:02 ME: Hi."))
+        evening.replace = setOf(1, 2)
+        val alike = evening.move().questions.single { it.doubt.code == "STORY_NAME_ALIKE" }
+        assertEquals(SourceRef("two.txt", 6), alike.doubt.ref)
+    }
+
     /** A computer that knows no Hindi has no file with a Hindi name either. The letters inside are the same everywhere. */
     private fun hindi(name: String) =
         name.takeIf { Charset.forName(System.getProperty("sun.jnu.encoding")).newEncoder().canEncode(it) }
@@ -118,11 +147,11 @@ class OwnNamesTest {
         assertEquals(listOf("STORY_CHAPTER_GAP the folder"), asked())
     }
 
-    /** Half of a chapter's letters are zeros that nobody sees, and its name tells nothing either. */
+    /** Half of a chapter's letters are zeros that nobody sees, and neither its name nor its first line tells what it is. */
     @Test
     fun aChapterInAnotherCodingWithoutANumberIsAskedAbout() {
         evening.file("e1.txt", chapter(1))
-        val plain = chapter(2).replace("·", "")
+        val plain = "Here it is.\n\n" + chapter(2).replace("·", "")
         evening.drafts.resolve("The end.txt").writeBytes(plain.toByteArray(Charsets.UTF_16LE))
         assertEquals(listOf("STORY_CHAPTER_UNNAMED a file without a number in its name"), asked())
     }

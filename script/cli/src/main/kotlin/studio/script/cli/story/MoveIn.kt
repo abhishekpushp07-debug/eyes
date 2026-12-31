@@ -61,12 +61,13 @@ internal class Fits(
 /** One command from the writer's folder to a playable title: read, ask, seal, skeleton, compile, take. */
 internal class MoveIn(
     private val move: Move,
+    private val disk: Disk = Disk(),
     /** Called before each step. A test lets it fail. */
     private val before: (Step) -> Unit = {},
 ) {
     enum class Step { READ, SEAL, SKELETON, COMPILE, TAKE }
 
-    private val exchange = Exchange(move.place)
+    private val exchange = Exchange(move.place, disk)
     private val places = Places(exchange.folder)
     private var found = Found()
 
@@ -111,7 +112,7 @@ internal class MoveIn(
         val taken = held.values.flatten()
         val named = chapters.map { it.copy(name = held[it.number]?.single() ?: it.nameBeside(taken)) }
         for (chapter in named) chapter.version(into)?.let { found.versions[chapter.number] = it }
-        val sealed = Seal.take(named, into, move.replace, played = title.rows().values)
+        val sealed = Seal.take(named, into, move.replace, disk, title.rows().values)
         val names = sealed.getOrNull()?.sums?.keys ?: return refused(sealed.problemsOrEmpty())
         val all = held.mapValues { it.value.single() } + named.associate { it.number to it.name }
         val there =
@@ -218,7 +219,10 @@ internal class MoveIn(
         return Moved(refused = true, Questions(places::line).of(asked), faults, found)
     }
 
-    private fun ChapterFile.nameBeside(taken: List<String>): String = if (name in taken) "e$number.$STORY" else name
+    /** The first name that no other chapter has. What she calls her files is up to her, also when she called two like this one. */
+    private fun ChapterFile.nameBeside(taken: List<String>): String =
+        (sequenceOf(name, "e$number.$STORY") + generateSequence(SECOND, Int::inc).map { "e$number-$it.$STORY" })
+            .first { it !in taken }
 
     /** The version of a chapter that replaces the one [season] has, if it is another one. */
     private fun ChapterFile.version(season: Path): NewVersion? {
@@ -263,6 +267,7 @@ internal class MoveIn(
         const val BINDING = ".bind.toml"
         const val STORY = "story"
         const val FIRST = 1
+        const val SECOND = 2
         val made = setOf(Lack.FILE, Lack.STAND_IN)
 
         /** The page has a table of its own for what is to be made and for what waits for a phase. */

@@ -5,8 +5,13 @@ import org.junit.rules.TemporaryFolder
 import studio.kernel.Hash
 import studio.kernel.SourceRef
 import studio.script.cli.IntakeEvening.Companion.chapter
+import studio.script.cli.story.Disk
 import studio.script.cli.story.Doubt
+import studio.script.cli.story.Move
+import studio.script.cli.story.MoveIn
 import studio.script.cli.story.Moved
+import java.io.IOException
+import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
@@ -18,6 +23,7 @@ import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -108,6 +114,25 @@ class NothingLostTest {
                 assertEquals(listOf("e1.bind.toml"), moved.faults.map { it.ref.file.substringAfterLast('/') })
                 assertTrue(typed.contentEquals(season.resolve("e1.bind.toml").readBytes()))
             }
+        }
+
+    /** There is no room for her chapter. Nothing in it is wrong, so she is not sent to a line of it. */
+    @Test
+    fun aFullDiskIsNoFaultOfHerStory() =
+        with(evening) {
+            file("e1.txt", chapter(1))
+            move()
+            val before = state()
+            file("e2.txt", chapter(2))
+            val full =
+                object : Disk() {
+                    override fun write(
+                        file: Path,
+                        bytes: ByteArray,
+                    ) = throw IOException("No space left on device")
+                }
+            assertFailsWith<IOException> { MoveIn(Move(drafts, place), full).run() }
+            assertEquals(before, state())
         }
 
     @Test
