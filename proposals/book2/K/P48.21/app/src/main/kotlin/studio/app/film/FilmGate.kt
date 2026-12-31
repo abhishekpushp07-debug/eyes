@@ -19,6 +19,23 @@ internal data class FilmVisit(val view: FilmView, val replay: Boolean, val deliv
     }
 }
 
+/** Immutable facts from one verified installation. A missing film has no edition. */
+internal data class FilmEdition(
+    val version: String,
+    val asset: String,
+    val words: String,
+    val seen: String,
+    val durationMs: Long,
+) {
+    init {
+        require(version.isNotBlank() && asset.isNotBlank() && words.isNotBlank() && seen.isNotBlank())
+        require(asset != words && asset != seen && words != seen)
+        require(durationMs in 1L..120_000L)
+    }
+}
+
+internal data class FilmSave(val title: String, val edition: FilmEdition?, val visit: FilmVisit)
+
 /** One visit, on the UI thread after comfort. The only output to navigation is takeExit(). */
 internal class FilmGate private constructor(
     saved: FilmView,
@@ -44,20 +61,64 @@ internal class FilmGate private constructor(
     ) : this(visit.view, durationMs, visit.replay, interruptions, visit.delivered)
 
     /** One UI-thread owner per title. Only the current gate and its latest snapshot can transfer control. */
-    class Host(private val initial: FilmView) {
+    class Host private constructor(
+        private val initial: FilmView,
+        private val title: String?,
+        private val saved: FilmSave?,
+    ) {
+        constructor(initial: FilmView) : this(initial, null, null)
+
+        constructor(title: String, saved: FilmSave? = null) : this(FilmView.New, title, saved) {
+            require(title.isNotBlank())
+        }
+
         private var current: FilmGate? = null
+        private var edition: FilmEdition? = null
+
+        /** Only the current gate can supply a title save. Never let a late callback relabel an old visit. */
+        fun save(gate: FilmGate): FilmSave? {
+            if (title == null || current !== gate) return null
+            return FilmSave(title, edition, gate.checkpoint())
+        }
+
+        fun open(
+            film: FilmEdition?,
+            replayRequested: Boolean = false,
+            interruptions: Set<FilmInterruption> = emptySet(),
+        ): FilmGate? {
+            if (title == null) return null
+            return start(film?.durationMs, film, replayRequested, interruptions)
+        }
 
         fun begin(
             durationMs: Long?,
             replayRequested: Boolean = false,
             interruptions: Set<FilmInterruption> = emptySet(),
         ): FilmGate? {
+            if (title != null) return null
+            return start(durationMs, null, replayRequested, interruptions)
+        }
+
+        private fun start(
+            durationMs: Long?,
+            film: FilmEdition?,
+            replayRequested: Boolean,
+            interruptions: Set<FilmInterruption>,
+        ): FilmGate? {
             val old = current
             if (old != null && !old.delivered) return null
-            val saved = old?.view ?: initial
-            if (replayRequested && saved != FilmView.Closed) return null
-            val next = FilmGate(saved, durationMs, replayRequested, interruptions)
-            return if (current === old) install(next) else null
+            val record = if (old == null) saved else null
+            if (record != null && record.title != title) return null
+            if (title != null && old != null && !replayRequested) return null
+            val view = record?.visit?.view ?: old?.view ?: initial
+            if (replayRequested && (view != FilmView.Closed || record?.visit?.delivered == false)) return null
+            val next = if (record == null || replayRequested) {
+                FilmGate(view, durationMs, replayRequested, interruptions)
+            } else {
+                // Changed or absent media consumes the visit without transferring the old position.
+                FilmGate(record.visit, durationMs.takeIf { film == record.edition }, interruptions)
+            }
+            return if (current === old) install(next, film) else null
         }
 
         fun restore(
@@ -65,18 +126,38 @@ internal class FilmGate private constructor(
             durationMs: Long?,
             interruptions: Set<FilmInterruption>? = null,
         ): FilmGate? {
+            if (title != null) return null
+            return replace(saved, durationMs, null, interruptions)
+        }
+
+        fun replaceFilm(
+            saved: FilmVisit,
+            film: FilmEdition?,
+            interruptions: Set<FilmInterruption>? = null,
+        ): FilmGate? {
+            if (title == null) return null
+            return replace(saved, film?.takeIf { it == edition }?.durationMs, film, interruptions)
+        }
+
+        private fun replace(
+            saved: FilmVisit,
+            durationMs: Long?,
+            film: FilmEdition?,
+            interruptions: Set<FilmInterruption>?,
+        ): FilmGate? {
             val old = current ?: return null
             fun fresh() = current === old && saved === old.latest &&
                 saved.view == old.view && saved.delivered == old.delivered
             if (!fresh()) return null
             // Reading a host-supplied set can run callbacks, including delivery of the pending exit.
             val next = FilmGate(saved, durationMs, interruptions ?: old.blockers)
-            return if (fresh()) install(next) else null
+            return if (fresh()) install(next, film) else null
         }
 
-        private fun install(next: FilmGate): FilmGate {
+        private fun install(next: FilmGate, film: FilmEdition?): FilmGate {
             current?.retired = true
             current = next
+            edition = film
             return next
         }
     }

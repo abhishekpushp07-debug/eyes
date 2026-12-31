@@ -7,7 +7,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import studio.app.film.FilmEdition
 import studio.app.film.FilmExit
+import studio.app.film.FilmSave
 import studio.app.film.FilmGate
 import studio.app.film.FilmInterruption
 import studio.app.film.FilmPhase
@@ -16,6 +18,139 @@ import studio.app.film.FilmVisit
 
 class FilmGateTest {
     private fun opening() = FilmGate(FilmView.New, 120_000)
+
+    private val film = FilmEdition("v1", "intro", "speech", "description", 120_000)
+
+    private fun reopen(visit: FilmVisit, version: String = "v1", duration: Long? = 120_000): FilmGate {
+        val saved = FilmSave("a", film.copy(), visit.copy())
+        return checkNotNull(FilmGate.Host("a", saved).open(duration?.let { film.copy(version, durationMs = it) }))
+    }
+
+    private fun savedReplay(): FilmGate {
+        val first = FilmGate.Host(FilmView.New)
+        val opening = checkNotNull(first.begin(120_000))
+        opening.skip()
+        assertEquals(FilmExit.BEGIN_EPISODE, opening.takeExit())
+        return checkNotNull(first.begin(120_000, replayRequested = true)).apply { position(54_321) }
+    }
+
+    @Test fun savedReplayOffersItsOwnPositionAndExit() {
+        val gate = reopen(savedReplay().checkpoint())
+        assertEquals(FilmPhase.OFFER, gate.phase)
+        assertEquals(FilmView.InProgress(54_321, true), gate.view)
+        gate.resume()
+        assertEquals(FilmPhase.PLAYING, gate.phase)
+        gate.back()
+        assertEquals(FilmExit.RETURN_TO_TITLE, gate.takeExit())
+    }
+
+    @Test fun savedReplayClosedBeforeNavigationKeepsItsPendingExit() {
+        val replay = savedReplay()
+        replay.skip()
+        val gate = reopen(replay.checkpoint(), duration = null)
+        assertEquals(FilmExit.RETURN_TO_TITLE, gate.takeExit())
+        assertNull(gate.takeExit())
+    }
+
+    @Test fun deliveredVisitsStayDeliveredWhenReopened() {
+        for (gate in listOf(opening(), savedReplay())) {
+            gate.ended()
+            checkNotNull(gate.takeExit())
+            assertNull(reopen(gate.checkpoint()).takeExit())
+        }
+    }
+
+    @Test fun changedEditionDoesNotResumeAnOldPosition() {
+        val replay = savedReplay()
+        for (duration in listOf(120_000L, 1_000L)) {
+            val gate = reopen(replay.checkpoint(), "v2", duration)
+            assertEquals(FilmPhase.CLOSED, gate.phase)
+            assertFalse(gate.canSkip || gate.wordsOn)
+            assertEquals(FilmExit.RETURN_TO_TITLE, gate.takeExit())
+            assertNull(gate.takeExit())
+        }
+    }
+
+    @Test fun freshOwnerResumesASavedReplayAfterBothInterruptionsClear() {
+        val original = FilmGate.Host("a")
+        assertNull(original.open(film, replayRequested = true))
+        val first = checkNotNull(original.open(film))
+        first.skip()
+        assertEquals(FilmExit.BEGIN_EPISODE, first.takeExit())
+        val replay = checkNotNull(original.open(film, replayRequested = true))
+        assertNull(original.save(first))
+        replay.position(119_999)
+        val saved = checkNotNull(original.save(replay))
+        val fresh = FilmGate.Host("a", saved.copy(visit = saved.visit.copy(), edition = film.copy()))
+        assertNull(fresh.open(film, replayRequested = true))
+        val next = checkNotNull(fresh.open(film.copy(), interruptions = FilmInterruption.entries.toSet()))
+        next.interrupt(FilmInterruption.BACKGROUND, false)
+        next.resume()
+        assertEquals(FilmPhase.INTERRUPTED, next.phase)
+        next.interrupt(FilmInterruption.CALL, false)
+        assertEquals(FilmPhase.OFFER, next.phase)
+        assertEquals(FilmView.InProgress(119_999, true), next.view)
+        next.resume()
+        next.ended()
+        val pending = checkNotNull(fresh.save(next))
+        val owner = FilmGate.Host("a", pending)
+        assertNull(owner.open(film, replayRequested = true))
+        val closed = checkNotNull(owner.open(null))
+        assertEquals(FilmExit.RETURN_TO_TITLE, closed.takeExit())
+        assertNull(owner.open(film))
+        val delivered = checkNotNull(owner.save(closed))
+        assertNull(checkNotNull(FilmGate.Host("a", delivered).open(film)).takeExit())
+        val explicit = checkNotNull(FilmGate.Host("a", delivered).open(film, replayRequested = true))
+        assertEquals(FilmView.InProgress(0, true), explicit.view)
+    }
+
+    @Test fun onlyTheExactTitleAndEditionCanResume() {
+        for (replay in listOf(false, true)) {
+            val saved = FilmSave("a", film, FilmVisit(FilmView.InProgress(500, replay), replay, false))
+            assertNull(FilmGate.Host("b", saved).open(film))
+            val expected = if (replay) FilmExit.RETURN_TO_TITLE else FilmExit.BEGIN_EPISODE
+            for (other in listOf(null, film.copy(version = "v2"), film.copy(asset = "other"),
+                film.copy(words = "other"), film.copy(seen = "other"), film.copy(durationMs = 119_999))) {
+                val owner = FilmGate.Host("a", saved)
+                val gate = checkNotNull(owner.open(other, interruptions = setOf(FilmInterruption.CALL)))
+                gate.resume()
+                assertEquals(FilmPhase.CLOSED, gate.phase)
+                assertNull(gate.takeExit())
+                gate.interrupt(FilmInterruption.CALL, false)
+                assertEquals(expected, gate.takeExit())
+                assertNull(gate.takeExit())
+                val again = FilmGate.Host("a", checkNotNull(owner.save(gate)))
+                assertNull(checkNotNull(again.open(film)).takeExit())
+            }
+        }
+    }
+
+    @Test fun replacementCannotRelabelAnOldGateOrBypassTheEditionCheck() {
+        val owner = FilmGate.Host("a")
+        assertNull(owner.begin(120_000))
+        val gate = checkNotNull(owner.open(film))
+        gate.position(9_000)
+        val first = gate.checkpoint()
+        assertNull(owner.restore(first, 120_000))
+        assertNull(owner.replaceFilm(first.copy(), film))
+        val resumed = checkNotNull(owner.replaceFilm(first, film.copy()))
+        assertEquals(FilmPhase.OFFER, resumed.phase)
+        assertNull(owner.save(gate))
+        val checkpoint = resumed.checkpoint()
+        lateinit var replacement: FilmGate
+        val v2 = film.copy(version = "v2")
+        assertNull(owner.replaceFilm(checkpoint, film, onRead {
+            replacement = checkNotNull(owner.replaceFilm(checkpoint, v2))
+        }))
+        assertNull(owner.save(resumed))
+        assertEquals(v2, checkNotNull(owner.save(replacement)).edition)
+        assertEquals(FilmPhase.CLOSED, replacement.phase)
+        assertNull(resumed.takeExit())
+        assertEquals(FilmExit.BEGIN_EPISODE, replacement.takeExit())
+        val replay = checkNotNull(owner.open(v2, replayRequested = true))
+        assertEquals(FilmView.InProgress(0, true), replay.view)
+        assertEquals(v2, checkNotNull(owner.save(replay)).edition)
+    }
 
     private fun onRead(action: () -> Unit) = object : AbstractSet<FilmInterruption>() {
         override val size = 1
