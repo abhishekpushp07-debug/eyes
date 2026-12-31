@@ -186,8 +186,8 @@ internal class MoveIn(
         val own =
             open +
                 found.versions.flatMap { (number, version) ->
-                    val own = SourceRef("e$number$BINDING", FIRST)
-                    version.slipped(places.rows(own).orEmpty(), places.elsewhere(number, own))
+                    val binding = places.rows(SourceRef("e$number$BINDING", FIRST)).orEmpty()
+                    version.slipped(binding, places.elsewhere(number))
                 }
         val doubts = loose + own + Skeleton.renamed(source, season) + Skeleton.open(Skeleton.files(exchange.folder))
         val questions = Questions(places::line).of(doubts, answered(), answered(Moved.MEANT))

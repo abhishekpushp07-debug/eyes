@@ -16,13 +16,9 @@ internal class Places(
     /** The text a question stands on, wherever its file is by now. */
     fun line(ref: SourceRef): String? = rows(ref)?.getOrNull(ref.line.dec())
 
-    /** What the other files of the title hang on a line of chapter [number], whose binding is [own]. */
-    fun elsewhere(
-        number: Int,
-        own: SourceRef,
-    ): List<Bound> {
-        val binding = of(own)?.toFile()
-        val files = folder.toFile().walk().filter { it.name.endsWith(".toml") && it != binding }
+    /** What any file of the title hangs on a line of chapter [number] by naming the chapter too. */
+    fun elsewhere(number: Int): List<Bound> {
+        val files = folder.toFile().walk().filter { it.name.endsWith(".toml") }
         return files.flatMap { Bound.of(it.readText().lines(), season, number) }.toList()
     }
 
@@ -34,11 +30,7 @@ internal class Places(
                 .listFiles()
                 .orEmpty()
                 .map { it.toPath() }
-        return (
-            listOf(
-                folder,
-                seasons.resolve(season),
-            ) + others
-        ).map { it.resolve(ref.file) }.firstOrNull { it.exists() }
+        val folders = listOf(folder, seasons.resolve(season)) + others
+        return folders.map { it.resolve(ref.file) }.firstOrNull { it.exists() }
     }
 }

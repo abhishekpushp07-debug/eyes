@@ -9,6 +9,7 @@ import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.exists
+import kotlin.io.path.moveTo
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.assertEquals
@@ -67,12 +68,10 @@ class GreenLightTest {
     @Test
     fun aDiskThatTakesNoPacksIsNoRobotThatStoodStill() {
         evening.file("e1.txt", IntakeEvening.chapter(1))
-        evening.root
-            .resolve(
-                "build",
-            ).createDirectories()
-            .resolve("titles")
-            .writeText("a file where the folder should be")
+        assertTrue(evening.type("--play").second.isGreen(), "yesterday there was room")
+        val packs = evening.root.resolve("build/titles")
+        packs.moveTo(packs.resolveSibling("away"))
+        packs.writeText("a file where the folder should be")
         val (code, said) = evening.type("--play")
         assertEquals(CONTENT_ERROR, code)
         assertTrue(said.single().startsWith("The chapters have moved in. The page or the packs"), "$said")
