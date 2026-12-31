@@ -2,7 +2,10 @@ package studio.engine.social
 
 import studio.engine.director.RevealedWorld
 import studio.engine.phone.Phones
+import studio.engine.query.handed
+import studio.engine.query.sourceBubble
 import studio.engine.session.SessionState
+import studio.engine.vm.sourceThread
 import studio.engine.world.Item
 import studio.engine.world.PlayerPin
 import studio.kernel.AppId
@@ -23,6 +26,7 @@ internal fun RevealedWorld.feedSource(
     val views = past.episodes + this
     val packs = views.mapNotNull { it.pack }
     val minute = minute(past)
+    val given = views.flatMapTo(HashSet()) { it.given(app) }
     return FeedSource(
         lines =
             lines(pages(app), past)
@@ -39,8 +43,19 @@ internal fun RevealedWorld.feedSource(
                 ),
         tables = packs.mapNotNull(SocialTable.TABLE::of),
         minute = minute,
-        kept = raw.inventory.playerPins,
+        kept = raw.inventory.playerPins.addingAll(given),
+        given = given,
     )
+}
+
+/** The lines of [app] that the story kept for him in this episode: a pin he was handed by now names each as its source. */
+private fun RevealedWorld.given(app: AppId): List<PlayerPin> {
+    val pages = raw.cast.pages(app).mapTo(HashSet()) { it.id }
+    return raw.inventory.pins.entries.mapNotNull { (id, pin) ->
+        val page = sourceThread(pin.source)?.takeIf { it in pages } ?: return@mapNotNull null
+        val line = sourceBubble(page, pin).takeIf { pin.grantedSeq <= revealed && raw.handed(id, pin) }
+        line?.let { PlayerPin(page, it.seq, raw.episode.episode) }
+    }
 }
 
 /** The hour of an episode that has not said a word yet is the one it opens with, or else that of the last line played. */

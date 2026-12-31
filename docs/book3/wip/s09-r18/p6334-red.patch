@@ -1,0 +1,80 @@
+# base b05045d4e · P63.34, the fourth refusal: a question about a word that is neither stated nor shown. Red by nature (the head found(..) does not exist, FoundTarget neither); never compiled, never run
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/FindRulesTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/FindRulesTest.kt
+index 57949a483..bdbc80c0f 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/FindRulesTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/FindRulesTest.kt
+@@ -3,6 +3,7 @@ package studio.script.compiler
+ import studio.kernel.AssetId
+ import studio.script.model.story.Excerpts
+ import kotlin.test.Test
++import kotlin.test.assertContains
+ import kotlin.test.assertEquals
+ import kotlin.test.assertFalse
+ import kotlin.test.assertNotNull
+@@ -64,6 +65,40 @@ internal class FindRulesTest {
+         )
+     }
+ 
++    private fun asked(
++        answer: String,
++        counts: String? = null,
++        paper: String = "harbour-report",
++    ): List<String> {
++        val whole = mapOf("files.toml" to FILES)
++        val rows = "[[paper]]\nfile = \"harbour-report\"\npages = 212\ncounts = { $counts }\n"
++        val choice = QUESTION.replace("THIS", "found(\"$answer\", $paper)")
++        val files = if (counts == null) whole else whole + ("book/finds.toml" to rows)
++        return FeedTitle(Evening(ASKED, choice + PAGES), files = files).faults
++    }
++
++    /** What stands nowhere is no line that he could touch. He looks for it, and that is his answer. */
++    @Test
++    fun aWordThatStandsNowhereCanBeAskedFor() {
++        assertEquals(emptyList(), asked("insulin"), "Every page is on the phone")
++        assertEquals(emptyList(), asked("Insulin", "insulin = 0"), "The writer says so of the whole paper")
++        assertEquals(emptyList(), asked("north-pier", "\"North Pier\" = 3"), "It stands on pages that are not here")
++    }
++
++    @Test
++    fun aQuestionNobodyCanAnswerIsRefused() {
++        val at = "e1.bind.toml:5"
++        val unknown = "Nobody can know whether \"insulin\" stands in all of 'harbour-report'. Give it a number"
++        assertEquals(listOf("$at $unknown in book/finds.toml"), asked("insulin", "lamp = 0"))
++        val here = "stands on a page that the phone shows. Ask for that line, line(harbour-report, ..)"
++        assertEquals(listOf("$at \"gate\" $here"), asked("gate"))
++        assertEquals(listOf("$at \"North Gate\" $here"), asked("North Gate", "\"north gate\" = 9"))
++        for (other in listOf("gate-log", "harbor-report")) {
++            val told = asked("insulin", paper = other).single()
++            assertContains(told, "Such an answer looks like found(\"insulin\", receipt)", message = other)
++        }
++    }
++
+     @Test
+     fun aBlockIsOnlyForALongPaper() {
+         assertEquals(
+@@ -95,6 +130,25 @@ internal class FindRulesTest {
+     }
+ 
+     private companion object {
++        const val ASKED = """
++* The lamp flickers.
++@ Bruno
++23:00 Bruno: What is missing?
++? Show him.
++- [ok] This => Yes.
++- [x] That => No.
++"""
++        const val QUESTION = """[[choice]]
++at = "Show him"
++present = "tool"
++tool = "search"
++[[choice.option]]
++at = "This"
++targets = ['THIS']
++[[choice.option]]
++at = "That"
++targets = ['thread(bruno)']
++"""
+         const val PAGES = """
+ [[doc]]
+ id = "report-pages"

@@ -82,11 +82,14 @@ public object Social {
         note: Item,
     ): String? = frame.view.raw.run { cast.eventText(note, lexicon) }
 
-    /** What one touch on "keep" plays for this line: take it, or give it back. Null when it cannot be done now, or nothing is left to take. */
+    /**
+     * What one touch on "keep" plays for this line: take it, or give it back. Null when it cannot be done now, or nothing is
+     * left to take. What the story kept for him is his for good, so there it is null too.
+     */
     public fun keep(
         frame: SessionState,
         line: Line,
-    ): Input? = frame.touchKeep(line.keep).takeIf { line.body != null || it is Input.DropPin }
+    ): Input? = frame.touchKeep(line.keep).takeIf { !line.given && (line.body != null || it is Input.DropPin) }
 
     /** The same touch for one [picture] of the clip of [post]. The clip is that of the post, whoever asks. */
     public fun keep(
@@ -149,6 +152,7 @@ public object Social {
     /**
      * One line somebody put up, as it stands now: [body] is null once it ended or was taken down. To keep it is to save [keep], which
      * holds the words of now. [kept] says that the player has it in some wording; what it said then stands in [Feed.kept].
+     * [given] says that he has the words of [keep] from the story.
      */
     @Suppress("LongParameterList")
     public data class Line(
@@ -159,6 +163,7 @@ public object Social {
         val kept: Boolean = false,
         val change: Change? = null,
         val keep: PlayerPin = place,
+        internal val given: Boolean = false,
     )
 
     /** New words at this minute, or taken down when [gone]. */

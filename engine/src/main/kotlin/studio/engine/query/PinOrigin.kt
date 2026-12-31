@@ -35,7 +35,7 @@ private fun SessionState.grantedOrigin(id: PinId): PinOrigin? {
     if (pack.pins.none { it.id == id }) return null
     val thread = sourceThread(grant.source) ?: return null
     val label = sourceLabel(thread) ?: return null
-    val row = sourceBubble(thread, grant) ?: return null
+    val row = view.sourceBubble(thread, grant) ?: return null
     return PinOrigin(thread, label, row.seq, pack.preview(row.body))
 }
 
@@ -81,11 +81,12 @@ internal fun Cast.shownName(id: ContactId): String? {
 
 internal const val ANONYMOUS = "••••"
 
-private fun SessionState.sourceBubble(
+/** The one line said before the grant that the writer names as its source. Null when there is none, or more than one. */
+internal fun RevealedWorld.sourceBubble(
     thread: ThreadId,
     grant: PinState,
 ): Item.Bubble? =
-    view.items(OpContext.InThread(thread)).singleOrNull {
+    items(OpContext.InThread(thread)).singleOrNull {
         it is Item.Bubble && it.seq < grant.grantedSeq && it.matchesSource(thread, grant.source)
     } as? Item.Bubble
 

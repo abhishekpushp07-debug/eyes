@@ -4008,8 +4008,8 @@ public final class studio/engine/social/Social$Feed {
 }
 
 public final class studio/engine/social/Social$Line {
-	public synthetic fun <init> (Lstudio/engine/world/PlayerPin;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/Body;ZLstudio/engine/social/Social$Change;Lstudio/engine/world/PlayerPin;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (Lstudio/engine/world/PlayerPin;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/Body;ZLstudio/engine/social/Social$Change;Lstudio/engine/world/PlayerPin;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstudio/engine/world/PlayerPin;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/Body;ZLstudio/engine/social/Social$Change;Lstudio/engine/world/PlayerPin;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Lstudio/engine/world/PlayerPin;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/Body;ZLstudio/engine/social/Social$Change;Lstudio/engine/world/PlayerPin;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Lstudio/engine/world/PlayerPin;
 	public final fun component2-0Cjv_1o ()Ljava/lang/String;
 	public final fun component3-zJeHqNA ()Lstudio/kernel/StoryInstant;
@@ -4017,8 +4017,8 @@ public final class studio/engine/social/Social$Line {
 	public final fun component5 ()Z
 	public final fun component6 ()Lstudio/engine/social/Social$Change;
 	public final fun component7 ()Lstudio/engine/world/PlayerPin;
-	public final fun copy-aWPSQuM (Lstudio/engine/world/PlayerPin;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/Body;ZLstudio/engine/social/Social$Change;Lstudio/engine/world/PlayerPin;)Lstudio/engine/social/Social$Line;
-	public static synthetic fun copy-aWPSQuM$default (Lstudio/engine/social/Social$Line;Lstudio/engine/world/PlayerPin;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/Body;ZLstudio/engine/social/Social$Change;Lstudio/engine/world/PlayerPin;ILjava/lang/Object;)Lstudio/engine/social/Social$Line;
+	public final fun copy-fuxjPXI (Lstudio/engine/world/PlayerPin;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/Body;ZLstudio/engine/social/Social$Change;Lstudio/engine/world/PlayerPin;Z)Lstudio/engine/social/Social$Line;
+	public static synthetic fun copy-fuxjPXI$default (Lstudio/engine/social/Social$Line;Lstudio/engine/world/PlayerPin;Ljava/lang/String;Lstudio/kernel/StoryInstant;Lstudio/script/model/ir/Body;ZLstudio/engine/social/Social$Change;Lstudio/engine/world/PlayerPin;ZILjava/lang/Object;)Lstudio/engine/social/Social$Line;
 	public fun equals (Ljava/lang/Object;)Z
 	public final fun getAt-zJeHqNA ()Lstudio/kernel/StoryInstant;
 	public final fun getBody ()Lstudio/script/model/ir/Body;

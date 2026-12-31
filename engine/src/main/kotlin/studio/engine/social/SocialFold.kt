@@ -66,13 +66,15 @@ internal fun List<FeedLine>.worded(
 
 /**
  * All the fold may know. [lines] are revealed lines only, in the order of the season, [tables] those of their episodes and
- * [kept] the player's own pins. A pin on the line that brought new words holds these words, one on the message the first.
+ * [kept] the player's own pins and those of the story, which are the [given] ones. A pin on the line that brought new words
+ * holds these words, one on the message the first.
  */
 internal class FeedSource(
     val lines: List<FeedLine>,
     val tables: List<SocialTable>,
     val minute: StoryInstant?,
     val kept: Set<PlayerPin> = emptySet(),
+    val given: Set<PlayerPin> = emptySet(),
 ) {
     private val rows = tables.flatMap { it.rows }.associateBy { it.at }
 
@@ -145,6 +147,7 @@ internal fun FeedSource.shown(
         kept = sources.any { it in kept },
         change = now?.takeIf { it.before.isNotEmpty() }?.let { Change(it.changedAt, it.text == null) },
         keep = sources.last(),
+        given = sources.last() in given,
     )
 }
 
@@ -155,7 +158,7 @@ private fun FeedSource.held(
     shown: Line,
 ): List<Line> =
     line.wordings().filter { (at) -> at in kept }.map { (at, words) ->
-        shown.copy(body = bubble.body.saying(words), keep = at)
+        shown.copy(body = bubble.body.saying(words), keep = at, given = at in given)
     }
 
 private fun FeedLine.wordings(): List<Pair<PlayerPin, Wording?>> = words?.all ?: listOf(place to null)
