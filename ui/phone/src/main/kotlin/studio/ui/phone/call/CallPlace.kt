@@ -55,6 +55,10 @@ internal class CallPlace(
     var asked by mutableStateOf<InteractionView?>(null)
         private set
 
+    /** Who rings has the glass alone, as on every phone. A banner about something else would lie over the name. */
+    var rings by mutableStateOf(false)
+        private set
+
     /** The question for which he has put the call down. He is on the line all the time, and it comes back when that is done. */
     private var errand by mutableStateOf<Int?>(null)
 
@@ -73,15 +77,16 @@ internal class CallPlace(
         asked = frame.interaction.takeIf { now.call is CallState.Connected }
         val done = errand != null && errand != asked?.index
         if (done) errand = null
-        open = errand == null && ((done && now.call != CallState.Idle) || now.opens(last, open))
+        open = errand == null && now.opens(last, open, back = done)
         last = now
+        rings = now.call is CallState.Ringing
         within = now.who
         small = now.small.takeIf { heard && !open }
-        // The phone underneath reports its own page when it wakes up. He is still on the line.
-        if ((open || errand != null) && !now.there && frame.needsHim && now.line != null) {
-            owner.intent(Intent.Focus(now.line))
-        }
+        if (open || errand != null) now.line?.takeIf { !now.there && frame.needsHim }?.let(::holds)
     }
+
+    /** The phone underneath reports its own page when it wakes up. He is still on the line. */
+    private fun holds(line: Ctx) = owner.intent(Intent.Focus(line))
 
     /** Ringing, waiting or in the middle of a call: it goes on being there, and says nothing to an empty room. */
     fun leave() {
@@ -117,7 +122,7 @@ internal class CallPlace(
 
     @Composable
     fun Alerts() {
-        val now = alerts ?: return
+        val now = alerts?.takeUnless { rings } ?: return
         CompositionLocalProvider(now.look) { now.content() }
     }
 
@@ -166,14 +171,15 @@ private class OnLine(
         frame.callWith,
     )
 
-    /** It comes to the front by itself when it begins and when he takes it. Then it is his. */
+    /** It comes to the front by itself when it begins, when he takes it and when he is [back]. Then it is his. */
     fun opens(
         before: OnLine,
         open: Boolean,
+        back: Boolean,
     ): Boolean =
         when {
             call == CallState.Idle -> false
-            before.call == CallState.Idle || (there && !before.there) -> true
+            back || before.call == CallState.Idle || (there && !before.there) -> true
             call is CallState.Ringing && tired && !before.tired -> false
             else -> open
         }

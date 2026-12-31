@@ -85,6 +85,22 @@ internal class RealCallTest {
         }
     }
 
+    /** The app was ended meanwhile. He is back before it knows how much time he wants, and no clock runs until it does. */
+    @Test
+    fun fiveSecondsAreThereAlsoBeforeThePhoneKnowsHisSetting() {
+        for (wanted in listOf(TimePolicy.Standard, TimePolicy.Extended)) {
+            session(question).use { v ->
+                v.open()
+                v.advance(FUSE - TICK)
+                v.director.setTimePolicy(TimePolicy.Untimed)
+                v.away(Intent.Return)
+                v.director.setTimePolicy(wanted)
+                v.advance(NOTHING)
+                assertEquals(BACK * wanted.allowance, assertNotNull(v.screen.deadline).remainingMs, "$wanted")
+            }
+        }
+    }
+
     /** The evening may not end over a question that he has just got back. */
     @Test
     fun theEveningWaitsForHimToo() {
@@ -152,6 +168,7 @@ internal class RealCallTest {
     }
 
     private companion object {
+        const val NOTHING = 0L
         const val TICK = 1L
         const val FUSE_S = 8
         const val FUSE = 8_000L

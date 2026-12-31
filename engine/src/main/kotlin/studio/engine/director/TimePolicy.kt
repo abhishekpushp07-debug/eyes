@@ -65,10 +65,14 @@ internal data class Countdown(
     fun endingAfter(ms: Long): Countdown =
         copy(left = (left - (totalMs.contained() - ms.contained()) * THIRDS).coerceAtLeast(NOTHING))
 
+    /** A clock that rests has to be given time as well: a new session stands still until it knows what the player wants. */
     fun atLeast(
         ms: Long,
         policy: TimePolicy,
-    ): Countdown = copy(left = maxOf(left, minOf(ms.contained() * policy.rate, totalMs.contained() * THIRDS)))
+    ): Countdown {
+        val rate = if (policy == TimePolicy.Untimed) TimePolicy.Standard.rate else policy.rate
+        return copy(left = maxOf(left, minOf(ms.contained() * rate, totalMs.contained() * THIRDS)))
+    }
 
     fun spend(
         ms: Long,
