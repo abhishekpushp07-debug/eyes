@@ -58,6 +58,21 @@ internal class OtherRoadTest {
         assertContains(problem?.message.orEmpty(), "waits for the right answer. For example: e1 line 4 > Nahi")
     }
 
+    /** In a stretch the story dials by itself. Whoever wants him to press the button ends the stretch in front of it. */
+    @Test
+    fun aCallThatIsHisToMakeStandsInNoTimedStretch() {
+        val dials = "21:05 Ravi: Achha.\n* Calling · Ravi · ringing\n* Voice call ended · Ravi · 0 min 05 sec\n@ Ravi"
+        val script = SCRIPT.replace("MINUTE", "21:20").replace(SCENE, dials)
+        val hand = "[[stage]]\nat = 'event(\"Calling\")'\nhand = \"call\"\n"
+
+        fun compile(stretch: String) =
+            CallFixture(folder.root.toPath()).compile(script, stretch + hand, CallFixture.CALLS_APP).errors
+        val problem = compile(STRETCH).single()
+        assertContains(problem.message, "The phone waits at line 12 of the script until he calls")
+        assertEquals(emptyList(), compile(STRETCH.replace("21:15", "21:04")))
+        assertEquals(emptyList(), compile(STRETCH.replace(", cap = 120", "")))
+    }
+
     private companion object {
         const val SCENE = "* 21:05 · You are at the gate · alone"
         const val LAST = "21:25 Ravi: Aao."

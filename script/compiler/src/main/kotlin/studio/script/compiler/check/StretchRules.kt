@@ -68,7 +68,12 @@ private class Stretch(
                 rows.filter(::holds),
                 player,
                 ref,
-            ) { "The question at line $it of the script waits for the right answer" }
+            ) { "The question at line $it of the script waits for the right answer" } +
+            refused(
+                rows.filter(::isHisToCall),
+                player,
+                ref,
+            ) { "The phone waits at line $it of the script until he calls" }
     }
 
     private fun refused(
@@ -101,6 +106,9 @@ private class Stretch(
         val op = ops[pc]
         return op is Op.Page || (op is Op.Ask && episode.pack.interactions[op.interaction].resolve == Resolution.RETRY)
     }
+
+    /** Nothing but a ring waits in a stretch. The story would dial for him, and the button that the writer promised is a lie. */
+    private fun isHisToCall(pc: Int): Boolean = "hand" in episode.pack.direction["stage.$pc"].orEmpty()
 
     /** Of rows that nobody can part, the first says it for all. */
     private fun List<Int>.firstOfEachRun(): List<Int> =
