@@ -2,7 +2,7 @@
 set -euo pipefail
 root=$(cd "$(dirname "$0")" && pwd)
 lib=$(cd "${1:?Existing Kotlin and JUnit jars}" && pwd)
-decoder=${3:?H P36.17 SizedDecode.kt at cdd34c24}
+decoder=${3:?H P36.17 SizedDecode.kt at 8d50f3e9}
 kernel=${4:?Technical reference Hash.kt at 5318a2bc}
 buckets="$root/../P47.04/media/src"
 verify() {
@@ -13,11 +13,11 @@ verify() {
         exit 2
     fi
 }
-verify d1a97409a1309c5fd66aa0d88ef2ba2d3726854b03e267b25dcf2963c08bbdea "$decoder"
+verify aade71d12d43742bf4e44932a137c2aec442554d211f4f4a56ed5d0acaa9680f "$decoder"
 verify 52505351318c192ed77c73275c7f56d11299fec9f12d6df216f5849c95b1a691 "$kernel"
-verify ecc9fa37d1304a1db907d120f579f01f9a66b88071b0188ebc75db15eb949a24 \
+verify 5564c72674cef02df40da335dadf2f8b0903ee722bb6a83484a4b2b30c7e6538 \
     "$buckets/main/kotlin/studio/media/image/TierBuckets.kt"
-verify 2c697b709223bdcffa7468323bff4f9b391038c4dc23ddd059a38dbc460d35dd \
+verify 9a9e3a4848985014be52d8173207c5601082480f18d0e002704925d2ab9528d8 \
     "$buckets/test/kotlin/studio/media/TierBucketsTest.kt"
 mkdir "${2:?Fresh output directory}"
 out=$(cd "$2" && pwd)
