@@ -61,6 +61,9 @@ internal class CallTrack(
     val line: Ctx? get() = other?.let { cast.lineTo(it, phone) }
     val waits: Boolean get() = state is CallState.Ringing || state is CallState.Dialing
 
+    /** It rings until he takes the call. */
+    val waitsForHim: Boolean get() = (state as? CallState.Ringing)?.answers == true
+
     /** [at] is the instruction that brought the item, and null for what an answer brought. */
     fun reveal(
         context: Ctx,

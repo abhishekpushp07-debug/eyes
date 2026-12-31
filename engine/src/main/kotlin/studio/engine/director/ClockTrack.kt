@@ -8,7 +8,7 @@ import studio.kernel.StoryInstant
 
 private const val SECOND_MS = 1_000L
 
-/** The open question. Its [clock] stands until the player has [seen] it, and calls out once. [rings]: about a call. */
+/** The open question. Its [clock] stands until he has [seen] it, and calls out once. [rings]: he keeps it as a ring. */
 private data class Fuse(
     val interaction: Int,
     val clock: Countdown,
@@ -170,9 +170,12 @@ private fun Countdown.within(limit: Countdown?): Countdown =
 /** Registered when the last row before it has been shown. */
 internal fun Playback.enqueueDeadline(interaction: Int) {
     val seconds = secondsFor(interaction) ?: return
-    val rings = pack.callRoles(interaction).isNotEmpty()
-    queue.add { clocks.ask(interaction, seconds * SECOND_MS, pack.closesAt(interaction), rings) }
+    queue.add { clocks.ask(interaction, seconds * SECOND_MS, pack.closesAt(interaction), lastsAsTheRing(interaction)) }
 }
+
+/** Behind a ring he sees no question before he takes the call. The evening may end meanwhile, and his time does not. */
+internal fun Playback.lastsAsTheRing(interaction: Int): Boolean =
+    pack.callRoles(interaction).isNotEmpty() || (calls.asksBehindTheRing && calls.waitsForHim)
 
 internal fun Playback.keepClock(step: Step) = clocks.keep((step.block as? Block.NeedsChoice)?.interaction)
 
