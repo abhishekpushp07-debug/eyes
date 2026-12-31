@@ -2,6 +2,7 @@ package studio.script.compiler
 
 import org.junit.Rule
 import org.junit.Test
+import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -47,17 +48,54 @@ internal class PhoneReachTest {
         )
     }
 
+    /** A picture lies on one phone, in its gallery or in a chat there. Both phones are named, and he holds Kit's here. */
+    @Test
+    fun aPictureOnTheOtherPhoneIsRefusedWithBothPlaces() {
+        val sent = "[[art]]\nat = 'message(ash-kit, \"Where\")'\nassets = [\"gate\"]\n"
+        for (target in listOf("detail(gate, made)", "sequence(pin(P01), detail(gate, made))")) {
+            for (hers in listOf(photo("ash"), sent)) {
+                val told = questions(target, rows = hers).single()
+                assertEquals(ProblemCode.STORY_PHONE_NOT_HELD to 17, told.code to told.ref?.line, target)
+                assertContains(told.message, "lies on 'ash', and the question is asked on 'kit'")
+                assertEquals(emptyList(), questions(target, rows = hers + photo("kit")), "it lies on both")
+            }
+            assertEquals(emptyList(), questions(target, rows = photo("kit")), "it lies on his own")
+        }
+    }
+
+    /** One of the things that this answer accepts lies here, so he gets on. */
+    @Test
+    fun oneOfTwoAnswersOnThisPhoneIsEnough() {
+        val both = asked("detail(gate, made)", "message(kit-ash, 09:06, \"Coming\")", rows = photo("ash"))
+        assertEquals(emptyList(), both)
+    }
+
+    private fun photo(phone: String) = "[[photo]]\nasset = \"gate\"\nphone = \"$phone\"\nmade = \"1 Jan 2030, 08.02\"\n"
+
     private fun asked(
         vararg targets: String,
         wrong: String = "message(kit-crew, 09:22, \"Good\")",
         same: Boolean = false,
-    ): List<Pair<ProblemCode, Int?>> {
+        rows: String = "",
+    ): List<Pair<ProblemCode, Int?>> =
+        questions(*targets, wrong = wrong, same = same, rows = rows).map {
+            it.code to
+                it.ref?.line
+        }
+
+    private fun questions(
+        vararg targets: String,
+        wrong: String = "message(kit-crew, 09:22, \"Good\")",
+        same: Boolean = false,
+        rows: String = "",
+    ): List<Problem> {
         val question = "+ P01 | Rain | It rains.\n? Which one?\n- [ok] This => You look.\n- [x] That => You wait."
         val mark = if (same) "# SAME: M0104\n" else ""
         val hour =
             PhoneRig.HOUR
                 .replace("09:22 Nana: Good.", "09:22 Nana: Good.\n$question")
                 .replace("09:04 ", "${mark}09:04 ")
+                .replace("Where?", if ("[[art]]" in rows) "Where? [photo]" else "Where?")
         val bind =
             """
             [[info]]
@@ -81,6 +119,6 @@ internal class PhoneReachTest {
             at = "That"
             targets = ['$wrong']
             """
-        return rig.errors(hour, bind = bind).map { it.code to it.ref?.line }
+        return rig.errors(hour, bind = bind.trimIndent() + "\n" + rows)
     }
 }

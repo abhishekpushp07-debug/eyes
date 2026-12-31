@@ -6,6 +6,10 @@ itself, when it lies in an album, or when nobody ever sent it.
 A row counts only for its own episode, and so does a picture that somebody sends: the next evening its conversation keeps the words and not the
 picture. If a later episode asks about it, write its row there again. The same holds for a picture that only a film, a post or a room shows:
 what stands about it, `detail(gate, made)`, the player hands in from its page in the gallery or in a chat, and without a row it has none.
+A film has that page in the gallery only: write its row when you ask what stands about it.
+
+On several phones a picture lies where its row or its message puts it. A question about it is refused when the player holds another phone
+at that line, and the compiler names both. Give each phone a row of its own, with `phone = "..."`, or ask where the picture lies.
 
 The player opens them in the gallery, and the phone has one only when `title.toml` lists it. A list of apps that you write takes the place of the six that every phone has (chats, messages, files, ledger, evidence, recorder),
 so write them all, in one line above the first `[` of `title.toml`. A draft warns of rows without a gallery and prints this line, a release stops:

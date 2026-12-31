@@ -5,6 +5,7 @@ import studio.engine.bench.broughtFiles
 import studio.engine.director.RevealedWorld
 import studio.engine.edit.onScreen
 import studio.engine.files.FileTimeline
+import studio.engine.phone.Phones
 import studio.engine.phone.shelved
 import studio.engine.phone.shutDoors
 import studio.engine.social.standsOnPage
@@ -36,6 +37,7 @@ import studio.script.model.ir.parts
 import studio.script.model.pack.TitlePack
 import studio.script.model.story.EditTable
 import studio.script.model.story.LockDef.Door
+import studio.script.model.story.PhonesTable
 import studio.script.model.story.Photo
 import studio.script.model.story.PhotoTable
 import studio.script.model.story.SocialTable
@@ -69,6 +71,15 @@ internal class InHand private constructor(
     private val shut by lazy { world.shutDoors(pack) }
     private val files by lazy { timeline.at(world.seq, shut) }
 
+    /** Null in a title that is one phone. */
+    private val held by lazy { Phones.handAt(pack, world, world.seq)?.phone }
+
+    /** The conversations of the phone in his hand, and those that lie on every phone. The others lie in another hand. */
+    private val chats by lazy {
+        val phones = PhonesTable.TABLE.of(title)
+        world.threads.keys.filter { held == null || (phones?.deviceOf(it)?.id ?: held) == held }
+    }
+
     override fun after(step: Step): InHand {
         // Only a changed message, a photo and a post ask which line of the script brought a row.
         val asked = listOf(EditTable.TABLE, PhotoTable.TABLE, SocialTable.TABLE).any { it.of(pack) != null }
@@ -101,12 +112,30 @@ internal class InHand private constructor(
         offered: Set<PinId>,
     ): Boolean? =
         when (target) {
-            is Target.File -> opens(target.id, offered)
-            is Target.Line -> opens(target.file, offered)
-            is LogRowTarget -> opens(target.file, offered)
-            is Target.Hotspot -> shows(target.asset) || !brings(target.asset)
-            is DetailTarget -> shows(target.asset)
-            else -> null
+            is Target.File -> {
+                opens(target.id, offered)
+            }
+
+            is Target.Line -> {
+                opens(target.file, offered)
+            }
+
+            is LogRowTarget -> {
+                opens(target.file, offered)
+            }
+
+            is Target.Hotspot -> {
+                shows(target.asset) || target.asset in view.broughtFiles(chats) ||
+                    !brings(target.asset)
+            }
+
+            is DetailTarget -> {
+                shows(target.asset)
+            }
+
+            else -> {
+                null
+            }
         }
 
     private fun readable(message: Target.Message): List<Item> =
@@ -136,12 +165,12 @@ internal class InHand private constructor(
     }
 
     /**
-     * Whether it lies open on a page of its own: in a file, in a chat of tonight or in the gallery. Only there can he hand in
-     * what stands about it. The still of a film and the thing in a room have no such page.
+     * Whether it lies open on a page of its own: in a file, as a picture in a chat of tonight, or in the gallery. Only there can
+     * he hand in what stands about it. A film in a chat, its still and the thing in a room have no such page.
      */
     private fun shows(picture: AssetId): Boolean =
-        papersWith(picture).any { files.has(it.id) } || picture in view.broughtFiles() || lies(picture) ||
-            view.chatPictures(world.threads.keys).any { it.asset == picture }
+        papersWith(picture).any { files.has(it.id) } || lies(picture) ||
+            view.chatPictures(chats).any { it.asset == picture }
 
     /** Tonight's own file declares each place he can point at. What nobody brings belongs to a room or the question itself. */
     private fun brings(picture: AssetId): Boolean =
@@ -153,9 +182,12 @@ internal class InHand private constructor(
             .orEmpty()
             .filter { it.id == picture || (it.source as? FileContent.Image)?.id == picture }
 
-    /** In the gallery of a phone that is open, in an album that is open, and the phone has not forgotten it. */
+    /** In the gallery of the phone in his hand, which is open, in an album that is open, and the phone has not forgotten it. */
     private fun lies(picture: AssetId): Boolean =
-        view.shelved { it.asset == picture && it.isOpen() }.any { it.shelf != PhotoTable.Shelf.Gone }
+        view.shelved { it.asset == picture && held in listOf(null, it.phone) && it.isOpen() }.any {
+            it.shelf !=
+                PhotoTable.Shelf.Gone
+        }
 
     private fun Photo.isOpen() = Door.Phone(phone) !in shut && album?.let { Door.Album(it) in shut } != true
 

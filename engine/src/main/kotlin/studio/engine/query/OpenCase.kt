@@ -89,14 +89,17 @@ internal class OpenCase private constructor(
         return Cases.Table(said?.claim, papers.mapNotNull(::onTable).distinct().toPersistentList())
     }
 
-    /** What the save keeps of this table. A file of last week may come a moment later, so nothing is judged here. */
+    /**
+     * What the save keeps of this table. A file of last week may come a moment later, so nothing is judged here. A message that
+     * somebody changed while it lay there has the words of now, unless he had kept those that he laid.
+     */
     fun kept(): Cases.Table? {
         val things = frame.laid(index).ifEmpty { return null }
         val said = things.first() as? Target.Against
         val papers =
             things.filter { it != said && it != Nothing }.mapNotNull { paper ->
                 val (thread, seq) = paper.messageRow() ?: return@mapNotNull paper
-                laid(thread, seq) ?: owner.visibleArgumentMessage(frame, thread, seq)
+                onTable(paper) ?: laid(thread, seq)
             }
         return Cases.Table(said?.claim, papers.distinct().toPersistentList())
     }

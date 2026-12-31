@@ -119,6 +119,32 @@ class PhotoBindingTest {
         assertEquals(1 to alone, refused("[[photo]]\nasset = \"wall\"", phones = null))
     }
 
+    /** The writer sorts his rows as he likes. The first message is the one that comes first in the story. */
+    @Test
+    fun `a picture that is sent twice is there from its first message on and says one thing`() {
+        val hello = "= EP 1 | First | 9 May 2031 | One picture comes twice.\n@ Nell\n"
+        val script =
+            hello + "11:55 Nell: Look at the wall. [photo]\n12:00 Nell: Once more. [photo]\n! 12:10 · Chats · Hello"
+
+        fun errors(
+            row: String,
+            taken: String = "",
+        ): List<String> {
+            val sent =
+                listOf(
+                    "Once more",
+                    "Look at",
+                ).map { "[[art]]\nat = 'message(mine-nell, \"$it\")'\nassets = [\"wall\"]\n" }
+            val rows =
+                sent.first() + taken + sent.last() +
+                    "[[photo]]\nasset = \"wall\"\nat = 'message(mine-nell, \"Look at\")'\n$row"
+            return smallTitle(listOf(script), mapOf("seasons/s1/e1.bind.toml" to rows)).errors.map { it.message }
+        }
+        assertEquals(emptyList(), errors(""))
+        val told = errors("made = \"9 May 2031, 09.00\"\n", "taken = \"10:00\"\n").single()
+        assertContains(told, "made says 09:00, but [[art]] for e1.story line 4 says taken = 10:00")
+    }
+
     @Test
     fun `a picture sent in another episode is there after it and not before`() {
         val hello = "@ Nell\n10:00 Nell: Hello.\n! 10:05 · Chats · Nell is calling\n"

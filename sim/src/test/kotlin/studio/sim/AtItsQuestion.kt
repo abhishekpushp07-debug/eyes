@@ -46,8 +46,10 @@ internal class AtItsQuestion(
     }
 }
 
+/** He opens [chats] one after the other. On two phones each of them lies on its own. */
 internal fun <T> CompiledInputs.atItsQuestion(
     evening: Int,
+    chats: List<ThreadId> = listOf(ThreadId("nell")),
     look: AtItsQuestion.() -> T,
 ): T {
     val carry =
@@ -55,7 +57,7 @@ internal fun <T> CompiledInputs.atItsQuestion(
             checkNotNull(Vm.run(pack, World.start(title, pack, last)).world.result).carry
         }
     return SessionClock(title, episodes[evening], carry, Pace.INSTANT).use { clock ->
-        for (intent in listOf(Intent.Unlock(), Intent.Focus(OpContext.InThread(ThreadId("nell"))))) {
+        for (intent in chats.flatMap { listOf(Intent.Unlock(), Intent.Focus(OpContext.InThread(it))) }) {
             clock.session.intent(intent)
             clock.advance(AtItsQuestion.MINUTE)
         }

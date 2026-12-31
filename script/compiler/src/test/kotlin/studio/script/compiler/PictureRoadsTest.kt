@@ -27,12 +27,23 @@ class PictureRoadsTest {
         assertEquals(emptyList(), find(night to DYING))
     }
 
-    /** A film stays in the chat of the evening that sent it. */
+    /**
+     * A film stays in the chat of the evening that sent it, and he can point at a second of it. In a chat it has no page for
+     * what stands about it, so he can hand that in only from the gallery.
+     */
     @Test
     fun aFilmOfTheEveningBeforeStaysInItsChat() {
         val sent =
             "06:09 Tove: [video, 0.12]" to "[[art]]\nat = 'message(tove, \"[video, 0.12]\")'\nassets = [\"gate\"]\n"
-        assertEquals(emptyList(), find(sent, ASK to QUESTION))
+        assertEquals(emptyList(), find(sent, ASK to QUESTION.replace("detail(gate, made)", "moment(gate, 310, 4)")))
+        for (evenings in listOf(
+            arrayOf(sent, ASK to QUESTION),
+            arrayOf("${sent.first}\n$ASK" to sent.second + QUESTION),
+        )) {
+            val told = find(*evenings).single()
+            assertTrue("the picture gate comes on no page that he can open, write its [[photo]]" in told, told)
+        }
+        assertEquals(emptyList(), find(sent, ASK to ROW + QUESTION))
     }
 
     /**
@@ -49,6 +60,55 @@ class PictureRoadsTest {
         assertEquals(emptyList(), find(ASK to ROW + QUESTION + FILM))
     }
 
+    /** A scan and a screenshot are pictures as a photo is: the old chat keeps their words and not them. */
+    @Test
+    fun aScanOfTheEveningBeforeHasToBeRepeatedToo() {
+        for (kind in listOf("photo", "screenshot", "scan")) {
+            val told = find("06:09 Tove: The gate. [$kind]" to art("\"gate\""), ASK to QUESTION).single()
+            assertTrue(ELSEWHERE in told, "$kind: $told")
+        }
+    }
+
+    /** Two pictures come with one message, and he is asked about the second one. */
+    @Test
+    fun bothPicturesOfOneMessageHaveCome() {
+        val two = art("\"yard\", \"gate\"") + QUESTION
+        val message = "06:09 Tove: The gate. [2 photos]"
+        assertEquals(emptyList(), find("$message\n$ASK" to two))
+        val late = find("$ASK\n@ Tove\n$message" to two).single()
+        assertTrue("the picture gate comes later or not at all" in late, late)
+    }
+
+    /**
+     * A film lay in the gallery of the evening before, and tonight nobody shows it. The question names it and shows him
+     * nothing, and a still of tonight that has its name is another thing.
+     */
+    @Test
+    fun aFilmOfYesterdaysGalleryHasToBeRepeated() {
+        val film = "[[photo]]\nasset = \"gate\"\nkind = \"clip\"\n"
+        val question = QUESTION.replace("detail(gate, made)", "moment(gate, 310, 4)")
+        val first = "06:09 Tove: Look into your gallery." to film
+        for (tonight in listOf(question, question + FILM)) {
+            val told = find(first, ASK to tonight).single()
+            assertTrue(ELSEWHERE in told, told)
+            assertEquals(emptyList(), find(first, ASK to film + tonight))
+        }
+    }
+
+    /** The picture on the card of a clue has places too, and they come with the clue. */
+    @Test
+    fun aPlaceOnACardComesWithTheCard() {
+        val handle = "[[art.regions]]\nid = \"handle\"\naltLabel = \"The handle\"\ncoords = [0.1, 0.1, 0.2, 0.2]\n"
+        val card = "[[art]]\nat = \"pin(P01)\"\nassets = [\"gate\"]\nalt = \"A gate.\"\n$handle"
+        val place = card + QUESTION.replace("detail(gate, made)", "hotspot(gate, handle)")
+        val clue = "+ P01 | The gate | It is open."
+        assertEquals(emptyList(), find("$clue\n$ASK" to place))
+        val late = find("$ASK\n@ Tove\n$clue" to place).single()
+        assertTrue("the picture gate comes later or not at all" in late, late)
+    }
+
+    private fun art(files: String) = "[[art]]\nat = 'message(tove, \"The gate\")'\nassets = [$files]\n"
+
     private fun find(vararg evenings: Pair<String, String>): List<String> {
         val title = SmallTitle(*evenings.map { "@ Tove\n${it.first}" }.toTypedArray())
         evenings.forEachIndexed { index, (_, rows) -> title.bind(index.inc(), rows) }
@@ -58,6 +118,7 @@ class PictureRoadsTest {
     }
 
     private companion object {
+        const val ELSEWHERE = "the picture gate comes only in another episode, write its [[photo]] in this one too"
         const val ASK = "? What came?\n- [ok] The van => Yes.\n- [x] A bus => No."
         const val QUESTION =
             "[[choice]]\nat = \"What came\"\npresent = \"tool\"\ntool = \"search\"\n" +

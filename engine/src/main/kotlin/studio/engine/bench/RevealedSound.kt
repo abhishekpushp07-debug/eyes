@@ -11,6 +11,7 @@ import studio.engine.vm.matches
 import studio.engine.vm.searchableText
 import studio.engine.world.Item
 import studio.kernel.AssetId
+import studio.kernel.ThreadId
 import studio.script.model.ir.Body
 import studio.script.model.ir.FileContent
 import studio.script.model.ir.LogRowTarget
@@ -27,18 +28,19 @@ internal fun TitleSession.revealedSound(frame: SessionState): SoundTable? {
     return SoundTable(brought.mapNotNull(benches::get), sound.hours.filter { frame.shows(it.source, files) })
 }
 
-/** What messages carried, each once, the earliest first. An old chat holds only text. */
-internal fun RevealedWorld.broughtFiles(): Set<AssetId> = carriers().flatMapTo(linkedSetOf()) { it.carried() }
+/** What the messages of [chats] carried, each once, the earliest first. An old chat holds only text. */
+internal fun RevealedWorld.broughtFiles(chats: Collection<ThreadId> = raw.cast.threads.map { it.id }): Set<AssetId> =
+    carriers(chats).flatMapTo(linkedSetOf()) { it.carried() }
 
 /** Who sent [note] first, under the name that the phone shows for them, and when. */
 internal fun RevealedWorld.sent(note: AssetId): Bench.Sent? {
-    val row = carriers().firstOrNull { note in it.carried() } ?: return null
+    val row = carriers(raw.cast.threads.map { it.id }).firstOrNull { note in it.carried() } ?: return null
     return raw.cast.shownName(row.from)?.let { Bench.Sent(it, row.at) }
 }
 
-private fun RevealedWorld.carriers(): List<Item.Bubble> =
-    raw.cast.threads
-        .flatMap { items(OpContext.InThread(it.id)) }
+private fun RevealedWorld.carriers(chats: Collection<ThreadId>): List<Item.Bubble> =
+    chats
+        .flatMap { items(OpContext.InThread(it)) }
         .filterIsInstance<Item.Bubble>()
         .sortedBy { it.seq }
 

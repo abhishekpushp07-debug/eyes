@@ -9,7 +9,6 @@ import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.FileGate
-import studio.script.compiler.bind.fileDeclarations
 import studio.script.compiler.bind.paper
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.lower.player
@@ -85,20 +84,14 @@ internal class Thing(
     val from: Set<Spot>,
     /** Said when it is not there yet. */
     val comes: String = "later or not at all",
+    /** It lies on a phone that he does not hold. */
+    val away: Boolean = false,
 )
 
 /** Finds the lines that bring what an answer points at. */
 private class Things(
     private val input: SeasonInput,
 ) {
-    private val files by lazy {
-        input.source
-            .fileDeclarations()
-            .getOrNull()
-            ?.byId
-            .orEmpty()
-    }
-
     private val opening = OpeningFilms(input)
     private val pictures = Pictures(input)
 
@@ -114,7 +107,8 @@ private class Things(
             } else {
                 right.flatMap { needs(question, it, at) }.onEach { if (it.isEmpty()) return null }
             }
-        return ways.ifEmpty { null }
+        // An answer that lies whole on other phones is refused by PhoneReach, and nothing is said twice.
+        return ways.takeIf { all -> all.any { way -> way.none { it.away } } }
     }
 
     /** An answer that is only chosen from a list needs what its own words say. */
@@ -128,9 +122,6 @@ private class Things(
             .flatMap { it.ways() }
             .map { way -> way.flatMap { it.leaves() }.filterNot { question.brings(it) }.mapNotNull { thing(at, it) } }
             .ifEmpty { listOf(listOfNotNull(opening.words(option.label, at.ref))) }
-
-    /** A comparison shows its own two pictures. */
-    private fun InteractionDef.brings(target: Target) = tool == COMPARE && target is Target.Hotspot
 
     private fun Target.leaves(): List<Target> = parts().ifEmpty { return listOf(this) }.flatMap { it.leaves() }
 
@@ -199,23 +190,31 @@ private class Things(
     ): Thing? {
         val name = "the picture $asset"
         return when (val shown = pictures.of(at, target, asset)) {
-            Pictures.Shown.Always -> null
-            is Pictures.Shown.Missing -> paper(asset)?.let { return file(it) } ?: Thing(name, emptySet(), shown.comes)
-            is Pictures.Shown.At -> Thing(name, shown.spots)
-            null -> opening.film(asset.value) ?: file(asset.value)
+            Pictures.Shown.Always -> {
+                null
+            }
+
+            is Pictures.Shown.Missing -> {
+                pictures.paper(asset)?.let { return file(it) }
+                    ?: Thing(name, emptySet(), shown.comes, shown is Pictures.Shown.Away)
+            }
+
+            is Pictures.Shown.At -> {
+                Thing(name, shown.spots)
+            }
+
+            null -> {
+                opening.film(asset.value) ?: file(asset.value)
+            }
         }
     }
 
-    /** The file whose page is this picture. */
-    private fun paper(asset: AssetId): String? =
-        files.values
-            .firstOrNull { it.id == asset || (it.link.key == "image" && it.link.value == asset.value) }
-            ?.id
-            ?.value
-
     /** Null for a file that is always there, or that another season has opened. */
     private fun file(id: String): Thing? {
-        val entry = files.entries.find { it.key.value == id }?.value ?: return null
+        val entry =
+            pictures.files.entries
+                .find { it.key.value == id }
+                ?.value ?: return null
         return when (val gate = entry.gate) {
             is FileGate.Pin -> {
                 input.tree.pins.pins[gate.id]
@@ -258,10 +257,6 @@ private class Things(
             is Body.Forward -> what
             is Body.Media -> listOfNotNull(kind, caption, transcript).joinToString(" ")
         }
-
-    private companion object {
-        const val COMPARE = "compare"
-    }
 }
 
 /**

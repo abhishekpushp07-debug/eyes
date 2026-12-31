@@ -20,13 +20,14 @@ internal object PhoneCheck : SeasonCheck {
         val lowered = input.episodes.associateBy { it.pack.header.episode }
         val chats = PhoneChats(input, phones)
         val minutes = PhoneMinutes(input)
+        val reach = PhoneReach(input)
         return PhoneFile.check(input) + PhoneLooks.check(input, phones) +
             input.tree.episodes.flatMap { episode ->
                 val scene = PhoneScene(phones, episode)
                 val pack = lowered.getValue(episode.number)
                 strangers(input, scene) + beginning(scene) + nothing(scene) + AwayCheck.check(input, scene) +
                     minutes.check(scene, pack) +
-                    chats.check(scene) + PhoneOwner.check(input, scene, pack) + PhoneReach.check(scene, pack)
+                    chats.check(scene) + PhoneOwner.check(input, scene, pack) + reach.check(scene, pack)
             }
     }
 

@@ -16,7 +16,7 @@ compiler shows the right one. Things go in without quotes, spoken words and date
 | a thing in a room, or where one stands | `spot(storeroom, crate)` | The names of its `[[place]]` in the same file. |
 | a length in a room | `length(storeroom, hatch-a, hatch-b)` | Two points of the tape, whichever he takes first. |
 | the panel about a thing | `details(file(receipt))` | The panel and not the thing. |
-| one line of that panel | `detail(receipt, made)` | A picture has the panel in the gallery and in a chat, see [photos](photos.md). |
+| one line of that panel | `detail(receipt, made)` | A picture has the panel in the gallery and in a chat, a film only in the gallery, see [photos](photos.md). |
 | several things, any order | `set(pin(P01), pin(P02))` | All of them and nothing else. |
 | enough of several | `set(2 of pin(P01), pin(P02), file(receipt))` | Any two of the three. A thing that is not named spoils it. |
 | things in order | `sequence(pin(P01), file(receipt), *)` | `*` lets him go on after these. |
