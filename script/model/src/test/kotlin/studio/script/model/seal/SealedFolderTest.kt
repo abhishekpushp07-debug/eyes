@@ -163,6 +163,9 @@ class SealedFolderTest {
         // Signed as it is, and in clear: such a build would give every digest away.
         val clear = sealed(this.files + ("index.json" to plain.getValue("index.json")))
         assertEquals(SealFault.WRONG_INDEX, fault(clear))
+        // Before he types his code he hears that the build is damaged, and not after it.
+        val damaged = files + ("index.json" to plain.getValue("title.pack"))
+        assertEquals(SealFault.WRONG_INDEX, assertIs<SealVerdict.Refused>(open(damaged, key = null)).why)
         assertEquals(SealFault.WRONG_TITLE, fault(files, id = TitleId("other")))
     }
 

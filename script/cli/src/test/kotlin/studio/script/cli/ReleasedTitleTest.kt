@@ -10,6 +10,7 @@ import studio.script.model.pack.PackCodec
 import studio.script.model.pack.PackExpectation
 import studio.script.model.pack.PackReader
 import studio.script.model.pack.StructureHash
+import studio.script.model.seal.TrustedKeys
 import java.nio.ByteBuffer
 import java.nio.file.Files
 import java.time.LocalDate
@@ -78,6 +79,13 @@ internal class ReleasedTitleTest {
         assertEquals("title", slot("wall-photo"))
         assertEquals("title", both.slots[TITLE_PACK])
         assertEquals("title", both.slots[CATALOG_DAYS])
+        for (evening in both.episodes) {
+            assertEquals(
+                evening,
+                both.slots["$evening.pack"],
+                "each evening has its own key",
+            )
+        }
         assertEquals(both.folder.files.keys, both.slots.keys)
         assertEquals(listOf("s1/e01", "s1/e02"), both.episodes)
     }
@@ -98,6 +106,45 @@ internal class ReleasedTitleTest {
         assertEquals(full.pins.map { it.id }, short.pins.map { it.id })
         assertEquals(full.pins - full.pins.last(), short.pins - short.pins.last())
         assertEquals(full.ops, short.ops)
+    }
+
+    /** The compiler no longer writes a later pin into an earlier evening. A folder compiled before that still holds it. */
+    @Test
+    fun aPinOfALaterEveningKeepsItsPlaceAndLosesItsWords() {
+        val pins = whole.episode("s1/e02").pins
+        val old =
+            with(whole.episode("s1/e01")) {
+                EpisodePack(header, ops, interactions, pages, pins, places, assets, direction, infoPages, tables)
+            }
+        val folder = TitleFolder(whole.pack, whole.files + ("s1/e01.pack" to PackCodec.V1.encode(old)))
+        val short =
+            folder
+                .releasedThrough("s1/e01")
+                .folder
+                .episode("s1/e01")
+                .pins
+        assertEquals(pins.map { it.id }, short.map { it.id })
+        assertEquals(pins - pins.last(), short - short.last())
+        assertEquals("" to "", short.last().run { title to description })
+    }
+
+    /** The studio opens each build once before it goes out. That it opens is not enough. */
+    @Test
+    fun aBuildThatHoldsAnotherFileThanTheTitleIsNotTheTitle() {
+        val sealed = SealedPractice()
+        val trusted = checkNotNull(TrustedKeys.read(checkNotNull(TrustedKeys.line(sealed.signer.public))))
+        assertTrue(sealed.released.opensAgain(sealed.build, SealedPractice.guest, trusted))
+        val folder = sealed.released.folder.run { TitleFolder(pack, files + (CATALOG_DAYS to byteArrayOf())) }
+        val other = sealed.released.run { ReleasedTitle(folder, slots, episodes, notes) }
+        assertFalse(other.opensAgain(sealed.build, SealedPractice.guest, trusted))
+    }
+
+    /** What names a released evening belongs to it, whatever later thing stands in the same row. */
+    @Test
+    fun aRowOfAReleasedEveningStaysWithALaterPictureInIt() {
+        val rows = LaterRows(Names(setOf("s1/e01"), setOf("s1/e02")), Names(KEPT, GONE))
+        val table = Json.parseToJsonElement("""{"walls": {"rows": [{"at": "s1/e01", "picture": "vault-door"}]}}""")
+        assertEquals(table, rows.tables(table))
     }
 
     @Test

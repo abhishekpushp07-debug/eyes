@@ -38,6 +38,19 @@ class InvitationTest {
         }
     }
 
+    /** The code of another guest, a guess, and the right signs at another door: none of them makes a key that is kept. */
+    @Test
+    fun aWrongCodeIsNotAdmitted() {
+        val code = invite(FIRST)
+        val doors = listOf(wrap(code, place(FIRST)), wrap(invite(LAST_DOOR), place(LAST_DOOR)))
+        val statement = SealStatement(title, FIRST, "0".repeat(HASH), "1".repeat(HASH), listOf("s1/e01"), "en", doors)
+        val key = assertNotNull(statement.admit(code))
+        assertEquals(ring.slots, KeyRing.open(statement.doors.first(), key, title)?.slots)
+        assertNull(statement.admit(invite(FIRST)))
+        assertNull(statement.admit(invite(LAST_DOOR)))
+        assertNull(statement.admit(invite(FIRST.inc())), "there is no such door")
+    }
+
     @Test
     fun aRingCannotBeCarriedAway() {
         val code = invite(FEW)
