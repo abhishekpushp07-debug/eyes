@@ -30,13 +30,14 @@ internal class SealCommandTest {
     private val title = PracticeTitle.folder.pack.manifest.id
     private val compiled = PracticeTitle.compiled()
     private val out = Files.createTempDirectory("sealed-")
+    private val zeros = ByteArray(Invitation.RANDOM_BYTES)
 
     @Test
     fun whatWasSealedComesBackBitByBit() {
         val (code, printed) = run("s1/e01", doors("$DOOR ${mark.shown} ${invited.shown} # a guest"))
         assertEquals(SUCCESS, code, printed)
         assertFalse(invited.shown in printed || mark.shown in printed)
-        val released = PracticeTitle.folder.releasedThrough("s1/e01").folder
+        val (released, slots) = PracticeTitle.folder.releasedThrough("s1/e01").run { folder to slots }
         val build = out.resolve("mini")
         val verdict = open(build) { invited }
         assertIs<SealVerdict.Open>(verdict)
@@ -48,6 +49,7 @@ internal class SealCommandTest {
         for ((path, plain) in inside) {
             val sealed = Files.readAllBytes(build.resolve(verdict.place(path)))
             val slot = checkNotNull(SealedPack.read(sealed)).slot
+            assertEquals(slots[path] ?: SealedPack.TITLE_SLOT, slot, path)
             assertEquals(SealedPack.sealedSize(plain.size.toLong(), slot), sealed.size.toLong())
             assertContentEquals(plain, verdict.read(path), path)
         }
@@ -105,6 +107,12 @@ internal class SealCommandTest {
             }
         val starts = builds.flatten().map { it.copyOf(RING_HEAD + SealedPack.NONCE).toHexString() }
         assertEquals(starts, starts.distinct())
+        val nonces =
+            List(TWICE) { released.seal(guests, signer).filterKeys { !it.startsWith("seal.") }.values }
+                .flatten()
+                .map { it.copyOfRange(SLOT_AT + checkNotNull(SealedPack.read(it)).slot.length, it.size) }
+                .map { it.copyOf(SealedPack.NONCE).toHexString() }
+        assertEquals(nonces, nonces.distinct(), "nor a file")
         for ((last, next) in builds.first().zip(builds.last())) {
             val same = (RING_HEAD + SealedPack.NONCE..<last.size).count { last[it] == next[it] }
             assertTrue(
@@ -145,7 +153,12 @@ internal class SealCommandTest {
         val wrong = "Line 2 of the doors is not `number mark code`"
         assertEquals(CONTENT_ERROR to wrong, run("s1/e01", doors("# list", slip)))
         assertEquals(CONTENT_ERROR to wrong, run("s1/e01", doors("# list", "$fine more")))
-        assertEquals("Two doors have the same number or the same mark", run("s1/e01", doors(fine, fine)).second)
+        val twice = "Two doors have the same number or the same mark"
+        val sameNumber = "$DOOR ${BuildMark.create(zeros).shown} ${Invitation.create(DOOR, zeros).shown}"
+        val sameMark = "8 ${mark.shown} ${Invitation.create(DOOR.inc(), zeros).shown}"
+        for (other in listOf(fine, sameNumber, sameMark)) {
+            assertEquals(CONTENT_ERROR to twice, run("s1/e01", doors(fine, other)), "nobody could tell the two apart")
+        }
         assertEquals(CONTENT_ERROR, run("s1/e01", doors("# nobody")).first)
         assertFalse(Files.exists(out.resolve("mini")))
     }
@@ -254,6 +267,9 @@ internal class SealCommandTest {
 
         /** What stands before the nonce of a ring: magic, version, the length of `door` and `door`. */
         const val RING_HEAD = 10
+
+        /** The same of any file, before the name of its key. */
+        const val SLOT_AT = 6
         const val BYTE_PAIRS = 8
         const val TWICE = 2
         const val SIGN = 1
