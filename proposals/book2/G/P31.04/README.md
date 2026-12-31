@@ -62,3 +62,18 @@ title source types. Input is a positioned tree. Parsing TOML bytes, grants, the 
 and release checks remain separate. To reproduce the silent collision, run
 `imageLinkWithMatchingDocumentNameIsNotPaper` with an image ID equal to a document ID.
 Direct lookup would compare the unrelated document. Expect an empty table.
+
+For resolved compiler input, call transcribeGranted with the binder's Anchors.
+This checks every pin with PinBinding.read before comparing words and takes the
+directory, descriptions and message vocabulary from that same episode context.
+The lower-level transcribeFiles function alone does not verify grants.
+
+Run bash grant.sh /path/to/compiler-libs - /path/to/checkout at
+5318a2bce38e7d2a08aaed51390d89613e977155 with the sibling drafts above.
+The grant runner uses the checkout's Anchors, FilesReader and PinBinding with
+reduced AST, resolution, grant mode, JSON, model and positioned input fixtures.
+The tests live with these fixtures, outside production source sets.
+To reproduce the false pass, omit the PinBinding.read loop in GrantedTranscription
+and run the same command. A manual grant before its unlock then returns a clean
+table for identical words. The checked adapter rejects it at the pin block.
+Full parser, compiler wiring, serialization, mini and release checks remain open.
