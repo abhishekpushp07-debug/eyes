@@ -51,3 +51,13 @@ Only the P26.07 writer dispatches the phrase. A successful action means handoff.
 through teardown and settle its exact child with the terminal result followed by matching acknowledgement.
 No acknowledgement means no reopening. Rejection requires a fresh opening, selection and press.
 These checks use synthetic sources. Real authority, durable settlement, TalkBack and shots remain open.
+
+## Word order across repeated semantic reads
+
+From P26.23 run `bash word-order.sh LIB BASE` with the same compiler libraries and technical reference
+as above. Keep P26.05 and P26.07 alongside this folder. The runner checks the extracted model declarations
+and runs only WordOrderTest. It needs no serialization runtime.
+
+For `𐐀𐐀 क का`, the third word must send the raw UTF-16 slice [7, 9). The two final words compare equal
+as folded phrases. Check the raw preview and dispatched text after rebinding. A caller must use its own
+copy to reorder rows or commands. These synthetic checks do not measure glyph hits, speech or screenshots.

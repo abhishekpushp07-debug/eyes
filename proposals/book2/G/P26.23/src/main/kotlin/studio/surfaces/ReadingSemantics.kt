@@ -1,5 +1,7 @@
 package studio.surfaces
 
+import java.util.Collections.unmodifiableList
+
 /** Retain one slot across replacement of a picker or an info page on the UI thread. */
 internal class ReadingSemantics(
     private val startHere: String,
@@ -67,10 +69,10 @@ internal class ReadingSemantics(
         val rows = tokens.mapIndexed { index, token ->
             val begin = binding.action(startHere) { start(index) }
             val finish = binding.action(endHere) { end(index) }
-            Row(token, null, listOf(begin, finish))
+            Row(token, null, unmodifiableList(listOf(begin, finish)))
         }
         val answer = selection?.let { text -> binding.action(useAsAnswer) { confirm(text) } }
-        return Page(rows, selection, answer, binding::live, binding::dismiss)
+        return Page(unmodifiableList(rows), selection, answer, binding::live, binding::dismiss)
     }
 
     /** A plain notice has no value. All visible fields share the page's optional confirmation. */
