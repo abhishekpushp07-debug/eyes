@@ -64,6 +64,23 @@ class PairedStressTest(unittest.TestCase):
         self.assertIn('| stressChatP95Ms | 16.6 | 16.600001 | F1 | fail |', entry)
         self.assertIn('| stressChatP95Ms | 16.6 | 16.599999 | F2 | pass |', everyday)
 
+    def test_same_run_cannot_mix_routes_from_separately_pinned_blocks(self):
+        _, raw = blocks[FIRST]
+        other = (raw.replace(b'16600001 ', b'16600000 ').replace(b'false 16.600001', b'true 16.600000')
+                 .replace(b'16600004 ', b'16600003 '))
+        a = read_stress(FIRST, '7f8206a50ea906b15d7e28fdbe3741e95d563a2d9f86207ddc73970a033fae74', raw)
+        b = read_stress(FIRST, '61f160216897af09b48b7dc2ec5d9c8da5264fb0e5344baf239eaac8ea0e69b2', other)
+
+        def report(rows):
+            return collect_clips(PLAN, 3, FIXTURE, capture(), capture(EVERYDAY, 2, 22), stress_summaries=rows)
+
+        self.assertIn('| 16.600001 | F1 | fail |', report(a))
+        self.assertIn('| 16.600000 | F1 | pass |', report(reversed(b)))
+        for i, row in enumerate(b):
+            with self.subTest(route=row.key), self.assertRaises(ValueError):
+                report(a[:i] + (row,) + a[i + 1:])
+        self.assertEqual(report(a), report(read_stress(FIRST, *blocks[FIRST])))
+
     def test_identical_chat_time_has_no_mid_score(self):
         entry, everyday = self.report(LITE, MID)
         self.assertIn('| stressChatP95Ms | 16.6 | 16.600001 | L1 | fail |', entry)

@@ -22,7 +22,7 @@ def read_stress(source, digest, raw):
             raise ValueError('Unknown stress score')
         within = None if score == 'null' else score == 'true'
         values = None if charges == 'null' else tuple(map(int, charges.split(',')))
-        end = bench['StressEnd'](source, route, int(original), values)
+        end = bench['StressEnd'](source, route, int(original), values, _block=digest)
         rows.append(bench['StressSummary'](source, key, int(count), int(p50), int(p95), int(p99), int(pss),
                                            within, None if ms == 'null' else ms, end))
     return tuple(rows)

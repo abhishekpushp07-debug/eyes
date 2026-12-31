@@ -3,7 +3,7 @@
 From the checkpoint run `bash K/P47.16/run.sh lib fresh-output` using JDK 17+, Bash and
 the existing Kotlin 2.5.0 and JUnit 4.13.2 jars. The runner executes ten JVM checks and
 supplies the classpath for `tools/device/bench-stress.sh --dry-run`. The plan goes to
-`fresh-output/plan.txt`. Other arguments fail. Seven paired report checks also require
+`fresh-output/plan.txt`. Other arguments fail. Eight paired report checks also require
 Python 3.11+ and sibling drafts P47.05, P47.10, P47.15, P47.22, P47.23, P48.06 and
 P48.24. Only the verification host compiles the page dependencies. It uses a four-tier
 stand-in for P47.02. No device is accessed.
@@ -78,6 +78,13 @@ batch and scores it. Inspect each phone separately. Two Floor P95s of 16.600001 
 16.599999 ms yield a fail and a pass. Their mean would hide the failure. Untargeted
 routes retain their detailed observations while the budget cells stay open. Mid chat
 also stays open at the failing Lite time.
+
+The reader attaches the verified digest to each end sample. P47.22 keeps it on
+both the summary and the end, so all six routes must come from the same block.
+In the synthetic F1 pair, the second block changes chat from 16.600001 ms to
+16.600000 ms and papers from 16,600,004 ns to 16,600,003 ns. Taking its passing
+chat and keeping the first block's papers now rejects the batch. Each original
+block can still be replayed separately with its own saved digest.
 
 This verification fixture catches accidental changes to saved bytes or phone mappings.
 It cannot authenticate a caller replacing both a capture and its trusted records.
