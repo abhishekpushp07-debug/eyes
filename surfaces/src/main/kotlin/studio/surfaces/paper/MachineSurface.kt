@@ -53,7 +53,7 @@ internal fun PaperDesk.machineSurface(opened: List<String> = emptyList()) {
             for ((page, sheet) in pages.zip(listOf(question.held, later))) {
                 val says = remember(page, lex) { page.spoken(sheet.source.file.details.name, lex) }
                 // One stop for each page. Line by line a reader would go from one page to the other and back.
-                val pose = remember(key, sheet) { SheetPose() }
+                val pose = rememberSaveable(key, sheet, saver = SheetPose.Saver) { SheetPose() }
                 val window = Modifier.weight(FILL).clearAndSetSemantics { contentDescription = says }.clipToBounds()
                 Box(window.sheetHands(pose)) { TypedSheet(page, Modifier.hangs(pose).brought(pose), shown) }
             }

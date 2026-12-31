@@ -37,7 +37,7 @@ import studio.ui.phone.paper.says
 internal fun PaperDesk.layerSurface(
     strength: Int = BackLamp.DARK,
     first: String? = null,
-    pose: SheetPose = remember(key) { SheetPose() },
+    pose: SheetPose = rememberSaveable(key, saver = SheetPose.Saver) { SheetPose() },
 ) {
     val layers = question.held.layers ?: return
     val lamp = rememberSaveable(key, saver = BackLamp.saver(layers)) { BackLamp(layers).apply { set(strength) } }
