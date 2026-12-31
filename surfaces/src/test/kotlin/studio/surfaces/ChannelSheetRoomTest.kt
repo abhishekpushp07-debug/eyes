@@ -34,7 +34,7 @@ private const val LARGE = 2f
 private const val ROW_DP = 64f
 private const val LINE_DP = 48f
 
-/** Whoever cannot reach a way cannot answer. Two always stand whole, and the question and his words scroll. */
+/** Whoever cannot reach a way cannot answer: two always stand whole, and the question and his words scroll. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK])
 internal class ChannelSheetRoomTest {
@@ -57,7 +57,7 @@ internal class ChannelSheetRoomTest {
         }
     }
 
-    /** The lowest phone and the largest letters. A question whose ways nobody can reach is one that nobody can answer. */
+    /** The lowest phone and the largest letters. Nobody can answer a question whose ways he cannot reach. */
     @Test
     fun aLongQuestionInLargeLettersStillLeavesRoomForAWay() {
         KeyEvening().use { evening ->
