@@ -99,6 +99,51 @@ class DevSourceMapTest {
         }
     }
 
+    @Test fun equalPackAndGenerationStillRequireTheExactParserDimensions() {
+        val bytes = checkNotNull(emit())
+        assertNull(DevSourceMap.read(bytes, revision.copy(scriptLines = script.size + 1)))
+        assertNull(DevSourceMap.read(bytes, revision.copy(bindingWidths = listOf(9, 8))))
+        assertNull(DevSourceMap.read(bytes, revision.copy(bindingWidths = listOf(8, 8, 0))))
+        assertTrue(DevSourceMap.leaksIntoRelease("other", "STUDIO-DEVMAP-1\n".encodeToByteArray()))
+    }
+
+    @Test fun retainedLookupsRetireOnWithdrawalOrReplacementEvenIfThePackIsUnchanged() {
+        val bytes = checkNotNull(emit())
+        var selected: Revision? = revision
+        fun open() = DevSourceMap.read(bytes) { selected }
+        for (replacement in listOf(null, revision.copy(), revision.copy(generation = "b".repeat(64)))) {
+            val map = checkNotNull(open())
+            assertEquals(3, map.line(1))
+            assertEquals(anchors.first(), map.anchor(0))
+            selected = replacement
+            assertNull(map.line(1))
+            selected = revision
+            assertNull(map.anchor(0))
+            assertNull(map.line(1))
+            val next = checkNotNull(open())
+            selected = replacement
+            assertNull(next.anchor(0))
+            selected = revision
+            assertNull(next.line(1))
+        }
+        selected = null
+        assertNull(open())
+        selected = revision.copy()
+        assertEquals(3, checkNotNull(open()).line(1))
+    }
+
+    @Test fun selectionFailurePropagatesOnceAndRetiresBothLookups() {
+        val bytes = checkNotNull(emit())
+        var fail = false
+        val failure = java.io.IOException()
+        val map = checkNotNull(DevSourceMap.read(bytes) { if (fail) throw failure else revision })
+        fail = true
+        assertSame(failure, assertThrows(java.io.IOException::class.java) { map.anchor(0) })
+        fail = false
+        assertNull(map.line(1))
+        assertNull(map.anchor(0))
+    }
+
     @Test fun cacheHitRetainsMapAndBindingOnlyEditRetiresItEvenWithIdenticalPack() {
         val manifest = tmp.newFile()
         val cast = tmp.newFile()

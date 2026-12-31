@@ -5,13 +5,24 @@ import java.nio.ByteBuffer
 
 /** Private side file. Instruction and application indices are zero based, lines and UTF-16 columns one based. */
 internal class DevSourceMap private constructor(
-    val script: String,
+    private val revision: Revision,
+    private var selected: (() -> Revision?)?,
     private val lines: List<Int>,
     private val anchors: List<Anchor>,
 ) {
+    val script = revision.script
     val bindings = script.substringBeforeLast('.') + ".bind.toml"
-    fun line(instruction: Int) = lines.getOrNull(instruction)
-    fun anchor(application: Int) = anchors.getOrNull(application)
+    fun line(instruction: Int) = if (live()) lines.getOrNull(instruction) else null
+    fun anchor(application: Int) = if (live()) anchors.getOrNull(application) else null
+
+    // A lost selection or failed read permanently retires both lookups.
+    private fun live(): Boolean {
+        val current = selected ?: return false
+        selected = null
+        if (current() !== revision) return false
+        selected = current
+        return true
+    }
 
     // A span in the original binding file identifies even a text anchor without copying its contents.
     data class Anchor(val instruction: Int, val line: Int, val column: Int, val length: Int)
@@ -28,7 +39,7 @@ internal class DevSourceMap private constructor(
 
     companion object {
         const val SUFFIX = ".devmap"
-        private const val MAGIC = "STUDIO-DEVMAP-1\n"
+        private const val MAGIC = "STUDIO-DEVMAP-"
         private const val DIGEST_SIZE = 32
         private val path = Regex("""seasons/([a-z0-9]+(?:-[a-z0-9]+)*)/e0*[1-9][0-9]*\.(?:txt|story)""")
         private val digest = Regex("[a-f0-9]{64}")
@@ -37,7 +48,9 @@ internal class DevSourceMap private constructor(
             val season = path.matchEntire(script)?.groupValues?.get(1) ?: return null
             if (season == "builders" || !digest.matches(generation) || !digest.matches(packDigest)) return null
             if (scriptLines < 0 || instructions < 0 || applications < 0 || bindingWidths.any { it < 0 }) return null
-            return "$MAGIC$script\n$generation\n$packDigest\n$instructions\n$applications\n".encodeToByteArray()
+            val layout = InputHashes.sha256(bindingWidths.joinToString(",").encodeToByteArray()).toHexString()
+            return "${MAGIC}2\n$script\n$generation\n$packDigest\n$scriptLines\n$layout\n$instructions\n$applications\n"
+                .encodeToByteArray()
         }
 
         private fun Revision.valid(lines: List<Int>, anchors: List<Anchor>): Boolean =
@@ -64,7 +77,12 @@ internal class DevSourceMap private constructor(
             return out.array()
         }
 
-        fun read(bytes: ByteArray, expected: Revision): DevSourceMap? {
+        /** One-shot read within an already pinned, immutable revision. */
+        fun read(bytes: ByteArray, expected: Revision): DevSourceMap? = read(bytes) { expected }
+
+        /** For retained lookups, select the same immutable instance for the lifetime of one occurrence. */
+        fun read(bytes: ByteArray, selected: () -> Revision?): DevSourceMap? {
+            val expected = selected() ?: return null
             val header = expected.header() ?: return null
             if (bytes.size.toLong() != expected.size(header) || !bytes.copyOf(header.size).contentEquals(header)) {
                 return null
@@ -75,7 +93,7 @@ internal class DevSourceMap private constructor(
             val lines = List(expected.instructions) { input.int }
             val anchors = List(expected.applications) { Anchor(input.int, input.int, input.int, input.int) }
             if (!expected.valid(lines, anchors)) return null
-            return DevSourceMap(expected.script, lines, anchors)
+            return DevSourceMap(expected, selected, lines, anchors).takeIf { it.live() }
         }
 
         /** Apply to every unpacked release entry, also catching a renamed side file. */
