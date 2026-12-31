@@ -1,0 +1,47 @@
+--- a/BindingFile.kt
++++ b/BindingFile.kt
+@@ -126,12 +126,15 @@
+ 
+         public fun read(path: Path): Outcome<BindingFile> = read(path, false)
+ 
++        internal fun readWithPinSources(path: Path): Outcome<BindingFile> = read(path, false, true)
++
+         /** The standalone page reader accepts files that contain unrelated tables. */
+         internal fun infoBlocks(path: Path): Outcome<List<BindingBlock>> = read(path, true).map { it.blocks("info") }
+ 
+         private fun read(
+             path: Path,
+             infoOnly: Boolean,
++            pinSources: Boolean = false,
+         ): Outcome<BindingFile> =
+             TomlSource.read(path).flatMap { source ->
+                 val name = path.fileName.toString()
+@@ -150,7 +153,7 @@
+                                 problems.addAll(input.problemsOrEmpty())
+                                 BindingBlock(data, at, input.getOrNull())
+                             } else {
+-                                BindingBlock(data, at).also { validate(kind, it, problems) }
++                                BindingBlock(data, at).also { validate(kind, it, problems, pinSources) }
+                             }
+                         }
+                     }
+@@ -161,11 +164,19 @@
+             kind: String,
+             block: BindingBlock,
+             problems: MutableList<Problem>,
++            pinSources: Boolean = false,
+         ) {
+             if (kind == "choice" && rules.count(block.data::containsKey) > ONE_RULE) {
+                 problems.add(invalid(block.ref, "Choose just one list rule per question"))
+             }
+             for (key in block.data.keys) {
++                if (pinSources && kind == "pin" && key == "sources") {
++                    val raw = block.data[key]
++                    if ("source" in block.data || raw !is JsonArray || raw.isEmpty() || !raw.all(::text)) {
++                        problems.add(invalid(block.ref, "Expected only a nonempty list of pin sources"))
++                    }
++                    continue
++                }
+                 if (key !in keys[kind].orEmpty()) problems.add(invalid(block.ref, "Unknown key $kind.$key"))
+                 val child = "$kind.$key"
+                 if (child in keys) {

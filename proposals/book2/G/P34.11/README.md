@@ -16,5 +16,17 @@ BindingBlock.strings drops non-primitives. Use the resolved directory byId looku
 FileEntry.precedes(anchors, pin) predicate as the single-source reader. A missing declaration
 blocks both modes. Manual grants require precedence on every path for every file.
 Only Accepted pins enter the batch. Attach the binding location to Rejected diagnostics.
-Leave non-paper single sources with PinBinding. The host must still admit the sources key as
-an array of text, connect this reader inside PinBinding and supply actual episode branches.
+Leave non-paper single sources with PinBinding. The production PinBinding caller and actual episode branches remain open.
+
+## Opt-in compiler check
+Run `bash binding.sh LIB BASE` with the same siblings and BASE at the reference above.
+With a positioned pin table at line 7 containing sources = ["file(a)", "file(b)", "file(c)"],
+BindingFile.read rejects pin.sources. The test keeps that refusal for ordinary callers.
+Apply PinSources.patch after the P31.03 PaperInput patch in a temporary copy only.
+BindingFile.readWithPinSources validates the array shape. For each paper pin call
+BindingBlock.paperSources with the resolved description, grant mode, directory lookup and
+precedence test. Stop on Rejected and attach the block location. Pass every Accepted pin,
+including single papers, to the same season review. Never feed arrays to the old single reader.
+The test checks passage order, missing text, duplicate files and grant failure using decoded
+tables from the P31.03 fixtures. It omits serialization annotations in a temporary model copy.
+No real TOML parsing, codec, production wiring or pack validation is exercised.
