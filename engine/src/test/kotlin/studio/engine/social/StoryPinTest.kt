@@ -198,4 +198,24 @@ internal class StoryPinTest {
         val kept = played(handed(later)).feed().kept
         assertEquals(listOf(PlayerPin(pond, 1, 2)), kept.map { it.line.place })
     }
+
+    /** A pin may name a line of last night that came down, or one his road never said. "Kept" has no words that never stood here. */
+    @Test
+    fun aPinBringsNoWordsHeNeverHad() {
+        fun evening(
+            number: Int,
+            vararg ops: Op,
+            edits: EditTable = EditTable(),
+        ) = pack(number, listOf(Op.Enter(OpContext.InThread(pond)), *ops, Op.Lock("Night", true)), edits = edits)
+        val gone = Op.Sys(SysEvent(Edit.DELETED), day(1, 21))
+        val last = say("Good night", day(1, 22))
+        val before = evening(1, say(SLEEVE, day(1, 20)), gone, last, edits = EditTable(listOf(Edit(pc(2), pc(1)))))
+        val today = played(handed(evening(2, say("Good morning", day(2, 8)), Op.Grant(cuff), say("Well?", day(2, 9)))))
+        assertEquals(setOf(cuff), today.view.raw.inventory.pins.keys)
+        for (past in listOf(Social.Past.None, Social.Past(listOf(played(before).view)))) {
+            val feed = today.feed(past)
+            assertEquals(emptyList(), feed.kept)
+            assertFalse(SLEEVE in feed.toString())
+        }
+    }
 }
