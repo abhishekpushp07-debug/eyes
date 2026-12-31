@@ -20,7 +20,7 @@ java -Xmx512m -XX:ActiveProcessorCount=2 -XX:TieredStopAtLevel=1 -cp "$lib/*" \
     "$model"/{Vocab,FrozenCollections}.kt "$compiler"/lex/{RawLine,Lexer}.kt "$compiler"/ast/{Ast,AstBuilder}.kt \
     "$compiler"/parse/{EpisodeParser,HeaderParser,SimpleParsers,RawItem,SourceIndex,BranchParser,MessageParser,OptionParser}.kt \
     "$compiler/read/TomlSource.kt" "$bind"/{Anchors,FilesReader,PinBinding}.kt "$out/BindingFile.kt" \
-    ../P31.02/src/main/kotlin ../P31.03/src/main/kotlin ../P31.03/binding/src grant/fixture/GrantMode.kt "$compiler/resolve/BranchBlocks.kt" \
+    ../P31.02/src/main/kotlin ../P31.03/src/main/kotlin ../P31.03/binding/src grant/fixture/{GrantMode,Media}.kt "$compiler/resolve/BranchBlocks.kt" \
     grant/src/main/kotlin binding/fixture binding/src/main/kotlin directory/src/main/kotlin src positioned "${extra[@]}" \
     -d "$out/tests.jar"
 java -cp "$out/tests.jar:${cp%:}" org.junit.runner.JUnitCore studio.script.compiler.TranscriptionTest \

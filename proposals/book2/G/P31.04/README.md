@@ -105,3 +105,16 @@ previously passed release. Single quotation marks beside Han, Hiragana or
 Katakana can delimit passages without spaces. Preserve internal apostrophes.
 A late event or an event in a sibling branch must fail at the pin binding
 before any word comparison.
+
+## Linked synthetic episodes
+
+Run `bash linked.sh LIB BASE` with the same reference and libraries as positioned.sh.
+In the second episode, pair a voice marker with a quoted message at the same time
+from the same speaker. Before the fix a paper using azure from the transcript
+failed, while voice and note from the marker passed as ordinary vocabulary.
+Use the current episode's resolved caption and transcript after pairing. Check
+late and sibling event grants against the resulting branch offsets.
+
+This uses SeasonAssembler.resolve, the pin and flag registries, media and note
+binding and the real parser. The in-memory manifest, directory model, file loader
+and context resolver are fixtures. No thread, speaker, clock or full title validation.

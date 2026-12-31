@@ -22,7 +22,7 @@ internal fun BindingFile.transcribeGranted(
     val episode = Transcription.Episode(
         anchors.episode.number.toString(),
         anchors.items.filterIsInstance<Item.Pin>().map { Transcription.Pin(it.id.value, it.description) },
-        anchors.items.filterIsInstance<Item.Message>().map { it.text },
+        anchors.items.filterIsInstance<Item.Message>().flatMap(anchors.episode::messageWords),
     )
     return transcribeFiles(episode, templates, legacy, release, Outcome.Ok(anchors.directory))
 }

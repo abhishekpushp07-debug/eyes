@@ -10,7 +10,9 @@ sealed interface Context {
 class ThreadId(val value: String)
 class Resolved(val contexts: Map<SourceRef, Context> = emptyMap())
 class Ast(val items: List<Item>)
-class SeasonEpisode(val number: Int, val ast: Ast?, val branches: List<BranchBlock> = emptyList())
+class SeasonEpisode(val number: Int, val ast: Ast?, val branches: List<BranchBlock> = emptyList()) {
+    val media = emptyMap<SourceRef, MediaMessage>()
+}
 class Origin(val episode: Int, val pin: Item.Pin)
 class PinIndex(val pins: Map<PinId, Origin> = emptyMap())
 class SeasonTree(val episodes: List<SeasonEpisode>, val pins: PinIndex = PinIndex(), val resolved: Resolved = Resolved())
