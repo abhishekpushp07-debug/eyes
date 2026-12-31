@@ -16,6 +16,7 @@ import studio.script.model.ir.FileDirectory
 import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.script.model.pack.TitlePack
+import studio.script.model.story.ExamTable
 import studio.script.model.story.LockDef.Door
 import studio.script.model.story.PhonesTable
 import studio.script.model.story.Photo
@@ -77,9 +78,9 @@ internal class PhoneContents(
 
     private val examination: Examination? by lazy { frame.examination(title, frame.looks) }
 
-    /** Which time this is that he examines this phone. With its minute: every episode counts its rows from one. */
+    /** Which time in this episode it is that he examines this phone. It lasts until he gives it back, also after the end. */
     val visit: Phones.Hand?
-        get() = Phones.inHand(frame)?.takeIf { it.phone == phone }?.let { examination?.run { it.copy(at = since) } }
+        get() = Phones.inHand(frame)?.takeIf { it.phone == phone && pack?.let(ExamTable.TABLE::of)?.of(phone) != null }
 
     /**
      * Whether it lies open to him for nothing: whatever is on his own phone, and on one he examines only what he has

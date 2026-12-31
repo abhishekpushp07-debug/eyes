@@ -7,8 +7,10 @@ import kotlinx.coroutines.launch
 import studio.engine.director.Pace
 import studio.engine.perform
 import studio.engine.phone.ExamSample
+import studio.engine.phone.Phones
 import studio.engine.session.Intent
 import studio.engine.session.SessionState
+import studio.engine.session.SessionStatus
 import studio.kernel.AssetId
 import studio.script.model.ir.DetailTarget
 import studio.script.model.ir.EpisodePack
@@ -17,6 +19,7 @@ import studio.script.model.ir.OptionDef
 import studio.script.model.ir.Presentation
 import studio.script.model.ir.Resolution
 import studio.script.model.ir.Target
+import studio.script.model.story.ExamTable
 import studio.script.model.story.Photo
 import studio.script.model.story.PhotoTable
 import kotlin.test.Test
@@ -57,6 +60,24 @@ internal class GallerySessionTest {
             val view = checkNotNull(frame.gallery(sample.title))
             assertEquals(sample.spare, view.phone)
             assertEquals(GalleryPictures(sample.contents(frame), checkNotNull(frame.view.pack)).view(), view)
+        }
+    }
+
+    /** The first frame still boots, and nothing is read again while only the status moves. */
+    @Test
+    fun theVisitHangsOnTheHandAndNotOnTheStatus() {
+        val episode = sample.episode()
+        sample.open(episode).use { time ->
+            val frame = time.director.state.value
+            val visits = SessionStatus.entries.map { frame.copy(status = it).gallery(sample.title)?.visit }
+            assertEquals(setOf(checkNotNull(Phones.inHand(frame))), visits.toSet())
+        }
+        val nobody = ExamTable.TABLE.encode(ExamTable(emptyList()))
+        sample.open(episode.withTables(episode.tables, mapOf(ExamTable.TABLE.name to nobody))).use { time ->
+            val view =
+                time.director.state.value
+                    .gallery(sample.title)
+            assertEquals(null, checkNotNull(view).visit, "Nobody examines it")
         }
     }
 
