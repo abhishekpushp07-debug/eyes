@@ -7,9 +7,10 @@ out=$(cd "$2" && pwd)
 ref=$(cd "${3:?pinned technical reference root}" && pwd)
 check=$here/../P49.15
 sha256sum -c - <<CHECK
-5ee660e9f14d49c84e0aada5b298a688b4d09f76d56fd9469664c7889fe60b88  $check/run.sh
+01509e766c60a37a9cd278b267c0c34a80f555d3c8045f5f0a35bb6e58fe98d5  $check/run.sh
 d17bd7154a90ab957555d5d8e68a6f38a3f387a48e1e45971ce5fc4048105609  $check/script/cli/src/main/kotlin/studio/script/cli/Check.kt
-fa6328da9a739a6babc206e5d6cc19a13b3395d52a836cf01c34132ff5f170b4  $check/script/cli/src/main/kotlin/studio/script/cli/RevisionCheck.kt
+69ac80dd6ad5024ea50f73694ce1e08ad57cd609b649a9526107fd8df0c4d52b  $check/script/cli/src/main/kotlin/studio/script/cli/RevisionCheck.kt
+5930cfe4c1b90767b04c88e4d172ef83cd16bb938455211dc302b1a1d2be9209  $check/script/cli/src/test/kotlin/studio/script/cli/CheckTest.kt
 CHECK
 parent=$out/preflight
 bash "$check/run.sh" "$lib" "$parent" "$ref"

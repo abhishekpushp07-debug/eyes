@@ -14,32 +14,10 @@ internal fun builderHandoff(
         witness.occurrence === current && witness.current() && witness.occurrence === current &&
         current.active && baseline.revision.active
     val handoff = Handoff(current) { audience ->
-        val check = revisionCheck(baseline.id, baseline.revision, current) { name ->
-            witness = requireNotNull(preflight(name))
-            object : RevisionInputs by witness {
-                override fun resolve(tag: String): Pair<DiffSince.Revision, DiffSince.Revision>? {
-                    val source = witness.resolve(tag) ?: return null
-                    // Use one pinned resolution for both comparisons.
-                    fun freeze(input: DiffSince.Revision): DiffSince.Revision {
-                        val episodes = input.episodes
-                        val count = episodes.size
-                        fun rows() = buildList {
-                            for (row in episodes) {
-                                require(size < count)
-                                add(row)
-                            }
-                        }
-                        val snapshot = rows()
-                        require(snapshot.size == count && episodes.size == count && snapshot == rows())
-                        return input.copy(episodes = snapshot)
-                    }
-                    val pair = freeze(source.first) to freeze(source.second)
-                    projection = DiffSince { pair }.project(tag, baseline.revision, current) ?: return null
-                    return pair
-                }
-            }
+        val check = revisionCheck(baseline.id, baseline.revision, current, { projection = it }) { name ->
+            requireNotNull(preflight(name)).also { witness = it }
         }
-        // The pinned Doctor line is a veto only. A changing nested pack could yield two different breaks.
+        // Doctor and the index consume the same typed result. Status and warning may only veto it.
         var warning = false
         val status = check.run(listOf(title)) { if (it == "Doctor | warn | ${Handoff.signature}") warning = true }
         if (status != 0 || projection?.seasonBreak != warning) return@Handoff null

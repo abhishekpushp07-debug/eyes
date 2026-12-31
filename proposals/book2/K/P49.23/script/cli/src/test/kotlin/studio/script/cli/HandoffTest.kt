@@ -766,6 +766,7 @@ class HandoffTest {
         var after: Any = f.revision
         var broken = true
         var changing = false
+        var nestedReads = 0
         var resolves = 0
         var witnessed = { true }
         var fail = false
@@ -795,18 +796,14 @@ class HandoffTest {
             val first = episode(1, Op.Grant(key))
             val reader = episode(2, Op.Ask(0))
             val base = DiffSince.Revision(listOf(first, reader), emptyMap(), emptyMap(), before, tag)
-            val now = when {
-                changing -> {
-                    val ops = object : AbstractList<Op>() {
-                        override val size = 1
-                        var reads = 0
-                        override fun get(index: Int) = if (reads++ == 0) Op.Grant(key) else Op.Enter
-                    }
-                    first.copy(pack = first.pack.copy(ops = ops))
+            val ops = object : AbstractList<Op>() {
+                override val size = 1
+                override fun get(index: Int): Op {
+                    nestedReads++
+                    return if (broken && (!changing || nestedReads > 1)) Op.Enter else Op.Grant(key)
                 }
-                broken -> episode(1, Op.Enter)
-                else -> first
             }
+            val now = first.copy(pack = first.pack.copy(ops = ops))
             return base to base.copy(episodes = listOf(now, reader), occurrence = after, tag = null)
         }
 
@@ -878,6 +875,17 @@ class HandoffTest {
         assertEquals(time, Files.getLastModifiedTime(path))
         assertEquals(1L, Files.size(path))
         assertEquals(false, check.f.revision.active)
+    }
+
+    @Test fun builderAndDoctorShareOneCaptureAndOneValidationOfTheNestedOperations() {
+        for (broken in listOf(true, false)) {
+            val check = builderCheck(broken)
+            check.broken = broken
+            val index = assertNotNull(check.review())
+            assertEquals(broken, index.seasonBreak)
+            assertEquals(1, check.resolves)
+            assertEquals(2, check.nestedReads)
+        }
     }
 
     @Test fun aNestedChangeBetweenComparisonsCannotHideDoctorsSignatureWarning() {

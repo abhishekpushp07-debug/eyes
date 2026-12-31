@@ -13,7 +13,10 @@ Reproduce with an unchanged pair of script IDs and versions. Remove a pin consum
 episode. Doctor warns and still exits zero. A builder claiming no break must get null.
 A matching break retains signatureWarning. An unrelated advisory stays nonblocking.
 Doctor and the typed projection must agree. The exact pinned signature line can veto a conflicting
-projection, never authorize one. Shallow snapshots alone cannot freeze nested data.
+projection, never authorize one. Doctor passes its single typed comparison to the builder.
+For a stable pin grant or removal the source operation is read once for capture and once
+to check stability. If Grant turns into Enter on the second observation, preflight fails
+before inventory collection. No report is recomputed to recover a missing comparison.
 Missing or mismatched deletion evidence, changed lists or a failed check block review.
 Resolve both revisions once with immutable nested data. Keep P49.15 current() bound to actual
 witnessed generations as in P49.24. Recheck through final inventory review, including a same-length
@@ -21,7 +24,7 @@ source edit with its timestamp restored. This test uses synthetic bytes. Keep th
 retire on every loss and discard on any later change. No index grants permission to sign or dispatch.
 
 Only `--to writer` and `--to builder` select an index. Use opaque synthetic IDs. Null means
-unavailable. Counts derive from sorted ID lists. Forty-five local JVM tests use temporary
+unavailable. Counts derive from sorted ID lists. Forty-six local JVM tests use temporary
 directories on a filesystem with symbolic links and stable file keys. No archive is written.
 
 - Pass a Destination to index for read-only checks before enrollment and throughout collection.
