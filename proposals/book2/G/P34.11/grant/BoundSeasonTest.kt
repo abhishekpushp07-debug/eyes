@@ -107,4 +107,27 @@ class BoundSeasonTest {
         assertNull(review(catalog, linked + ("second" to files.getValue("b"))))
         assertNull(review(catalog(FileLink("image", "second")), linked))
     }
+
+    @Test fun nonPaperPinHasPassageBoundariesButPlainMessagesStayLiteral() {
+        val ref = SourceRef("example", 3)
+        val paper = single.second.pin
+        val scene = Item.Pin(PinId("scene"), "", "label‘extra’", ref)
+        val literal = Item.Message("", "", scene.description, false, ref)
+        for (asPin in listOf(false, true)) {
+            val items = listOf(paper, if (asPin) scene else literal)
+            val ast = EpisodeAst(2, "", StoryDate(2001, 1, 2), "", items)
+            val episode = SeasonEpisode(2, ast, emptyList())
+            val anchors = Anchors(SeasonTree(listOf(episode)), episode, directory)
+            val bound = items.filterIsInstance<Item.Pin>().map { item ->
+                val source = if (item === paper) "file(b)" else "scene"
+                val block = BindingBlock(JsonObject(mapOf(
+                    "id" to JsonPrimitive(item.id.value), "source" to JsonPrimitive(source),
+                )), item.ref)
+                requireNotNull(PinBinding.read(anchors, block).getOrNull())
+            }
+            val table = requireNotNull(reviewBoundPapers(listOf(episode), bound, files, true)).single()
+            assertEquals(!asPin, table.failed)
+            assertEquals(if (asPin) emptyList() else listOf("extra"), table.rows.single().additions["b"])
+        }
+    }
 }

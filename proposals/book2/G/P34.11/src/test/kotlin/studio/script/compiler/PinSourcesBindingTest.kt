@@ -167,4 +167,31 @@ class PinSourcesBindingTest {
             assertEquals(if (release) Level.ERROR else Level.WARNING, row.level)
         }
     }
+
+    @Test fun attachedQuotationIsNotAnAdditionOnItsOwnPaper() {
+        val stack = pin.copy(description = "चिह्न‘Blue tile’ 「green」 extra “red”")
+        val row = review(stack, true)
+        assertEquals(stack.sources, row.report.passages.map { it.file })
+        assertEquals(emptyList<String>(), row.report.additions["a"])
+        assertEquals(Level.OK, row.level)
+        val reversed = review(stack.copy(sources = stack.sources.reversed()), true)
+        assertEquals(listOf("a", null, null), reversed.report.passages.map { it.file })
+        assertEquals(Level.ERROR, reversed.level)
+    }
+
+    @Test fun crossPinVocabularyUsesTheSamePassageBoundariesWithinOneEpisodeOnly() {
+        val first = Pin("p", "「green」", listOf("b"))
+        val second = Pin("q", "label‘extra’", listOf("d"))
+        val papers = files + ("d" to files.getValue("c").copy(id = "d",
+            pages = listOf(Page(listOf(Para(listOf("extra")))))))
+        val tables = Binder.reviewSeason(listOf(
+            Binder.Episode("1", listOf(first, second), emptyList()),
+            Binder.Episode("2", listOf(first), emptyList()),
+        ), papers, true, shared = setOf("b"))
+        assertEquals(listOf("extra"), tables.first().rows.first().report.additions["b"])
+        assertEquals(emptyList<String>(), tables.first().rows.first().additions["b"])
+        assertEquals(false, tables.first().failed)
+        assertEquals(listOf("extra"), tables.last().rows.single().additions["b"])
+        assertEquals(true, tables.last().failed)
+    }
 }

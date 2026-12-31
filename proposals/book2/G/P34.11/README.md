@@ -74,3 +74,10 @@ Put a matching quotation in a stray document named b and change second. The
 release table must still fail. Removing both stray documents and restoring the
 linked text must pass. The runner models the directory with reduced declarations
 matching the byId and link fields in the reference FilesReader.
+
+Run the binding check with the sibling P31.04 that recognizes paired curly quotes
+attached to prose. For example, label‘extra’ on another paper pin must account
+for extra in the same episode only. Folding the unsplit description produces
+labelextra and incorrectly rejects the clean page. The pin-local report must
+still show the difference for the first paper, even when the episode passes.
+Non-paper pins use the same quote boundaries. Ordinary messages keep literal word folding.

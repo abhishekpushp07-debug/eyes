@@ -8,7 +8,10 @@ import studio.script.compiler.check.Transcription.Level
 import studio.script.model.ir.Document
 
 internal object PinSourcesBinding {
-    data class Pin(val id: String, val description: String, val sources: List<String>)
+    data class Pin(val id: String, val description: String, val sources: List<String>) {
+        val parts = Transcription.split(description)
+        val vocabulary = parts.flatMap { Fold.tokens(it.text) }.toSet()
+    }
 
     /** Pass null for an absent key, preserving an explicitly empty array as invalid. */
     fun parseFiles(id: String, description: String, source: String?, sources: List<String>?): Pin? {
@@ -98,7 +101,7 @@ internal object PinSourcesBinding {
     private fun Episode.review(reports: List<Report>, release: Boolean): List<Review> {
         val vocabulary = buildSet {
             messagesAndOtherPinDescriptions.forEach { addAll(Fold.tokens(it)) }
-            pins.forEach { addAll(Fold.tokens(it.description)) }
+            pins.forEach { addAll(it.vocabulary) }
         }
         return reports.map { report ->
             val additions = report.additions.mapValues { (_, words) -> words.filterNot(vocabulary::contains) }
@@ -132,20 +135,19 @@ internal object PinSourcesBinding {
             if (ids.isEmpty()) errors.add("BIND_PIN_NO_SOURCE")
             if (ids.size != pin.sources.size) errors.add("BIND_PIN_SOURCE_TWICE")
             if (ids.any { it !in shared && uses.getValue(it) > 1 }) errors.add("BIND_PIN_SOURCE_SHARED")
-            val vocabulary = Fold.tokens(pin.description).toSet()
             val additions = linkedMapOf<String, List<String>>()
             val papers = ids.map { id ->
                 val doc = files[id]?.takeIf { it.id == id }
                 if (doc == null) errors.add("BIND_PIN_SOURCE_UNKNOWN")
                 val words = doc?.indexedLines().orEmpty().flatMap { Fold.tokens(it.text) }
-                additions[id] = (words.toSet() - vocabulary).toList()
+                additions[id] = (words.toSet() - pin.vocabulary).toList()
                 words
             }
 
             // The earliest match leaves the longest suffix available to later passages.
             var paper = 0
             var offset = 0
-            val passages = Transcription.split(pin.description).filter { it.quoted }.map { part ->
+            val passages = pin.parts.filter { it.quoted }.map { part ->
                 val phrase = Fold.tokens(part.text)
                 var match: String? = null
                 if (part.closed && phrase.isNotEmpty()) {

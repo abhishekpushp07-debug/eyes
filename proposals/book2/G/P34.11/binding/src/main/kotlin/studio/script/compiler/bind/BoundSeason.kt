@@ -4,6 +4,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import studio.kernel.AssetId
 import studio.kernel.PinId
 import studio.script.compiler.ast.Item
+import studio.script.compiler.check.Transcription
 import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.model.ir.Document
 
@@ -48,7 +49,7 @@ internal fun reviewBoundPapers(
                         pins.add(PinSourcesBinding.parseFiles(item.id.value, item.description, source, entries)
                             ?: return null)
                     } else {
-                        vocabulary.add(item.description)
+                        Transcription.split(item.description).mapTo(vocabulary) { it.text }
                     }
                 }
                 else -> Unit
