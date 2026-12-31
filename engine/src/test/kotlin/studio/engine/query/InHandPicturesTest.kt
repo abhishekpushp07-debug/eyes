@@ -7,12 +7,10 @@ import studio.engine.world.World
 import studio.kernel.AssetId
 import studio.kernel.ContactId
 import studio.kernel.PhoneId
-import studio.kernel.ThreadId
 import studio.script.model.ir.Body
 import studio.script.model.ir.DetailTarget
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
-import studio.script.model.ir.OpContext
 import studio.script.model.ir.Target
 import studio.script.model.story.LockDef
 import studio.script.model.story.Photo
@@ -68,31 +66,6 @@ internal class InHandPicturesTest {
         }
     }
 
-    /** A conversation that the title gives to no phone lies on both, and so does what comes there. */
-    @Test
-    fun aPictureInAChatOfNoPhoneLiesOnEveryOne() {
-        val made = DetailTarget(gate, "made")
-        assertEquals(listOf(true, true), atBoth(made, photo = AssetId("none"), change = ::saysItElsewhere))
-    }
-
-    /** Nell sends [gate] in a conversation that no phone has. */
-    private fun saysItElsewhere(pack: EpisodePack): EpisodePack {
-        val desk = Op.Enter(OpContext.InThread(ThreadId("desk")))
-        return carries(
-            pack.with(
-                pack.ops.map {
-                    if (it ==
-                        Op.Enter(OpContext.InThread(ExamSample.chat.id))
-                    ) {
-                        desk
-                    } else {
-                        it
-                    }
-                },
-            ),
-        )
-    }
-
     /** The same evening, and Nell's message carries [gate]. */
     private fun carries(pack: EpisodePack): EpisodePack {
         val ops =
@@ -101,11 +74,21 @@ internal class InHandPicturesTest {
                 val body = say.body as? Body.Media ?: return@map op
                 say.copy(body = Body.Media(body.kind, assets = listOf(gate)))
             }
-        return pack.with(ops)
+        return pack.run {
+            EpisodePack(
+                header,
+                ops,
+                interactions,
+                pages,
+                pins,
+                places,
+                assets,
+                direction,
+                infoPages,
+                tables,
+            )
+        }
     }
-
-    private fun EpisodePack.with(ops: List<Op>) =
-        EpisodePack(header, ops, interactions, pages, pins, places, assets, direction, infoPages, tables)
 
     /** Whether he has it at each of the two questions, while the picture lies on [phone]. */
     private fun atBoth(

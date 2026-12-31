@@ -1,0 +1,154 @@
+base: the commit that brings this patch (book3/s15) · RED in the run of 066de5102, 31 December 07:02 UTC: InHandPicturesTest.aPictureInAChatOfNoPhoneLiesOnEveryOne (P72.07: expected true, true, was false, false; nobody has looked yet whether the code or the test is wrong), CaseUpdatesTest.aPaperThatNowComesLaterStaysInItsPlace (P72.13: finds no such paper), PictureRoadsTest: two lines of the lead's name a time that the film does not have · first step: InHandPicturesTest
+diff --git a/engine/src/test/kotlin/studio/engine/query/InHandPicturesTest.kt b/engine/src/test/kotlin/studio/engine/query/InHandPicturesTest.kt
+index 7b28a91db..2173d809c 100644
+--- a/engine/src/test/kotlin/studio/engine/query/InHandPicturesTest.kt
++++ b/engine/src/test/kotlin/studio/engine/query/InHandPicturesTest.kt
+@@ -7,10 +7,12 @@ import studio.engine.world.World
+ import studio.kernel.AssetId
+ import studio.kernel.ContactId
+ import studio.kernel.PhoneId
++import studio.kernel.ThreadId
+ import studio.script.model.ir.Body
+ import studio.script.model.ir.DetailTarget
+ import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.Op
++import studio.script.model.ir.OpContext
+ import studio.script.model.ir.Target
+ import studio.script.model.story.LockDef
+ import studio.script.model.story.Photo
+@@ -66,6 +68,31 @@ internal class InHandPicturesTest {
+         }
+     }
+ 
++    /** A conversation that the title gives to no phone lies on both, and so does what comes there. */
++    @Test
++    fun aPictureInAChatOfNoPhoneLiesOnEveryOne() {
++        val made = DetailTarget(gate, "made")
++        assertEquals(listOf(true, true), atBoth(made, photo = AssetId("none"), change = ::saysItElsewhere))
++    }
++
++    /** Nell sends [gate] in a conversation that no phone has. */
++    private fun saysItElsewhere(pack: EpisodePack): EpisodePack {
++        val desk = Op.Enter(OpContext.InThread(ThreadId("desk")))
++        return carries(
++            pack.with(
++                pack.ops.map {
++                    if (it ==
++                        Op.Enter(OpContext.InThread(ExamSample.chat.id))
++                    ) {
++                        desk
++                    } else {
++                        it
++                    }
++                },
++            ),
++        )
++    }
++
+     /** The same evening, and Nell's message carries [gate]. */
+     private fun carries(pack: EpisodePack): EpisodePack {
+         val ops =
+@@ -74,22 +101,12 @@ internal class InHandPicturesTest {
+                 val body = say.body as? Body.Media ?: return@map op
+                 say.copy(body = Body.Media(body.kind, assets = listOf(gate)))
+             }
+-        return pack.run {
+-            EpisodePack(
+-                header,
+-                ops,
+-                interactions,
+-                pages,
+-                pins,
+-                places,
+-                assets,
+-                direction,
+-                infoPages,
+-                tables,
+-            )
+-        }
++        return pack.with(ops)
+     }
+ 
++    private fun EpisodePack.with(ops: List<Op>) =
++        EpisodePack(header, ops, interactions, pages, pins, places, assets, direction, infoPages, tables)
++
+     /** Whether he has it at each of the two questions, while the picture lies on [phone]. */
+     private fun atBoth(
+         target: Target,
+diff --git a/engine/src/test/kotlin/studio/engine/casefile/CaseUpdatesTest.kt b/engine/src/test/kotlin/studio/engine/casefile/CaseUpdatesTest.kt
+index d6e0ec3cb..b6c6fc59a 100644
+--- a/engine/src/test/kotlin/studio/engine/casefile/CaseUpdatesTest.kt
++++ b/engine/src/test/kotlin/studio/engine/casefile/CaseUpdatesTest.kt
+@@ -142,6 +142,32 @@ internal class CaseUpdatesTest {
+         assertEquals(all.exhibits.single { it.pin == id }.number, held.single { it.pin == id }.number)
+     }
+ 
++    /** In the update a paper of the first day comes on the second. It keeps its number and its place among the others. */
++    @Test
++    fun aPaperThatNowComesLaterStaysInItsPlace() {
++        val all = finished().caseFile()
++        val ticket = PinId("P04")
++        val first = FourDays.packs.first()
++        // A step to the next one takes no row, so everything behind it stays where it was.
++        val without =
++            first.with(
++                first.ops.mapIndexed { pc, op ->
++                    if (op ==
++                        Op.Grant(ticket)
++                    ) {
++                        Op.Jump(pc.inc())
++                    } else {
++                        op
++                    }
++                },
++            )
++        val second = FourDays.packs[FourDays.SECOND.dec()].handing(first.pins.single { it.id == ticket })
++        val update = listOf(without, second) + FourDays.packs.drop(FourDays.SECOND)
++        val now = finished(history { update[it.dec()] }).caseFile()
++        assertEquals(FourDays.SECOND, now.exhibits.single { it.pin == ticket }.episode)
++        assertEquals(all.exhibits.map { it.pin to it.number }, now.exhibits.map { it.pin to it.number })
++    }
++
+     /** An update hands out one paper more on an evening that is over. He never had it, so nothing says that he found it. */
+     @Test
+     fun aPaperThatHeNeverReceivedIsNotHis() {
+@@ -156,20 +182,14 @@ internal class CaseUpdatesTest {
+ 
+     private fun EpisodePack.handing(paper: PinDef): EpisodePack {
+         val road = ops.toMutableList().apply { add(indexOfLast { it is Op.Lock }, Op.Grant(paper.id)) }
+-        return EpisodePack(
+-            header,
+-            road,
+-            interactions,
+-            pages,
+-            pins + paper,
+-            places,
+-            assets,
+-            direction,
+-            infoPages,
+-            tables,
+-        )
++        return with(road, pins + paper)
+     }
+ 
++    private fun EpisodePack.with(
++        ops: List<Op>,
++        pins: List<PinDef> = this.pins,
++    ) = EpisodePack(header, ops, interactions, pages, pins, places, assets, direction, infoPages, tables)
++
+     /** What stands in his case file, day by day, and nothing of what the script calls it. */
+     private fun Book.told(): List<Any?> =
+         chapters.map { listOf(it.number, it.rows, it.papers, it.answers, day(it.date)) } + listOf(numbers())
+diff --git a/script/compiler/src/test/kotlin/studio/script/compiler/PictureRoadsTest.kt b/script/compiler/src/test/kotlin/studio/script/compiler/PictureRoadsTest.kt
+index a2b423295..83b236d3b 100644
+--- a/script/compiler/src/test/kotlin/studio/script/compiler/PictureRoadsTest.kt
++++ b/script/compiler/src/test/kotlin/studio/script/compiler/PictureRoadsTest.kt
+@@ -93,6 +93,8 @@ class PictureRoadsTest {
+             assertTrue(ELSEWHERE in told, told)
+             assertEquals(emptyList(), find(first, ASK to film + tonight))
+         }
++        val shown = FILM.replace("yard", "gate").replace("still = \"gate\"\n", "")
++        assertEquals(
+             emptyList(),
+             find(first, ASK to question.replace("310", "60") + shown),
+             "tonight's own file declares the film",

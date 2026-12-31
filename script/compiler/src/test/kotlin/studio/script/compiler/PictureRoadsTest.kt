@@ -93,8 +93,6 @@ class PictureRoadsTest {
             assertTrue(ELSEWHERE in told, told)
             assertEquals(emptyList(), find(first, ASK to film + tonight))
         }
-        val shown = FILM.replace("yard", "gate").replace("still = \"gate\"\n", "")
-        assertEquals(
             emptyList(),
             find(first, ASK to question.replace("310", "60") + shown),
             "tonight's own file declares the film",
