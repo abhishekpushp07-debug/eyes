@@ -29,7 +29,7 @@ private fun episodeKeys(name: String, root: Map<String, *>): Sequence<String>? {
     val number = header["episode"] as? Int ?: return null
     val date = header["date"] as? String ?: return null
     if (header["title"] !is String || header["name"] !is String || header["logline"] !is String) return null
-    if (name != "$season/e${number.toString().padStart(2, '0')}.pack") return null
+    if (name != episodePath(season, number)) return null
     if (StoryDate.parse(date).getOrNull()?.format() != date) return null
     if (header.any { (key, value) -> !validHeaderField(key, value) }) return null
     if (root.any { (key, value) -> !validEpisodeField(key, value) }) return null
@@ -40,20 +40,24 @@ private fun episodeKeys(name: String, root: Map<String, *>): Sequence<String>? {
 internal fun AssetsLedger.scanPackFields(
     files: Map<String, ByteArray>,
     expectedEpisodes: Set<String>,
+    boundFiles: Map<String, Map<Int, String>> = emptyMap(),
     decode: (String, ByteArray) -> Map<String, *>?,
 ): List<Problem> {
     fun error(message: String) = Problem(ProblemCode.PACK_PRIVATE_TEXT, Severity.ERROR, message)
     if (expectedEpisodes.isEmpty() || "title.pack" in expectedEpisodes || files.keys != expectedEpisodes + "title.pack") {
         return listOf(error("Cannot verify pack roster"))
     }
-    return files.mapNotNull { (name, bytes) ->
+    if (!expectedEpisodes.containsAll(boundFiles.keys)) return listOf(error("Cannot verify file bindings"))
+    val ids = mutableSetOf<String>()
+    return (listOf("title.pack") + expectedEpisodes).mapNotNull { name ->
+        val bytes = files.getValue(name)
         val label = if (name == "title.pack") "title.pack" else "episode pack"
         try {
             val root = decode(name, bytes)
             val keys = when {
                 root.isNullOrEmpty() -> null
-                name == "title.pack" -> decodedKeys(sequenceOf(root))
-                else -> episodeKeys(name, root)
+                name == "title.pack" -> titleKeys(root, expectedEpisodes, ids)
+                else -> episodeKeys(name, checkedDirection(root, boundFiles[name].orEmpty(), ids))
             }
             when {
                 keys == null -> error("Cannot verify $label")

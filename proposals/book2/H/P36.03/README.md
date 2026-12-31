@@ -199,9 +199,23 @@ A clean emitted episode has a required header.date, e.g. 29 Feb 2000. Rejecting
 every date key blocks that episode. Exclude only that field after checking the
 header shape, episode path and StoryDate round trip. The same key inside a list
 or asset reference still fails. Dictionary keys stay reserved, values do not.
-Public file directory metadata may also use date and source. Keep those collisions
-blocked pending separate schema review. This is a synthetic decoder test, with
-real emission, decoder wiring and release acceptance still pending.
+For a populated title, check the direct files.files[*].details.date and typed
+FileContent source at the same row. The source subtree and all unknown siblings
+remain in the scan. A missing directory needs no special handling.
+
+Derive the expected set with episodeRoster(source.manifest.seasons.flatMap { season ->
+season.episodes.map { season.id.value to it.number } }). Never use the script filename.
+Supply boundFiles from independently resolved pin bindings indexed by emitted episode
+path, then operation index, then target file ID. Do not derive proof from the decoded
+direction. Only the corresponding direct pin record may contain an exact file(id)
+source for a declared file. Other spellings, including whitespace inside file( ),
+and model keys remain blocked. Keep the spoiler scan independent.
+
+Reproduce with FileFieldsTest. A populated two-file directory and matching pin used
+to fail in both packs. The same trees now pass, while changing the target, hiding
+another source in a list, or omitting an episode fails. These are synthetic tree
+tests. Actual emitter bytes, binding producer, checked original-tree decoder and
+release wiring remain open.
 
 From the checkout with the existing LIB above, run the following.
 
@@ -213,6 +227,6 @@ out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
 java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect -jvm-target 17 \
-  -classpath "$cp" -d "$out" "$p/src" "$p/scan" "$k/Problem.kt" "$k/SourceRef.kt" "$k/Outcome.kt" "$k/StoryTime.kt"
-java -cp "$out:$cp" org.junit.runner.JUnitCore studio.script.compiler.ProvenanceTest studio.script.compiler.report.PackFieldsTest
+  -classpath "$cp" -d "$out" "$p/src" "$p/scan" "$k/Problem.kt" "$k/SourceRef.kt" "$k/Outcome.kt" "$k/StoryTime.kt" "$k/Ids.kt"
+java -cp "$out:$cp" org.junit.runner.JUnitCore studio.script.compiler.ProvenanceTest studio.script.compiler.report.PackFieldsTest studio.script.compiler.report.FileFieldsTest
 ```
