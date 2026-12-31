@@ -32,6 +32,16 @@ internal class FairPlayOldChatTest {
         assertEquals(emptyList(), find("# MEANT: he finds out later\n$ASK\n$SENT", file(AT_THE_LINE)))
     }
 
+    /** A question that waits is still there when its file opens, and he answers it then. */
+    @Test
+    fun aFileThatOpensWhileTheQuestionWaitsIsInTime() {
+        for (answer in ANSWERS) {
+            assertEquals(emptyList(), find("$ASK\n$SENT", file(AT_THE_LINE), answer, WAITS), answer)
+            assertEquals(emptyList(), find("$ASK\n$SLIP", file("\"P01\""), answer, WAITS), answer)
+        }
+        assertEquals(1, find("$ASK\n$SENT", "", LINE, WAITS).size, "It waits for good")
+    }
+
     /** Neither the phone nor the robot has a way to such a line. */
     @Test
     fun aConversationInNoFileIsRefused() {
@@ -39,6 +49,18 @@ internal class FairPlayOldChatTest {
             "6: On every road $COMES the old chat comes in no file, so nobody can open it: " +
                 "files.toml wants a [[file]] with thread = \"old\". $MEANT"
         for (answer in ANSWERS) assertEquals(listOf(never), find(ASK, "", answer), answer)
+    }
+
+    /** Another old conversation lies open. The line does not stand in it, and it is not in the way of the one that holds it. */
+    @Test
+    fun aFileWithAnotherOldConversationIsNone() {
+        val other = file("\"always\"", "copy").replace("thread = \"old\"", "thread = \"attic\"")
+        val story = "@ ARCHIVE · Attic\n26 Feb 2031 Tove: Mind the step.\n$OLD\n@ Tove\n06:05 Tove: Good morning\n$ASK"
+        val none =
+            "the old chat comes in no file, so nobody can open it: " +
+                "files.toml wants a [[file]] with thread = \"old\""
+        assertEquals(listOf("8: On every road $COMES $none. $MEANT"), season(listOf(story), other, asked = 1))
+        assertEquals(emptyList(), season(listOf(story), other + file("\"always\""), asked = 1))
     }
 
     @Test
@@ -125,6 +147,22 @@ internal class FairPlayOldChatTest {
         assertEquals(listOf("6: On every road $COMES $told. $MEANT"), late)
     }
 
+    /** The evenings count before the lines: the last line of yesterday is earlier than the first one of today. */
+    @Test
+    fun aSecondFileOfAnotherEveningIsInTheWayFromThenOn() {
+        val both = file("\"always\"") + file(AT_THE_LINE, "copy")
+        val long = "@ Tove\n" + (0..8).joinToString("\n") { "06:0$it Tove: Word $it of nine." }
+        val asked = "$OLD\n@ Tove\n06:05 Tove: Good morning\n$ASK"
+        val told = "the file copy of e1 line 12 comes as well, $NOBODY"
+        assertEquals(
+            listOf("6: On every road $COMES $told. $MEANT"),
+            season(listOf("$long\n$SENT", asked), both, asked = 2),
+        )
+        val next = both.replace("episode = 1", "episode = 2")
+        val late = "$OLD\n${long.replace("Word 5 of nine.", "Good morning")}\n$ASK"
+        assertEquals(emptyList(), season(listOf(late, "@ Tove\n$SENT"), next, asked = 1))
+    }
+
     /** Eight lines of one conversation are one thing to have, not eight. */
     @Test
     fun manyLinesOfOneConversationComeTogether() {
@@ -156,6 +194,8 @@ internal class FairPlayOldChatTest {
             SmallTitle(*episodes.toTypedArray())
                 .bind(asked, BIND.replace("ANSWER", answer).replace("RESOLVE", resolve))
                 .source.titleDir
+        val cast = root.resolve("cast.toml")
+        if ("Attic" in episodes.first()) Files.writeString(cast, Files.readString(cast) + ATTIC)
         if (files.isNotEmpty()) {
             Files.writeString(root.resolve("files.toml"), "[[folder]]\nid = \"papers\"\nname = \"Papers\"\n$files")
         }
@@ -174,6 +214,9 @@ internal class FairPlayOldChatTest {
         const val MEANT = "If it is meant, write '# MEANT: why' above it."
         const val NOBODY = "and nobody can hand in a line of an old chat in two open files"
         const val OLD = "@ ARCHIVE · Old\n27 Feb 2031 Tove: The key hangs behind the clock."
+        const val ATTIC =
+            "[[threads]]\nid = \"attic\"\nwritten = \"ARCHIVE · Attic\"\ntitle = \"Attic\"\nkind = \"ARCHIVE\"\n" +
+                "host = \"chat\"\nmembers = [\"ona\", \"tove\"]\n"
         const val LINE = "message(old,\"The key\")"
         val ANSWERS = listOf(LINE, "phrase($LINE,\"the clock\")", "against(said,$LINE)", "thread(old)")
         const val SENT = "06:09 Tove: The list is in your files."
@@ -182,6 +225,8 @@ internal class FairPlayOldChatTest {
         const val ASK = "? What came?\n- [ok] The key => Yes.\n- [x] A bus => No."
         const val OPTIONAL = "resolve = \"optional\""
         const val AT_THE_LINE = "{ episode = 1, anchor = 'message(tove, 06:09, \"The list\")' }"
+        const val TOOL = "tool = \"search\"\n"
+        const val WAITS = "resolve = \"optional\"\n"
         const val BIND = """[[choice]]
 at = "What came"
 present = "tool"

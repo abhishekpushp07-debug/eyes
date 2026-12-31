@@ -9,10 +9,12 @@ import studio.kernel.SourceRef
 import studio.kernel.StoryClock
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
+import studio.script.compiler.lower.words
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.compiler.resolve.SeasonTree
 import studio.script.compiler.resolve.withoutClock
+import studio.script.model.ThreadKind
 
 public sealed interface AnchorRef {
     public data class Choice(
@@ -72,6 +74,12 @@ public class Anchors internal constructor(
     }
 
     internal fun thread(ref: SourceRef): ThreadId? = (tree.resolved.contexts[ref] as? Context.InThread)?.id
+
+    /** The words of a line as the player hands it in. An old chat shows every line as it was typed, `[photo]` and all. */
+    internal fun words(line: Item.Message): String {
+        val chat = tree.resolved.threads.threads[thread(line.ref)]
+        return if (chat?.kind == ThreadKind.ARCHIVE) line.text else episode.words(line)
+    }
 
     private fun isIn(
         name: String,

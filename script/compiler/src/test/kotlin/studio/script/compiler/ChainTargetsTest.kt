@@ -120,6 +120,14 @@ internal class ChainTargetsTest {
         assertEquals(Voice("P08"), table.voice("pin(P08)"))
     }
 
+    /** An old chat shows a line as it was typed. The voice is who sent it, also when there was a picture above the words. */
+    @Test
+    fun whoSentAnOldPictureIsItsVoice() {
+        val old = "@ Old chat\n1 Mar 2027 Kit: [photo] Look at the shutter.\n@ Nell\n"
+        val room = Room.of(temp.newFolder().toPath(), STORY.replace("@ Nell\n", old), BINDING)
+        assertEquals(Voice("kit"), Table(room).voice("message(old, \"[photo] Look\")"))
+    }
+
     @Test
     fun aMistakeIsAnsweredWithTheWayOut() {
         val table = table(mapOf("P01" to "nell", "P03" to "nell"))

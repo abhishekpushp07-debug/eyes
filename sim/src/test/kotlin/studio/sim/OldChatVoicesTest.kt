@@ -9,6 +9,7 @@ import studio.engine.session.Intent
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.engine.vm.Input
+import studio.engine.world.Item
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
 import studio.kernel.ThreadId
@@ -69,6 +70,27 @@ internal class OldChatVoicesTest {
         assertEquals(no, ask("$WAY\n% IF RIGHT | Right\n$PIN\n% END\n$FIND", always + pinned))
     }
 
+    /** What somebody else said in the same conversation is no answer, nor is another line of his own. */
+    @Test
+    fun anotherLineOfTheSameConversationIsNone() {
+        val old =
+            OLD.replace("05 Mar 2030 Kit", "04 Mar 2030 ME: The bus was late.\n05 Mar 2030 Kit") +
+                "\n06 Mar 2030 Kit: Good night."
+        val always = file("\"always\"")
+        val taken = (0..2).map { row -> ask(FIND, always, old) { rows -> rows[row] } }
+        assertEquals(listOf(yes.copy(phone = false), yes, yes.copy(phone = false)), taken)
+    }
+
+    /** The words under a picture or beside a voice are an answer like any other, also when only they are asked for. */
+    @Test
+    fun wordsUnderAPictureAreAnAnswer() {
+        for (tag in listOf("[photo]", "[voice note, 0.08]", "[video, 0.12]")) {
+            val old = OLD.replace("Kit: ", "Kit: $tag ")
+            assertEquals(yes, ask(FIND, file("\"always\""), old, "$tag The key hangs"), tag)
+            assertEquals(no, ask("$FIND\n$SENT", file(AT_LINE), old, "$tag The key hangs"), "$tag too late")
+        }
+    }
+
     /** Whether he can answer it on every road, in the words of each of the four. */
     private data class Voices(
         val draft: Boolean,
@@ -83,6 +105,9 @@ internal class OldChatVoicesTest {
     private fun ask(
         story: String,
         files: String,
+        old: String = OLD,
+        said: String = "The key hangs",
+        row: (List<Item>) -> Item = { it.last() },
     ): Voices {
         val root = folder.newFolder().toPath().resolve("lamp")
         val season = root.resolve("seasons/s1").createDirectories()
@@ -94,8 +119,8 @@ internal class OldChatVoicesTest {
                     "files.toml",
                 ).writeText("[[folder]]\nid = \"shed\"\nname = \"Shed\"\n$files")
         }
-        season.resolve("e1.story").writeText("= EP 1 | One | 3 Mar 2031 | One\n$OLD\n@ Nell\n$HELLO\n$story\n! End\n")
-        season.resolve("e1.bind.toml").writeText(ASK)
+        season.resolve("e1.story").writeText("= EP 1 | One | 3 Mar 2031 | One\n$old\n@ Nell\n$HELLO\n$story\n! End\n")
+        season.resolve("e1.bind.toml").writeText(ASK.replace("The key hangs", said))
         val made = EmittedTitle(root, folder.newFolder().toPath())
         val stops =
             Playtest(made.inputs.title, made.episodes, emptyList())
@@ -108,7 +133,7 @@ internal class OldChatVoicesTest {
             draft = told(root, release = false).isEmpty(),
             release = told(root, release = true).isEmpty(),
             robot = stops == mapOf(Stop.ENDED to 20),
-            phone = roads.all { phone(made, it) },
+            phone = roads.all { phone(made, it, row) },
         )
     }
 
@@ -130,6 +155,7 @@ internal class OldChatVoicesTest {
     private fun phone(
         made: EmittedTitle,
         road: Int?,
+        line: (List<Item>) -> Item,
     ): Boolean {
         val title = made.inputs.title
         val pack = made.inputs.episodes.single()
@@ -159,7 +185,7 @@ internal class OldChatVoicesTest {
                     .present.name
                     .lowercase(),
             )
-            val row = frame.view.items(OpContext.InThread(OLD_CHAT)).last()
+            val row = line(frame.view.items(OpContext.InThread(OLD_CHAT)))
             session.submitAnswer(frame, Input.Submit(asked.index, OLD_CHAT, row.seq)) {}
             time.advanceUntilIdle()
             session.state.value.interaction == null
@@ -192,7 +218,7 @@ id = "lamp"
 name = "Lamp"
 version = 1
 engineApi = 1
-apps = [{ id = "chat", kind = "chat", label = "Chats" }, { id = "files", kind = "files", label = "Files" }]
+apps = [{ id = "chat", kind = "chat", label = "Chats" }, { id = "files", kind = "files", label = "Files" }, { id = "evidence", kind = "evidence", label = "Evidence" }]
 [[seasons]]
 id = "s1"
 name = "One"

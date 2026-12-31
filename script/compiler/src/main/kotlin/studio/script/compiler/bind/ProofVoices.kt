@@ -6,7 +6,6 @@ import studio.kernel.PinId
 import studio.kernel.SourceRef
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
-import studio.script.compiler.lower.words
 import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.saysTheSame
 import studio.script.model.Contact
@@ -180,7 +179,7 @@ private fun Anchors.quoted(written: String): Item.Message? {
 internal fun Anchors.line(message: Target.Message): Item.Message? =
     items.filterIsInstance<Item.Message>().firstOrNull {
         val thread = tree.resolved.contexts[it.ref] as? Context.InThread
-        thread?.id == message.thread && message.fragment == episode.words(it)
+        thread?.id == message.thread && message.fragment == words(it)
     }
 
 /** The file or clip an item lies in. Two lines of one register are one paper. */

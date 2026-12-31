@@ -8,7 +8,6 @@ import studio.kernel.StoryClock
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
 import studio.script.compiler.lower.bodies
-import studio.script.compiler.lower.words
 import studio.script.model.ir.ClaimId
 import studio.script.model.ir.InfoTarget
 import studio.script.model.ir.LogRowTarget
@@ -41,7 +40,7 @@ internal object PhoneTargets {
         val anchors = call.scope.anchors
         val message = anchors.at(call.raw, call.ref).getOrNull() as? Item.Message ?: return null
         // On several phones the writer keeps the plain name of a chat, and the line knows which one it is.
-        return anchors.thread(message.ref)?.let { Target.Message(it, anchors.episode.words(message)) }
+        return anchors.thread(message.ref)?.let { Target.Message(it, anchors.words(message)) }
     }
 
     /** The words the player can mark in the message that [raw] names. */
