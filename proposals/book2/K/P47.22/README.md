@@ -9,7 +9,7 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The 38 tests need sibling drafts P47.23, P48.24 and P48.06. The plan checks read the reference's
+The 41 tests need sibling drafts P47.23, P48.24 and P48.06. The plan checks read the reference's
 `tools/device/bench_all.py` declarations and the Floor and Reference
 budgets in `docs/book1/slice.toml`. The runner checks shell syntax, saves a dry plan and compares
 the blank report against `--template`. This projection never invokes the inherited collector.
@@ -142,6 +142,13 @@ derives the five budget rows and passes both traces through P47.23 in one call.
 Wrong or unreadable frames withhold the affected time. Miss counts and over-budget values
 remain visible. Lite and Mid display valid latencies as unscored and receive only accuracy
 and drop scores. Calls without complete diagnostics still reject latencies without targets.
+
+A step that prints a different frame or no readable frame leaves the timing cell empty.
+Look below that phone's table for the run ID, starting frame, expected frame and actual
+print or unreadable result. The note carries no elapsed time or score. An empty cell
+without a note means no step evidence was supplied. Never infer an attempt from that cell.
+For staged input, attach the failed `StepTrace` as `PlaybackTrace.missed_step` on that
+same phone and run. Supplying a timing alongside it invalidates the batch.
 
 Six additional unscored rows retain each phone's run ID. Both memory deltas use the original
 baseline and can be negative. Charge drop and peak temperature rise use the ten-minute

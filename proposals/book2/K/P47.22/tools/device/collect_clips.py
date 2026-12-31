@@ -76,16 +76,15 @@ def collect_clips(plan, build_id, fixture_sha256, entry, everyday):
         pairs = [(requested, printed) for requested, printed, _ in seeks]
         wrong = sum(a != b for a, b in pairs)
         key, start, end = identity['key_frame'], record['stepFrom'], record['stepPrinted']
-        if (type(key) is not int or type(start) is not int or start != key + 1
-                or (end is not None and (type(end) is not int or not -(1 << 31) <= end < 1 << 31))):
-            raise ValueError('Invalid step frames')
-        step, first = millis(record['stepNs']), millis(record['firstMovingNs'])
+        first = millis(record['firstMovingNs'])
         seconds, drops = record['playbackSeconds'], record['dropped']
         run = str(saved.run)
         fixture = identity['fixture'], identity['frame_count'], identity['seed']
         context = (phone, run, *fixture, key)
         diagnostics = ClipDiagnostics(**{name: record[name] for name in DIAGNOSTICS})
-        playback.append(bench['PlaybackTrace'](*context, record['firstMovingNs'], seconds, drops, diagnostics))
+        trace = bench['StepTrace'](*context, start, end, record['stepNs'])
+        playback.append(bench['PlaybackTrace'](*context, record['firstMovingNs'], seconds, drops, diagnostics,
+                                               missed_step=trace if end != key else None))
 
         def row(name, value, **evidence):
             return bench['Reading'](phone, bench['CLIP_DRIVER'], run, name, str(value), fixture=fixture[0],
@@ -98,7 +97,6 @@ def collect_clips(plan, build_id, fixture_sha256, entry, everyday):
         if not wrong:
             rows.append(row('seekMs', slowest, seek_trace=bench['SeekTrace'](*context, seeks)))
         if end == key:
-            trace = bench['StepTrace'](*context, start, end, record['stepNs'])
-            rows.append(row('stepBackMs', step, step_trace=trace, key_frame=key,
+            rows.append(row('stepBackMs', millis(trace.step_ns), step_trace=trace, key_frame=key,
                             step_from=start, step_printed=end))
     return checked['check_clip_inputs'](plan, *accuracy, readings=rows, playback_traces=playback)

@@ -37,6 +37,38 @@ def repin(raw, binding=ONE[0]):
 
 
 class CaptureTest(unittest.TestCase):
+    def test_failed_steps_preserve_prints_without_a_time_or_score_on_any_tier(self):
+        for tier, budget in (('Lite', 'unsettled'), ('Floor', '200'), ('Mid', 'unsettled'), ('Reference', '100')):
+            for end in (None, 0, 47, 49, -(1 << 31), (1 << 31) - 1):
+                with self.subTest(tier=tier, end=end):
+                    bad = capture(replace(ENTRY, tier=tier), stepPrinted=end, stepNs=987_654_321)
+                    report = collect_clips(PLAN, 3, FIXTURE, bad, TWO)
+                    first, second, _ = report.split('\n## ')[1:]
+                    result = 'unreadable print' if end is None else f'printed {end}'
+                    note = f'Step back in run 11 from frame 49 expected 48, {result}. Timing withheld.'
+                    self.assertIn(note, first.splitlines())
+                    self.assertEqual(1, report.count('Step back'))
+                    self.assertIn(f'| stepBackMs | {budget} | — | — | not yet measured |', first)
+                    self.assertNotIn('988', report)
+                    self.assertNotIn('987654321', report)
+                    self.assertIn('| stepBackMs | 100 | 100 | 22 | pass |', second)
+                    self.assertEqual(5, second.count(' | pass |'))
+
+    def test_two_distinct_misses_keep_their_own_runs_and_require_valid_raw_data(self):
+        wrong = capture(stepPrinted=47)
+        unreadable = capture(EVERYDAY, 2, 22, stepPrinted=None, firstMovingNs=300_000_000)
+        report = collect_clips(PLAN, 3, FIXTURE, wrong, unreadable)
+        self.assertEqual(2, report.count('Timing withheld.'))
+        self.assertIn('run 11 from frame 49 expected 48, printed 47.', report)
+        self.assertIn('run 22 from frame 49 expected 48, unreadable print.', report)
+        self.assertEqual((1, 7), (report.count(' | fail |'), report.count(' | pass |')))
+        with self.assertRaisesRegex(ValueError, 'digest'):
+            collect_clips(PLAN, 3, FIXTURE, (wrong[0], capture(stepPrinted=None)[1]), TWO)
+        for bad in (dict(stepPrinted=1 << 31), dict(stepPrinted=False), dict(stepPrinted=47.0),
+                    dict(stepPrinted=None, stepNs=0), dict(stepPrinted=47, stepFrom=48)):
+            with self.assertRaises(ValueError):
+                collect_clips(PLAN, 3, FIXTURE, capture(**bad), TWO)
+
     def test_signed_diagnostics_belong_to_their_phone_and_never_score(self):
         other = capture(EVERYDAY, 2, 22, beforePssKiB=(1 << 63) - 1, openPssKiB=1, closedPssKiB=(1 << 63) - 1,
                         startChargePermille=1000, endChargePermille=0, startDeciC=-(1 << 31), peakDeciC=(1 << 31) - 1,

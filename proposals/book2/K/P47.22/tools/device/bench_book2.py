@@ -175,7 +175,7 @@ class SeekTrace(ClipTrace):
 @dataclass(frozen=True)
 class StepTrace(ClipTrace):
     step_from: int
-    step_printed: int
+    step_printed: int | None
     step_ns: int
 
 
@@ -215,6 +215,7 @@ class PlaybackTrace(ClipTrace):
     playback_seconds: int
     dropped: int
     diagnostics: ClipDiagnostics | None = None
+    missed_step: StepTrace | None = None
 
 
 @dataclass(frozen=True)
@@ -299,6 +300,7 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=()):
         raise ValueError('Need a collection of saved playback traces')
     playback = {}
     diagnostics = {}
+    missed_steps = {}
     for trace in playback_traces:
         if (not isinstance(trace, PlaybackTrace) or not isinstance(trace.phone, Phone)
                 or trace.phone not in by_phone or trace.phone in playback):
@@ -413,6 +415,21 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=()):
     for phone, values in by_phone.items():
         if phone in playback and 'firstFrameMs' not in values and 'droppedPerMin' not in values:
             raise ValueError('Unused playback trace')
+        if phone in playback and playback[phone][0].missed_step is not None:
+            trace = playback[phone][0]
+            miss = trace.missed_step
+            if 'stepBackMs' in values:
+                raise ValueError('Cannot time a missed step')
+            if type(miss) is not StepTrace:
+                raise ValueError('Need the raw missed step')
+            check_clip_trace(trace, miss, clip_plan)
+            end = miss.step_printed
+            if (miss.key_frame != trace.key_frame or type(miss.step_from) is not int
+                    or miss.step_from != miss.key_frame + 1 or end == miss.key_frame
+                    or (end is not None and (type(end) is not int or not -(1 << 31) <= end < 1 << 31))):
+                raise ValueError('Need a wrong or unreadable print from the planned step')
+            millis(miss.step_ns)
+            missed_steps[trace.phone] = miss
         if 'seekMs' in values:
             proof = values.get('wrongSeeksOf50')
             if not proof or proof[2] != 'pass':
@@ -433,6 +450,11 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=()):
             lines.append(f'| {key} | {limit} | {value} | {run} | {status} |')
         for key, value in diagnostics.get(phone, {}).items():
             lines.append(f'| {key} | — | {value} | {clip_runs[phone]} | unscored |')
+        if phone in missed_steps:
+            miss = missed_steps[phone]
+            result = 'unreadable print' if miss.step_printed is None else f'printed {miss.step_printed}'
+            lines.extend(['', f'Step back in run {miss.run} from frame {miss.step_from} expected {miss.key_frame}, '
+                              f'{result}. Timing withheld.'])
     lines.extend(['', '## Separate evidence', '', '| Source | Metric | Budget | Status |', '| --- | --- | --- | --- |'])
     for source, label, limit in OTHER:
         lines.append(f'| {source} | {label} | {limit} | not yet measured |')

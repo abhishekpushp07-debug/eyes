@@ -225,6 +225,22 @@ class BenchPlanTest(unittest.TestCase):
             report = numbers([FLOOR], [PROOF, replace(timing, value=value)], clip_plan=PLAN)
             self.assertIn(f'| seekMs | 300 | {value} | A | {status} |', report)
 
+    def test_an_absent_step_has_no_miss_and_a_missed_step_cannot_also_score(self):
+        saved = playback(CLIP)
+        for batch in ([CLIP], [CLIP, STEP]):
+            self.assertNotIn('Step back', numbers([FLOOR], batch, playback_traces=[saved]))
+        miss = replace(STEP.step_trace, step_printed=None)
+        failed = replace(saved, missed_step=miss)
+        self.assertIn('unreadable print', numbers([FLOOR], [CLIP], playback_traces=[failed]))
+        for batch in ([CLIP, STEP], [STEP, CLIP]):
+            with self.assertRaises(ValueError):
+                numbers([FLOOR], batch, playback_traces=[failed])
+        for change in (dict(run='B'), dict(phone=replace(FLOOR, label='other')), dict(seed=1), dict(key_frame=47),
+                       dict(fixture=2), dict(frame_count=51), dict(step_from=0), dict(step_printed=48),
+                       dict(step_printed=True), dict(step_ns=0), dict(step_ns=1 << 63)):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                numbers([FLOOR], [CLIP], playback_traces=[replace(saved, missed_step=replace(miss, **change))])
+
     def test_step_back_needs_the_printed_key_frame_from_one_frame_later(self):
         step = replace(CLIP, run='T', key='stepBackMs', value='200', frame_count=90_000)
         with self.assertRaises(ValueError):
