@@ -49,7 +49,7 @@ index eaa2cf95b..5d2b413f8 100644
 +        }
 +        val name = laid.last { it.layoutInput.text.text == NAME }
 +        val ends = (0 until name.lineCount - 1).map { NAME[name.getLineEnd(it) - 1] }
-+        assertTrue(ends.all(Char::isWhitespace), "$NAME is broken after $ends")
++        assertTrue("$NAME is broken after $ends", ends.all(Char::isWhitespace))
 +    }
 +
      @Composable

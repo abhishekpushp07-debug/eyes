@@ -1,0 +1,55 @@
+diff --git a/engine/src/test/kotlin/studio/engine/RoomWayOutTest.kt b/engine/src/test/kotlin/studio/engine/RoomWayOutTest.kt
+index 39ca71e..d4a354e 100644
+--- a/engine/src/test/kotlin/studio/engine/RoomWayOutTest.kt
++++ b/engine/src/test/kotlin/studio/engine/RoomWayOutTest.kt
+@@ -8,7 +8,9 @@ import studio.engine.query.localToolOptions
+ import studio.engine.session.Intent
+ import studio.engine.vm.Input
+ import studio.kernel.PinId
++import studio.script.model.ir.ChoiceResult
+ import studio.script.model.ir.OptionDef
++import studio.script.model.ir.Resolution
+ import studio.script.model.ir.SetOf
+ import studio.script.model.ir.Target
+ import kotlin.test.Test
+@@ -88,6 +90,19 @@ internal class RoomWayOutTest : ToolOptionsRig() {
+         assertEquals(emptyList(), rows("exhibit", LIMIT, letter), "there is no way out that nobody wrote")
+     }
+ 
++    /** His last paper did not help. Nothing that he still holds is an answer, so the way out stands there without a miss. */
++    @Test
++    fun whoHasGivenHisLastPaperInVainHasTheWayOutAtOnce() {
++        val wrong = OptionDef("The map", result = ChoiceResult.WRONG, targets = listOf(Target.Pin(map)))
++        open("exhibit", listOf(letter, wrong, nothing), patience, resolve = Resolution.RETRY).use { time ->
++            val session = time.director
++            assertEquals(emptyList(), session.localToolOptions(session.state.value, NONE, NO_TIME).toList())
++            time.perform(Intent.Play(Input.Submit(FIRST, Target.Pin(map))))
++            val rows = session.localToolOptions(session.state.value, NONE, NO_TIME)
++            assertTrue(rows.any { it.label == nothing.label && !it.tried }, "$rows")
++        }
++    }
++
+     private companion object {
+         const val FIRST = 0
+         const val SECOND = 1
+diff --git a/engine/src/test/kotlin/studio/engine/ToolOptionsRig.kt b/engine/src/test/kotlin/studio/engine/ToolOptionsRig.kt
+index c087ef4..1627dcc 100644
+--- a/engine/src/test/kotlin/studio/engine/ToolOptionsRig.kt
++++ b/engine/src/test/kotlin/studio/engine/ToolOptionsRig.kt
+@@ -82,6 +82,7 @@ internal abstract class ToolOptionsRig {
+         options: List<OptionDef>,
+         fields: JsonObject,
+         lines: List<Body> = listOf(Body.Text("Platform ticket")),
++        resolve: Resolution = Resolution.COMMIT,
+     ): SessionClock {
+         val title = fixture.first.copy(files = files)
+         val me =
+@@ -89,7 +90,7 @@ internal abstract class ToolOptionsRig {
+                 .first { it.kind == ContactKind.ME }
+                 .id
+         val sender = thread.members.first { it != me }
+-        val question = InteractionDef(Presentation.TOOL, tool, Resolution.COMMIT, "Which?", null, options)
++        val question = InteractionDef(Presentation.TOOL, tool, resolve, "Which?", null, options)
+         val before =
+             listOf(Op.Enter(chat)) + lines.map { Op.Say(sender, it) } +
+                 held.map { Op.Grant(it, GrantMode.AUTO) }

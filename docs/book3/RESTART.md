@@ -1,6 +1,6 @@
 # Start again: Book 3 with fresh crews
 
-**Newest state:** `start/WORK.md` (30 December, 21:25 UTC, everybody stands still for the limit; waking 31 December, 01:10 UTC). Rounds sixteen (joined) and seventeen (`book3/round17-trial`), the first work of each crew and the open serious faults stand there; the numbers in the table below are older.
+**Newest state:** `start/WORK.md` (31 December, 02:21 UTC, everybody stands still for the limit; waking 31 December, 06:11 UTC, for about sixteen points of a window, then rest until 5 January, 16:01 UTC). Round seventeen is joined, round eighteen lies on `book3/round18-trial`; the first work of each crew and what waits for round nineteen stand there. The numbers in the table below are older; the true count is `python3 docs/book3/start/count.py`.
 
 **A new team goes on from here (30 December 2026, 14:33 UTC, the owner's order; decision 146).** The last team has ended its work in good order and rests for good; nobody of it can be asked, and nobody of it pushes after 15:00 UTC. Everything it had stands on GitHub.
 The CTO of the new team begins with `start/README.md`: the owner's prompt, the handbook, the work of every crew and the text with which each crew is started.

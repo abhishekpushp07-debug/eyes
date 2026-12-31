@@ -154,7 +154,7 @@ class Run:
         where = 'build-logic/convention' if inside else module[1:].replace(':', '/')
         found = f'{ROOT}/{where}/build/test-results/{task}'
         shutil.rmtree(found, ignore_errors=True)
-        alone = module == ':engine' and any('.' in one for one in classes)
+        alone = any(one.startswith('GalleryViewTest.') for one in classes)
         script = 'quiet.sh' if alone else 'p.sh' if module.startswith(PURE) else 'g.sh'
         call = ['bash', f'tools/book3/{script}', *(['-p', 'build-logic'] if inside else []), *(['-I', RELAX] if relax else []),
                 ':convention:test' if inside else f'{module}:{task}', *(word for one in classes for word in ('--tests', f'*{one}'))]
@@ -177,7 +177,7 @@ class Run:
             said += open(log).read()
         tests, bad, told = 0, [], ''
         for path in glob.glob(f'{found}/*.xml'):
-            told = told or ' '.join(re.findall(r'2,000 photos: .*', open(path).read()))
+            told = told or ' '.join(re.findall(r'(?:2,000 photos: |PROBE ).*', open(path).read()))
             for case in ET.parse(path).getroot().iter('testcase'):
                 tests += 1
                 if (fault := case.find('failure')) is not None:
