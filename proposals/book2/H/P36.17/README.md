@@ -4,6 +4,12 @@ P36.17 is an isolated JVM proposal. Supply physical pixel bounds and viewport di
 visible picture. The viewer requests one source region above 2× zoom. Call `duringTyping` for the next
 picture on the decode worker.
 
+Use the resolved `PackedImage.uri` and its full `ContentHash` for each `Picture`. The decoder must
+verify the source against that same hash. Key viewport distances by `Picture.id`, including the hash,
+so a new edition at the same URI and dimensions can replace old pixels at capacity. Retained and
+in-flight requests for different editions are distinct. A repeated bind with identical content still
+shares the decode. Recycle old bindings when changing editions.
+
 For decoders that read every nth pixel starting at zero, use `request.sampleStep` on both axes.
 It rounds up the larger ratio so the decoded raster fits the reserved box even when the source
 dimensions do not divide evenly. Validate the source dimensions before allocating. For a tile,
@@ -54,7 +60,7 @@ when the decoder returns. Measurement and discard cannot extend or invalidate th
 Supply a reader for the backing allocation and discard rejected results. A late overrun can be
 refused for retention, but its transient peak has already occurred.
 
-Thirty-three tests use synthetic sources, JVM array lengths and controlled queues. They include
+Thirty-four tests use synthetic sources, JVM array lengths and controlled queues. They include
 a twelve-picture scroll, the 122,880-byte exact fit and excesses of 1, 2,304 and 6,400 bytes. The host
 tests reject a 321-byte backing on a 320-byte reservation and refund 32 bytes for a 288-byte backing.
 Even with a spare byte available, a late growth request during measurement cannot cover the
@@ -73,6 +79,8 @@ Another scrolls twelve distinct 2048 × 1024 PNGs out and back with three visibl
 For a 150 × 75 request, step 14 gives 147 × 74 pixels. A step of 13 would have given 158 × 79.
 Each read returns 1,488 bytes of its 45,000-byte reservation. The peak including reservations is
 175,536 of 180,000 bytes, with 174,048 retained at the end. Eight pictures decode twice and four once.
+Two 8 × 8 PNGs with a shared URI and different hashes replace one another at a 256-byte limit.
+Each edition reuses its own decoded image. The measured peak counts the cache reservations.
 A missing reader, truncated header and mismatched dimensions each report a broken image, release
 the reservation and allow the next bind to retry. The stride test covers a short axis that needs
 a larger step and a source with an Int.MAX_VALUE dimension.
@@ -88,7 +96,8 @@ residency, device scheduling and production pool integration remain unverified.
 
 Run in Bash from the proposal root with JDK 21. Set LIB to an absolute directory containing the
 Kotlin 2.5.0 embeddable compiler and its runtime, kotlin-stdlib-2.5.0.jar, junit-4.13.2.jar and
-hamcrest-core-1.3.jar. The sources target JVM 17.
+hamcrest-core-1.3.jar. The sources target JVM 17. Use the existing kernel
+`Hash.kt` source from the same checkout.
 
 ```bash
 set -eu
@@ -97,6 +106,6 @@ out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
 cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
 java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -Werror -no-stdlib -no-reflect \
-  -jvm-target 17 -classpath "$cp" -d "$out" "$base/P36.17/src" "$base/P36.05/src/main"
+  -jvm-target 17 -classpath "$cp" -d "$out" "$base/P36.17/src" "$base/P36.05/src/main" kernel/src/main/kotlin/studio/kernel/Hash.kt
 java -cp "$out:$cp" org.junit.runner.JUnitCore studio.media.SizedDecodeTest
 ```

@@ -1,5 +1,6 @@
 package studio.media.image
 
+import studio.kernel.ContentHash
 import java.io.IOException
 import java.util.concurrent.Executor
 import java.util.concurrent.RejectedExecutionException
@@ -41,10 +42,14 @@ internal class SizedDecode<I : Any>(
         }
     }
 
+    /** The same pack URI may resolve to different content after an edition change. */
     data class Picture(
-        val id: String,
+        val uri: String,
         val source: Size,
-    )
+        val hash: ContentHash,
+    ) {
+        val id = "$uri@${hash.hex}"
+    }
 
     data class Raster(val width: Int, val height: Int, val hardware: Boolean)
 

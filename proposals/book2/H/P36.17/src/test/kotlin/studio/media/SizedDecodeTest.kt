@@ -8,6 +8,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import studio.kernel.Hash
 import studio.media.image.PreviewFirst
 import studio.media.image.SizedDecode
 import studio.media.image.SizedDecode.Picture
@@ -36,8 +37,11 @@ internal class SizedDecodeTest {
     private fun requestBytes(request: Request) = 4L * request.output.width * request.output.height
     private fun arrayBytes(image: ByteArray) = image.size.toLong()
 
+    private fun picture(uri: String, source: Size, bytes: ByteArray = uri.encodeToByteArray()) =
+        Picture(uri, source, Hash.sha256(bytes))
+
     private val full = Size(2048, 2048)
-    private val photo = Picture("photo", full)
+    private val photo = picture("photo", full)
     private val bubble = Size(192, 128)
 
     private class Queue : Executor {
@@ -177,6 +181,33 @@ internal class SizedDecodeTest {
         }
 
     @Test
+    fun samePackUriAndSizeCannotReusePixelsAcrossEditions() {
+        val side = Size(8, 8)
+        val uri = "pack://mini/swatch"
+        val old = pngBytes(BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB))
+        val colour = 0xff335577.toInt()
+        val fresh = pngBytes(BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB).apply { setRGB(0, 0, colour) })
+        val inputs = ArrayDeque(listOf(old, fresh))
+        val cache = SizedDecode<BufferedImage>(256, false, ::imageBytes, inspectRaster = ::imageRaster) { request, _ ->
+            readImage(inputs.removeFirst(), request)
+        }
+        fun show(bytes: ByteArray): BufferedImage {
+            val current = picture(uri, side, bytes)
+            cache.viewport(mapOf(current.id to 0))
+            return checkNotNull(cache.visibleSlot(current, side))
+        }
+        val first = show(old)
+        assertEquals(0, first.getRGB(0, 0))
+        assertSame(first, show(old.copyOf()))
+        val replacement = show(fresh)
+        assertEquals(colour, replacement.getRGB(0, 0))
+        assertSame(replacement, show(fresh.copyOf()))
+        assertTrue(inputs.isEmpty())
+        assertEquals(256L, cache.peakBytes)
+        assertEquals(256L, cache.accountedBytes)
+    }
+
+    @Test
     fun fittingBytesCannotHideAnOversizedAxisOrAResampledTile() {
         val side = Size(8, 8)
         val tile = Tile(2040, 2040, side)
@@ -269,7 +300,7 @@ internal class SizedDecodeTest {
     @Test
     fun missingReaderTruncatedHeaderAndWrongSourceSizeReleaseTheReservationForRetry() {
         val side = Size(8, 8)
-        val picture = Picture("small", side)
+        val picture = picture("small", side)
         val good = pngBytes(BufferedImage(8, 8, BufferedImage.TYPE_INT_ARGB))
         val wrong = pngBytes(BufferedImage(9, 8, BufferedImage.TYPE_INT_ARGB))
         val inputs = ArrayDeque(listOf(byteArrayOf(0), good.copyOf(8), wrong, good))
@@ -298,7 +329,7 @@ internal class SizedDecodeTest {
     fun twelveRealPngsFitNonDividingSlotsAndRefundSamplingSlackOnEveryRead() {
         val source = Size(2048, 1024)
         val raster = BufferedImage(source.width, source.height, BufferedImage.TYPE_INT_ARGB)
-        val pictures = List(12) { Picture(it.toString(), source) }
+        val pictures = List(12) { picture(it.toString(), source) }
         val compressed = pictures.indices.map { index ->
             raster.setRGB(2044, 1022, 0xff335500.toInt() + index)
             pngBytes(raster)
@@ -308,7 +339,7 @@ internal class SizedDecodeTest {
         val cache = SizedDecode<BufferedImage>(
             limit, false, ::imageBytes, inspectRaster = ::imageRaster,
         ) { request, _ ->
-            val index = request.picture.id.toInt()
+            val index = request.picture.uri.toInt()
             starts[index]++
             assertEquals(Size(150, 75), request.output)
             assertEquals(14, request.sampleStep)
@@ -326,11 +357,11 @@ internal class SizedDecodeTest {
 
     @Test
     fun integerStepAccountsForTheShortAxisAndAvoidsOverflow() {
-        val wide = Picture("wide", Size(2048, 1025))
+        val wide = picture("wide", Size(2048, 1025))
         val bounds = wide.source.fit(Size(128, 128))
         assertEquals(Size(128, 64), bounds)
         assertEquals(17, Request(wide, bounds, null, false).sampleStep)
-        val tall = Picture("tall", Size(1, Int.MAX_VALUE))
+        val tall = picture("tall", Size(1, Int.MAX_VALUE))
         assertEquals(1_073_741_824, Request(tall, Size(1, 2), null, false).sampleStep)
     }
 
@@ -565,7 +596,7 @@ internal class SizedDecodeTest {
     fun rebindDropsOldPinOnceEvenIfDetachCallsClearAndWorkerStops() {
         val worker = Queue()
         val host = Queue()
-        val peer = Picture("peer", full)
+        val peer = picture("peer", full)
         var stopped = false
         val executor = Executor {
             if (stopped) throw RejectedExecutionException()
@@ -641,7 +672,7 @@ internal class SizedDecodeTest {
     fun recycledHostAndReappearingViewportRejectQueuedImages() {
         val worker = Queue()
         val host = Queue()
-        val peer = Picture("peer", full)
+        val peer = picture("peer", full)
         val shown = mutableListOf<Picture?>()
         var starts = 0
         val cache = SizedDecode<Request>(131_072, true, ::requestBytes) { request, _ ->
@@ -724,7 +755,7 @@ internal class SizedDecodeTest {
                 Size(Int.MAX_VALUE, 1) to Size(192, 1),
             )
         for ((source, expected) in cases) {
-            val output = checkNotNull(cache.slot(Picture("picture", source), bubble)).output
+            val output = checkNotNull(cache.slot(picture("picture", source), bubble)).output
             assertEquals(expected, output)
             assertTrue(output.width <= bubble.width && output.height <= bubble.height)
         }
@@ -771,13 +802,13 @@ internal class SizedDecodeTest {
 
     @Test
     fun twelvePicturesScrollOutAndBackWithOnePrefetchAndFourPaddedImages() {
-        val pictures = List(12) { Picture(it.toString(), full) }
+        val pictures = List(12) { picture(it.toString(), full) }
         val starts = IntArray(12)
         val padded = 128 * 128 * 4 + 64
         val limit = 4L * padded + 1
         val cache = SizedDecode<ByteArray>(limit, true, ::arrayBytes) { request, grow ->
             assertEquals(Size(128, 128), request.output)
-            val id = request.picture.id.toInt()
+            val id = request.picture.uri.toInt()
             starts[id]++
             assertTrue(grow(64))
             ByteArray(padded) { id.toByte() }
@@ -798,7 +829,7 @@ internal class SizedDecodeTest {
         for ((first, step) in windows) {
             val distances =
                 pictures.indices.associate { index ->
-                    index.toString() to abs(index - index.coerceIn(first, first + 2))
+                    pictures[index].id to abs(index - index.coerceIn(first, first + 2))
                 }
             cache.viewport(distances)
             for (index in first..first + 2) {
@@ -818,11 +849,11 @@ internal class SizedDecodeTest {
             calls++
             request
         }
-        val near = Picture("near", full)
+        val near = picture("near", full)
         val first = cache.slot(photo, Size(8, 8))
         val second = cache.slot(near, Size(8, 8))
         cache.viewport(mapOf(photo.id to 0, near.id to 1))
-        assertNull(cache.slot(Picture("third", full), Size(9, 9)))
+        assertNull(cache.slot(picture("third", full), Size(9, 9)))
         assertSame(first, cache.slot(photo, Size(8, 8)))
         assertSame(second, cache.slot(near, Size(8, 8)))
         assertEquals(2, calls)
@@ -855,8 +886,8 @@ internal class SizedDecodeTest {
         val worker = Executors.newSingleThreadExecutor()
         val reserved = CountDownLatch(1)
         val release = CountDownLatch(1)
-        val peer = Picture("peer", full)
-        val anchor = Picture("anchor", full)
+        val peer = picture("peer", full)
+        val anchor = picture("anchor", full)
         var allocated = 0
         lateinit var pending: Future<ByteArray?>
         lateinit var cache: SizedDecode<ByteArray>
@@ -941,7 +972,7 @@ internal class SizedDecodeTest {
             request
         }
         val huge = Size(Int.MAX_VALUE, Int.MAX_VALUE)
-        assertNull(cache.slot(Picture("huge", huge), huge))
+        assertNull(cache.slot(picture("huge", huge), huge))
         assertThrows(IllegalStateException::class.java) { cache.slot(photo, bubble) }
         assertEquals(0L, cache.accountedBytes)
         assertNotNull(cache.slot(photo, bubble))
@@ -1041,8 +1072,8 @@ internal class SizedDecodeTest {
     @Test
     fun otherPoolsRespectTierPinsAndInFlightGrowth() {
         val side = Size(8, 8)
-        val far = Picture("far", full)
-        val peer = Picture("peer", full)
+        val far = picture("far", full)
+        val peer = picture("peer", full)
         var starts = 0
         lateinit var cache: SizedDecode<ByteArray>
         cache = SizedDecode(576, false, ::arrayBytes, aggregateLimit = 768) { request, grow ->
