@@ -138,3 +138,15 @@ readers require a version migration before consuming an active receipt.
 
 Production Playback wiring, save migration, animation, audio and mounted
 notification behavior remain open. These tests use a FIFO harness.
+
+### Wake provenance
+Pass TitlePack.contentHash and EpisodePack.header.contentHash from the
+currently installed packs validated by TitlePack.decode and PackCodec.V1.
+Never use saved hashes, structure alone or an unchecked header. A wake is
+scoped to those two hashes and the complete outcome delay map in canonical
+order. Reproduce by accepting a zero-delay wake, saving before the next
+event, then restoring the same point at 4000 ms. The old adapter skipped
+the new barrier. RestoreTest now requires fresh darkness and a new wake.
+Missing revision on a prior draft receipt also re-locks. The caller must
+still validate the replay and its visible prefix before constructing the
+adapter. This draft does not upgrade saves or change the save format.

@@ -5,6 +5,7 @@ import studio.engine.vm.Emit
 import studio.engine.vm.Step
 import studio.engine.world.EpisodeKey
 import studio.script.model.ir.OutcomePoint
+import java.security.MessageDigest
 
 /** Only an accepted wake at the current boundary needs saving. Never persist text or clock readings. */
 @Serializable
@@ -16,6 +17,7 @@ public data class OutcomeWake(
     val option: Int,
     val lastIndex: Int,
     val resumePc: Int,
+    val revision: String = "",
 )
 
 /** One live step or its replay. Replace the whole instance and its queue together. */
@@ -24,8 +26,24 @@ internal class OutcomePlayback(
     private val journalPosition: Int,
     schedule: Map<OutcomePoint, Long>,
     restored: DirectorSnapshot,
+    titleContentHash: String,
+    episodeContentHash: String,
 ) {
-    private val sleep = StageSleep(schedule)
+    // Both hashes must come from the installed, decoded packs, never the save.
+    private val delays = schedule.toMap()
+    private val sleep = StageSleep(delays)
+    private val revision by lazy(LazyThreadSafetyMode.NONE) {
+        val key = buildString {
+            append("outcome-v1:$titleContentHash:$episodeContentHash")
+            for ((point, delay) in delays.entries.sortedBy { it.key.address() }) {
+                append(";${point.address()}:$delay")
+            }
+        }
+        MessageDigest.getInstance("SHA-256").digest(key.encodeToByteArray()).toHexString()
+    }
+
+    private fun OutcomePoint.address() = "$interaction:$option:$lastIndex:$resumePc"
+
     private var completed = restored.completedEmits
     private val revealed = restored.revealed
     private var pending: OutcomeWake? = null
@@ -34,7 +52,8 @@ internal class OutcomePlayback(
 
     init {
         require(journalPosition >= 0 && completed in 0..step.emits.size)
-        require(schedule.values.all { it >= 0 })
+        require(delays.values.all { it >= 0 })
+        require(titleContentHash.isPackHash() && episodeContentHash.isPackHash())
         var previous = 0
         for ((count, _) in step.deliveries) {
             require(count > previous && count <= step.emits.size)
@@ -42,12 +61,14 @@ internal class OutcomePlayback(
         }
         val boundary = step.deliveries.singleOrNull { it.emittedCount == completed }
         if (boundary == null || !sleep.scheduled(boundary.point) ||
-            accepted != receipt(completed, boundary.point)
+            accepted == null || accepted != receipt(completed, boundary.point)
         ) accepted = null
     }
 
+    private fun String.isPackHash() = length == 64 && all { it in '0'..'9' || it in 'a'..'f' }
+
     private fun receipt(count: Int, point: OutcomePoint) = with(point) {
-        OutcomeWake(step.world.episode, journalPosition, count, interaction, option, lastIndex, resumePc)
+        OutcomeWake(step.world.episode, journalPosition, count, interaction, option, lastIndex, resumePc, revision)
     }
 
     val canReveal: Boolean get() = sleep.canReveal

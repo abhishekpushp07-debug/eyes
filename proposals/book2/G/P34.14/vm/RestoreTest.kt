@@ -12,8 +12,18 @@ class RestoreTest {
     private val step = choose(episode(listOf(Op.Hold(1), card), Op.Hold(9), Op.Say(me, Body.Text("send"))))
     private val json = Json { encodeDefaults = true }
 
-    private inner class Run(val state: DirectorSnapshot, position: Int = 7) {
-        val player = OutcomePlayback(step, position, mapOf(point to 125L), state)
+    private val title = "a".repeat(64)
+    private val episodeHash = "b".repeat(64)
+    private val locks = mapOf(point to 125L)
+
+    private inner class Run(
+        val state: DirectorSnapshot,
+        position: Int = 7,
+        schedule: Map<OutcomePoint, Long> = locks,
+        titleHash: String = title,
+        contentHash: String = episodeHash,
+    ) {
+        val player = OutcomePlayback(step, position, schedule, state, titleHash, contentHash)
         val queue = ArrayDeque<() -> Unit>()
         val seen = mutableListOf<Int>()
         var token: StageSleep.Opening? = null
@@ -71,5 +81,44 @@ class RestoreTest {
         assertFalse("outcomeWake" in json.encodeToString(old))
         assertEquals(old, json.decodeFromString<DirectorSnapshot>(json.encodeToString(old)))
         assertNotNull(Run(old.copy(revealed = 2)).token)
+    }
+
+    private fun accepted(schedule: Map<OutcomePoint, Long> = locks): DirectorSnapshot {
+        val run = Run(DirectorSnapshot(completedEmits = 4, revealed = 2), schedule = schedule)
+        val token = run.token!!
+        assertTrue(run.player.dark(token, 0))
+        assertTrue(run.player.wake(token, 125))
+        return run.save()
+    }
+
+    @Test fun longerBarrierRequiresFreshDarknessAndWake() {
+        val saved = accepted(mapOf(point to 0L))
+        val run = Run(saved, schedule = mapOf(point to 4000L))
+        assertTrue(run.seen.isEmpty())
+        assertNull(run.save().outcomeWake)
+        val token = run.token!!
+        assertTrue(run.player.dark(token, 1))
+        assertFalse(run.player.wake(token, 4000))
+        assertTrue(run.player.wake(token, 4001))
+        val resumed = Run(run.save(), schedule = mapOf(point to 4000L))
+        resumed.drain()
+        assertEquals(listOf(4, 5), resumed.seen)
+        assertNull(resumed.save().outcomeWake)
+    }
+
+    @Test fun changedInstalledPackOrUnversionedReceiptRelocks() {
+        val saved = accepted()
+        assertNotNull(Run(saved, titleHash = "c".repeat(64)).token)
+        assertNotNull(Run(saved, contentHash = "d".repeat(64)).token)
+        val old = saved.copy(outcomeWake = saved.outcomeWake!!.copy(revision = ""))
+        assertNotNull(Run(old).token)
+    }
+
+    @Test fun entireScheduleMattersButInsertionOrderDoesNot() {
+        val other = OutcomePoint(1, 2, 3, 4)
+        val saved = accepted(locks + (other to 5L))
+        assertNotNull(Run(saved).token)
+        assertNotNull(Run(saved, schedule = locks + (other to 6L)).token)
+        assertEquals(listOf(4, 5), Run(saved, schedule = mapOf(other to 5L) + locks).seen)
     }
 }
