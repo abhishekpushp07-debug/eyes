@@ -1,11 +1,10 @@
 package studio.surfaces.unlock
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.semantics.SemanticsActions
@@ -49,11 +48,13 @@ import studio.ui.kit.StudioTheme
 import studio.ui.phone.plugin.SurfaceHost
 import studio.ui.phone.plugin.SurfaceRequest
 import studio.ui.phone.shell.LocalAnswerMiss
+import studio.ui.phone.shell.missesHere
 import studio.ui.testkit.ViewFrames
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /** The mounted lock with a real session behind it. */
 @RunWith(RobolectricTestRunner::class)
@@ -65,6 +66,9 @@ internal class UnlockPluginTest {
     private val spare = PhoneId("spare")
     private val inHand = PhoneTurns(spare, ContactId("me"))
     private val pad = LockPad(LockPad.Kind.DIGITS, 4, emptyList())
+
+    /** False: he has put the pad away. */
+    private var open by mutableStateOf(true)
 
     private fun pack(
         base: EpisodePack,
@@ -128,8 +132,8 @@ internal class UnlockPluginTest {
                         LocalAnswerMiss provides { told += it },
                     ) {
                         val frame by tool.session.state.collectAsState()
-                        Box(Modifier.fillMaxSize()) {
-                            frame.interaction?.let {
+                        missesHere(tool.session) {
+                            frame.interaction?.takeIf { open }?.let {
                                 unlockSurface(tool.session).Surface(SurfaceRequest("unlock", it), host)
                             }
                         }
@@ -163,24 +167,24 @@ internal class UnlockPluginTest {
                     }
             }
 
-        fun says(text: String) =
-            nodes().any { node ->
+        private fun written() =
+            nodes().flatMap { node ->
                 node.config
                     .getOrNull(SemanticsProperties.Text)
                     .orEmpty()
-                    .any { it.text == text }
+                    .map { it.text }
             }
+
+        fun says(text: String) = text in written()
+
+        fun prices() = written().filter { "wrong code" in it }
 
         fun tap(name: String) {
             val node =
                 nodes().first { node ->
-                    val said =
-                        node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
-                            node.config
-                                .getOrNull(SemanticsProperties.Text)
-                                .orEmpty()
-                                .map { it.text }
-                    node.config.getOrNull(SemanticsActions.OnClick) != null && said.any { it == name }
+                    val written = node.config.getOrNull(SemanticsProperties.Text).orEmpty()
+                    val said = node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+                    SemanticsActions.OnClick in node.config && name in said + written.map { it.text }
                 }
             check(checkNotNull(node.config[SemanticsActions.OnClick].action)())
             frames.advance(32)
@@ -235,9 +239,40 @@ internal class UnlockPluginTest {
                 assertEquals(before + 1, tool.session.lockView(tool.state)?.misses)
                 assertEquals(16 - 4 * (before + 1), visit.left, "Four minutes for a try")
                 assertEquals(before + 1, told.size, "The shell says the line of the writer for it")
+                assertTrue(says("Wrong code"), "The writer has no line for it, and nobody has searched for anything")
             }
             assertEquals(setOf("1407", "1111"), reasons().map { it.label }.toSet())
             assertEquals(emptyList(), sent, "None of them was a code that the story knows")
+        }
+
+    /** The price stands there before he pays it, and only where somebody counts the minutes. */
+    @Test
+    fun `the pad says what a wrong code costs, and on his own phone nothing of a price`() {
+        play(seized = true) { assertEquals(listOf("A wrong code takes 4 min"), prices()) }
+        play { assertEquals(emptyList(), prices()) }
+    }
+
+    /** He puts the pad away, looks around and comes back. What he knew to be wrong he does not pay for again. */
+    @Test
+    fun `a code that was wrong before is still known when the pad comes back`() =
+        play(seized = true) {
+            fun trying(code: String): Int? {
+                type(code)
+                tryIt()
+                tool.time.advanceUntilIdle()
+                frames.advance(64)
+                return tool.session.examination(tool.state, tool.title)?.left
+            }
+            assertEquals(12, trying("0000"))
+            open = false
+            frames.advance(64)
+            open = true
+            frames.advance(64)
+            assertEquals("0 of 4", entered())
+            assertEquals(12, trying("0000"))
+            assertTrue(says(words.text(P58Words.PAD_KNOWN)))
+            assertEquals(1, told.size, "It was no second mistake")
+            assertEquals(8, trying("0001"))
         }
 
     @Test

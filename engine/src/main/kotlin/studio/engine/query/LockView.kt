@@ -7,10 +7,12 @@ import studio.engine.phone.Look
 import studio.engine.phone.askedLock
 import studio.engine.phone.belongsTo
 import studio.engine.phone.looks
+import studio.engine.phone.phone
 import studio.engine.phone.triedAt
 import studio.engine.session.SessionState
 import studio.engine.session.TitleSession
 import studio.script.model.ir.Target
+import studio.script.model.story.ExamTable
 import studio.script.model.story.LockDef
 import studio.script.model.story.LockPad
 
@@ -19,7 +21,7 @@ public data class LockView(
     val pad: LockPad,
     /** What stands behind it: a phone has a lock screen of its own, a folder or an album has only the pad. */
     val before: LockDef.Door,
-    /** Story minutes that a wrong try takes from the examination. */
+    /** Story minutes that a wrong try takes. Zero where nobody counts them, as on the player's own phone. */
     val minutes: Int,
     /** The wrong codes of this lock, in the order in which they were tried. */
     val tried: PersistentSet<String>,
@@ -39,11 +41,16 @@ public fun TitleSession.lockView(frame: SessionState): LockView? =
 internal fun SessionState.lockView(looks: List<Look>): LockView? {
     val lock = askedLock() ?: return null
     val index = interaction?.index ?: return null
+    val counted =
+        view.pack
+            ?.let(ExamTable.TABLE::of)
+            ?.of(phone)
+            ?.minutes != null
     val tried = looks.filter { it.belongsTo(episode) }.mapNotNull { it.target.triedAt(lock) }
     return LockView(
         lock.pad.shown(),
         lock.before,
-        lock.minutes,
+        if (counted) lock.minutes else NONE,
         tried.toPersistentSet(),
         view.raw.pending
             .attempt(index)

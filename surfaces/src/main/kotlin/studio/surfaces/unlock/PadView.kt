@@ -4,19 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -35,6 +30,7 @@ import studio.ui.kit.components.Text
 /** A lock as the player sees it: what the glass shows, what a mistake costs. The code is nowhere near it. */
 internal data class PadFace(
     val pad: LockPad,
+    /** Zero: nobody counts them, and nothing is said about a price. */
     val minutes: Int,
 )
 
@@ -54,26 +50,24 @@ internal fun unlockPad(
     val lamp = rememberLamp()
     val feel = LocalHapticPlayer.current
     val tick = Studio.haptics.tick
-    val edit = { step: (PadState) -> PadState ->
+    // A key beats under the finger like every button. A stroke has no button, so each dot that it takes beats here.
+    val draw = { step: (PadState) -> PadState ->
         change { old -> step(old).also { if (it.keys.size > old.keys.size) feel?.invoke(tick) } }
     }
-    Column(
-        modifier.padding(horizontal = Studio.dimens.space24, vertical = Studio.dimens.space12),
-        verticalArrangement = Arrangement.spacedBy(Studio.dimens.space12, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
+    val decide: () -> Unit = {
+        var attempt: PadTry? = null
+        change { newest -> newest.decided().also { attempt = newest.attempt() } }
+        (attempt as? PadTry.Send)?.let { send(it.code) }
+    }
+    padPage(modifier) {
         if (!state.pattern) entered(state)
         price(face, state.slip)
         if (state.pattern) {
-            patternGrid(face.pad.marks, state, lamp, edit, Modifier.weight(SHARE, fill = false).widthIn(max = grid))
+            patternGrid(face.pad.marks, state, lamp, draw, Modifier.keys(PadState.SIDE, DOT_ROOM))
         } else {
-            digitRows(face.pad.marks, lamp) { digit -> edit { it.press(digit) } }
+            digitRows(face.pad.marks, lamp) { digit -> change { it.press(digit) } }
         }
-        padActions(state, edit) {
-            var attempt: PadTry? = null
-            change { newest -> newest.decided().also { attempt = newest.attempt() } }
-            (attempt as? PadTry.Send)?.let { send(it.code) }
-        }
+        padActions(state, change, decide)
     }
 }
 
@@ -98,7 +92,7 @@ private fun entered(state: PadState) {
     }
 }
 
-/** One line for the price and for what cost nothing. It keeps its height, so no key moves under a finger. */
+/** The price and what cost nothing, in one place that is high enough for either, so no key moves under a finger. */
 @Composable
 private fun price(
     face: PadFace,
@@ -109,7 +103,7 @@ private fun price(
         when (slip) {
             PadTry.KnownWrong -> words.text(P58Words.PAD_KNOWN)
             PadTry.TooShort -> words.text(P58Words.PAD_DOTS, "count" to LockPad.SHORTEST.toString())
-            else -> words.text(P58Words.PAD_PRICE, "minutes" to face.minutes.toString())
+            else -> if (face.minutes > FREE) words.text(P58Words.PAD_PRICE, "minutes" to "${face.minutes}") else ""
         }
     val ink = if (slip == null) Studio.colors.onSurfaceMedium else Studio.colors.onSurfaceHigh
     BasicText(
@@ -117,20 +111,18 @@ private fun price(
         Modifier.fillMaxWidth().liveRegion(polite = true),
         style = Studio.type.label.copy(color = ink, textAlign = TextAlign.Center),
         minLines = PRICE_LINES,
-        maxLines = PRICE_LINES,
     )
 }
 
-/** Keys of 72 dp that shrink together on a short screen, never under a safe target. */
 @Composable
-private fun ColumnScope.digitRows(
+private fun digitRows(
     marks: List<Int>,
     lamp: () -> Float,
     press: (Int) -> Unit,
 ) {
     digits.forEachIndexed { row, keys ->
         Row(
-            Modifier.weight(SHARE, fill = false).heightIn(min = Studio.dimens.minTouchTarget, max = key),
+            Modifier.keys(ONE_ROW, KEY_DP),
             horizontalArrangement = Arrangement.spacedBy(Studio.dimens.space24),
         ) {
             keys.forEach { digit ->
@@ -191,12 +183,14 @@ private const val CLEAN = 0
 private const val TOUCHED = 1
 private const val SHARE = 1f
 private const val SQUARE = 1f
+private const val FREE = 0
 private const val PRICE_LINES = 2
 private const val LAST_DIGIT = 9
-private const val KEY_DP = 72
 private const val SLOT_DP = 14
+private const val ONE_ROW = 1
+private const val KEY_DP = 72
+private const val DOT_ROOM = 88
 private const val GRID_DP = 264
 private val digits = (MIDDLE..LAST_DIGIT).chunked(PadState.SIDE) + listOf(listOf(ZERO))
-private val key = KEY_DP.dp
 private val slot = SLOT_DP.dp
 private val grid = GRID_DP.dp

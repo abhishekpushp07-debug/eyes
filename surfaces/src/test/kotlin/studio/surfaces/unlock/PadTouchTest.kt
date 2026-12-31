@@ -1,7 +1,11 @@
 package studio.surfaces.unlock
 
-import android.os.SystemClock
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import android.view.MotionEvent
+import android.view.View
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -27,10 +31,14 @@ import studio.script.model.Words
 import studio.script.model.story.LockPad
 import studio.script.model.words.P58Words
 import studio.ui.kit.LocalStudioLexicon
+import studio.ui.kit.Studio
 import studio.ui.kit.StudioTheme
+import studio.ui.kit.components.LocalHapticPlayer
+import studio.ui.kit.tokens.HapticSpec
 import studio.ui.testkit.ViewFrames
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** Real fingers on the glass. The grid is 300 px wide, so a dot lies in the middle of each 100. */
 @RunWith(RobolectricTestRunner::class)
@@ -100,6 +108,124 @@ internal class PadTouchTest {
         }
     }
 
+    /** The line goes with the finger. Lifted beside a dot it leaves nothing behind that points to one. */
+    @Test
+    fun `a lifted finger leaves only the line between the dots`() =
+        shown({ patternGrid(emptyList(), state, { 0f }, ::edit, Modifier.size(300.dp)) }) {
+            fun ink(at: Offset) = Color.luminance(drawn().getPixel(at.x.toInt(), at.y.toInt()))
+            val paper = ink(Offset(200f, 100f))
+            val hand = Hand(this)
+            hand.down(dot(1))
+            hand.moves(dot(2))
+            hand.moves(Offset(198f, 100f))
+            frames.advance(32)
+            assertTrue(ink(Offset(174f, 75f)) < paper, "The line reaches the finger")
+            hand.up()
+            frames.advance(32)
+            assertEquals(paper, ink(Offset(174f, 75f)))
+            assertTrue(ink(Offset(100f, 50f)) < paper)
+        }
+
+    /** A finger that covers the key feels it instead. */
+    @Test
+    fun `each digit is felt once and stands in its place, and Delete takes the last one`() {
+        val felt = mutableListOf<HapticSpec>()
+        val face = PadFace(LockPad(LockPad.Kind.DIGITS, 4, emptyList()), minutes = 2)
+        state = PadState(pattern = false, length = 4)
+        shown({
+            CompositionLocalProvider(LocalHapticPlayer provides { felt += it }) {
+                unlockPad(face, state, ::edit, {}, Modifier.fillMaxSize())
+            }
+        }) {
+            for (count in 1..4) {
+                touch("7")
+                assertEquals(count, felt.size)
+                assertEquals(count, filled(count))
+            }
+            touch("7")
+            assertEquals(4, filled(4))
+            touch(words.text(P58Words.PAD_DELETE))
+            assertEquals(listOf(7, 7, 7), state.keys.toList())
+        }
+    }
+
+    /** Fast thumbs: the second key goes down before the glass has drawn the first. */
+    @Test
+    fun `two keys within one frame give two digits`() {
+        val face = PadFace(LockPad(LockPad.Kind.DIGITS, 4, emptyList()), minutes = 2)
+        state = PadState(pattern = false, length = 4)
+        shown({ unlockPad(face, state, ::edit, {}, Modifier.fillMaxSize()) }) {
+            val keys = listOf("7", "3").map { name -> nodes().single { name in it.spoken() } }
+            for (key in keys) assertEquals(true, key.config[SemanticsActions.OnClick].action?.invoke())
+            assertEquals(listOf(7, 3), state.keys.toList())
+        }
+    }
+
+    /** A stroke has no key, so each dot that it takes beats once under the finger. */
+    @Test
+    fun `each dot of a stroke is felt once`() {
+        val felt = mutableListOf<HapticSpec>()
+        shown({
+            CompositionLocalProvider(LocalHapticPlayer provides { felt += it }) {
+                val face = PadFace(LockPad(LockPad.Kind.PATTERN, LockPad.SHORTEST, emptyList()), minutes = 2)
+                unlockPad(face, state, ::edit, {}, Modifier.size(300.dp, 560.dp))
+            }
+        }) {
+            val dots = (1..3).map { dot -> nodes().single { "Dot $dot" in it.spoken() }.boundsInRoot.center }
+            Hand(this).run {
+                down(dots.first())
+                dots.drop(1).forEach { moves(it) }
+                up()
+            }
+            assertEquals(listOf(1, 2, 3), state.keys.toList())
+            assertEquals(3, felt.size)
+        }
+    }
+
+    @Test
+    fun `a pattern that is too short is told so, and Clear takes all of it`() {
+        val face = PadFace(LockPad(LockPad.Kind.PATTERN, LockPad.SHORTEST, emptyList()), minutes = 2)
+        shown({ unlockPad(face, state, ::edit, {}, Modifier.fillMaxSize()) }) {
+            state = listOf(1, 2, 3).fold(state, PadState::press)
+            frames.advance(32)
+            assertEquals(true, attempt()())
+            frames.advance(32)
+            assertEquals(1, named(P58Words.PAD_DOTS).size)
+            state = listOf(1, 2, 3).fold(state, PadState::press)
+            frames.advance(32)
+            touch(words.text(P58Words.PAD_CLEAR))
+            assertEquals(emptyList(), state.keys.toList())
+        }
+    }
+
+    private fun View.drawn() = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { draw(Canvas(it)) }
+
+    /** How many of the four places above the keys are dark. [count] of them is what a reader hears. */
+    private fun ComposeView.filled(count: Int): Int {
+        val said = words.text(P58Words.PAD_ENTERED, "count" to "$count", "length" to "4")
+        val row = nodes().single { said in it.spoken() }.boundsInRoot
+        val dots = drawn().run { (0..3).map { getPixel((row.left + 7 + 26 * it).toInt(), row.center.y.toInt()) } }
+        return dots.count { Color.luminance(it) < 0.3f }
+    }
+
+    /** With a finger. What a screen reader does with a key gives no beat of its own. */
+    private fun ComposeView.touch(name: String) {
+        val key = nodes().single { SemanticsActions.OnClick in it.config && name in it.spoken() }
+        Hand(this).run {
+            down(key.boundsInRoot.center)
+            frames.advance(32)
+            up()
+        }
+        frames.advance(200)
+    }
+
+    private fun SemanticsNode.spoken() =
+        config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
+            config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+
+    private fun ComposeView.nodes() =
+        (getChildAt(0) as RootForTest).semanticsOwner.getAllSemanticsNodes(mergingEnabled = true)
+
     /** What the button Try does now. A quick hand presses the same one twice. */
     private fun ComposeView.attempt(): () -> Boolean =
         checkNotNull(
@@ -112,9 +238,7 @@ internal class PadTouchTest {
     /** Things that begin with these words, up to a number in them. */
     private fun ComposeView.named(key: String): List<SemanticsNode> {
         val name = words.text(key).substringBefore('{')
-        return (getChildAt(0) as RootForTest)
-            .semanticsOwner
-            .getAllSemanticsNodes(mergingEnabled = true)
+        return nodes()
             .filter { node -> node.config.getOrNull(SemanticsProperties.Text)?.any { name in it.text } == true }
     }
 
@@ -127,8 +251,10 @@ internal class PadTouchTest {
         play: ComposeView.() -> Unit,
     ) = frames.mount { view ->
         view.setContent {
-            StudioTheme(reduceMotion = true) {
-                CompositionLocalProvider(LocalStudioLexicon provides words) { Box(Modifier.fillMaxSize()) { page() } }
+            StudioTheme(dark = false, reduceMotion = true) {
+                CompositionLocalProvider(LocalStudioLexicon provides words) {
+                    Box(Modifier.fillMaxSize().background(Studio.colors.surface0)) { page() }
+                }
             }
         }
         frames.advance(64)
@@ -143,74 +269,4 @@ internal class PadTouchTest {
                 row * 100f + 50f,
             )
         }
-
-    private class Hand(
-        private val glass: ComposeView,
-    ) {
-        private val start = SystemClock.uptimeMillis()
-        private var step = 0
-        private var first = Offset.Zero
-        private var second: Offset? = null
-
-        fun down(at: Offset) = touch(MotionEvent.ACTION_DOWN) { first = at }
-
-        fun up() = touch(MotionEvent.ACTION_UP) {}
-
-        fun moves(
-            to: Offset,
-            other: Offset? = second,
-        ) {
-            val from = first
-            for (part in 1..4) {
-                touch(MotionEvent.ACTION_MOVE) {
-                    first = from + (to - from) * (part / 4f)
-                    second = other
-                }
-            }
-        }
-
-        fun second(
-            at: Offset,
-            action: Int,
-        ) {
-            touch(action or (1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)) { second = at }
-            if (action == MotionEvent.ACTION_POINTER_UP) second = null
-        }
-
-        private fun touch(
-            action: Int,
-            change: () -> Unit,
-        ) {
-            change()
-            val at = listOfNotNull(first, second)
-            val event =
-                MotionEvent.obtain(
-                    start,
-                    start + 16L * step++,
-                    action,
-                    at.size,
-                    Array(at.size) { index -> MotionEvent.PointerProperties().apply { id = index } },
-                    Array(at.size) { index ->
-                        MotionEvent.PointerCoords().apply {
-                            x = at[index].x
-                            y = at[index].y
-                            pressure = 1f
-                        }
-                    },
-                    0,
-                    0,
-                    1f,
-                    1f,
-                    0,
-                    0,
-                    0,
-                    0,
-                )
-            try {
-                glass.dispatchTouchEvent(event)
-            } finally {
-                event.recycle()
-            }
-        }
-    }
 }

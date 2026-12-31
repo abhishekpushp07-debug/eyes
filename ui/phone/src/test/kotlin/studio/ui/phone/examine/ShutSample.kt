@@ -91,6 +91,8 @@ internal class ShutSample(
     locked: Boolean = true,
     /** Another tool is asked for before the code. */
     early: Boolean = false,
+    /** What comes in the bag after the first message, in another conversation. */
+    last: Op.Say? = null,
 ) {
     /** Whose pages were ever put together, seen or not. */
     val composed = mutableListOf<String>()
@@ -105,7 +107,7 @@ internal class ShutSample(
                 Op.Sys(SysEvent(StoryEvents.HANDOVER, mapOf("phone" to "spare", "holder" to player.value)), at(540)),
                 Op.Enter(chat),
                 Op.Say(sender, Body.Text(HIDDEN), at(541)),
-            ) + if (early) asked.reversed() else asked,
+            ) + last?.let { listOf(Op.Enter(sms), it) }.orEmpty() + if (early) asked.reversed() else asked,
             follow,
         )
     private val profile =
@@ -167,8 +169,6 @@ internal class ShutSample(
         }
     }
 
-    private fun at(minute: Int) = StoryInstant(StoryDate(2024, 2, 10), StoryClock(minute))
-
     private object Services : PlaybackServices {
         override fun close() = Unit
     }
@@ -219,6 +219,9 @@ internal class ShutSample(
                 val picture = asImageBitmap()
                 PhoneSet({ picture }, ShellCueOverrides(emptyMap()), { picture })
             }
+
+        fun at(minute: Int) = StoryInstant(StoryDate(2024, 2, 10), StoryClock(minute))
+
         const val CODE = "1407"
         const val PAD = "Four empty places"
         const val INSIDE = "Inside"

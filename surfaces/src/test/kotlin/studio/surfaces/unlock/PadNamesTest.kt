@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.node.RootForTest
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getAllSemanticsNodes
 import androidx.compose.ui.semantics.getOrNull
@@ -42,11 +43,48 @@ internal class PadNamesTest {
         assertEquals(listOf("Dot 2"), dots.filter { "2" in it })
     }
 
+    /** His own pattern, for whoever cannot see the line. */
+    @Test
+    fun `a dot that belongs to the drawing says so`() {
+        val names = mutableListOf<String>()
+        shown(LockPad.Kind.PATTERN, listOf(1, 2)) { node ->
+            if (node.config.getOrNull(SemanticsProperties.Selected) == true) names += node.names()
+        }
+        assertEquals(listOf("Dot 1, with a mark", "Dot 2"), names)
+    }
+
+    /** How far he is and what became of his try come to the ear by themselves, without a search for them. */
+    @Test
+    fun `the count and the price speak when they change`() {
+        val said = mutableListOf<String>()
+        shown(LockPad.Kind.DIGITS, listOf(1)) { node ->
+            if (SemanticsProperties.LiveRegion in node.config) said += node.names()
+        }
+        assertEquals(listOf("1 of 4", "A wrong code takes 2 min"), said)
+    }
+
     private fun pressable(kind: LockPad.Kind): List<String> {
+        val names = mutableListOf<String>()
+        shown(kind) { if (SemanticsActions.OnClick in it.config) names += it.names(written = false) }
+        return names.sorted()
+    }
+
+    private fun SemanticsNode.names(written: Boolean = true) =
+        config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
+            config
+                .getOrNull(SemanticsProperties.Text)
+                .orEmpty()
+                .filter { written }
+                .map { it.text }
+
+    private fun shown(
+        kind: LockPad.Kind,
+        keys: List<Int> = emptyList(),
+        look: (SemanticsNode) -> Unit,
+    ) {
         val pattern = kind == LockPad.Kind.PATTERN
-        val state = PadState(pattern, if (pattern) LockPad.SHORTEST else 4)
+        val state = keys.fold(PadState(pattern, if (pattern) LockPad.SHORTEST else 4), PadState::press)
         val face = PadFace(LockPad(kind, 4, marks), minutes = 2)
-        var names = emptyList<String>()
         frames.mount { view ->
             view.setContent {
                 StudioTheme(reduceMotion = true) {
@@ -58,12 +96,7 @@ internal class PadNamesTest {
             frames.advance(64)
             val root = view.getChildAt(0) as RootForTest
             root.measureAndLayoutForTest()
-            names =
-                root.semanticsOwner
-                    .getAllSemanticsNodes(mergingEnabled = true)
-                    .filter { SemanticsActions.OnClick in it.config }
-                    .flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+            root.semanticsOwner.getAllSemanticsNodes(mergingEnabled = true).forEach(look)
         }
-        return names.sorted()
     }
 }

@@ -54,5 +54,9 @@ internal object StrangerSample {
         rows: List<ThreadRow>,
         previews: Boolean = true,
         threads: List<ThreadId> = rows.map { it.id },
-    ) = StrangerPhone(title, Device(PhoneId("other"), ContactId("a"), threads), evening + 30L, previews, rows)
+    ): StrangerPhone {
+        // As the engine hands them over: whoever wrote last stands first.
+        val came = rows.sortedByDescending { it.at }
+        return StrangerPhone(title, Device(PhoneId("other"), ContactId("a"), threads), evening + 30L, previews, came)
+    }
 }

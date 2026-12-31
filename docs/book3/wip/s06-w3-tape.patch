@@ -1,0 +1,168 @@
+Base: 34bc1a84b on s06-w3. TapePageTest for P58.17: 3 of its 4 tests are green, "the tape says that nothing was opened yet, and later what it was and when" is red with "Expected value to be false", because the chat that it opens is not yet entered on the page when the test looks; the cause is not found.
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/examine/ShutSample.kt b/ui/phone/src/test/kotlin/studio/ui/phone/examine/ShutSample.kt
+index 94d5006ab..d6d9adcd2 100644
+--- a/ui/phone/src/test/kotlin/studio/ui/phone/examine/ShutSample.kt
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/examine/ShutSample.kt
+@@ -91,6 +91,8 @@ internal class ShutSample(
+     locked: Boolean = true,
+     /** Another tool is asked for before the code. */
+     early: Boolean = false,
++    /** What is written on the bag. */
++    note: String? = "Item 4, store room",
+     /** What comes in the bag after the first message, in another conversation. */
+     last: Op.Say? = null,
+ ) {
+@@ -142,7 +144,7 @@ internal class ShutSample(
+             val pad = LockPad(LockPad.Kind.DIGITS, 4, emptyList())
+             val line = StoryLine(header.season, header.episode, ops.indexOf(Op.Ask(0)))
+             val lock = LockDef("glass", pad, 4, LockDef.Door.Phone(spare), line)
+-            val exam = Exam(spare, minutes, note = "Item 4, store room", previews = false)
++            val exam = Exam(spare, minutes, note = note, previews = false)
+             EpisodePack(header, ops, listOf(opens, later)).withTables(
+                 mapOf(PhoneTurns.TABLE.name to PhoneTurns.TABLE.encode(PhoneTurns(PhoneId("own"), player))),
+                 mapOf(
+diff --git a/ui/phone/src/test/kotlin/studio/ui/phone/examine/TapePageTest.kt b/ui/phone/src/test/kotlin/studio/ui/phone/examine/TapePageTest.kt
+new file mode 100644
+index 000000000..df2a1a0d8
+--- /dev/null
++++ b/ui/phone/src/test/kotlin/studio/ui/phone/examine/TapePageTest.kt
+@@ -0,0 +1,139 @@
++package studio.ui.phone.examine
++
++import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.ui.platform.ComposeView
++import androidx.compose.ui.semantics.SemanticsActions
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.annotation.Config
++import studio.engine.phone.examination
++import studio.engine.session.Intent
++import studio.engine.session.SessionState
++import studio.engine.session.TitleSession
++import studio.script.model.Words
++import studio.script.model.words.P58Words
++import studio.testkit.VirtualDirector
++import studio.ui.kit.LocalStudioLexicon
++import studio.ui.kit.StudioTheme
++import studio.ui.kit.components.Text
++import studio.ui.phone.NoticePlayback.Companion.chat
++import studio.ui.phone.NoticePlayback.Companion.sender
++import studio.ui.phone.settleShell
++import studio.ui.phone.shellNodes
++import studio.ui.phone.shellText
++import studio.ui.phone.withShellActivity
++import kotlin.test.Test
++import kotlin.test.assertEquals
++import kotlin.test.assertFalse
++import kotlin.test.assertTrue
++
++/** Behind the tape lies the page of what he opened. A finger opens it, and Back brings the phone again. */
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h568dp-mdpi")
++internal class TapePageTest {
++    private val words = Words.of("en")
++
++    @Test
++    fun `the tape says that nothing was opened yet, and later what it was and when`() =
++        taped {
++            tape()
++            assertTrue(says(P58Words.CUSTODY) && says(P58Words.CUSTODY_NONE), "${view.shellText()}")
++            back()
++            assertFalse(says(P58Words.CUSTODY))
++            assertTrue(PHONE in view.shellText(), "The phone lies there as before")
++            openChat()
++            tape()
++            assertFalse(says(P58Words.CUSTODY_NONE))
++            val name =
++                sample.title.cast.threads
++                    .single { it.id == chat.id }
++                    .title
++            assertTrue(view.shellText().containsAll(listOf("09:01", name)), "${view.shellText()}")
++        }
++
++    @Test
++    fun `whoever touches the tape once more closes the page`() =
++        taped {
++            tape()
++            assertTrue(says(P58Words.CUSTODY))
++            tape()
++            assertFalse(says(P58Words.CUSTODY))
++        }
++
++    /** A chat that waits behind the shut glass is not open, wherever the story has its eyes. It costs nothing. */
++    @Test
++    fun `behind a shut glass nothing is opened`() =
++        taped(ShutSample()) {
++            openChat()
++            tape()
++            assertTrue(says(P58Words.CUSTODY_NONE), "${view.shellText()}")
++            assertEquals(16, time.director.examination(time.director.state.value, sample.title)?.left)
++        }
++
++    /** Nobody has written anything on the bag. Then the tape says whose phone it is. */
++    @Test
++    fun `a bag without a note is called by the owner of the phone`() =
++        taped(ShutSample(locked = false, note = null)) {
++            val owner =
++                sample.title.cast.contacts
++                    .single { it.id == sender }
++                    .name
++            assertEquals(owner, view.shellText().first())
++        }
++
++    private inner class Taped(
++        val view: ComposeView,
++        val time: VirtualDirector<TitleSession, SessionState>,
++        val sample: ShutSample,
++        private val leave: () -> Unit,
++    ) {
++        fun says(key: String) = words.text(key) in view.shellText()
++
++        fun tape() {
++            view
++                .shellNodes()
++                .first { SemanticsActions.OnClick in it.config && it.spoken().any { word -> "min left" in word } }
++                .press()
++            view.settleShell()
++        }
++
++        fun openChat() {
++            time.director.intent(Intent.Focus(chat))
++            repeat(2) {
++                // The page hears of the chat, and then the story of the look at it.
++                time.advance(NOW)
++                view.settleShell()
++            }
++        }
++
++        fun back() {
++            leave()
++            view.settleShell()
++        }
++    }
++
++    private fun taped(
++        sample: ShutSample = ShutSample(locked = false),
++        run: Taped.() -> Unit,
++    ) {
++        sample.session().use { time ->
++            time.director.intent(Intent.Unlock())
++            time.advanceUntilIdle()
++            withShellActivity({
++                StudioTheme(reduceMotion = true) {
++                    CompositionLocalProvider(LocalStudioLexicon provides words) {
++                        examinedPhone(time.director, sample.title) { Text(PHONE) }
++                    }
++                }
++            }) { owner, view ->
++                view.settleShell()
++                Taped(view, time, sample) { owner.get().onBackPressedDispatcher.onBackPressed() }.run()
++            }
++        }
++    }
++
++    private companion object {
++        const val PHONE = "Somebody else's pages"
++        const val NOW = 0L
++    }
++}
