@@ -81,7 +81,7 @@ internal class LongPagesTest(
             touch("Back")
             lookDownTo(VISIT)
             touch(VISIT)
-            holds("reel", VISIT, "Back", "Keep")
+            holds("reel", VISIT, "Back", "Keep this frame")
         }
         audit.verify(emptyMap())
     }
@@ -93,15 +93,12 @@ internal class LongPagesTest(
     ) {
         audit.observe(page, screen.view, dark = true)
         inPlace(page, ways)
-        val list =
-            screen
-                .nodes()
-                .filter {
-                    SemanticsProperties.VerticalScrollAxisRange in it.config
-                }.maxByOrNull { it.size.height }
-        repeat(40) { list?.let { drawUp(it) } }
+        // His own words can be taller than what is left of the page above them, and they scroll by themselves.
+        val lists = screen.nodes().filter { SemanticsProperties.VerticalScrollAxisRange in it.config }
+        repeat(40) { lists.forEach { drawUp(it) } }
         inPlace("$page at its end", ways)
-        val words = screen.nodes().first { node -> node.said().any { last in it } }
+        val words = screen.nodes().firstOrNull { node -> node.said().any { last in it } }
+        checkNotNull(words) { "$page ends without '$last': ${screen.said()}" }
         val end = words.positionInRoot.y + words.size.height
         assertTrue(end <= screen.view.height, "$page: the last word ends at $end of ${screen.view.height}")
     }
