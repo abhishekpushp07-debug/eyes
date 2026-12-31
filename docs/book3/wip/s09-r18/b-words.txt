@@ -1,0 +1,5 @@
+unbroken: {} ['3 tests']
+RED | 12 a key without words | noLineIsEmptyAndHindiIsWrittenInItsOwnLetters; everyKeyOfAPhaseHasItsWordsInThreeLanguages | 5s
+RED | 12 a Hindi line that has lost its time | everyLanguageSaysTheSameFacts | 7s
+RED | 12 a button without a word in Hindi | noLineIsEmptyAndHindiIsWrittenInItsOwnLetters | 39s
+RED | 12 a Hindi line that nobody translated | noLineIsEmptyAndHindiIsWrittenInItsOwnLetters | 231s

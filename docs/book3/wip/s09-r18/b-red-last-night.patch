@@ -1,0 +1,51 @@
+# base b05045d4e, P63.13, .15, .18, .21: a killed app comes back to a page of last night and is thrown out to the feed (Pages.kt:152, :234, StoryScreen.kt:129). Ran, red. Not mended.
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/EarlierEveningTest.kt b/apps/social/src/test/kotlin/studio/apps/social/EarlierEveningTest.kt
+index fcde17b02..0230502b5 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/EarlierEveningTest.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/EarlierEveningTest.kt
+@@ -12,6 +12,7 @@ import studio.script.model.ir.OpContext
+ import studio.script.model.story.Comment
+ import studio.script.model.story.Post
+ import studio.script.model.story.SocialTable
++import studio.script.model.story.Story
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertTrue
+@@ -25,8 +26,13 @@ internal class EarlierEveningTest {
+         evening(
+             Op.Enter(OpContext.InThread(pond)),
+             say(ann, HOME, 20),
++            say(ben, NIGHT, 21),
+             Op.Lock("Night", true),
+-            social = SocialTable(post = listOf(Post("home", lineAt(1)))),
++            social =
++                SocialTable(
++                    post = listOf(Post("home", lineAt(1))),
++                    story = listOf(Story("night", lineAt(2), minutes = 1_440)),
++                ),
+         )
+     private val next =
+         evening(
+@@ -89,7 +95,22 @@ internal class EarlierEveningTest {
+             assertTrue(sees(MINE) && sees("Comment to Ann"), "${screen.said()}")
+         }
+ 
++    /** The phone ended the app while he read. It is built anew before anybody has read last night again. */
++    @Test
++    fun whoComesBackIsStillAtTheThingOfLastNight() {
++        for ((opens, says) in listOf(HOME to HOME, "Story by Ben" to NIGHT)) {
++            nextDay {
++                open()
++                touch(opens)
++                assertTrue(sees(says) && !sees("Square"), "${screen.said()}")
++                rotate()
++                assertTrue(sees(says) && !sees("Square"), "$opens: he is thrown out: ${screen.said()}")
++            }
++        }
++    }
++
+     private companion object {
++        const val NIGHT = "Never sleeping again"
+         const val HOME = "Home by nine"
+         const val BOAT = "The last boat is the best one"
+         const val MINE = "Sleep well"

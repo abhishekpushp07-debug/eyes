@@ -1,0 +1,650 @@
+Base 6d8cf5fc2, applies to dd0ebf409, before s09-b-r18.patch. FIRST STEP: git apply it, then :apps:social:testDebugUnitTest --tests '*EarlierEveningTest' --tests '*HeardTest'. Two mends of C: last night's page stays open after a killed app (Pages.kt, SocialDesk.kt), and three live lines are read out (FeedScreen.kt, StoryPage.kt). B's red test of the first is green; :apps:social whole on an earlier state: 229 tests, 1 red, C's own aLinkLeadsToThePostOfLastNightAsSoonAsItIsRead (the screen stays empty, cause not known). HeardTest was seen to an end by nobody. The two tests in apps/chat are for P63.28 (mark at 1.0, 1.5, 2.0), not run to an end.
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/RowLayoutsTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/RowLayoutsTest.kt
+index 575bb10f6..ac265af0f 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/RowLayoutsTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/RowLayoutsTest.kt
+@@ -28,6 +28,7 @@ import kotlin.test.assertNotNull
+ import kotlin.test.assertNotSame
+ import kotlin.test.assertNull
+ import kotlin.test.assertSame
++import kotlin.test.assertTrue
+ 
+ // Explicit viewport dimensions and fixture counts are the inputs to these checks.
+ @RunWith(RobolectricTestRunner::class)
+@@ -136,6 +137,22 @@ class RowLayoutsTest {
+         }
+     }
+ 
++    /** Whoever reads large letters sees a large mark, and on the smallest phone there is room for it in every size. */
++    @Test
++    fun theMarkIsAsLargeAsTheLettersOfItsMinute() {
++        for ((scale, side) in listOf(1f to 12, 1.5f to 18, 2f to 24)) {
++            window.value = LayoutWindow(360, 1f, scale, 0)
++            withLayouts {
++                val row = cache.prepare(BubbleInput(1L, "Message", null, "14:23", mark = TimeMark.SET), ticks = true)
++                val clock = assertNotNull(row.layout.clock, "$scale")
++                val minute = row.layout.meta
++                assertEquals(side + 2, minute.x - clock.x, "$scale: the mark, a gap and its minute")
++                assertTrue(clock.y + side <= row.layout.size.height, "$scale: it stands in the bubble")
++                assertTrue(minute.x + row.meta.size.width <= row.layout.size.width, "$scale: and so does the minute")
++            }
++        }
++    }
++
+     @Test
+     fun typingRevealReusesItsRowUntilTheLayoutWindowChanges() {
+         withLayouts { view ->
+diff --git a/apps/chat/src/test/kotlin/studio/apps/chat/SetForLaterUiTest.kt b/apps/chat/src/test/kotlin/studio/apps/chat/SetForLaterUiTest.kt
+index af6648091..8e748c7db 100644
+--- a/apps/chat/src/test/kotlin/studio/apps/chat/SetForLaterUiTest.kt
++++ b/apps/chat/src/test/kotlin/studio/apps/chat/SetForLaterUiTest.kt
+@@ -32,6 +32,7 @@ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertNotNull
+ import kotlin.test.assertTrue
++import kotlin.test.fail
+ 
+ /** Both people set a message beforehand. Each of them also writes one with their own hand. */
+ @RunWith(RobolectricTestRunner::class)
+@@ -99,12 +100,7 @@ class SetForLaterUiTest {
+             }
+         }
+         conversation { view, _ ->
+-            // A whole phone does not notice a few pixels. This is the mark alone, with its minute.
+-            val (left, top, right, bottom) = view.messageNode(THEIRS).boundsInRoot
+-            val size = IntSize((right - left).toInt(), (bottom - top).toInt())
+-            Bitmap
+-                .createBitmap(view.captureChat(), left.toInt(), top.toInt(), size.width, size.height)
+-                .captureInstalled("chat-later-mark", ShotConfig(size.width, size.height))
++            view.shotOf(THEIRS, "chat-later-mark")
+         }
+         conversation { view, _ ->
+             view.open(MINE)
+@@ -112,8 +108,45 @@ class SetForLaterUiTest {
+         }
+     }
+ 
++    /** On the smallest phone, in every size of letters: as tall as its minute, whole, and not laid over a word. */
++    @Test
++    fun theMarkGrowsWithItsMinuteOnTheSmallestPhone() {
++        for (scale in listOf(1f, 1.5f, 2f)) {
++            conversation(ChatViewport(360, 568, scale)) { view, _ ->
++                for ((name, message) in listOf("photo" to "itself at 23:55", "mine" to MINE, "theirs" to THEIRS)) {
++                    view.whole(message)
++                    view.shotOf(message, "chat-later-$name-$scale")
++                }
++            }
++        }
++    }
++
+     private val route = AppRoute(thread.host, thread.id)
+ 
++    /** The bubble alone, because a whole phone does not notice a few pixels. */
++    private fun ComposeView.shotOf(
++        message: String,
++        name: String,
++    ) {
++        val (left, top, right, bottom) = messageNode(message).boundsInRoot
++        val size = IntSize((right - left).toInt(), (bottom - top).toInt())
++        Bitmap
++            .createBitmap(captureChat(), left.toInt(), top.toInt(), size.width, size.height)
++            .captureInstalled(name, ShotConfig(size.width, size.height))
++    }
++
++    /** Goes up from the newest line until all of [message] is in sight. */
++    private fun ComposeView.whole(message: String) {
++        repeat(40) {
++            val row = chatNodes().find { it.chatLabel()?.contains(message) == true && !it.boundsInRoot.isEmpty }
++            if (row != null && row.boundsInRoot.height.toInt() == row.size.height) return
++            check(checkNotNull(timelineNode().config[SemanticsActions.ScrollBy].action)(0f, -40f))
++            settleChat(SETTLED)
++            layoutChat()
++        }
++        fail("Nobody can see all of '$message': ${visibleLabels()}")
++    }
++
+     private fun sheet(message: String): List<String> {
+         lateinit var lines: List<String>
+         conversation { view, _ ->
+@@ -131,19 +164,21 @@ class SetForLaterUiTest {
+         layoutChat()
+     }
+ 
+-    private fun conversation(check: (ComposeView, InstalledChat) -> Unit) =
+-        played { graph ->
+-            val plugin = ChatPlugins.forTitle(fixture.title).single { it.kind == "chat" }
+-            val small = ShotConfig.PhoneSmall
+-            withConversation(ChatViewport(small.widthDp, small.heightDp), content = {
+-                StudioTheme(reduceMotion = true) { plugin.Screen(route, graph.host) }
+-            }) { view ->
+-                view.settleChat(SETTLED)
+-                view.layoutChat()
+-                assertEquals(MESSAGES, view.chatNodes().count { SemanticsActions.OnLongClick in it.config })
+-                check(view, graph)
+-            }
++    private fun conversation(
++        phone: ChatViewport = small,
++        check: (ComposeView, InstalledChat) -> Unit,
++    ) = played { graph ->
++        val plugin = ChatPlugins.forTitle(fixture.title).single { it.kind == "chat" }
++        withConversation(phone, content = {
++            StudioTheme(reduceMotion = true) { plugin.Screen(route, graph.host) }
++        }) { view ->
++            view.settleChat(SETTLED)
++            view.layoutChat()
++            val rows = view.chatNodes().count { SemanticsActions.OnLongClick in it.config }
++            if (phone == small) assertEquals(MESSAGES, rows)
++            check(view, graph)
+         }
++    }
+ 
+     private fun played(check: (InstalledChat) -> Unit) =
+         fixture.playing(pack).use { time ->
+@@ -170,6 +205,7 @@ class SetForLaterUiTest {
+     ) = StoryInstant(StoryDate(2030, 3, day), StoryClock(hour * 60 + minute))
+ 
+     private companion object {
++        val small = ShotConfig.PhoneSmall.run { ChatViewport(widthDp, heightDp) }
+         const val TYPED = "The gate is open"
+         const val THEIRS = "Happy birthday"
+         const val MINE = "I am at the station"
+diff --git a/apps/social/src/main/kotlin/studio/apps/social/Pages.kt b/apps/social/src/main/kotlin/studio/apps/social/Pages.kt
+index b54ec5a88..7659a783c 100644
+--- a/apps/social/src/main/kotlin/studio/apps/social/Pages.kt
++++ b/apps/social/src/main/kotlin/studio/apps/social/Pages.kt
+@@ -1,5 +1,8 @@
+ package studio.apps.social
+ 
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.Immutable
+ import androidx.compose.runtime.LaunchedEffect
+@@ -11,6 +14,7 @@ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+ import androidx.compose.runtime.setValue
++import androidx.compose.ui.Modifier
+ import kotlinx.collections.immutable.toPersistentList
+ import kotlinx.collections.immutable.toPersistentSet
+ import kotlinx.coroutines.withContext
+@@ -36,8 +40,10 @@ import studio.engine.world.PlayerPin
+ import studio.kernel.AssetId
+ import studio.kernel.ContactId
+ import studio.media.video.api.VideoEngine
++import studio.ui.kit.Studio
+ import studio.ui.phone.plugin.AppRoute
+ import studio.ui.phone.plugin.SessionPhoneHost
++import studio.ui.phone.shell.PageBackHandler
+ import kotlin.coroutines.CoroutineContext
+ import kotlin.coroutines.EmptyCoroutineContext
+ 
+@@ -57,9 +63,12 @@ internal class Desk(
+     val host: SessionPhoneHost<*, *, *>,
+     val frame: SessionState,
+     val route: AppRoute,
+-    val past: Social.Past,
++    read: Social.Past?,
+     val show: Show,
+ ) {
++    /** Whether the phone has read last night by now. Until then it knows this evening alone. */
++    val ready = read != null
++    val past = read ?: Social.Past.None
+     val feed = Social.feed(frame, route.app, past)
+     val faces =
+         Faces(
+@@ -112,7 +121,10 @@ internal class Desk(
+     }
+ }
+ 
+-/** The feed, and what the player has laid over it. Each page is found again as it was left. */
++/**
++ * The feed, and what the player has laid over it. Each page is found again as it was left. Only the feed can begin with this
++ * evening. What stood open may be of last night, so it waits until last night is read.
++ */
+ @Composable
+ internal fun Pages(desk: Desk) {
+     val way = rememberSaveable(saver = Way.Keeper) { Way(listOfNotNull(desk.link())) }
+@@ -125,17 +137,25 @@ internal fun Pages(desk: Desk) {
+         way.back()
+     }
+     left.SaveableStateProvider(here?.key ?: FEED) {
+-        when (here?.kind) {
+-            null -> FeedAt(desk, story, way) { story = null }
+-            Kind.POST -> PostAt(desk, here.id, way, leave)
+-            Kind.PERSON -> PersonAt(desk, here.id, way, leave)
+-            Kind.STORY -> StoryAt(desk, here.id, { story = it }, leave)
+-            Kind.REEL -> ReelAt(desk, here, way, leave)
+-            Kind.SEARCH -> FindAt(desk, way, found, leave)
++        when {
++            here == null -> FeedAt(desk, story, way) { story = null }
++            !desk.ready -> Waiting(leave)
++            here.kind == Kind.POST -> PostAt(desk, here.id, way, leave)
++            here.kind == Kind.PERSON -> PersonAt(desk, here.id, way, leave)
++            here.kind == Kind.STORY -> StoryAt(desk, here.id, { story = it }, leave)
++            here.kind == Kind.REEL -> ReelAt(desk, here, way, leave)
++            here.kind == Kind.SEARCH -> FindAt(desk, way, found, leave)
+         }
+     }
+ }
+ 
++/** The way back is all that can be said about a page before last night is read. */
++@Composable
++private fun Waiting(leave: () -> Unit) {
++    PageBackHandler(leave)
++    Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) { PageBar(rememberWords(), leave) {} }
++}
++
+ @Composable
+ private fun FeedAt(
+     desk: Desk,
+diff --git a/apps/social/src/main/kotlin/studio/apps/social/SocialDesk.kt b/apps/social/src/main/kotlin/studio/apps/social/SocialDesk.kt
+index b1cac58fc..e89d3aaca 100644
+--- a/apps/social/src/main/kotlin/studio/apps/social/SocialDesk.kt
++++ b/apps/social/src/main/kotlin/studio/apps/social/SocialDesk.kt
+@@ -60,7 +60,7 @@ internal fun SocialDesk(
+     ) { frame ->
+         LaunchedEffect(session, frame.playback) { past = Social.past(session) }
+         CompositionLocalProvider(LocalAnswering provides session.rememberAnswering(frame)) {
+-            Open(route, host, playing, frame, past ?: Social.Past.None)
++            Open(route, host, playing, frame, past)
+         }
+     }
+ }
+@@ -80,9 +80,10 @@ private fun Open(
+     host: SessionPhoneHost<*, *, *>,
+     playing: Playing,
+     frame: SessionState,
+-    past: Social.Past,
++    read: Social.Past?,
+ ) {
+     val session = playing.session
++    val past = read ?: Social.Past.None
+     val show =
+         remember(host, past, playing) {
+             Show(
+@@ -93,9 +94,10 @@ private fun Open(
+         }
+     val watched = frame.viewState.player.watched
+     val desk =
+-        remember(host, route, frame.playback, frame.view, past, watched, show) {
+-            Desk(host, frame, route, past, show)
++        remember(host, route, frame.playback, frame.view, read, watched, show) {
++            Desk(host, frame, route, read, show)
+         }
++    // A line of this morning may stand under a post of last night. So where a link leads to is not known before that is read.
+     key(route.thread, route.at) { Pages(desk) }
+ }
+ 
+diff --git a/apps/social/src/main/kotlin/studio/apps/social/feed/FeedScreen.kt b/apps/social/src/main/kotlin/studio/apps/social/feed/FeedScreen.kt
+index c9b18583c..8e809650b 100644
+--- a/apps/social/src/main/kotlin/studio/apps/social/feed/FeedScreen.kt
++++ b/apps/social/src/main/kotlin/studio/apps/social/feed/FeedScreen.kt
+@@ -1,10 +1,12 @@
+ package studio.apps.social.feed
+ 
+ import androidx.compose.foundation.background
++import androidx.compose.foundation.clickable
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.defaultMinSize
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+@@ -16,6 +18,8 @@ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.rememberCoroutineScope
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.semantics.Role
++import androidx.compose.ui.semantics.clearAndSetSemantics
+ import kotlinx.coroutines.launch
+ import studio.apps.social.Heading
+ import studio.apps.social.NothingHere
+@@ -28,11 +32,13 @@ import studio.apps.social.story.StripFace
+ import studio.script.model.words.P63Words
+ import studio.ui.kit.Studio
+ import studio.ui.kit.a11y.liveRegion
++import studio.ui.kit.a11y.say
+ import studio.ui.kit.components.Icon
+ import studio.ui.kit.components.Pressable
+ import studio.ui.kit.components.StudioLazyColumn
+ import studio.ui.kit.components.Text
+ import studio.ui.kit.icons.Icons
++import studio.ui.kit.tokens.minimumTouchTarget
+ 
+ private const val NONE = 0
+ private const val SINGLE = 1
+@@ -68,10 +74,9 @@ internal fun FeedScreen(
+     val scope = rememberCoroutineScope()
+     Column(Modifier.fillMaxSize().background(Studio.colors.surface0)) {
+         Header(feed.title, style.words, acts.search) {
+-            if (held > NONE) {
+-                Newer(style.words, feed.entries.take(held).count { it is PostFace }) {
+-                    scope.launch { arrivals.show(feed.entries.firstOrNull()?.id) }
+-                }
++            val posts = feed.entries.take(held).count { it is PostFace }
++            Newer(if (held > NONE) style.words.newer(posts) else "") {
++                scope.launch { arrivals.show(feed.entries.firstOrNull()?.id) }
+             }
+         }
+         val rows = remember(feed, held) { feedRows(feed, held) }
+@@ -151,25 +156,28 @@ private fun FeedEnd(
+     }
+ }
+ 
++/**
++ * Only a change is read out by itself, and only that of a place which has the words itself. So the place is there before
++ * there is anything to tell. Until then nobody can see it, touch it or come upon it.
++ */
+ @Composable
+ private fun Newer(
+-    words: SocialWords,
+-    count: Int,
++    line: String,
+     onShow: () -> Unit,
+ ) {
+     val size = Studio.dimens
+-    Pressable(onShow, Modifier.liveRegion(polite = true)) {
++    val told = line.isNotEmpty()
++    val button = Modifier.minimumTouchTarget().say(line).clickable(role = Role.Button, onClick = onShow)
++    val touch = if (told) button.clearAndSetSemantics {} else Modifier
++    Box(Modifier.defaultMinSize(size.space2, size.space2).liveRegion(polite = true).then(touch), Alignment.Center) {
++        if (!told) return@Box
+         Row(
+             Modifier.padding(horizontal = size.space8),
+             horizontalArrangement = Arrangement.spacedBy(size.space8),
+             verticalAlignment = Alignment.CenterVertically,
+         ) {
+             Box(Modifier.size(size.space8).background(Studio.colors.accent, Studio.shapes.pill))
+-            Text(
+-                words.newer(count),
+-                style = Studio.type.label,
+-                color = Studio.colors.accent,
+-            )
++            Text(line, style = Studio.type.label, color = Studio.colors.accent)
+         }
+     }
+ }
+diff --git a/apps/social/src/main/kotlin/studio/apps/social/story/StoryPage.kt b/apps/social/src/main/kotlin/studio/apps/social/story/StoryPage.kt
+index cbbcd6d83..23cb174a8 100644
+--- a/apps/social/src/main/kotlin/studio/apps/social/story/StoryPage.kt
++++ b/apps/social/src/main/kotlin/studio/apps/social/story/StoryPage.kt
+@@ -152,7 +152,7 @@ private fun Written(
+     }
+ }
+ 
+-/** How long it is still up, or why it is still here. A change of it is read out by itself. */
++/** How long it is still up, or why it is still here. A change of it is read out by itself, so it is the words that live and not their row. */
+ @Composable
+ private fun StateLine(
+     story: StoryFace,
+@@ -164,13 +164,14 @@ private fun StateLine(
+     if (line.isEmpty()) return
+     val urgent = life.last || (!life.up && !life.kept)
+     Row(
+-        Modifier.fillMaxWidth().padding(horizontal = size.space16).liveRegion(polite = true),
++        Modifier.fillMaxWidth().padding(horizontal = size.space16),
+         Arrangement.spacedBy(size.space4),
+         Alignment.CenterVertically,
+     ) {
+         if (life.kept) KeptMark()
+         Text(
+             line,
++            Modifier.liveRegion(polite = true),
+             style = if (urgent) Studio.type.label else Studio.type.bodySmall,
+             color = if (urgent) Studio.colors.onSurfaceHigh else Studio.colors.onSurfaceMedium,
+         )
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/EarlierEveningTest.kt b/apps/social/src/test/kotlin/studio/apps/social/EarlierEveningTest.kt
+index fcde17b02..30201d64e 100644
+--- a/apps/social/src/test/kotlin/studio/apps/social/EarlierEveningTest.kt
++++ b/apps/social/src/test/kotlin/studio/apps/social/EarlierEveningTest.kt
+@@ -7,11 +7,13 @@ import studio.engine.save.AtomicStore
+ import studio.engine.session.Intent
+ import studio.engine.session.SessionStorage
+ import studio.script.model.ir.Body
++import studio.script.model.ir.EpisodePack
+ import studio.script.model.ir.Op
+ import studio.script.model.ir.OpContext
+ import studio.script.model.story.Comment
+ import studio.script.model.story.Post
+ import studio.script.model.story.SocialTable
++import studio.script.model.story.Story
+ import kotlin.test.Test
+ import kotlin.test.assertEquals
+ import kotlin.test.assertTrue
+@@ -25,8 +27,13 @@ internal class EarlierEveningTest {
+         evening(
+             Op.Enter(OpContext.InThread(pond)),
+             say(ann, HOME, 20),
++            say(ben, NIGHT, 21),
+             Op.Lock("Night", true),
+-            social = SocialTable(post = listOf(Post("home", lineAt(1)))),
++            social =
++                SocialTable(
++                    post = listOf(Post("home", lineAt(1))),
++                    story = listOf(Story("night", lineAt(2), minutes = 1_440)),
++                ),
+         )
+     private val next =
+         evening(
+@@ -37,17 +44,28 @@ internal class EarlierEveningTest {
+             episode = 2,
+             social = SocialTable(comment = listOf(Comment(lineAt(2).copy(episode = 2), on = "home"))),
+         )
++    private val answered =
++        evening(
++            Op.Enter(OpContext.InThread(pond)),
++            Op.Say(ben.id, Body.Text(SAME), at(9, 0) + DAY),
++            Op.Say(me.id, Body.Text(MINE), at(10, 0) + DAY),
++            Op.Lock("Night", true),
++            episode = 2,
++            social = SocialTable(comment = listOf(Comment(lineAt(1).copy(episode = 2), on = "home"))),
++        )
+     private val disk = Disk()
+ 
+     /** The app stands open, as it does when he looks into it first thing. */
+-    private fun nextDay(check: RunningPhone.() -> Unit) =
+-        played(night, next = NextDay(next) { SessionStorage(AtomicStore(disk), disk) }) {
+-            turnTo(OpContext.InApp(square))
+-            assertTrue(sees(HOME), "${screen.said()}")
+-            time.director.intent(Intent.StartEpisode(2))
+-            time.advanceUntilIdle()
+-            check()
+-        }
++    private fun nextDay(
++        morning: EpisodePack = next,
++        check: RunningPhone.() -> Unit,
++    ) = played(night, next = NextDay(morning) { SessionStorage(AtomicStore(disk), disk) }) {
++        turnTo(OpContext.InApp(square))
++        assertTrue(sees(HOME), "${screen.said()}")
++        time.director.intent(Intent.StartEpisode(2))
++        time.advanceUntilIdle()
++        check()
++    }
+ 
+     private fun RunningPhone.open() {
+         settle()
+@@ -89,7 +107,52 @@ internal class EarlierEveningTest {
+             assertTrue(sees(MINE) && sees("Comment to Ann"), "${screen.said()}")
+         }
+ 
++    /** The phone ended the app while he read. It is built anew before anybody has read last night again. */
++    @Test
++    fun whoComesBackIsStillAtTheThingOfLastNight() {
++        for ((opens, says) in listOf(HOME to HOME, "Story by Ben" to NIGHT)) {
++            nextDay {
++                open()
++                touch(opens)
++                assertTrue(sees(says) && !sees("Square"), "${screen.said()}")
++                rotate()
++                assertTrue(sees(says) && !sees("Square"), "$opens: he is thrown out: ${screen.said()}")
++            }
++        }
++    }
++
++    /** Until last night is read a page may only say how to leave it. */
++    @Test
++    fun aPageWaitsForLastNightAndHeCanGoBackMeanwhile() =
++        nextDay {
++            disk.waits = true
++            open()
++            touch(BOAT)
++            assertTrue(sees("Back") && !sees("Square") && !sees(BOAT), "${screen.said()}")
++            touch("Back")
++            assertTrue(sees("Square") && sees(BOAT), "${screen.said()}")
++            touch(BOAT)
++            disk.answers()
++            settle()
++            assertTrue(sees("Comments") && sees(BOAT) && !sees("Square"), "${screen.said()}")
++        }
++
++    /** He follows a link to a comment of this morning. It stands under a post of last night, which the phone still reads. */
++    @Test
++    fun aLinkLeadsToThePostOfLastNightAsSoonAsItIsRead() =
++        nextDay(answered) {
++            disk.waits = true
++            open()
++            follow(pond, 1)
++            assertTrue(!sees("Square") && !sees(HOME), "${screen.said()}")
++            disk.answers()
++            settle()
++            assertTrue(sees(HOME) && sees(SAME) && !sees("Square"), "${screen.said()}")
++        }
++
+     private companion object {
++        const val SAME = "So did I"
++        const val NIGHT = "Never sleeping again"
+         const val HOME = "Home by nine"
+         const val BOAT = "The last boat is the best one"
+         const val MINE = "Sleep well"
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/HeardTest.kt b/apps/social/src/test/kotlin/studio/apps/social/HeardTest.kt
+new file mode 100644
+index 000000000..49ea1f004
+--- /dev/null
++++ b/apps/social/src/test/kotlin/studio/apps/social/HeardTest.kt
+@@ -0,0 +1,122 @@
++package studio.apps.social
++
++import android.accessibilityservice.AccessibilityServiceInfo
++import android.view.View
++import android.view.accessibility.AccessibilityEvent
++import android.view.accessibility.AccessibilityManager
++import android.view.accessibility.AccessibilityRecord
++import androidx.compose.foundation.lazy.LazyListState
++import androidx.compose.foundation.text.input.TextFieldState
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import kotlinx.collections.immutable.persistentListOf
++import kotlinx.collections.immutable.toPersistentList
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.annotation.Config
++import studio.apps.social.feed.FeedFace
++import studio.apps.social.feed.FeedSamples
++import studio.apps.social.feed.FeedScreen
++import studio.apps.social.find.FindFace
++import studio.apps.social.find.FindScreen
++import studio.apps.social.story.StoryActs
++import studio.apps.social.story.StoryFace
++import studio.apps.social.story.StorySamples
++import studio.apps.social.story.StorySamples.gone
++import studio.apps.social.story.StorySamples.kept
++import studio.apps.social.story.StoryScreen
++import studio.ui.kit.StudioTheme
++import kotlin.test.BeforeTest
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/**
++ * What the phone reads out without being asked. It speaks when a live line gets other words. Of a line that has only just
++ * come, and of a live line whose words belong to a place inside of it, it says nothing.
++ */
++@Suppress("MagicNumber")
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
++internal class HeardTest {
++    private val manager = RuntimeEnvironment.getApplication().getSystemService(AccessibilityManager::class.java)
++    private var feed by mutableStateOf(FeedFace("Square", FeedSamples.posts, SocialSamples.lasting))
++    private var stories by mutableStateOf(StorySamples.up)
++
++    @BeforeTest
++    fun aReaderIsOn() {
++        val reader = AccessibilityServiceInfo().apply { feedbackType = AccessibilityServiceInfo.FEEDBACK_SPOKEN }
++        shadowOf(manager).setEnabledAccessibilityServiceList(listOf(reader))
++        shadowOf(manager).setEnabled(true)
++        shadowOf(manager).setTouchExplorationEnabled(true)
++    }
++
++    @Test
++    fun whatCameInAboveIsToldToWhoeverReadsFurtherDown() {
++        val scroll = LazyListState(FAR)
++        heard("2 newer posts", { FeedScreen(feed, FeedSamples.acts, { _, _ -> }, scroll = scroll) }) {
++            val two = List(2) { FeedSamples.curtains.copy(id = "n$it") }
++            feed = feed.copy(entries = (two + feed.entries).toPersistentList())
++        }
++    }
++
++    @Test
++    fun thatHeHasItNowIsTold() = heard("Kept", { Story() }) { change { it.kept() } }
++
++    @Test
++    fun thatItsTimeIsUpWhileHeListensIsTold() =
++        heard("Its time is up: this morning, 08:10. It is gone once you leave.", { Story() }) { change { it.gone() } }
++
++    /** The line of the search page stands there from the beginning. So this one was always heard. */
++    @Test
++    fun whatASearchHasFoundIsTold() {
++        var face by mutableStateOf(FindFace())
++        val input = TextFieldState()
++        heard("“gate” appears nowhere", { FindScreen(input, face, {}, {}) }) {
++            face = FindFace("gate", persistentListOf())
++        }
++    }
++
++    @Composable
++    private fun Story() = StoryScreen(stories, StorySamples.ANN, StoryActs({}, {}, {}), { _, _ -> })
++
++    private fun change(how: (StoryFace) -> StoryFace) {
++        stories = stories.map { if (it.id == StorySamples.ANN) how(it) else it }.toPersistentList()
++    }
++
++    private fun heard(
++        words: String,
++        page: @Composable () -> Unit,
++        happens: () -> Unit,
++    ) = onScreen({ StudioTheme(reduceMotion = true) { spokenIn(ENGLISH, page) } }) {
++        advance(SETTLE)
++        val before = shadowOf(manager).sentAccessibilityEvents.size
++        happens()
++        advance(SETTLE)
++        assertEquals(listOf(words), told(shadowOf(manager).sentAccessibilityEvents.drop(before)))
++    }
++
++    private fun SocialHost.told(events: List<AccessibilityEvent>): List<String> {
++        val reader = view.getChildAt(0).accessibilityNodeProvider
++        return events
++            .filter { it.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED }
++            .mapNotNull { reader.createAccessibilityNodeInfo(it.place()) }
++            .filter { it.liveRegion != View.ACCESSIBILITY_LIVE_REGION_NONE }
++            .mapNotNull { (it.contentDescription ?: it.text)?.toString() }
++            .distinct()
++    }
++
++    /** The place inside the view that an event speaks of. The phone keeps it from apps, not from a reader. */
++    private fun AccessibilityEvent.place(): Int {
++        val node = AccessibilityRecord::class.java.getMethod("getSourceNodeId").invoke(this) as Long
++        return (node shr Int.SIZE_BITS).toInt()
++    }
++
++    private companion object {
++        const val FAR = 4
++        const val SETTLE = 640L
++    }
++}

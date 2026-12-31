@@ -1,0 +1,38 @@
+{
+ "task": ":script:model:test",
+ "slots": {
+  "W": [
+   "WordKeysTest"
+  ]
+ },
+ "breaks": [
+  [
+   "script/model/src/main/kotlin/studio/script/model/words/P63Words.kt",
+   "            FEED_NEWER_LINE to Line(\"Upar kuch naya hai\", \"ऊपर कुछ नया है\", \"Something newer\"),\n",
+   "",
+   "12 a key without words",
+   "W"
+  ],
+  [
+   "script/model/src/main/kotlin/studio/script/model/words/P63Words.kt",
+   "\"कल रात, {time}\"",
+   "\"कल रात\"",
+   "12 a Hindi line that has lost its time",
+   "W"
+  ],
+  [
+   "script/model/src/main/kotlin/studio/script/model/words/P63Words.kt",
+   "KEEP to Line(\"Rakh lo\", \"रख लो\", \"Keep\")",
+   "KEEP to Line(\"Rakh lo\", \"\", \"Keep\")",
+   "12 a button without a word in Hindi",
+   "W"
+  ],
+  [
+   "script/model/src/main/kotlin/studio/script/model/words/P63Words.kt",
+   "DRAFT_POST to Line(\"Daal do\", \"डाल दो\", \"Post\")",
+   "DRAFT_POST to Line(\"Daal do\", \"Post\", \"Post\")",
+   "12 a Hindi line that nobody translated",
+   "W"
+  ]
+ ]
+}

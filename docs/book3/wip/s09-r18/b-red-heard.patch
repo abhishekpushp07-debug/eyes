@@ -1,0 +1,129 @@
+# base b05045d4e, P63.13, .15, .22: what changes is never read out (FeedScreen.kt:161, StoryPage.kt:167). Ran: 3 red, the fourth is green and shows that the test can hear. Not mended.
+diff --git a/apps/social/src/test/kotlin/studio/apps/social/HeardTest.kt b/apps/social/src/test/kotlin/studio/apps/social/HeardTest.kt
+new file mode 100644
+index 000000000..49ea1f004
+--- /dev/null
++++ b/apps/social/src/test/kotlin/studio/apps/social/HeardTest.kt
+@@ -0,0 +1,122 @@
++package studio.apps.social
++
++import android.accessibilityservice.AccessibilityServiceInfo
++import android.view.View
++import android.view.accessibility.AccessibilityEvent
++import android.view.accessibility.AccessibilityManager
++import android.view.accessibility.AccessibilityRecord
++import androidx.compose.foundation.lazy.LazyListState
++import androidx.compose.foundation.text.input.TextFieldState
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.setValue
++import kotlinx.collections.immutable.persistentListOf
++import kotlinx.collections.immutable.toPersistentList
++import org.junit.runner.RunWith
++import org.robolectric.RobolectricTestRunner
++import org.robolectric.RuntimeEnvironment
++import org.robolectric.Shadows.shadowOf
++import org.robolectric.annotation.Config
++import studio.apps.social.feed.FeedFace
++import studio.apps.social.feed.FeedSamples
++import studio.apps.social.feed.FeedScreen
++import studio.apps.social.find.FindFace
++import studio.apps.social.find.FindScreen
++import studio.apps.social.story.StoryActs
++import studio.apps.social.story.StoryFace
++import studio.apps.social.story.StorySamples
++import studio.apps.social.story.StorySamples.gone
++import studio.apps.social.story.StorySamples.kept
++import studio.apps.social.story.StoryScreen
++import studio.ui.kit.StudioTheme
++import kotlin.test.BeforeTest
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++/**
++ * What the phone reads out without being asked. It speaks when a live line gets other words. Of a line that has only just
++ * come, and of a live line whose words belong to a place inside of it, it says nothing.
++ */
++@Suppress("MagicNumber")
++@RunWith(RobolectricTestRunner::class)
++@Config(sdk = [Config.NEWEST_SDK], qualifiers = "w360dp-h640dp-mdpi")
++internal class HeardTest {
++    private val manager = RuntimeEnvironment.getApplication().getSystemService(AccessibilityManager::class.java)
++    private var feed by mutableStateOf(FeedFace("Square", FeedSamples.posts, SocialSamples.lasting))
++    private var stories by mutableStateOf(StorySamples.up)
++
++    @BeforeTest
++    fun aReaderIsOn() {
++        val reader = AccessibilityServiceInfo().apply { feedbackType = AccessibilityServiceInfo.FEEDBACK_SPOKEN }
++        shadowOf(manager).setEnabledAccessibilityServiceList(listOf(reader))
++        shadowOf(manager).setEnabled(true)
++        shadowOf(manager).setTouchExplorationEnabled(true)
++    }
++
++    @Test
++    fun whatCameInAboveIsToldToWhoeverReadsFurtherDown() {
++        val scroll = LazyListState(FAR)
++        heard("2 newer posts", { FeedScreen(feed, FeedSamples.acts, { _, _ -> }, scroll = scroll) }) {
++            val two = List(2) { FeedSamples.curtains.copy(id = "n$it") }
++            feed = feed.copy(entries = (two + feed.entries).toPersistentList())
++        }
++    }
++
++    @Test
++    fun thatHeHasItNowIsTold() = heard("Kept", { Story() }) { change { it.kept() } }
++
++    @Test
++    fun thatItsTimeIsUpWhileHeListensIsTold() =
++        heard("Its time is up: this morning, 08:10. It is gone once you leave.", { Story() }) { change { it.gone() } }
++
++    /** The line of the search page stands there from the beginning. So this one was always heard. */
++    @Test
++    fun whatASearchHasFoundIsTold() {
++        var face by mutableStateOf(FindFace())
++        val input = TextFieldState()
++        heard("“gate” appears nowhere", { FindScreen(input, face, {}, {}) }) {
++            face = FindFace("gate", persistentListOf())
++        }
++    }
++
++    @Composable
++    private fun Story() = StoryScreen(stories, StorySamples.ANN, StoryActs({}, {}, {}), { _, _ -> })
++
++    private fun change(how: (StoryFace) -> StoryFace) {
++        stories = stories.map { if (it.id == StorySamples.ANN) how(it) else it }.toPersistentList()
++    }
++
++    private fun heard(
++        words: String,
++        page: @Composable () -> Unit,
++        happens: () -> Unit,
++    ) = onScreen({ StudioTheme(reduceMotion = true) { spokenIn(ENGLISH, page) } }) {
++        advance(SETTLE)
++        val before = shadowOf(manager).sentAccessibilityEvents.size
++        happens()
++        advance(SETTLE)
++        assertEquals(listOf(words), told(shadowOf(manager).sentAccessibilityEvents.drop(before)))
++    }
++
++    private fun SocialHost.told(events: List<AccessibilityEvent>): List<String> {
++        val reader = view.getChildAt(0).accessibilityNodeProvider
++        return events
++            .filter { it.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED }
++            .mapNotNull { reader.createAccessibilityNodeInfo(it.place()) }
++            .filter { it.liveRegion != View.ACCESSIBILITY_LIVE_REGION_NONE }
++            .mapNotNull { (it.contentDescription ?: it.text)?.toString() }
++            .distinct()
++    }
++
++    /** The place inside the view that an event speaks of. The phone keeps it from apps, not from a reader. */
++    private fun AccessibilityEvent.place(): Int {
++        val node = AccessibilityRecord::class.java.getMethod("getSourceNodeId").invoke(this) as Long
++        return (node shr Int.SIZE_BITS).toInt()
++    }
++
++    private companion object {
++        const val FAR = 4
++        const val SETTLE = 640L
++    }
++}

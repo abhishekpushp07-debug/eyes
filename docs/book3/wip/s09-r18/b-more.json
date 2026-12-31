@@ -1,0 +1,85 @@
+{
+ "task": ":apps:social:testDebugUnitTest",
+ "slots": {
+  "RO": [
+   "SocialRoadsTest"
+  ],
+  "SS": [
+   "StoryScreenTest",
+   "StoryScreenShotsTest"
+  ],
+  "PF": [
+   "PageFacesTest"
+  ],
+  "LV": [
+   "StreamPageTest",
+   "RoomFaceTest",
+   "RoomAtTheEndTest",
+   "StreamShotsTest"
+  ],
+  "PL": [
+   "SocialPluginTest"
+  ],
+  "AX": [
+   "SocialA11yTest"
+  ]
+ },
+ "breaks": [
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/PageFaces.kt",
+   "lastOrNull { it.line.keep != line.keep }",
+   "lastOrNull()",
+   "17 the words before are there only where the player has them > theWordsBeforeOpenOnlyWhereThePlayerHasThem",
+   "PF"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/live/StreamPage.kt",
+   "scroll.scrollTo(scroll.maxValue)",
+   "scroll.scrollTo(0)",
+   "20 the newest of the picture stays in sight in large type > theNewestThatThePictureShowedStaysInSight",
+   "LV"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/live/RoomFace.kt",
+   "room.endedAt ?: now",
+   "room.endedAt",
+   "20 a room that ends with the evening ends at its last minute > oneThatEndsWithTheEveningEndsAtItsLastMinute",
+   "LV"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/SocialPlugin.kt",
+   "if (host !is SessionPhoneHost<*, *, *> || !host.attachedTo(playing.session)) return",
+   "if (host !is SessionPhoneHost<*, *, *>) return",
+   "21 a phone that plays another run gets no page > thePhoneOfAnotherRunShowsNothing",
+   "PL"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/PageFaces.kt",
+   "?: hosts[thing.line.place]?.let(::place)",
+   "",
+   "21 a comment that only he has leads to its page > aCommentUnderAStoryThatOnlyHeStillHasLeadsToIt",
+   "PF"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/feed/PostCard.kt",
+   "Modifier.fillMaxWidth().action(page) { acts.page(post.from.id) }",
+   "Modifier.fillMaxWidth()",
+   "22 the page of the person is a named action at the post > whatAFingerDoesHasAName",
+   "AX"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/story/StoryScreen.kt",
+   "if (Studio.reduceMotion) null else Studio.motion.appOpen.spec",
+   "Studio.motion.appOpen.spec",
+   "22 without motion a page is turned at once > withoutMotionThePageIsTurnedAtOnce",
+   "SS"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/Pages.kt",
+   "?: desk.pages.line(id)) }",
+   "?: desk.pages.line(\"\")) }",
+   "39 a comment under a story can be kept > whatStandsUnderAStoryIsReadAndKeptThere",
+   "RO"
+  ]
+ ]
+}

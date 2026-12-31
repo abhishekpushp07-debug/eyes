@@ -1,0 +1,441 @@
+{
+ "task": ":apps:social:testDebugUnitTest",
+ "slots": {
+  "FR": [
+   "FeedScrollTest",
+   "FeedRowsTest",
+   "FeedShotsTest"
+  ],
+  "PA": [
+   "PagesTest"
+  ],
+  "RO": [
+   "SocialRoadsTest"
+  ],
+  "FA": [
+   "FacesTest"
+  ],
+  "ST": [
+   "StoryStripTest",
+   "StoryStripShotsTest"
+  ],
+  "SS": [
+   "StoryScreenTest",
+   "StoryScreenShotsTest"
+  ],
+  "PF": [
+   "PageFacesTest"
+  ],
+  "PR": [
+   "PageRowsTest",
+   "ShelfTest",
+   "ProfileShotsTest"
+  ],
+  "SP": [
+   "SmallPrintTest",
+   "PostShotsTest"
+  ],
+  "RL": [
+   "ReelScreenTest",
+   "ReelPagerTest",
+   "ReelShotsTest"
+  ],
+  "RR": [
+   "SocialReelRoadTest"
+  ],
+  "LV": [
+   "StreamPageTest",
+   "RoomFaceTest",
+   "RoomAtTheEndTest",
+   "StreamShotsTest"
+  ],
+  "PL": [
+   "SocialPluginTest"
+  ],
+  "AX": [
+   "SocialA11yTest"
+  ],
+  "FI": [
+   "FindScreenTest",
+   "FoundRowTest",
+   "SocialFindRoadTest"
+  ],
+  "CO": [
+   "ColoursTest",
+   "SocialWordsTest"
+  ]
+ },
+ "breaks": [
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/feed/FeedScreen.kt",
+   "feed.entries.take(held).count { it is PostFace }",
+   "held",
+   "13 a line that nobody posted is not promised as a post > aLineThatNobodyPostedIsNoPost",
+   "FR"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/feed/FeedRows.kt",
+   "post.said.clip != null -> RowType.CLIP",
+   "post.said.clip != null -> RowType.PICTURE",
+   "13 a clip is a kind of row of its own > wordsAPictureAndAClipAreThreeKindsOfRows",
+   "FR"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/feed/Arrivals.kt",
+   "rememberSaveable { mutableStateOf(newest) }",
+   "remember { mutableStateOf(newest) }",
+   "13 what came in while a page was open waits above the feed > whatCameWhileHeHadAPageOpenWaitsAboveTheFeed",
+   "PA"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/feed/PostCard.kt",
+   "acts.page(post.from.id)",
+   "acts.page(post.id)",
+   "13 a name in the feed leads to that person > theFeedLeadsToAPersonAndTheDiaryToAPost",
+   "RO"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/feed/Faces.kt",
+   "shown.takeUnless { change.gone }",
+   "shown",
+   "13 what was taken down does not also say that it was changed > FacesTest",
+   "FA"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/story/StoryWords.kt",
+   "counted((minutes / HOUR).toLong()",
+   "counted(((minutes + HOUR - 1) / HOUR).toLong()",
+   "14 nobody is promised more hours than there are > StoryStripShotsTest",
+   "ST"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/story/BurningRing.kt",
+   "if (life.seen && !life.kept && !life.last)",
+   "if (life.seen && !life.kept)",
+   "14 in the last hour the line is thick again, seen or not > StoryStripShotsTest",
+   "ST"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/story/StoryWords.kt",
+   "if (life.gone) P63Words.STORY_TAKEN else P63Words.STORY_GONE",
+   "P63Words.STORY_GONE",
+   "14 the empty frame says that somebody took it down > theEmptyFrameSaysWhyItIsEmpty",
+   "ST"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/Pages.kt",
+   "null -> FeedAt(desk, story, way) { story = null }",
+   "null -> FeedAt(desk, story, way) { }",
+   "14 the strip goes to the card once and then stays where he puts it > heIsLedToThatCardOnlyOnce",
+   "PA"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/story/StoryScreen.kt",
+   "HorizontalPager(pager, Modifier.weight(FULL)) { page ->",
+   "HorizontalPager(pager, Modifier.weight(FULL), userScrollEnabled = false) { page ->",
+   "15 a finger turns the stories > aFingerTurnsThePagesToo",
+   "SS"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/story/StoryScreen.kt",
+   "comments = last.comments.untouched()",
+   "comments = last.comments",
+   "15 of a story that is over nothing below it can be kept > StoryScreenTest",
+   "SS"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/story/StoryScreen.kt",
+   "    PageBackHandler(acts.leave)\n",
+   "",
+   "15 the back of the phone leaves the story and not the app > thePhonesOwnBackLeavesOnePageAndNotTheApp",
+   "RO"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/PageFaces.kt",
+   "if (feed.stories.any { it.id == first }) return feed.stories",
+   "",
+   "15 beside a story of the strip stand those of the strip > besideAStoryStandTheOnesHeCameFrom",
+   "PF"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/PageFaces.kt",
+   "faces.story(view, can(view.line), feed.minute)",
+   "faces.story(view, true, feed.minute)",
+   "15 where nothing can be kept no word offers it > whatCannotBeKeptOffersNoWordForIt",
+   "PF"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/Pages.kt",
+   "val stories = remember(desk, first) { desk.pages.stories(first) }",
+   "val stories = remember(first) { desk.pages.stories(first) }",
+   "15 a story that ends while he looks is gone once he leaves > aStoryThatEndsWhileHeLooksIsGoneOnceHeLeaves",
+   "PA"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/PageFaces.kt",
+   "person.copy(face = account?.picture ?: person.face)",
+   "person",
+   "16 his page shows the picture that the app has of him > aPageCountsWhatStandsNowAndItsShelfSaysWhatHappenedSince",
+   "PF"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/PageFaces.kt",
+   "own.count { it.line.body != null }",
+   "own.size",
+   "16 what was taken down is not counted > aPageCountsWhatStandsNowAndItsShelfSaysWhatHappenedSince",
+   "PF"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/profile/PageRows.kt",
+   "if (quiet > NONE) add",
+   "if (quiet > NEXT) add",
+   "16 a single silent day is a gap too > aDiaryNamesItsMonthsAndDaysAndCountsTheDaysBetween",
+   "PR"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/profile/Tiles.kt",
+   "if (one.leads) {",
+   "if (one.id.isNotEmpty()) {",
+   "16 what leads nowhere is no button on the shelf > whatStandsNowhereIsReadOutAndIsNoButton",
+   "PR"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/Pages.kt",
+   "PersonActs({ way.go(desk.pages.open(it)) }",
+   "PersonActs({ }",
+   "16 a picture of the diary opens its post > theFeedLeadsToAPersonAndTheDiaryToAPost",
+   "RO"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/Pages.kt",
+   "        remember(desk, id) {\n            val who",
+   "        remember(id) {\n            val who",
+   "16 his page says what stands there now > aPersonsPageSaysWhatStandsThereNow",
+   "PA"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/comments/SmallPrint.kt",
+   "if (print.gone == null || print.kept) said else \"\"",
+   "said",
+   "17 the words of a deleted comment are in no node > whatWasTakenDownIsInNoNodeUnlessItIsKept",
+   "SP"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/comments/SmallPrint.kt",
+   "    val take = {\n        open = false\n",
+   "    val take = {\n",
+   "17 what he kept folds itself up again > whatHeHasKeptFoldsItselfUp",
+   "SP"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/comments/PostScreen.kt",
+   "SaidRow(post.said, style, whole = true)",
+   "SaidRow(post.said, style)",
+   "17 nothing of a post is cut off on its page > theWholeOfAPostIsOnItsPage",
+   "SP"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/PageFaces.kt",
+   "lastOrNull { it.line.keep != line.keep }",
+   "lastOrNull()",
+   "17 the words before are there only where the player has them > theWordsBeforeOpenOnlyWhereThePlayerHasThem",
+   "PF"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/reel/ReelStage.kt",
+   "Modifier.held(hand, look.playing)",
+   "Modifier",
+   "18 a finger holds the clip and lets it run on > aFingerHoldsItPullsItThroughItsTimeAndLetsItRunOn",
+   "RL"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/reel/ReelStage.kt",
+   "hand.to(from + (way * hand.frames).toInt())",
+   "hand.to((way * hand.frames).toInt())",
+   "18 a pull begins where the clip stood > aFingerHoldsItPullsItThroughItsTimeAndLetsItRunOn",
+   "RL"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/reel/ReelDeck.kt",
+   "if (video.decoders.value < TWO) null else open(page.inc(), ClipRole.NEXT)",
+   "open(page.inc(), ClipRole.NEXT)",
+   "18 one decoder, one clip > thirtySwipesNeverHoldMorePicturesThanThePhoneAllows",
+   "RL"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/reel/ReelPager.kt",
+   "starts && order[pager.settledPage] != first.held",
+   "starts",
+   "18 who comes to a kept picture finds it standing still > aKeptPictureOpensAtItsFrameAndStandsStill",
+   "RL"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/reel/ReelPager.kt",
+   "        if (!stands) deck.hold()\n",
+   "",
+   "18 what was taken down is not heard any longer > aReelThatIsTakenDownWhileHeWatchesLeavesAPageThatSaysSo",
+   "RR"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/live/StreamPage.kt",
+   "scroll.scrollTo(scroll.maxValue)",
+   "scroll.scrollTo(0)",
+   "20 the newest line stays in sight in large type > StreamShotsTest",
+   "LV"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/live/RoomFace.kt",
+   "room.name.ifEmpty { title }",
+   "title",
+   "20 the room has the name of whoever is live > theRoomRunsInTheMountedAppUntilItsEnd",
+   "LV"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/live/StreamPage.kt",
+   "if (room.said.isEmpty() && room.state is RoomState.Ended) return",
+   "if (room.said.isEmpty()) return",
+   "20 an empty room is there until it is over > anEmptyRoomIsThereUntilItIsOver",
+   "LV"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/live/RoomFace.kt",
+   "room.endedAt ?: now",
+   "room.endedAt",
+   "20 a room that ends with the evening ends at its last minute > theRoomRunsInTheMountedAppUntilItsEnd",
+   "LV"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/SocialPlugin.kt",
+   "override fun badge(state: SessionState) = state.badge(pages)",
+   "override fun badge(state: SessionState) = state.badge(pages.take(0))",
+   "21 the number on the app counts what is new > theNumberCountsWhatIsNewAndNothingThatIsStillToCome",
+   "PL"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/SocialPlugin.kt",
+   "if (playing == null || route.app !in apps) return",
+   "if (playing == null) return",
+   "21 an app of another kind stays dark > anAppOfAnotherTitleOrKindStaysDark",
+   "PL"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/SocialPlugin.kt",
+   "if (host !is SessionPhoneHost<*, *, *> || !host.attachedTo(playing.session)) return",
+   "if (host !is SessionPhoneHost<*, *, *>) return",
+   "21 a phone that plays another run gets no page > anAppOfAnotherTitleOrKindStaysDark",
+   "PL"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/SocialDesk.kt",
+   "key(route.thread, route.at) { Pages(desk) }",
+   "Pages(desk)",
+   "21 a new link leads on, whatever is open > aLinkLeadsToAPostToACommentUnderItAndToAStory",
+   "RO"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/PageFaces.kt",
+   "?: hosts[thing.line.place]?.let(::place)",
+   "",
+   "21 a comment that only he has leads to its page > aCommentUnderAStoryThatOnlyHeStillHasLeadsToIt",
+   "PF"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/feed/PostCard.kt",
+   "Modifier.fillMaxWidth().action(page) { acts.page(post.from.id) }",
+   "Modifier.fillMaxWidth()",
+   "22 the page of the person is a named action at the post > whatAFingerDoesHasAName",
+   "AX"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/comments/PostScreen.kt",
+   "val page = remember(post, words) { words.pageOf(post) }",
+   "val page = post.from.name",
+   "22 the minute of a post is heard on its page > aPostOpensWithItsCommentsAndBothCanBeKept",
+   "RO"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/story/StoryScreen.kt",
+   "if (Studio.reduceMotion) null else Studio.motion.appOpen.spec",
+   "Studio.motion.appOpen.spec",
+   "22 without motion a page is turned at once > StoryScreenTest",
+   "SS"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/story/StoryA11y.kt",
+   "back -> BACK",
+   "back -> ON",
+   "22 the left arrow goes back > theStoryLooksAtOneAfterTheOther",
+   "SS"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/find/FindScreen.kt",
+   "        face.value = FindFace()\n        leave()",
+   "        leave()",
+   "38 a new search begins with nothing > aWordLeadsToACommentAndBackToWhatHeFound",
+   "FI"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/find/FindScreen.kt",
+   "key(face.typed) {",
+   "key(Unit) {",
+   "38 the next letter begins at the top > theNextLetterBeginsAtTheTop",
+   "FI"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/find/FoundRow.kt",
+   "typed.split(' ').mapNotNull(paper::find)",
+   "listOf(typed).mapNotNull(paper::find)",
+   "38 every place of a word is marked > everyPlaceOfEveryWordIsMarkedAndTheWritingStays",
+   "FI"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/find/FindScreen.kt",
+   "if (input.text.isEmpty()) focus.requestFocus()",
+   "focus.requestFocus()",
+   "38 no keyboard for who comes back > aWordLeadsToACommentAndBackToWhatHeFound",
+   "FI"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/PageFaces.kt",
+   "to = host?.let { faces.person(it.line.from).name }.orEmpty()",
+   "to = \"\"",
+   "38 a comment says under whose post it stands > whatASearchFoundSaysWhatItIsAndLeadsThere",
+   "PF"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/Pages.kt",
+   "?: desk.pages.line(id)) }",
+   "?: null) }",
+   "39 a comment under a story can be kept > whatStandsUnderAStoryIsReadAndKeptThere",
+   "RO"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/PageFaces.kt",
+   ".copy(comments = comments.toPersistentList())",
+   "",
+   "39 what people wrote stands under the story > PageFacesTest",
+   "PF"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/story/StoryPage.kt",
+   "val short = story.comments.isNotEmpty() && story.said?.picture == null",
+   "val short = story.comments.isEmpty() && story.said?.picture == null",
+   "39 a story of words gives way to what people wrote > aStoryOfWordsGivesWayToWhatPeopleWroteAndAPictureDoesNot",
+   "SS"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/PageFaces.kt",
+   "val comments = view.comments.map { comment(it, view.line.at) }\n        return faces.story",
+   "val comments = view.comments.map { comment(it, it.line.at) }\n        return faces.story",
+   "39 a comment of the next morning names its day under a story too > aStoryNamesTheDayOfWhateverHappenedToIt",
+   "PF"
+  ],
+  [
+   "apps/social/src/main/kotlin/studio/apps/social/feed/FeedScreen.kt",
+   "Column(Modifier.fillMaxSize().background(Studio.colors.surface0))",
+   "Column(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.White))",
+   "12 no page has a colour of its own > noPageHasAColourOfItsOwn",
+   "CO"
+  ]
+ ]
+}

@@ -1,0 +1,54 @@
+unbroken: {} ['193 tests']
+NOT PLACED (0x) | 22 the page of the person is a named action at the post > whatAFingerDoesHasAName
+RED | 13 a line that nobody posted is not promised as a post > aLineThatNobodyPostedIsNoPost | aLineThatNobodyPostedIsNoPost; aDayWithEverythingInIt; onePostAndNobody | 242s
+RED | 13 what came in while a page was open waits above the feed > whatCameWhileHeHadAPageOpenWaitsAboveTheFeed | whatCameWhileHeHadAPageOpenWaitsAboveTheFeed; theStripStandsAtTheStoryHeLookedAtLast | 242s
+RED | 13 a name in the feed leads to that person > theFeedLeadsToAPersonAndTheDiaryToAPost | theFeedLeadsToAPersonAndTheDiaryToAPost | 242s
+RED | 13 what was taken down does not also say that it was changed > FacesTest | aChangeNamesItsDayOnlyWhenItIsAnother | 242s
+RED | 14 nobody is promised more hours than there are > StoryStripShotsTest | aSeenStoryIsThickAgainInItsLastHour | 242s
+RED | 15 a finger turns the stories > aFingerTurnsThePagesToo | keepingIsOneTouchAndCanBeTakenBackWhileItIsUp; backReturnsToTheCardHeLookedAtLast; aFingerTurnsThePagesToo | 242s
+RED | 15 beside a story of the strip stand those of the strip > besideAStoryStandTheOnesHeCameFrom | besideAStoryStandTheOnesHeCameFrom; whatWasTakenDownIsOnlyThereForWhomeverKeptIt | 242s
+RED | 16 a single silent day is a gap too > aDiaryNamesItsMonthsAndDaysAndCountsTheDaysBetween | aPostWithoutADayHasThatOfTheOneItCameAfter | 242s
+RED | 17 the words of a deleted comment are in no node > whatWasTakenDownIsInNoNodeUnlessItIsKept | whatWasTakenDownIsInNoNodeUnlessItIsKept; aLongPressKeepsAndAScreenReaderFindsTheSameByName; sixStatesHaveSixLabelsInThreeLanguages; withItsComments | 242s
+RED | 18 a finger holds the clip and lets it run on > aFingerHoldsItPullsItThroughItsTimeAndLetsItRunOn | aFingerHoldsItPullsItThroughItsTimeAndLetsItRunOn | 242s
+RED | 18 what was taken down is not heard any longer > aReelThatIsTakenDownWhileHeWatchesLeavesAPageThatSaysSo | aReelThatIsTakenDownWhileHeWatchesLeavesAPageThatSaysSo | 242s
+GREEN | 20 the newest line stays in sight in large type > StreamShotsTest |  | 242s
+RED | 21 the number on the app counts what is new > theNumberCountsWhatIsNewAndNothingThatIsStillToCome | theNumberCountsWhatIsNewAndNothingThatIsStillToCome | 242s
+RED | 38 a new search begins with nothing > aWordLeadsToACommentAndBackToWhatHeFound | aWordLeadsToACommentAndBackToWhatHeFound | 242s
+RED | 12 no page has a colour of its own > noPageHasAColourOfItsOwn | noPageHasAColourOfItsOwn; aStorySaysHowLongItStaysAndAnEmptyRingWhenItEnded | 242s
+RED | 13 a clip is a kind of row of its own > wordsAPictureAndAClipAreThreeKindsOfRows | wordsAPictureAndAClipAreThreeKindsOfRows | 355s
+RED | 14 the strip goes to the card once and then stays where he puts it > heIsLedToThatCardOnlyOnce | heIsLedToThatCardOnlyOnce | 355s
+RED | 15 the back of the phone leaves the story and not the app > thePhonesOwnBackLeavesOnePageAndNotTheApp | thePhonesOwnBackLeavesOnePageAndNotTheApp | 355s
+RED | 14 in the last hour the line is thick again, seen or not > StoryStripShotsTest | aSeenStoryIsThickAgainInItsLastHour | 355s
+RED | 15 of a story that is over nothing below it can be kept > StoryScreenTest | whatPeopleWroteStandsUnderItAndCanBeKeptWhileTheStoryIsUp | 355s
+RED | 15 where nothing can be kept no word offers it > whatCannotBeKeptOffersNoWordForIt | whatCannotBeKeptOffersNoWordForIt | 355s
+RED | 16 what leads nowhere is no button on the shelf > whatStandsNowhereIsReadOutAndIsNoButton | whatStandsNowhereIsReadOutAndIsNoButton | 355s
+RED | 17 what he kept folds itself up again > whatHeHasKeptFoldsItselfUp | whatHeHasKeptFoldsItselfUp | 355s
+RED | 18 a pull begins where the clip stood > aFingerHoldsItPullsItThroughItsTimeAndLetsItRunOn | aFingerHoldsItPullsItThroughItsTimeAndLetsItRunOn | 355s
+RED | 20 the room has the name of whoever is live > theRoomRunsInTheMountedAppUntilItsEnd | theRoomRunsInTheMountedAppUntilItsEnd | 355s
+RED | 21 an app of another kind stays dark > anAppOfAnotherTitleOrKindStaysDark | anAppOfAnotherTitleOrKindStaysDark | 355s
+RED | 38 the next letter begins at the top > theNextLetterBeginsAtTheTop | theNextLetterBeginsAtTheTop | 355s
+RED | 15 a story that ends while he looks is gone once he leaves > aStoryThatEndsWhileHeLooksIsGoneOnceHeLeaves | aStoryThatEndsWhileHeLooksIsGoneOnceHeLeaves | 252s
+RED | 16 a picture of the diary opens its post > theFeedLeadsToAPersonAndTheDiaryToAPost | theFeedLeadsToAPersonAndTheDiaryToAPost | 252s
+RED | 14 the empty frame says that somebody took it down > theEmptyFrameSaysWhyItIsEmpty | theEmptyFrameSaysWhyItIsEmpty | 252s
+GREEN | 22 without motion a page is turned at once > StoryScreenTest |  | 252s
+RED | 16 his page shows the picture that the app has of him > aPageCountsWhatStandsNowAndItsShelfSaysWhatHappenedSince | aPageCountsWhatStandsNowAndItsShelfSaysWhatHappenedSince | 252s
+RED | 17 nothing of a post is cut off on its page > theWholeOfAPostIsOnItsPage | theWholeOfAPostIsOnItsPage | 252s
+RED | 18 one decoder, one clip > thirtySwipesNeverHoldMorePicturesThanThePhoneAllows | thirtySwipesNeverHoldMorePicturesThanThePhoneAllows; withOneDecoderTheNextOneIsItsPoster | 252s
+RED | 20 an empty room is there until it is over > anEmptyRoomIsThereUntilItIsOver | anEmptyRoomIsThereUntilItIsOver; withoutANumberAndWithoutAPicture | 252s
+RED | 21 a phone that plays another run gets no page > anAppOfAnotherTitleOrKindStaysDark | aStoryIsOpenedAndKeptWithOneTouchAndGivenBackWithTheNext | 252s
+RED | 38 every place of a word is marked > everyPlaceOfEveryWordIsMarkedAndTheWritingStays | everyPlaceOfEveryWordIsMarkedAndTheWritingStays | 252s
+RED | 16 his page says what stands there now > aPersonsPageSaysWhatStandsThereNow | aPersonsPageSaysWhatStandsThereNow | 79s
+RED | 21 a new link leads on, whatever is open > aLinkLeadsToAPostToACommentUnderItAndToAStory | aLinkLeadsToAPostToACommentUnderItAndToAStory; whatStandsUnderAStoryIsReadAndKeptThere; anUnknownPlaceOpensTheFeed | 79s
+RED | 22 the left arrow goes back > theStoryLooksAtOneAfterTheOther | theStoryLooksAtOneAfterTheOther | 79s
+RED | 16 what was taken down is not counted > aPageCountsWhatStandsNowAndItsShelfSaysWhatHappenedSince | aPageCountsWhatStandsNowAndItsShelfSaysWhatHappenedSince | 79s
+GREEN | 18 who comes to a kept picture finds it standing still > aKeptPictureOpensAtItsFrameAndStandsStill |  | 79s
+GREEN | 20 a room that ends with the evening ends at its last minute > theRoomRunsInTheMountedAppUntilItsEnd |  | 79s
+RED | 38 no keyboard for who comes back > aWordLeadsToACommentAndBackToWhatHeFound | aWordLeadsToACommentAndBackToWhatHeFound | 79s
+RED | 22 the minute of a post is heard on its page > aPostOpensWithItsCommentsAndBothCanBeKept | aPersonIsReachedFromAPostAndBackLeadsTheWayHeCame; aPostOpensWithItsCommentsAndBothCanBeKept; theShelfLeadsToAStory; thePhonesOwnBackLeavesOnePageAndNotTheApp | 616s
+RED | 39 a story of words gives way to what people wrote > aStoryOfWordsGivesWayToWhatPeopleWroteAndAPictureDoesNot | aStoryOfWordsGivesWayToWhatPeopleWroteAndAPictureDoesNot; aCommentUnderIt; wordsOnly | 616s
+GREEN | 17 the words before are there only where the player has them > theWordsBeforeOpenOnlyWhereThePlayerHasThem |  | 616s
+NO BUILD | 39 a comment under a story can be kept > whatStandsUnderAStoryIsReadAndKeptThere | e: warnings found and -Werror specified; e: file:///home/user/w/b/apps/social/src/main/kotlin/studio/apps/social/Pages.kt:233:73 Elvis operator (?:) is redundant if the right operand is always null. | 49s
+NO BUILD | 21 a comment that only he has leads to its page > aCommentUnderAStoryThatOnlyHeStillHasLeadsToIt | e: warnings found and -Werror specified; e: file:///home/user/w/b/apps/social/src/main/kotlin/studio/apps/social/Pages.kt:233:73 Elvis operator (?:) is redundant if the right operand is always null. | 49s
+RED | 38 a comment says under whose post it stands > whatASearchFoundSaysWhatItIsAndLeadsThere | whatASearchFoundSaysWhatItIsAndLeadsThere; aCommentUnderAStoryThatOnlyHeStillHasLeadsToIt | 8s
+RED | 39 what people wrote stands under the story > PageFacesTest | aStoryNamesTheDayOfWhateverHappenedToIt | 6s
+RED | 39 a comment of the next morning names its day under a story too > aStoryNamesTheDayOfWhateverHappenedToIt | aStoryNamesTheDayOfWhateverHappenedToIt | 172s
