@@ -6,7 +6,7 @@ technical reference 5318a2bce38e7d2a08aaed51390d89613e977155. The three patch pa
 name the required originals. Use Bash, GNU patch, JDK 17+, existing Kotlin 2.5.0
 and JUnit 4.13.2 jars with supporting jars and a fresh output directory.
 The runner applies the diffs only to private copies. It compiles the hub policy
-with explicit API and standard library only, then runs twelve isolated JVM checks.
+with explicit API and standard library only, then runs fifteen isolated JVM checks.
 Keep P49.04, P49.05 and P49.06 beside this pocket. The runner compiles Play.kt
 and RouteFinder.kt first so that Jump.kt has its own class output directory.
 
@@ -21,14 +21,20 @@ filter. Use local app-private storage belonging to the suffixed application ID.
 
 The release audit patch checks merged XML, surviving original names in the R8
 mapping and markers in all DEX entries. Resolve short and dot-prefixed component
-names against the explicit merged manifest package. The runner checks the six
+names against the explicit merged manifest package. Reserve the complete
+package segment `rehearsal` (case insensitive) for the variant in the app ID,
+component names, original class names and DEX descriptors. A component such as
+`.RehearsalBuild` is allowed in `studio.ui.hub.device` and blocked in
+`studio.ui.hub.dev`. Keep conservative substring checks for permissions,
+links and other non-class attributes. The runner checks the six
 excluded outer names against Jump.kt output and probes every emitted class,
 including nested and compiler-generated names. Update the exclusions when
 declarations change. Use the same scan on beta with its own
 merged manifest and APK. Pass a null mapping only for an unshrunk build.
-The conservative string scan can also flag harmless path literals. Inspect any
-match before proceeding. Tests use staged XML, mappings and ZIPs containing short
-marker strings. They do not parse DEX structures or establish release safety.
+Tests use staged XML, mappings and ZIPs containing short marker strings. The raw
+DEX scan can flag path literals and miss a marker when unrelated bytes look like
+the start of a longer name. Verify the actual type table before relying on it.
+These checks do not parse DEX structures or establish release safety.
 
 Still open are Gradle variant resolution, host and banner wiring, P49.06 and
 P49.10 integration, P45.15 entitlement and P46.02 consent adapters, actual ID

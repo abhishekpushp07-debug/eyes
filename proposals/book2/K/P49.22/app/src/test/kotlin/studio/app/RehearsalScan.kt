@@ -7,6 +7,8 @@ import javax.xml.parsers.DocumentBuilderFactory
 /** Check merged XML, original class names before obfuscation and every DEX in the APK. */
 internal object RehearsalScan {
     private val devPackage = Regex("""(^|\.)dev\.""")
+    private val rehearsalPackage = Regex("""(^|\.)rehearsal\.""", RegexOption.IGNORE_CASE)
+    private val descriptor = Regex("""L([^.;\[\x00\s]+)""")
     // Jump.kt also declares rehearsal-only types outside the dev package.
     val jumpClasses = setOf(
         "studio.script.cli.Jump", "studio.script.cli.JumpSelection", "studio.script.cli.Past",
@@ -20,7 +22,8 @@ internal object RehearsalScan {
     )
 
     private fun checkClass(name: String) {
-        check(!devPackage.containsMatchIn(name) && name.substringBefore('$') !in jumpClasses)
+        check(!devPackage.containsMatchIn(name) && !rehearsalPackage.containsMatchIn(name))
+        check(name.substringBefore('$') !in jumpClasses)
     }
 
     fun inspect(manifest: File, mapping: File?, apk: File) {
@@ -39,7 +42,6 @@ internal object RehearsalScan {
                 val value = attribute.nodeValue
                 check(attribute.localName != "scheme" || !value.equals("studio", ignoreCase = true))
                 check(!value.contains("studio://title/", ignoreCase = true))
-                check(!value.contains(".rehearsal", ignoreCase = true))
                 val classField = when (attribute.localName) {
                     "name" -> node.localName in components
                     "parentActivityName" -> node.localName == "activity"
@@ -47,6 +49,12 @@ internal object RehearsalScan {
                     "appComponentFactory", "backupAgent", "manageSpaceActivity", "zygotePreloadName" ->
                         node.localName == "application"
                     else -> false
+                }
+                // A class called RehearsalBuild can belong to an unrelated package.
+                when {
+                    node === xml.documentElement && attribute.nodeName == "package" ->
+                        check(!rehearsalPackage.containsMatchIn("$value."))
+                    !classField -> check(!value.contains(".rehearsal", ignoreCase = true))
                 }
                 val name = when {
                     !classField || pkg.isEmpty() -> value
@@ -73,6 +81,12 @@ internal object RehearsalScan {
                 if (!entry.name.endsWith(".dex")) continue
                 val names = zip.getInputStream(entry).use { it.readBytes().toString(Charsets.ISO_8859_1) }
                 check("Ldev/" !in names && "/dev/" !in names)
+                // Consume each marker once. An L inside a package is part of its name.
+                if (names.contains("rehearsal/", ignoreCase = true)) {
+                    for (symbol in descriptor.findAll(names)) {
+                        check(!rehearsalPackage.containsMatchIn(symbol.groupValues[1].replace('/', '.')))
+                    }
+                }
                 check(!jumpDescriptor.containsMatchIn(names))
                 check(!names.contains("studio://title/", ignoreCase = true))
             }

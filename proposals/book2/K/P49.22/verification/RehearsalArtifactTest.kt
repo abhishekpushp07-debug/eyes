@@ -109,6 +109,46 @@ class RehearsalArtifactTest {
         RehearsalScan.inspect(manifest, null, apk)
     }
 
+    @Test fun distinguishClassNamesFromToolPackages() {
+        val fields = listOf(
+            "activity" to "name", "activity-alias" to "targetActivity", "activity" to "parentActivityName",
+            "application" to "backupAgent", "application" to "appComponentFactory",
+            "application" to "manageSpaceActivity", "application" to "zygotePreloadName",
+        )
+        for ((tag, field) in fields) {
+            for (name in listOf("RehearsalBuild", ".RehearsalStrip\$Frame", "studio.rehearsals.RehearsalBuild")) {
+                fixture("""<$tag a:$field="$name"/>""", pkg = "studio.ui.hub.device")
+                RehearsalScan.inspect(manifest, null, apk)
+            }
+            for (name in listOf(".dev.RehearsalStrip", ".rehearsal.Tool", "rehearsal.Tool", "studio.Rehearsal.Tool")) {
+                fixture("""<$tag a:$field="$name"/>""")
+                assertFailsWith<IllegalStateException>("$field=$name") { RehearsalScan.inspect(manifest, null, apk) }
+            }
+        }
+    }
+
+    @Test fun refuseRehearsalIdentityEvenWithoutAComponent() {
+        for (pkg in listOf("studio.app.rehearsal", "studio.app.ReHeArSaL", "studio.rehearsal.extra")) {
+            fixture(pkg = pkg)
+            assertFailsWith<IllegalStateException>(pkg) { RehearsalScan.inspect(manifest, null, apk) }
+        }
+        fixture(pkg = "studio.rehearsals")
+        RehearsalScan.inspect(manifest, null, apk)
+    }
+
+    @Test fun detectRehearsalPackageInMappingsAndUnshrunkCode() {
+        for (name in listOf("studio.rehearsal.Host", "rehearsal.Panel\$Nested", "ReHEArSaL.Box")) {
+            fixture(source = name)
+            assertFailsWith<IllegalStateException>(name) { RehearsalScan.inspect(manifest, mapping, apk) }
+            fixture(secondary = "Lstudio/Lrehearsal/Host;[L${name.replace('.', '/')};")
+            assertFailsWith<IllegalStateException>(name) { RehearsalScan.inspect(manifest, null, apk) }
+        }
+        for (name in listOf("studio.rehearsals.RehearsalBuild", "Lrehearsal.Host", "notes.XLRehearsal.Host")) {
+            fixture(source = name, secondary = "L${name.replace('.', '/')};")
+            RehearsalScan.inspect(manifest, mapping, apk)
+        }
+    }
+
     @Test fun permitOtherCliTypesAndSimilarNamesInOtherPackages() {
         for (name in listOf(
             "studio.script.cli.JumpTable", "studio.script.cli.JumpSelectionState", "studio.script.cli.Stepper",
@@ -122,7 +162,12 @@ class RehearsalArtifactTest {
     @Test fun refuseMergedJumpFilterAndToolPermission() {
         for (entry in listOf(
             """<data a:scheme="stud&#105;o" a:host="title"/>""",
+            """<data a:scheme="https" a:host="studio.rehearsal"/>""",
+            """<meta-data a:value="STUDIO://title/jump"/>""",
             """<uses-permission a:name="studio.app.dev.TEST"/>""",
+            """<uses-permission-sdk-23 a:name="studio.app.rehearsal.JUMP"/>""",
+            """<permission a:name="studio.app.REHEARSAL"/>""",
+            """<service a:permission="studio.app.RehearsalAccess"/>""",
             """<activity a:name="studio.app.dev.JumpLink"/>""",
             """<activity a:name="studio.script.cli.JumpSelection"/>""",
         )) {
