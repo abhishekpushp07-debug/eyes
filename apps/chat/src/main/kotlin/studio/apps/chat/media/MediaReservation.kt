@@ -45,6 +45,7 @@ internal fun SysEvent.attachmentBody(): Body? {
     }
 }
 
+@Suppress("LongParameterList") // One key of what decides the size of an attachment.
 @Immutable
 internal data class MediaReservation(
     val body: Body,

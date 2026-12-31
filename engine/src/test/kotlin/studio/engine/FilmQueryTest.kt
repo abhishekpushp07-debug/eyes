@@ -16,7 +16,6 @@ import studio.engine.session.Intent
 import studio.engine.vm.Input
 import studio.engine.world.Item
 import studio.kernel.AssetId
-import studio.kernel.StoryInstant
 import studio.kernel.ThreadId
 import studio.script.model.ContactKind
 import studio.script.model.ir.Body
@@ -33,15 +32,8 @@ import studio.script.model.ir.Resolution
 import studio.script.model.ir.SpanTarget
 import studio.script.model.ir.Stretch
 import studio.script.model.ir.Target
-import studio.script.model.story.DarkSpan
-import studio.script.model.story.FeedCamera
-import studio.script.model.story.FeedFilm
-import studio.script.model.story.FeedRecord
 import studio.script.model.story.FilmTable
-import studio.script.model.story.WallFeed
 import studio.script.model.story.WallLanes
-import studio.script.model.story.WallSpan
-import studio.script.model.story.WallSpec
 import studio.script.model.story.WallTable
 import studio.script.model.story.gap
 import kotlin.test.Test
@@ -60,19 +52,9 @@ internal class FilmQueryTest {
     private val chat = OpContext.InThread(thread.id)
     private val alone = film("alone")
     private val seen = film("seen-by-a")
-    private val starts = StoryInstant(1_000)
-    private val feeds =
-        listOf("a", "b", "c").map { id ->
-            val films = if (id == "a") listOf(FeedFilm(seen.id, 0)) else emptyList()
-            WallFeed(
-                id,
-                id.uppercase(),
-                FeedCamera(AssetId("quiet")),
-                FeedRecord(films, listOf(DarkSpan(300_000, 540_000))),
-            )
-        }
-    private val spec = WallSpec("north", WALL, WallSpan(starts, 630_000), feeds)
-    private val older = spec.copy(id = "older", item = -1, feeds = feeds.drop(1))
+    private val starts = NorthWall.starts
+    private val spec = NorthWall.of(seen.id, item = WALL)
+    private val older = spec.copy(id = "older", item = -1, feeds = spec.feeds.drop(1))
     private val way = Target.Sequence(listOf("a", "b").map(::camera))
     private val gap = SpanTarget(starts + 5, starts + 9, "north")
 

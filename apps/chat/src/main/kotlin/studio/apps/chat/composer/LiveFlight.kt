@@ -10,8 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
@@ -24,6 +26,8 @@ import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import studio.apps.chat.timeline.BubbleSpec
+import studio.engine.director.DirectorMode
+import studio.engine.session.SessionState
 import studio.ui.kit.Studio
 import studio.ui.kit.components.Text
 
@@ -44,6 +48,16 @@ internal class FlightBounds(
 
     /** The row's own bubble, so that its words, margins and time land exactly on themselves. */
     var bubble by mutableStateOf<(@Composable (Modifier) -> Unit)?>(null)
+}
+
+/** What is under way to the conversation stands still with the story. */
+@Composable
+internal fun rememberBounds(
+    sender: LiveSending,
+    frame: State<SessionState>,
+): FlightBounds {
+    val paused = remember(frame) { derivedStateOf { frame.value.director.mode == DirectorMode.PAUSED } }
+    return remember(sender, paused) { FlightBounds(sender, paused) }
 }
 
 internal val LocalFlight = staticCompositionLocalOf<FlightBounds?> { null }

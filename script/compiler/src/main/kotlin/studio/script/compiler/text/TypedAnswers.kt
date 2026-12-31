@@ -53,18 +53,23 @@ internal class TypedWords(
         if (rows.isNotEmpty() && rows.all { it.isEmpty() }) return null
         val twins = rows.filter { it.isNotEmpty() } + listOfNotNull(names[word])
         val lines = read.filter { (source, _) -> source.containsAll(word) && source != word }.map { it.second }
-        val faults =
-            twins.ifEmpty { listOf(word) }.map { twin ->
-                when {
-                    twin.any(::foreign) -> TwinRule.TYPED
-                    lines.isEmpty() && twins.isNotEmpty() -> null
-                    lines.any { it.containsAll(twin) } -> null
-                    else -> TwinRule.UNREAD
-                }
-            }
+        val faults = twins.ifEmpty { listOf(word) }.map { fault(it, lines, told = twins.isNotEmpty()) }
         val rule = if (null in faults) null else faults.first()
         return rule?.let { TwinFault(TwinLine(answer.key, answer.word, "", answer.origin), it) }
     }
+
+    /** What a row or the cast has [told] needs no line of the story. */
+    private fun fault(
+        twin: List<String>,
+        lines: List<List<String>>,
+        told: Boolean,
+    ): TwinRule? =
+        when {
+            twin.any(::foreign) -> TwinRule.TYPED
+            told && lines.isEmpty() -> null
+            lines.any { it.containsAll(twin) } -> null
+            else -> TwinRule.UNREAD
+        }
 
     /** Numbers and signs are typed alike in every language. */
     private fun spelled(word: String): Boolean = word.any(Char::isLetter)

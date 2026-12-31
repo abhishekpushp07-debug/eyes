@@ -121,6 +121,7 @@ internal fun MediaOwner.liveFilm(
 }
 
 /** A single picture in the conversation, with everything that is said about it. */
+@Suppress("LongParameterList") // Five of them, the modifier and the picture itself.
 @Composable
 internal fun SessionPhotos.framed(
     item: Item.Bubble,

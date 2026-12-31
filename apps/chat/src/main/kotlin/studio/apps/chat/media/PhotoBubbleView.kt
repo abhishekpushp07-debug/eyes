@@ -50,6 +50,7 @@ import studio.apps.chat.timeline.receiptTicks
 import studio.apps.chat.timeline.visibleInRoot
 import studio.ui.kit.components.Icon
 
+@Suppress("LongParameterList") // What one bubble says and does, each with its own name.
 @Stable
 internal data class PhotoActions(
     val open: (PhotoBounds) -> Unit,

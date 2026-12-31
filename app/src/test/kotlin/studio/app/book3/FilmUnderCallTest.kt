@@ -30,6 +30,7 @@ import kotlin.test.assertTrue
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [Config.NEWEST_SDK], qualifiers = "w412dp-h915dp-mdpi")
+@Suppress("MagicNumber") // The questions of the practice title by their numbers.
 internal class FilmUnderCallTest {
     @get:Rule val frames = ActivityFrames()
 
