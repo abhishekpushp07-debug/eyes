@@ -1,4 +1,4 @@
-# base 9850aca5e4055b2435adfa0f1b97a58f1d94aab0 · decision 144, the test over every tool (28 cases). Compiles. Two faults of the test itself are mended and NOT RUN since: a touch counted as an answer whenever something was saved, and its log line pressed the screen ('::say' was the player's own tap). EveryToolIsAskedTest 1 green. First step: --tests '*EveryTool*', read each case's 'made' and 'lost' lines.
+# base 7061d2854 · decision 144, the test over every tool (25 cases). Compiles and ran on 31 December: 11 green, 5 red by the tools, 9 red by the test itself; which is which, and what to mend: s07-now-every.md beside it.
 diff --git a/app/src/test/kotlin/studio/app/book3/EveryToolIsAskedTest.kt b/app/src/test/kotlin/studio/app/book3/EveryToolIsAskedTest.kt
 new file mode 100644
 index 000000000..a46c00742
