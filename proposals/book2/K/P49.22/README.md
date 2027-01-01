@@ -7,7 +7,7 @@ name the required originals. Use Bash, sed, GNU patch, JDK 17+, existing Kotlin 
 and JUnit 4.13.2 jars with supporting jars and a fresh output directory.
 The runner applies the diffs only to private copies. It compiles the hub policy
 alongside JumpLink and RehearsalStrip with explicit API and standard library only,
-then runs thirty-two isolated JVM checks. The fixture filesystem must
+then runs thirty-four isolated JVM checks. The fixture filesystem must
 support symbolic links.
 Keep P49.04, P49.05, P49.06 and P49.10 beside this pocket. The runner compiles Play.kt
 and RouteFinder.kt first so that Jump.kt has its own class output directory.
@@ -35,15 +35,19 @@ down. The fixtures also cover missing input, empty directories in place of
 files, output redirected to the source directory, a different source reached
 through a file or directory link, and recovery without cleaning. Fixtures
 place each build directory directly under the module root.
-The direct JVM compile of the policy uses the original files. The recovery
-test uses private copies of those same three sources. It stages JumpLink and
-RehearsalStrip with one extra top-level and nested class each. It then breaks
-and repairs each staged source in turn without clearing the compiler cache.
-Each error must name the edited file, leave only unchanged sibling classes,
-and be followed by an incremental compile of that file alone. Each repair
-must retire its two extra classes. The final class paths and bytes must
-match the direct compile. A failed build can leave class files on disk.
-Require a successful build before using any of its outputs.
+The direct JVM compile uses the original files. Three recovery tests use
+private copies. Each starts with a temporary annotation on JumpLink and
+RehearsalStrip so that their old class bytes differ from the originals.
+Each staged source also declares an extra top-level class with a nested class.
+One test breaks and repairs each file separately. The other two edit both
+files at once, with a syntax error in one file. They alternate which file
+is broken. Each error must name the broken file and leave only classes
+from untouched sources. Only the repaired file is submitted as changed.
+With the same cache the compiler must still compile both files in a failed
+pair. Check the compiler's actual source set and emitted class paths and
+owners. All obsolete paths must disappear and every final class must match
+the direct compile byte for byte. A failed build can leave class files on
+disk. Require a successful build before using any of its outputs.
 
 This fixture uses the Kotlin 2.5.0 incremental JVM compiler in one module
 with an unchanged classpath and explicit lists of edited files. It does
