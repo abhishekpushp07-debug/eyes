@@ -32,10 +32,12 @@ jvm=(java -XX:-UsePerfData -Djava.io.tmpdir="$out" -XX:ActiveProcessorCount=2
     -Xmx270m -XX:+UseSerialGC -XX:TieredStopAtLevel=1)
 compile=("${jvm[@]}" -cp "${jars%:}" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler
     -Werror -no-reflect -no-stdlib -jvm-target 17)
+link="$here/../P49.06/app/src/dev/kotlin/studio/app/dev/JumpLink.kt"
+strip="$here/../P49.10/ui/hub/src/debug/kotlin/studio/ui/hub/dev/RehearsalStrip.kt"
+mkdir -p "$out/recovery/src"
+cp "$link" "$strip" "$here/ui/hub/src/rehearsal/kotlin/studio/ui/hub/dev/RehearsalBuild.kt" "$out/recovery/src/"
 "${compile[@]}" -Xexplicit-api=strict -classpath "$lib/kotlin-stdlib-2.5.0.jar" -d "$out/hub" \
-    "$here/ui/hub/src/rehearsal" \
-    "$here/../P49.06/app/src/dev/kotlin/studio/app/dev/JumpLink.kt" \
-    "$here/../P49.10/ui/hub/src/debug/kotlin/studio/ui/hub/dev/RehearsalStrip.kt"
+    "$here/ui/hub/src/rehearsal" "$link" "$strip"
 # Attribute every emitted class to Jump.kt without guessing from file or class name prefixes.
 "${compile[@]}" -classpath "$lib/kotlin-stdlib-2.5.0.jar" -d "$out/deps" \
     "$here/../P49.04/script/cli/src/main/kotlin/studio/script/cli/Play.kt" \
@@ -44,5 +46,7 @@ compile=("${jvm[@]}" -cp "${jars%:}" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler
     "$here/../P49.06/script/cli/src/main/kotlin/studio/script/cli/Jump.kt"
 "${compile[@]}" -classpath "$out/hub:${jars%:}" -d "$out/test" \
     "$here/app/src/test" "$here/ui/hub/src/testRehearsal" "$here/verification" "$out/Stage.kt"
-"${jvm[@]}" -Drehearsal.work="$out" -cp "$out/test:$out/hub:$out/jump:$out/deps:${jars%:}" org.junit.runner.JUnitCore \
-    studio.ui.hub.RehearsalBuildTest verification.RehearsalArtifactTest verification.RehearsalStageTest
+"${jvm[@]}" -Drehearsal.work="$out" -Drehearsal.stdlib="$lib/kotlin-stdlib-2.5.0.jar" \
+    -cp "$out/test:$out/hub:$out/jump:$out/deps:${jars%:}" org.junit.runner.JUnitCore \
+    studio.ui.hub.RehearsalBuildTest verification.RehearsalArtifactTest verification.RehearsalStageTest \
+    verification.RehearsalRecoveryTest

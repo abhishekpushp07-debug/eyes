@@ -7,7 +7,7 @@ name the required originals. Use Bash, sed, GNU patch, JDK 17+, existing Kotlin 
 and JUnit 4.13.2 jars with supporting jars and a fresh output directory.
 The runner applies the diffs only to private copies. It compiles the hub policy
 alongside JumpLink and RehearsalStrip with explicit API and standard library only,
-then runs thirty-one isolated JVM checks. The fixture filesystem must
+then runs thirty-two isolated JVM checks. The fixture filesystem must
 support symbolic links.
 Keep P49.04, P49.05, P49.06 and P49.10 beside this pocket. The runner compiles Play.kt
 and RouteFinder.kt first so that Jump.kt has its own class output directory.
@@ -35,7 +35,19 @@ down. The fixtures also cover missing input, empty directories in place of
 files, output redirected to the source directory, a different source reached
 through a file or directory link, and recovery without cleaning. Fixtures
 place each build directory directly under the module root.
-The JVM compile of the policy still names the original files directly.
+The direct JVM compile of the policy uses the original files. The recovery
+test uses private copies of those same three sources. It stages JumpLink and
+RehearsalStrip with one extra top-level and nested class each. It then breaks
+and repairs each staged source in turn without clearing the compiler cache.
+Each error must name the edited file, leave only unchanged sibling classes,
+and be followed by an incremental compile of that file alone. Each repair
+must retire its two extra classes. The final class paths and bytes must
+match the direct compile. A failed build can leave class files on disk.
+Require a successful build before using any of its outputs.
+
+This fixture uses the Kotlin 2.5.0 incremental JVM compiler in one module
+with an unchanged classpath and explicit lists of edited files. It does
+not exercise Gradle's change detection or Android task graph.
 Verify actual Gradle dependencies, task reuse, source inclusion and incremental
 behavior before integration. In particular, add a second Kotlin file to the
 generated directory between otherwise identical rehearsal builds and require
