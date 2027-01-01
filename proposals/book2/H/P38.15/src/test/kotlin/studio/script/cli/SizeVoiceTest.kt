@@ -10,6 +10,8 @@ import java.nio.file.Files
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.TitleSource
@@ -94,9 +96,13 @@ class SizeVoiceTest {
         return checkNotNull(read.getOrNull()) { read.problemsOrEmpty() }
     }
 
-    private fun emit(source: TitleSource): Map<String, ByteArray> {
+    private fun emit(source: TitleSource, misplaced: Int? = null): Map<String, ByteArray> {
         val emitted = Emitter.emit(source, temp.root.toPath().resolve("out"))
         val root = checkNotNull(emitted.getOrNull()) { emitted.problemsOrEmpty() }
+        if (misplaced != null) {
+            val warnings = emitted.problemsOrEmpty().filter { it.code == ProblemCode.SEMANTIC_SPEAKER_NOT_IN_THREAD }
+            check(warnings.size == misplaced && warnings.all { it.severity == Severity.WARNING }) { warnings }
+        }
         return Files.walk(root).use { paths ->
             paths.filter { it.toString().endsWith(".pack") }.toList().associate { path ->
                 root.relativize(path).joinToString("/") to Files.readAllBytes(path)
@@ -158,6 +164,32 @@ class SizeVoiceTest {
                     status to report.lineSequence().firstOrNull { it.startsWith("episode 1\tNOTHING") }
                 }
             }
+        }
+    }
+
+    @Test fun rejectVoiceFromOutsideDeclaredChatBeforeQuotingAnySeason() {
+        fixture()
+        val root = temp.root.toPath()
+        val story = "seasons/a/e1.story"
+        val lines = Files.readString(root.resolve(story))
+        val cast = Files.readString(root.resolve("cast.toml"))
+            .replace("name=\"A\"}", "name=\"A\"},{id=\"other\",name=\"B\"}")
+        fun price(sender: String, members: String, misplaced: Int, extra: String = ""): Pair<Int, String> {
+            write("cast.toml", cast.replace("[\"me\",\"speaker\"]", members))
+            write(story, lines.replace("10:00 A:", "10:00 $sender:").replace("! 1", "$extra! 1"))
+            val source = read()
+            return checked(source, emit(source, misplaced))
+        }
+        val (player, own) = price("ME", "[\"speaker\"]", 0)
+        check(player == 0 && "me\tNOTES\t72\t1\tscript\n" in own)
+        val (open, known) = price("B", "[]", 0)
+        check(open == 0 && "other\tNOTES\t72\t1\tscript\n" in known)
+        val members = "[\"me\",\"speaker\"]"
+        val (plain, allowed) = price("A", members, 1, "10:01 B: next\n")
+        check(plain == 0 && "speaker\tNOTES\t72\t1\tscript\n" in allowed)
+        val (exit, text) = price("B", members, 2)
+        check(exit == 1 && text.startsWith("Invalid") && text.lineSequence().count { it.isNotBlank() } == 1) {
+            exit to text.lineSequence().filter { it.startsWith("season ") || it.startsWith("other\tNOTES") }.toList()
         }
     }
 

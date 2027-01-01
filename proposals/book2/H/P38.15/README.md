@@ -23,7 +23,12 @@ and a bed stays in every scenario, once per episode that needs the bed.
 
 Use this entry only for chat messages, paired single voice notes and explicit
 ambient beds. A written note with a paired transcript counts as one line,
-even before a take exists. Bind a measured take explicitly with `[[art]]`.
+even before a take exists. A note from a speaker outside the declared chat
+membership fails the comparison before any season prints. The compiler
+exempts the player and chats with no listed members. A membership warning
+on ordinary text alone does not affect the quote.
+
+Bind a measured take explicitly with `[[art]]`.
 Use the compiler's `assets/audio/voice/e1/name.ogg` layout. Supported titles
 have only voice-kind measured files, no other media uses and no sound table
 overrides beyond beds. Unsupported stage cues, tension, non-chat speech
@@ -98,7 +103,7 @@ bindings, the selected title and complete season membership first. Do not
 copy evidence between the two maps or infer empty roles. Agreement cannot
 detect a shared omission or authenticate caller-supplied values.
 
-## Reproduce the visual reference regression
+## Run the complete SizeVoiceTest suite
 
 Run from a checkout of `5318a2bce38e7d2a08aaed51390d89613e977155`
 with the two H proposal folders available under `proposals/book2/H`.
@@ -111,6 +116,7 @@ compilation needs access to those compiler internals.
 ```bash
 set -eu
 p=proposals/book2/H
+: "${LIB:?Set LIB to the folder of pinned jars}"
 out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
 cp=$(printf '%s:' "$LIB"/*.jar)
@@ -126,25 +132,22 @@ src="$p/P38.15/src"
 report=main/kotlin/studio/script/compiler/report
 compile -Werror -Xexplicit-api=strict -classpath "$cp" -Xfriend-paths="$out/tech.jar" \
   -d "$out/report.jar" "$p/P36.16/src/$report/"{MediaBudget,AmbientUses}.kt "$src/$report/VoiceWeight.kt"
-cat > "$out/OnlyNew.kt" <<'KOTLIN'
-import org.junit.runner.JUnitCore
-import org.junit.runner.Request
-import studio.script.cli.SizeVoiceTest
-
-fun main() {
-    val request = Request.method(SizeVoiceTest::class.java, "rejectVoiceFilesUsedAsVisualAssetsBeforePricing")
-    val result = JUnitCore().run(request)
-    println("tests=${result.runCount} failures=${result.failureCount} ignored=${result.ignoreCount}")
-    result.failures.forEach { println(it.trace) }
-    check(result.runCount == 1 && result.wasSuccessful())
-}
-KOTLIN
 compile -Werror -classpath "$out/report.jar:$cp" -d "$out/tests.jar" \
-  "$src/main/kotlin/studio/script/cli" "$src/test" "$out/OnlyNew.kt"
-java -cp "$out/tests.jar:$out/report.jar:$cp" OnlyNewKt
+  "$src/main/kotlin/studio/script/cli/SizeVoice.kt" "$src/test/kotlin/studio/script/cli/SizeVoiceTest.kt"
+java -cp "$out/tests.jar:$out/report.jar:$cp" org.junit.runner.JUnitCore studio.script.cli.SizeVoiceTest
 ```
 
-The selected test emits three synthetic titles. The built-in microphone
+With the H137 proposal at `09468de96afddfde170108616dbae988814c2462`
+expect 12 passing tests. With these changes expect 13. To expose the
+casting error, compile the current tests against only the older
+`VoiceWeight.kt`. The new test emits a paired 72-second note by a contact
+outside a nonempty chat roster. Both note and transcript carry the
+compiler's membership warning. The old report still lists this contact
+at 72 seconds and returns 0. The corrected report returns 1 with only
+one diagnostic. The same test checks a player note, an open roster
+and a warning on ordinary text.
+
+The visual test emits three synthetic titles. The built-in microphone
 indicator must permit a comparison. Reusing the measured note as the cover
 or a contact avatar must fail before printing any tables. To reproduce the
 old result, use VoiceWeight.kt from 38c6eea30736f4fa6af9730459a948bc41abd15e

@@ -134,6 +134,11 @@ public object VoiceWeight {
             if (media.isEmpty()) continue
             val voice = media.singleOrNull() as? Media.Voice ?: return null
             if (voice.transcript.isNullOrBlank()) return null
+            // A development pack keeps the resolved sender even when the chat excludes them.
+            val misplaced = tree.resolved.problems.any {
+                it.ref == item.ref && it.code == ProblemCode.SEMANTIC_SPEAKER_NOT_IN_THREAD
+            }
+            if (misplaced) return null
             val speaker = tree.resolved.speakers[item.ref]?.value ?: return null
             val file = bindings[item.ref]?.let { art ->
                 if (art.depth != null) return null
