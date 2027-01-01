@@ -257,4 +257,33 @@ class ReadingDispatchTest {
         val result = episode(row.replace("nth = 2", ""), anchors(items)) as Outcome.Err
         assertEquals(ProblemCode.BIND_ANCHOR_AMBIGUOUS, result.problems.single().code)
     }
+
+    @Test fun staleDirectoryPinCannotEscapeThroughASetOrMixedRow() {
+        val file = ReadingBinding.Item(Target.File(studio.kernel.AssetId("note")))
+        val stale = ReadingBinding.Item(Target.Pin(PinId("removed")))
+        for (expression in listOf("set(file(note), pin(removed))", "pin(removed)")) {
+            val rows = table(1, "nothing()") + "\n" + table(2, expression)
+                .replace("targets = [", "targets = [\n    'details(file(note))',\n    ")
+            val host = anchors(listOf(pinned, second))
+            val result = ReadingBinding.readEpisode(read(rows).getOrNull()!!, host, emptyList(), emptySet()) {
+                listOf(file.copy(hasPanel = true), stale)
+            }
+            val issue = result.problemsOrEmpty().single()
+            assertEquals(16, issue.ref?.line)
+            assertEquals("BIND_READING_ITEM at script line 43", issue.message)
+        }
+    }
+
+    @Test fun resolvedSetPinMustMatchItsSpellingAndSeason() {
+        val note = Target.File(studio.kernel.AssetId("note"))
+        val host = anchors(listOf(pinned, second))
+        val file = read(table(1, "set(file(note), pin( tag ))").replace("Other", "Blue.")).getOrNull()!!
+        fun checkPin(pin: Target.Pin) = ReadingBinding.readChoices(file, host, emptyList()) {
+            ReadingBinding({ raw -> ReadingBinding.Item(if (raw == "file(note)") note else pin) })
+        }
+        val targets = checkPin(tag).getOrNull()!!.single().targets.getValue(refs.first())
+        assertEquals(listOf(studio.script.model.ir.SetOf(setOf(note, tag))), targets)
+        val wrong = checkPin(Target.Pin(PinId("removed")))
+        assertEquals("BIND_READING_ITEM at script line 1", wrong.problemsOrEmpty().single().message)
+    }
 }

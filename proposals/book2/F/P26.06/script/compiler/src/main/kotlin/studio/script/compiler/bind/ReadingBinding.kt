@@ -21,10 +21,17 @@ import studio.script.model.ir.SetOf
 import studio.script.model.ir.Target
 
 /** One validated choice. Resolve anchors against the full timeline before encoding an answer. */
-internal class ReadingBinding(
+internal class ReadingBinding private constructor(
     private val resolve: (String) -> Item?,
-    displayed: List<Displayed> = emptyList(),
+    private val byMessage: Map<Pair<String, String>, List<Displayed>>,
+    private val idCounts: Map<Target.Message, Int>,
 ) {
+    constructor(resolve: (String) -> Item?, displayed: List<Displayed> = emptyList()) : this(
+        resolve,
+        displayed.groupBy { it.thread to Fold.normalize(it.text) },
+        displayed.groupingBy { it.id }.eachCount(),
+    )
+
     /** Complete message and system-line inventory, including non-answerable display collisions. */
     data class Entry(
         val thread: ThreadId,
@@ -141,7 +148,7 @@ internal class ReadingBinding(
                     }
                     val rows = decode(block, index, file.lines)
                     inventory(choice.item).flatMap { binding ->
-                        binding.bySource(choice.item, rows, tool, null)
+                        binding.withPins(anchors.tree.pins.pins.keys).bySource(choice.item, rows, tool, null)
                     }.map { Bound(choice, it) }
                 }
                 when (result) {
@@ -284,8 +291,18 @@ internal class ReadingBinding(
 
     data class Displayed(val thread: String, val text: String, val id: Target.Message)
 
-    private val byMessage = displayed.groupBy { it.thread to Fold.normalize(it.text) }
-    private val idCounts = displayed.groupingBy { it.id }.eachCount()
+    // A directory may outlive the season that supplied it. Check the resolved ID at the original target line.
+    private fun withPins(known: Set<PinId>): ReadingBinding {
+        fun checked(raw: String): Item? {
+            val item = resolve(raw) ?: return null
+            val pin = item.id as? Target.Pin
+            if (pin == null && raw.substringBefore('(').trim() != "pin") return item
+            val (kind, name, number) = anchor.matchEntire(raw)?.destructured ?: return null
+            if (kind != "pin" || number.isNotEmpty() || pin == null || pin.id.value != name) return null
+            return item.takeIf { pin.id in known }
+        }
+        return ReadingBinding(::checked, byMessage, idCounts)
+    }
 
     private fun messageIssue(raw: String?, item: Item): String? {
         if (item.id !is Target.Message) return null

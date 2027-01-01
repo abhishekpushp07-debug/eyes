@@ -69,3 +69,9 @@ The isolated check compiles the pinned Anchors, InteractionBinding, ClockBinding
 TargetBinding, CrossBinding and CompareBinding. The season, context map, pins,
 vocabulary and empty directory are fixtures. File and info clocks, production
 serialization and season compilation remain outside this check.
+
+To reproduce the season check, supply a stale pin fact for a removed pin alongside
+a current file in a set, then use the same pin as a direct target on a reading row.
+Both readEpisode and readChoices check explicit pins against the season and the
+written ID before returning the batch. A directory alone cannot certify membership.
+The standalone bind helpers have no season and require a validated directory.
