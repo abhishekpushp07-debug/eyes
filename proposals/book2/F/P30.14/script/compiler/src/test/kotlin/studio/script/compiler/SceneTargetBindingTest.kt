@@ -82,4 +82,28 @@ class SceneTargetBindingTest {
         }
         assertEquals("BIND_TARGET_SHARED", bind(targets = picks.dropLast(1) + picks.first()).problemsOrEmpty().single().message)
     }
+
+    @Test fun targetsStayWithTheOriginalQuestionAfterReorderingOrReparsing() {
+        val first = items[1] as Item.Choice
+        val second = first.copy(options = options.reversed(), ref = ref.copy(line = 9))
+        val episode = mutableListOf(items.first(), first, second)
+        val run = SceneBinding.bind(episode, mapOf(place.id to place), listOf(scene), emptyMap()) {
+            null
+        }.getOrNull()!!.single()
+        fun resolve(index: Int, targets: List<Hotspot>) = SceneTargetBinding.bind(
+            run, episode, index, place, null, targets, mapOf(main to labels), emptySet(), ref,
+        )
+
+        assertEquals(0, resolve(1, picks).getOrNull()!!.byRegion["right"])
+        assertEquals(2, resolve(2, picks.reversed()).getOrNull()!!.byRegion["right"])
+        episode[1] = second
+        episode[2] = first
+        for (index in 1..2) {
+            val problem = resolve(index, picks).problemsOrEmpty().single()
+            assertEquals("BIND_SCENE_TARGET_CONTEXT", problem.message)
+            assertEquals(ref, problem.ref)
+        }
+        episode[1] = first.copy()
+        assertEquals("BIND_SCENE_TARGET_CONTEXT", resolve(1, picks).problemsOrEmpty().single().message)
+    }
 }

@@ -32,6 +32,7 @@ internal object SceneTargetBinding {
         ) return reject("BIND_SCENE_TARGET_CONTEXT")
 
         val question = items.getOrNull(choice) as? Item.Choice ?: return reject("BIND_SCENE_TARGET_CONTEXT")
+        if (!run.owns(choice, question)) return reject("BIND_SCENE_TARGET_CONTEXT")
         if (targets.isEmpty() || targets.size != question.options.size) {
             return reject("BIND_SCENE_TARGET_COUNT")
         }

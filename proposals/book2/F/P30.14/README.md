@@ -5,3 +5,9 @@ Run `bash proposals/book2/F/P30.14/check.sh` from the checkout root with the P30
 Pass the original AST item list and its absolute choice index, resolved place, optional scene backdrop override, one decoded hotspot per option in original order, region IDs from validated art declarations and available pixel assets. An override replaces the default picture. Missing pixels with valid declarations leave the option rows usable and set artOwed. Missing or repeated region definitions fail. A right, left, centre declaration bound in that order maps right to zero even before pixels arrive.
 
 A partial or oversized target list fails with BIND_SCENE_TARGET_COUNT before a region can be mapped to the wrong row. A missing or non-choice source item fails with BIND_SCENE_TARGET_CONTEXT. The parser must still supply verified art metadata and a resolved scene override. P30.13 gestures, coverage reporting, title data and on-device fallback remain unverified.
+
+Swap two three-option questions after binding the scene, or replace a
+question with a freshly parsed copy. The old run now refuses either input
+with BIND_SCENE_TARGET_CONTEXT. A new list containing the original nodes
+in order is valid. The caller must still associate each target list with
+the intended choice before calling bind.
