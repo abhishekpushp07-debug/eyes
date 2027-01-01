@@ -99,6 +99,15 @@ from the old binding leaves the film open. Its exit returns null and leaves
 the pending exit for the new binding. Its lock cannot complete the interval or
 displace the first genuine response. The same rules apply after reconstruction.
 
+If the listener detaches after an accepted skip but before the exit, retire
+it immediately. Let the gate keep its pending destination while the call or
+background interruption clears. With no listener, leave the exit pending.
+A fresh listener on this gate or its replacement can take the exit once.
+Keep the skip on the old observation and the exit on the fresh one. Neither
+can supply a lock interval. Withhold the comparison even when the other phone
+has a complete sample. An interruption alone, with the listener still attached,
+keeps the original skip and can yield a valid interval after delivery.
+
 After a delivered automatic skip exit, a same-process replacement can keep waiting
 for the lock. Call `visit.replaceForLock(film, atNs)` with the same verified edition
 and the handoff time. Use the returned gate and visit together for subsequent

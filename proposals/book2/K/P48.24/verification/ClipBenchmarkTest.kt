@@ -290,6 +290,64 @@ class ClipBenchmarkTest {
 
     @Test fun sameGateCannotDisplaceLock() = queuedEvent(Queued.LOCK, freshEvent = true, sameGate = true)
 
+    private fun listenerGap(replaceGate: Boolean) {
+        val reasons = FilmInterruption.entries
+        for (order in listOf(reasons, reasons.reversed())) {
+            fun interrupted(run: Run, detach: Boolean): Opening {
+                val owner = FilmGate.Host("fixture")
+                val original = checkNotNull(owner.open(film))
+                val old = run.bind(owner, original)
+                val queuedExit = old::takeExit
+                old.skip(1_000_000_000)
+                val skipped = old.forGate(original)
+                for (reason in reasons) original.interrupt(reason, true)
+                assertNull(old.takeExit(1_001_000_000))
+                assertNull(old.replaceForLock(film, 1_002_000_000))
+                if (detach) old.retire()
+                val gate = if (detach && replaceGate) {
+                    checkNotNull(owner.replaceFilm(original.checkpoint(), film))
+                } else original
+                gate.interrupt(order.first(), false)
+                assertNull(queuedExit(1_005_000_000))
+                gate.interrupt(order.last(), false)
+                if (detach) {
+                    // Nobody is listening when the last blocker clears.
+                    assertNull(queuedExit(1_009_999_999))
+                    assertEquals(false, gate.checkpoint().delivered)
+                }
+                val current = if (detach) run.bind(owner, gate) else old
+                if (detach) assertNull(current.takeExitFrom(old, 1_009_999_999))
+                assertEquals(FilmExit.BEGIN_EPISODE, current.takeExit(1_010_000_000))
+                assertNull(current.takeExit(1_011_000_000))
+                if (detach) {
+                    assertNull(current.replaceForLock(film, 1_015_000_000))
+                    current.lockFrom(old, 1_019_999_999)
+                    old.responsiveLock(1_020_000_000)
+                    assertSame(skipped, old.forGate(original))
+                    assertEquals(run.observed(exit = null, exitAt = null, lockAt = null).second, skipped)
+                }
+                current.responsiveLock(1_020_000_000)
+                return current.forGate(gate)
+            }
+            val a = interrupted(entry, false)
+            val b = interrupted(ordinary, false)
+            assertEquals(first, a)
+            assertEquals(second, b)
+            val reports = compare(500, 23L, 12, entry, ordinary, a, b)
+            for (report in reports.values) assertEquals(20L, report.rows.getValue("skipToLockMs").value)
+            val partialA = interrupted(entry, true)
+            val partialB = interrupted(ordinary, true)
+            assertEquals(a.copy(skipAtNs = null, lockAtNs = null), partialA)
+            assertEquals(b.copy(skipAtNs = null, lockAtNs = null), partialB)
+            assertFailsWith<IllegalArgumentException> { compare(500, 23L, 12, entry, ordinary, partialA, b) }
+            assertFailsWith<IllegalArgumentException> { compare(500, 23L, 12, entry, ordinary, a, partialB) }
+        }
+    }
+
+    @Test fun detachedAfterSkipLeavesTheExitForTheNextListener() = listenerGap(replaceGate = false)
+
+    @Test fun detachedAfterSkipLeavesTheExitForTheNextGate() = listenerGap(replaceGate = true)
+
     @Test fun retiredCallbacksCannotSkipOrDeliverAnExit() {
         val owner = FilmGate.Host("fixture")
         val gate = checkNotNull(owner.open(film))
