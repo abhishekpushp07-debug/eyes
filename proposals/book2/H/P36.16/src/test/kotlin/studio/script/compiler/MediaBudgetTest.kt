@@ -98,7 +98,15 @@ class MediaBudgetTest {
         for (other in listOf(alias.copy(kind = "depth", nextStepBytes = null), alias.copy(nextStepBytes = 3))) {
             assertThrows(IllegalArgumentException::class.java) { MediaBudget(mapOf(1 to listOf(image, other))) }
         }
-        check("media/a\tnext quality step saves 3 bytes" in MediaBudget(mapOf(1 to listOf(image, alias))).report())
+        val files = listOf(image.copy(path = "media/z"), image, alias, image)
+        val season = MediaBudget(mapOf(1 to files))
+        check(season.total == 5L && season.rows.single().assets == listOf(alias))
+        check(season.report() == MediaBudget(mapOf(1 to files.reversed())).report())
+        check(season.report().lines().filter { it.startsWith("episode 1\t") } == listOf(
+            "episode 1\tmedia/a\tnext quality step saves 3 bytes",
+            "episode 1\tmedia/f1\tshares quality step with media/a",
+            "episode 1\tmedia/z\tshares quality step with media/a",
+        )) { season.report() }
     }
 
     @Test fun episodeAndSeasonCannotWrapAround() {

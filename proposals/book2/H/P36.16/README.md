@@ -29,6 +29,9 @@ Dropping a shared 9 MB image from episode two must fail inventory validation
 in either mode. A genuinely empty episode two gives a valid 4.5 MB average.
 Identical repeated references count once. Distinct paths with equal digests
 must all match even though the report charges the blob once per episode.
+Each image path appears in the quality guidance. The first path alphabetically
+shows the measured step. Other paths with the same bytes point to it in path
+order, so a shared saving is shown only once per episode.
 
 For P43.03, `row.uses` preserves every distinct measured path. `row.assets`
 keeps the first path alphabetically per digest for charging. Check all paths

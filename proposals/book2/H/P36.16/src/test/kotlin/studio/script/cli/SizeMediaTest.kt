@@ -48,6 +48,9 @@ class SizeMediaTest {
             "4000000\tmedia/a", "4000000\tmedia/b", "3000000\tmedia/c", "1500000\tmedia/d", "400000\t${image.path}",
         ))
         check("${image.path}\tnext quality step saves 100000 bytes" in dev.second)
+        check("episode 1\tassets/img/e1/twin.webp\tshares quality step with ${image.path}" in dev.second) {
+            dev.second
+        }
     }
 
     @Test fun aPhantomEpisodeCannotHalveTheDeclaredAverage() {

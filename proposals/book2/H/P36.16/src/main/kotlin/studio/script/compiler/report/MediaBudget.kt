@@ -84,6 +84,8 @@ public class MediaBudget(episodes: Map<Int, List<Asset>>) {
                 appendLine("episode ${row.number} over $EPISODE_BYTES bytes, largest assets")
                 for (asset in row.assets.take(5)) appendLine("${asset.size}\t${asset.path}")
             }
+            val imagePaths = row.uses.asSequence().filter { it.kind == "image" }
+                .groupBy({ it.sha256 }, { it.path })
             for (image in row.assets) {
                 if (image.kind != "image") continue
                 val next = image.nextStepBytes
@@ -93,6 +95,10 @@ public class MediaBudget(episodes: Map<Int, List<Asset>>) {
                     else -> "saves ${image.size - next} bytes"
                 }
                 appendLine("episode ${row.number}\t${image.path}\tnext quality step $saving")
+                for (path in imagePaths.getValue(image.sha256).sorted()) {
+                    if (path == image.path) continue
+                    appendLine("episode ${row.number}\t$path\tshares quality step with ${image.path}")
+                }
             }
         }
     }
