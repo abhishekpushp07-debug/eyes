@@ -288,6 +288,47 @@ class ClipBenchmarkTest {
         assertNull(ordinary.bind(resumed, closed).takeExit(1_021_000_000))
     }
 
+    private fun restorePendingReplay(installed: FilmEdition?) {
+        val owner = FilmGate.Host("fixture")
+        val automatic = checkNotNull(owner.open(film))
+        automatic.skip()
+        assertEquals(FilmExit.BEGIN_EPISODE, automatic.takeExit())
+        val replay = checkNotNull(owner.open(film, replayRequested = true))
+        val old = ordinary.bind(owner, replay)
+        old.skip(1_000_000_000)
+        val pending = checkNotNull(owner.save(replay))
+        assertTrue(pending.visit.replay && !pending.visit.delivered)
+        old.retire()
+
+        val restored = FilmGate.Host("fixture", pending)
+        assertNull(restored.open(installed, replayRequested = true))
+        val rebuilt = checkNotNull(restored.open(installed, interruptions = setOf(FilmInterruption.BACKGROUND)))
+        val fresh = ordinary.bind(restored, rebuilt)
+        assertNull(fresh.takeExit(1_005_000_000))
+        rebuilt.interrupt(FilmInterruption.BACKGROUND, false)
+        assertNull(old.takeExit(1_008_000_000))
+        assertNull(fresh.takeExitFrom(old, 1_009_000_000))
+        assertEquals(FilmExit.RETURN_TO_TITLE, fresh.takeExit(1_010_000_000))
+        assertNull(fresh.takeExit(1_011_000_000))
+        val delivered = checkNotNull(restored.save(rebuilt))
+        assertEquals(installed, delivered.edition)
+        assertTrue(delivered.visit.replay && delivered.visit.delivered)
+        fresh.responsiveLock(1_020_000_000)
+        val title = second.copy(replay = true, exit = Exit.RETURN_TO_TITLE, skipAtNs = null, lockAtNs = null)
+        assertEquals(title, fresh.forGate(rebuilt))
+        assertEquals(title.copy(skipAtNs = second.skipAtNs, exit = null, exitAtNs = null), old.forGate(replay))
+        assertFailsWith<IllegalArgumentException> { rows(ordinary to fresh.forGate(rebuilt)) }
+        fresh.retire()
+
+        val resumed = FilmGate.Host("fixture", delivered)
+        val closed = checkNotNull(resumed.open(film))
+        assertNull(ordinary.bind(resumed, closed).takeExit(1_021_000_000))
+    }
+
+    @Test fun pendingReplayReturnsToTitleAfterEditionChange() = restorePendingReplay(film.copy(version = "v2"))
+
+    @Test fun pendingReplayReturnsToTitleAfterFilmRemoval() = restorePendingReplay(null)
+
     private fun crossedLock(staleFirst: Boolean, currentResponds: Boolean) {
         val retired = FilmGate.Host("fixture")
         val oldGate = checkNotNull(retired.open(film))

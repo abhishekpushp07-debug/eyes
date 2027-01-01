@@ -116,6 +116,13 @@ can deliver once interruptions clear. Save the delivered visit immediately
 and use that save on the next restart. The old skip and the new exit remain
 separate observations even if the lock responds.
 
+If the saved skip was on a replay, restore the pending visit with the currently
+installed edition, or null if the film is gone. Do not request another replay.
+After the app returns to the foreground, the fresh listener must deliver
+RETURN_TO_TITLE once, even if the edition changed. Save that delivery before
+reopening with the original film. A title response supplies no lock interval.
+Keep the replay out of the comparison even if a lock callback arrives.
+
 After a delivered automatic skip exit, a same-process replacement can keep waiting
 for the lock. Call `visit.replaceForLock(film, atNs)` with the same verified edition
 and the handoff time. Use the returned gate and visit together for subsequent
