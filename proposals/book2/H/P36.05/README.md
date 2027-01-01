@@ -14,6 +14,11 @@ header to `bindIndexed(selected, index)` on the serial host. A raw file ordinal 
 depth companions and can point at another picture. The original `bind` remains for
 callers that already have correctly paired bytes.
 
+Within the media module, `Index.imageOrdinal` checks the entire selected row against
+the ordered image rows. Duplicate or unsorted paths anywhere in the manifest invalidate
+the lookup. Missing or malformed thumbnails alone leave that lookup usable. The P36.17
+binding checks it before queuing a full read. This check cannot authenticate a revision.
+
 The decoder must leave its input unchanged and transfer ownership of a fresh output array.
 Fit the selected header dimensions into the reserved layout bounds once. The slot has its
 first frame when binding returns. Request the displayed size from the existing full decoder.

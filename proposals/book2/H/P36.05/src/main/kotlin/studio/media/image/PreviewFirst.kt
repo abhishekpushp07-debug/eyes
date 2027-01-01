@@ -46,19 +46,25 @@ public class PreviewFirst<I : Any>(
 
         init {
             val rows = files.toList()
-            colours = rows.filter { it.kind == "image" }
+            val ordered = (1 until rows.size).all { rows[it - 1].path < rows[it].path }
+            colours = if (ordered) rows.filter { it.kind == "image" } else emptyList()
             column = if (length.toLong() == colours.size.toLong() * RECORD &&
-                offset >= 0 && offset <= pack.size - length &&
-                (1 until rows.size).all { rows[it - 1].path < rows[it].path }
+                offset >= 0 && offset <= pack.size - length
             ) {
                 pack.copyOfRange(offset, offset + length)
             } else null
         }
 
+        /** An exact physical image can exist even when its thumbnail is missing. */
+        internal fun imageOrdinal(selected: Asset): Int {
+            val ordinal = colours.binarySearchBy(selected.path) { it.path }
+            return if (ordinal >= 0 && colours[ordinal] == selected) ordinal else -1
+        }
+
         internal fun preview(selected: Asset): ByteArray? {
             val bytes = column ?: return null
-            val ordinal = colours.binarySearchBy(selected.path) { it.path }
-            if (ordinal < 0 || colours[ordinal] != selected) return null
+            val ordinal = imageOrdinal(selected)
+            if (ordinal < 0) return null
             val row = ByteBuffer.wrap(bytes, ordinal * RECORD, RECORD)
             if (row.short.toInt() != selected.width || row.short.toInt() != selected.height) return null
             return ByteArray(28).also { row.get(it) }

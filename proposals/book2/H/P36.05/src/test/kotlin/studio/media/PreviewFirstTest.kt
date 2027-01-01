@@ -18,6 +18,7 @@ class PreviewFirstTest {
         val white = header + bytes
         val column = white + white + header + ByteArray(28)
         val index = PreviewFirst.Index(files, column, 0, column.size)
+        val missing = PreviewFirst.Index(files, ByteArray(0), 0, 0)
         val unordered = PreviewFirst.Index(files.reversed(), column, 0, column.size)
         val duplicate = PreviewFirst.Index(listOf(a, a, b), column, 0, column.size)
         files.clear()
@@ -25,10 +26,13 @@ class PreviewFirstTest {
 
         check(loader.bindIndexed(alias, index).frame(0).preview?.get(0) == -1)
         check(loader.bindIndexed(b, index).frame(0).preview?.get(0) == 255)
+        check(missing.imageOrdinal(alias.copy()) == 1 && missing.preview(alias) == null)
         for (bad in listOf(alias.copy(id = b.id), alias.copy(sha256 = b.sha256), depth)) {
+            check(missing.imageOrdinal(bad) == -1)
             check(loader.bindIndexed(bad, index).frame(0).preview == null)
         }
         for (bad in listOf(unordered, duplicate)) {
+            check(bad.imageOrdinal(b) == -1)
             check(loader.bindIndexed(b, bad).frame(0).preview == null)
         }
     }
