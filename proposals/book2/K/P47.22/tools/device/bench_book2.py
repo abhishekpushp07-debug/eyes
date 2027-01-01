@@ -817,6 +817,7 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=(), stress_summ
             diagnostics[trace.phone] = bound.readings()
         playback[trace.phone] = trace, millis(trace.first_moving_ns)
     runs = {}
+    book_one_runs = {}
     stress = check_stress(stress_summaries, by_phone, owners, runs, pins)
     batteries = {}
     clip_runs = {}
@@ -830,10 +831,13 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=(), stress_summ
             raise ValueError('Unexpected context, claim or duplicate reading')
         if sample.driver == STRESS_DRIVER:
             raise ValueError('Use the six P47.16 summaries instead of individual stress readings')
-        context = phone, sample.driver
+        # P25.07 gets each probe independently, even when scheduled under cold-start.sh.
+        context = phone, key if key in _BOOK_ONE_OBSERVATIONS else sample.driver
         if (type(sample.run) is not str or not re.fullmatch('[A-Za-z0-9][A-Za-z0-9.-]{0,63}', sample.run)
                 or runs.setdefault(sample.run, context) != context):
             raise ValueError('Missing or reused run ID')
+        if key in _BOOK_ONE_ROWS and book_one_runs.setdefault(context, sample.run) != sample.run:
+            raise ValueError(f'Mixed Book 1 runs for {sample.driver} on {phone.label}')
         limit = BUDGETS[key][TIERS.index(phone.tier)]
         allow_unscored = phone in diagnostics and key in ('firstFrameMs', 'seekMs', 'stepBackMs')
         if sample.driver == BATTERY_DRIVER:

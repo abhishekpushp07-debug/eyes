@@ -190,6 +190,41 @@ class BenchPlanTest(unittest.TestCase):
         self.assertEqual(len(BUDGETS), ordinary.count('not yet measured'))
         self.assertEqual(len(OTHER), other.count('not yet measured'))
 
+    def test_two_failed_chat_runs_cannot_supply_one_passing_pair(self):
+        first = SAMPLE, replace(SAMPLE, key='jankPercent', value='2')
+        second = replace(SAMPLE, run='R02', value='17'), replace(first[1], run='R02', value='1')
+        for capture in (first, second):
+            self.assertEqual(1, numbers([FLOOR], capture).count('| fail |'))
+        for rows in ((first[0], second[1]), (second[1], first[0])):
+            with self.subTest(first=rows[0].key), self.assertRaises(ValueError):
+                numbers([FLOOR], iter(rows))
+
+    def test_memory_readings_share_one_run_per_phone(self):
+        ref = replace(FLOOR, label='ref', tier='Reference')
+        rows = [Reading(FLOOR, 'meminfo.sh', 'M1', key, value)
+                for key, value in [('chatPssMb', '180'), ('viewerPssMb', '260'), ('returnMb', '10')]]
+        other = [replace(row, phone=ref, run='M2') for row in rows]
+        report = numbers([FLOOR, ref], [*other, SAMPLE, *reversed(rows)])
+        self.assertEqual(3, report.count('| M1 | pass |'))
+        self.assertEqual(3, report.count('| M2 | pass |'))
+        for i, row in enumerate(rows):
+            with self.subTest(retry=row.key), self.assertRaises(ValueError):
+                numbers([FLOOR], [*rows[:i], replace(row, run='M3'), *rows[i+1:]])
+
+    def test_separate_probe_ids_even_when_scheduled_with_cold_start(self):
+        raw = observation()
+        cold = Reading(FLOOR, 'cold-start.sh', 'C', 'coldMs', '700')
+        report = numbers([FLOOR], [cold], observations={FLOOR: pin(raw)})
+        self.assertIn('| coldMs | 700 | 700 | C | pass |', report)
+        self.assertIn('| loadMs | 80 | 81 | budget-loadMs | fail |', report)
+        ids = (b'budget-lockMs', b'budget-decodeMs', b'budget-loadMs')
+        for i, run in enumerate(ids):
+            with self.subTest(cold=run), self.assertRaisesRegex(ValueError, 'reused run ID'):
+                numbers([FLOOR], [replace(cold, run=run.decode())], observations={FLOOR: pin(raw)})
+            for other in ids[:i]:
+                with self.subTest(probes=(run, other)), self.assertRaisesRegex(ValueError, 'reused run ID'):
+                    numbers([FLOOR], [], observations={FLOOR: pin(raw.replace(run, other))})
+
     def test_naked_probe_cannot_pass(self):
         # A 450 ms title-ready time could hide a 901 ms visible lock.
         for key, value in [('lockMs', '450'), ('decodeMs', '30'), ('loadMs', '80'), ('touchFrames', '1')]:

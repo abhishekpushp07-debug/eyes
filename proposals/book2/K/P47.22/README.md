@@ -9,7 +9,7 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The 85 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
+The 88 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
 A standalone preview labels its inventory unchecked. For the inventory check, use run.sh or
 set BOOK1_REF to the absolute reference root before invoking the same dry run.
 The checked plan reads all eight driver names in order and their exact descriptions, row labels and units by key,
@@ -121,7 +121,14 @@ Require a positive stressChatP95Ms from P47.16. Keep Mid unscored.
 
 The in-memory `numbers` function takes named phone contexts and readings. Use non-identifying
 aliases, one build, one date and one physical phone per section. Use exact decimal strings.
-A run ID may supply several metrics from the same driver on that phone. The fixture cannot
+Book 1 run IDs follow the source of the measurement. Keep `scrollP95Ms` and `jankPercent`
+on one chat run per phone. Keep `chatPssMb`, `viewerPssMb` and `returnMb` on one memory run.
+Combining the fast frames from one failed chat run with the low jank from another used to
+pass both rows. Put retries in separate reports. Missing rows stay open.
+
+Give each separate probe its own run ID, distinct from the cold-start log and every other
+probe. The schedule groups lock, decode and load with cold start for planning only.
+The renderer checks the supplied IDs and cannot detect relabelled runs. The fixture cannot
 prove provenance, device identity or completion. The eventual collector must verify these and
 keep the raw run beside each ID, including all 50 clip seeks. Unsettled targets reject scored
 input. Keep raw observations separately, including both P47.19 brightness and drain records.
