@@ -10,8 +10,10 @@ exact season ID. Recompile callers of the internal handler. Its third argument
 now requires `Iterable<SourceEpisode>` in place of season and episode pairs.
 
 Resolve each episode's source references independently against the measured
-manifest before grouping, filtering or deduplicating them. Include companion
-files and preserve canonical paths. An unresolved reference is an input error.
+manifest before grouping, filtering or deduplicating them. Include emitted
+companion files and preserve canonical paths. A voice waveform is embedded in
+its episode pack. Its source `*.peaks.json` is never a separate media file.
+An unresolved reference is an input error.
 The following sketch assumes a resolver that returns every measured file per use.
 
 ```kotlin
@@ -44,7 +46,7 @@ Reconcile that aggregate check while preserving individual file checks. Real
 manifest coverage, JSON ingestion, command routing and delivery wiring
 remain open. These checks use synthetic measurements.
 
-## Reproduce from the proposal root with JDK 21 and existing jars
+## Report and CLI tests from the repository root with JDK 21 and existing jars
 
 ```bash
 set -eu
@@ -57,8 +59,42 @@ compile() {
     java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror -jvm-target 17 "$@"
 }
 compile -Xexplicit-api=strict -classpath "$cp" -d "$out/report.jar" "$src/main/kotlin/studio/script/compiler"
-compile -classpath "$cp:$out/report.jar" -d "$out/tests.jar" "$src/main/kotlin/studio/script/cli" "$src/test" \
+compile -classpath "$cp:$out/report.jar" -d "$out/tests.jar" "$src/main/kotlin/studio/script/cli" \
+    "$src/test/kotlin/studio/script/cli/SizeMediaTest.kt" \
+    "$src/test/kotlin/studio/script/compiler/MediaBudgetTest.kt" \
     "$k/Ids.kt" "$k/Outcome.kt" "$k/Problem.kt" "$k/SourceRef.kt"
 java -cp "$out/tests.jar:$out/report.jar:$cp" org.junit.runner.JUnitCore \
     studio.script.compiler.MediaBudgetTest studio.script.cli.SizeMediaTest
+```
+
+## Voice sidecar regression
+
+`VoiceMediaBudgetTest` uses the header-only Ogg from `VoiceSidecarsTest` and
+generates a two-episode fixture in a temporary folder. It changes only the
+64-bin waveform, emits twice into the same directory, verifies every indexed
+file against disk, and decodes both episodes to match voice references to the
+measured manifest. Only episode one's pack changes. Its compressed length
+stays equal for this pair on OpenJDK 21.0.13.1. The exact length can depend on
+the compressor. The test checks the media report in isolation. Command routing
+and general source resolution remain open.
+
+Run from the repository root with the existing Kotlin 2.5.0 and JUnit 4 jars in
+`LIB`, and the pinned serialization plugin, runtime, immutable collections and
+TOML reader in `SUPP`. Use a fresh shell for this test alone.
+
+```bash
+set -eu
+src=proposals/book2/H/P36.16/src
+out=$(mktemp -d)
+trap 'rm -rf -- "$out"' EXIT
+cp=$(printf '%s:' "$LIB"/*.jar "$SUPP"/*.jar)
+compile() {
+    java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 "$@"
+}
+compile -classpath "$cp" -Xplugin="$SUPP/kotlin-serialization-compiler-plugin-embeddable-2.5.0.jar" \
+    -d "$out/main.jar" kernel/src/main script/model/src/main script/compiler/src/main \
+    "$src/main/kotlin/studio/script/compiler/report/MediaBudget.kt"
+compile -Werror -classpath "$out/main.jar:$cp" -d "$out/test.jar" \
+    "$src/test/kotlin/studio/script/compiler/VoiceMediaBudgetTest.kt"
+java -cp "$out/test.jar:$out/main.jar:$cp" org.junit.runner.JUnitCore studio.script.compiler.VoiceMediaBudgetTest
 ```
