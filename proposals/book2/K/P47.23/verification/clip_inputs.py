@@ -1,4 +1,5 @@
 """Check both step 26 records and optional non-clip evidence for a third phone offline."""
+from collections.abc import Iterable
 from dataclasses import replace
 from pathlib import Path
 import re
@@ -7,6 +8,16 @@ import runpy
 root = Path(__file__).resolve().parents[2]
 bench = runpy.run_path(str(root / 'P47.22/tools/device/bench_book2.py'))
 requests = runpy.run_path(str(root / 'P48.24/verification/clip_plan.py'))['requests']
+
+
+def evidence_rows(values, name):
+    """Keep producer errors intact, including TypeError while opening a capture."""
+    if not isinstance(values, Iterable):
+        try:
+            values = iter(values)  # Also allow sequences that implement only __getitem__.
+        except TypeError as error:
+            raise ValueError(f'Need iterable {name}') from error
+    yield from values
 
 
 def _snapshot_seeks(row):
@@ -54,20 +65,17 @@ def check_clip_inputs(plan, entry, everyday, *, readings=None, playback_traces=(
         records.append((snapshots[id(row)], key_frame, pairs))
     accuracy = []
     batch = []
-    try:
-        for row in rows if readings is None else readings:
-            key = getattr(row, 'key', None)
-            if key == 'wrongSeeksOf50':
-                accuracy.append(row)
-                row = snapshots.get(id(row), row)
-            elif key == 'seekMs':
-                # The producer may reuse its event buffer as soon as iteration resumes.
-                row = _snapshot_seeks(row)
-            batch.append(row)
-        playback = tuple(playback_traces)
-        stress = tuple(stress_summaries)
-    except TypeError as error:
-        raise ValueError('Need iterable readings, playback traces and stress summaries') from error
+    for row in rows if readings is None else evidence_rows(readings, 'readings'):
+        key = getattr(row, 'key', None)
+        if key == 'wrongSeeksOf50':
+            accuracy.append(row)
+            row = snapshots.get(id(row), row)
+        elif key == 'seekMs':
+            # The producer may reuse its event buffer as soon as iteration resumes.
+            row = _snapshot_seeks(row)
+        batch.append(row)
+    playback = tuple(evidence_rows(playback_traces, 'playback_traces'))
+    stress = tuple(evidence_rows(stress_summaries, 'stress_summaries'))
     if len(accuracy) != 2 or any(sum(r is checked for r in accuracy) != 1 for checked in rows):
         raise ValueError('Need each checked accuracy row exactly once')
     expected = requests(plan.get('frame_count'), plan.get('seed'))

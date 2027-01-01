@@ -80,6 +80,12 @@ any other readings for those phones. The check consumes the iterables once and r
 batch with the saved plan. Keep a failed count and omit its seek time. Use the returned report
 directly. A separate call to the P47.22 renderer cannot verify the raw accuracy records.
 
+If a readings, playback or stress source fails while opening or yielding records,
+the checker propagates the original exception, stops before the next source and
+returns no report. This applies even after the last expected row has arrived.
+A non-iterable argument raises `ValueError` naming that argument. Supply fresh
+captures for a retry because a one-shot source may already be exhausted.
+
 ### Include the third phone in a staged report
 
 Pass the saved third `Phone` from `clip_inputs.bench` as `strict_phone`. Use a distinct

@@ -56,6 +56,53 @@ def stress(record, run_id, digest=None):
 
 
 class ClipInputsTest(unittest.TestCase):
+    def test_interrupted_capture_keeps_its_error_and_never_renders_a_prefix(self):
+        row = ENTRY[0]
+        drops = replace(row, key='droppedPerMin', attempts=None, playback_seconds=60)
+        play = bench['PlaybackTrace'](row.phone, row.run, 1, 50, -1, 48, 1, 60, 0)
+        inputs = dict(readings=[drops, EVERYDAY[0], row], playback_traces=[play], stress_summaries=stress(ENTRY, 'S'))
+        expected = check_clip_inputs(PLAN, ENTRY, EVERYDAY, **inputs)
+        render = Mock(wraps=bench['numbers'])
+        opened = []
+
+        class Capture:
+            def __init__(self, name):
+                self.name = name
+
+            def __iter__(self):
+                opened.append(self.name)
+                if self.name == failed and at_open:
+                    raise error
+                return self.rows()
+
+            def rows(self):
+                yield from inputs[self.name]
+                if self.name == failed:
+                    raise error
+
+        with patch.dict(bench, numbers=render):
+            for failed, at_open, kind in product(inputs, (True, False), (TypeError, OSError)):
+                error = kind('interrupted capture')
+                opened.clear()
+                with self.subTest(source=failed, opening=at_open, kind=kind):
+                    with self.assertRaises(kind) as caught:
+                        check_clip_inputs(PLAN, ENTRY, EVERYDAY, **{name: Capture(name) for name in inputs})
+                    self.assertIs(error, caught.exception)
+                    self.assertEqual(list(inputs)[:list(inputs).index(failed) + 1], opened)
+                    render.assert_not_called()
+            failed = None
+            opened.clear()
+            report = check_clip_inputs(PLAN, ENTRY, EVERYDAY, **{name: Capture(name) for name in inputs})
+            self.assertEqual(expected, report)
+            self.assertEqual(list(inputs), opened)
+            render.assert_called_once()
+
+    def test_non_iterable_evidence_names_its_source(self):
+        for name in ('readings', 'playback_traces', 'stress_summaries'):
+            with self.subTest(source=name), self.assertRaisesRegex(ValueError, f'^Need iterable {name}$') as caught:
+                check_clip_inputs(PLAN, ENTRY, EVERYDAY, **{name: 1})
+            self.assertIsInstance(caught.exception.__cause__, TypeError)
+
     def test_snapshot_the_saved_plan_before_any_staged_iterator_can_replace_a_capture(self):
         rows = stress(ENTRY, 'S1', digest='b' * 64)
         source = rows[0].run
