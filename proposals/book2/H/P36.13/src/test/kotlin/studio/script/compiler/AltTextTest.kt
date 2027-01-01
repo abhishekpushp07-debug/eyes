@@ -12,6 +12,7 @@ import studio.script.compiler.check.AltText.Error
 import studio.script.compiler.check.AltText.Image
 import studio.script.compiler.check.AltText.Kind
 import studio.script.compiler.check.AltText.Region
+import studio.script.compiler.check.VisibleArt
 
 class AltTextTest {
     private val validator = AltText(Locale.ENGLISH, "image of", "picture of")
@@ -22,6 +23,34 @@ class AltTextTest {
     private val french = AltText(Locale.FRENCH, "image de", "photo de")
     private val policies = mapOf("en" to validator, "fr" to french)
     private val roster = mapOf(1 to emptyList(), 2 to listOf("a", "b", "a"), 3 to listOf("a"))
+
+    @Test
+    fun statusRereadsBindingsButRetainsTheIndependentVisibleSequence() {
+        val tags = policies.keys.toMutableSet()
+        val episodes = roster.mapValues { it.value.toMutableList() }
+        val rules = policies.toMutableMap()
+        var translation: String? = "Y"
+        var bound = true
+        val current = VisibleArt(tags, episodes, rules) { episode, id, ordinal, tag ->
+            if (!bound) null else image.copy(
+                id = id, alt = if (episode == 2 && id == "a" && ordinal == 1 && tag == "fr") translation else "X",
+            )
+        }
+        tags.clear()
+        episodes.getValue(2).clear()
+        rules.clear()
+        assertEquals(roster, current.visibleIds)
+        assertEquals(policies.keys, current.languages)
+        assertTrue(current.check()!!.all { it.errors.isEmpty() && !it.missing })
+        translation = null
+        val rows = requireNotNull(current.check())
+        assertEquals(8, rows.size)
+        val debt = rows.single { it.missing }
+        assertEquals(listOf(2, "a", 1, "fr"), listOf(debt.episode, debt.id, debt.ordinal, debt.language))
+        assertEquals(listOf("ASSET_ALT_MISSING"), debt.errors)
+        bound = false
+        assertEquals(null, current.check())
+    }
 
     @Test
     fun recheckEachOccurrenceAfterRolesChangeEvenWhenTheFileAndIdStayTheSame() {

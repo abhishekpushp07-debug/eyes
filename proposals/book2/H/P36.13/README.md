@@ -21,12 +21,12 @@ entire check and must stop reporting in both modes. A verified season with no
 visible uses returns an empty list. Otherwise each row carries its coordinates
 and the release result of one fresh `check`, including successes.
 
-Capture the P36.22 Script before resolving, retain that same instance, and join
-the rows to the current nullable source for each occurrence. Forward only the
-coordinates, source, diagnostic names and whether any brief entry is required.
-Recheck after every change. A stale resolver or a reduced original roster can
-still hide missing text. The compiler-internal helper does not implement the
-cross-module export, binding lookup or CLI registration.
+For P36.22, construct a fresh `VisibleArt(languages, visibleIds, policies, resolve)`
+inside the compiler for each script edition. It snapshots the roster and policies.
+Its public `check()` repeats the full check and exports only occurrence keys,
+language, diagnostic names and the required-text flag. The CLI calls it directly.
+A stale resolver or a reduced original roster can still hide missing text.
+Actual script enumeration, binding lookup and CLI registration remain open.
 
 For a direct compile, use `check` with the compile mode and reject any error.
 Only missing words on an unmarked use

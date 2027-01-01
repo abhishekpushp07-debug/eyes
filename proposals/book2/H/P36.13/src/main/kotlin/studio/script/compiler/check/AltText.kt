@@ -174,3 +174,35 @@ internal class AltText(
         private val spaces = Regex("""[\p{Z}\s\u0085\u2800]+""")
     }
 }
+
+/** Compiler-owned roster. Recheck localized bindings on each call without exporting private writing. */
+public class VisibleArt internal constructor(
+    languages: Set<String>,
+    visibleIds: Map<Int, List<String>>,
+    policies: Map<String, AltText>,
+    private val resolve: (Int, String, Int, String) -> AltText.Image?,
+) {
+    private val declared = languages.toSet()
+    private val episodes = visibleIds.mapValues { it.value.toList() }
+    private val rules = policies.toMap()
+
+    public val languages: Set<String> get() = declared.toSet()
+    public val visibleIds: Map<Int, List<String>> get() = episodes.mapValues { it.value.toList() }
+
+    public class Finding internal constructor(
+        public val episode: Int,
+        public val id: String,
+        public val ordinal: Int,
+        public val language: String,
+        public val errors: List<String>,
+        public val missing: Boolean,
+    )
+
+    /** Null means incomplete evidence. Empty means a checked roster with no visible uses. */
+    public fun check(): List<Finding>? = AltText.checkVisible(declared, episodes, rules, resolve)?.map { row ->
+        Finding(
+            row.episode, row.id, row.ordinal, row.language,
+            row.result.errors.map { it.code.name }, row.result.writingBrief.any { it.required },
+        )
+    }
+}
