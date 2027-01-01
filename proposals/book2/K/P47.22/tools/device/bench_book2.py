@@ -84,6 +84,24 @@ BUDGETS = {
     'droppedPerMin': every('3'), 'wrongSeeksOf50': every('0'),
 }
 
+# A stable script name alone cannot distinguish title readiness from a visible lock.
+_BOOK_ONE_DRIVERS = {
+    'cold-start': 'coldMs hub and title readiness, ten each. lockMs supplied by visible lock observation',
+    'bench-chat': '2,000-message scrollP95Ms and jankPercent',
+    'bench-picker': 'picker touch-up, frame deadlines',
+    'bench-search': 'typing latency and search frame deadlines',
+    'bench-compare': 'divider deadlines and peak decoded bytes',
+    'bench-effects': 'full tension and off, thermal downgrade',
+    'bench-3d': 'load, frame times, memory and heat on the 3D test rig',
+    'meminfo': 'six PSS checkpoints, chatPssMb, viewerPssMb and 10 MB return',
+}
+_BOOK_ONE_OBSERVATIONS = {
+    'lockMs': 'visible lock, never readyMs',
+    'touchFrames': 'touch trace',
+    'decodeMs': 'pack decode probe',
+    'loadMs': 'save load probe',
+}
+
 # Pin each unit and label to its metric. Declaration order has no scoring meaning.
 _BOOK_ONE_ROWS = {
     'coldMs': 'Hub cold start · ms', 'lockMs': 'First title lock · ms',
@@ -154,7 +172,7 @@ def claims(drivers=None):
 
 
 def check_inventory(reference):
-    # Read literal declarations only. Importing the Book 1 collector would load device code.
+    # Inspect syntax only. Importing the Book 1 collector would load device code.
     tree = ast.parse((Path(reference) / 'tools/device/bench_all.py').read_bytes())
     declarations = {}
     required_names = {'DRIVERS', 'ROWS', 'HOST'}
@@ -204,6 +222,9 @@ def check_inventory(reference):
     inherited = [driver for driver, _ in _DRIVER_PLAN if '/' not in driver]
     if [f'{driver}.sh' for driver in declarations['DRIVERS']] != inherited:
         raise ValueError('Book 1 driver order disagrees with plan')
+    if declarations['DRIVERS'] != _BOOK_ONE_DRIVERS:
+        raise ValueError('Book 1 driver descriptions disagree with plan')
+    check_observation_route(tree)
     rows = {key for key, driver in claims().items() if driver in inherited and any(BUDGETS[key])}
     if rows != _BOOK_ONE_ROWS.keys() or declarations['ROWS'] != _BOOK_ONE_ROWS:
         raise ValueError('Book 1 budget rows disagree with plan')
@@ -268,6 +289,40 @@ def check_inventory(reference):
     return f'Book 1 declarations checked · {len(scripts)} Book 2 scripts and {len(sources)} Kotlin names only', coverage
 
 
+def check_observation_route(tree):
+    # Read the pinned P25.07 input and mapping without evaluating the collector.
+    collectors = [s for s in tree.body if isinstance(s, ast.FunctionDef) and s.name == 'collect']
+    if len(collectors) != 1:
+        raise ValueError('Book 1 needs one observation collector')
+    body = collectors[0].body
+    sources = [i for i, s in enumerate(body) if isinstance(s, ast.Assign)
+               and any(isinstance(t, ast.Name) and t.id == 'extra' for t in s.targets)]
+    branches = [i for i, s in enumerate(body) if isinstance(s, ast.If) and isinstance(s.test, ast.Name)
+                and s.test.id == 'extra']
+    if len(sources) != 1 or branches != [sources[0] + 1]:
+        raise ValueError('Book 1 observation source disagrees with plan')
+    branch = body[branches[0]]
+    if not isinstance(branch.body[-1], ast.For):
+        raise ValueError('Book 1 observation input must end with one loop')
+    keys = ast.literal_eval(branch.body[-1].iter)
+    if (type(keys) is not tuple or not all(type(k) is str for k in keys)
+            or sorted(keys) != sorted(_BOOK_ONE_OBSERVATIONS)):
+        raise ValueError('Book 1 observation keys disagree with plan')
+    # Compare syntax, allowing whitespace, comments and any order of the four validated keys.
+    source, guard = ast.parse(f"""
+extra = os.environ.get('DEVICE_OBSERVATIONS')
+if extra:
+    facts = json.loads(Path(extra).read_text(), object_pairs_hook=unique_observations)
+    if not isinstance(facts, dict) or any(facts.get(k) != data[k] for k in ('model', 'android', 'revision', 'tier')):
+        sys.exit('Observations belong to another build or phone')
+    for name in {keys!r}:
+        if name in limits(tier):
+            data[name] = numeric(facts[name], True)
+""").body
+    if ast.dump(body[sources[0]]) != ast.dump(source) or ast.dump(branch) != ast.dump(guard):
+        raise ValueError('Book 1 observation mapping disagrees with plan')
+
+
 def check_maxima(reference):
     # Parse the exact decimal before comparing. A float can hide a changed ceiling.
     try:
@@ -304,7 +359,10 @@ def plan():
         if '/' in driver:
             yield '  Device route unverified · ' + coverage.get(driver, 'names unchecked')
         for key in keys.split():
-            yield '  ' + key + '  ' + ' / '.join(limit or '—' for limit in BUDGETS[key])
+            line = '  ' + key + '  ' + ' / '.join(limit or '—' for limit in BUDGETS[key])
+            if key in _BOOK_ONE_OBSERVATIONS:
+                line += '  · DEVICE_OBSERVATIONS required · ' + _BOOK_ONE_OBSERVATIONS[key]
+            yield line
     yield 'Separate evidence required'
     for source, label, limit in OTHER:
         yield f'{source}  {label}  {limit}'

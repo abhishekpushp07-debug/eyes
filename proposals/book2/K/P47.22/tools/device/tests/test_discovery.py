@@ -14,6 +14,72 @@ SLICE = REFERENCE.parents[2] / 'docs/book1/slice.toml'
 
 
 class DiscoveryTest(unittest.TestCase):
+    def test_inherited_route_changes_stop_the_checked_plan(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / 'tools/device/bench_all.py'
+            source.parent.mkdir(parents=True)
+            original = 'raise SystemExit("never import the collector")\n' + REFERENCE.read_text()
+            limits = Path(folder) / 'docs/book1/slice.toml'
+            limits.parent.mkdir(parents=True)
+            shutil.copyfile(SLICE, limits)
+            for old, new in (('visible lock observation', 'title readiness'),
+                             ('2,000-message', '20-message'),
+                             ('picker touch-up', 'picker touch-down'),
+                             ('typing latency', 'first result'),
+                             ('peak decoded bytes', 'peak compressed bytes'),
+                             ('thermal downgrade', 'thermal override'),
+                             ('3D test rig', 'still picture'),
+                             ('10 MB return', '20 MB return'),
+                             ('DEVICE_OBSERVATIONS', 'OTHER_OBSERVATIONS'),
+                             ("'lockMs','touchFrames'", "'readyMs','touchFrames'"),
+                             ("'decodeMs','loadMs'", "'decodeMs','decodeMs'"),
+                             ('numeric(facts[name], True)', "numeric(facts['readyMs'], True)")):
+                with self.subTest(change=new):
+                    self.assertEqual(original.count(old), 1)
+                    source.write_text(original.replace(old, new))
+                    run = subprocess.run(['bash', DEVICE / 'bench-all.sh', '--dry-run'], capture_output=True,
+                                         text=True, env=dict(os.environ, BOOK1_REF=folder))
+                    self.assertNotEqual(run.returncode, 0)
+                    self.assertEqual(run.stdout, '')
+                    self.assertTrue(run.stderr.startswith('Inventory: Book 1'), run.stderr)
+
+    def test_observation_input_and_phone_guard_precede_the_loop(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / 'tools/device/bench_all.py'
+            source.parent.mkdir(parents=True)
+            original = 'raise SystemExit("never import the collector")\n' + REFERENCE.read_text()
+            lookup = "    extra = os.environ.get('DEVICE_OBSERVATIONS')\n"
+            load = '        facts = json.loads(Path(extra).read_text(), object_pairs_hook=unique_observations)\n'
+            end = '    if clean_revision() != revision:'
+            for field in ('model', 'android', 'revision', 'tier'):
+                with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'Book 1 observation'):
+                    fields = "'model','android','revision','tier'"
+                    changed = ','.join(f for f in fields.split(',') if f != repr(field))
+                    source.write_text(original.replace(fields, changed))
+                    check_inventory(folder)
+            for statement in (lookup, load):
+                with self.subTest(moved=statement), self.assertRaisesRegex(ValueError, 'Book 1 observation'):
+                    source.write_text(original.replace(statement, '').replace(end, statement + end))
+                    check_inventory(folder)
+
+    def test_plan_separates_observations_from_driver_output(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / 'tools/device/bench_all.py'
+            source.parent.mkdir(parents=True)
+            original = 'raise SystemExit("never import the collector")\n' + REFERENCE.read_text()
+            source.write_text(original.replace("'decodeMs','loadMs'", "'loadMs','decodeMs'"))
+            self.assertEqual(check_inventory(folder), check_inventory(REFERENCE.parents[2]))
+            for reference in (True, False):
+                with self.subTest(checked=reference):
+                    env = dict(os.environ)
+                    if not reference:
+                        del env['BOOK1_REF']
+                    run = subprocess.run(['bash', DEVICE / 'bench-all.sh', '--dry-run'], capture_output=True,
+                                         text=True, env=env, check=True)
+                    observed = [line.split()[0] for line in run.stdout.splitlines() if 'DEVICE_OBSERVATIONS' in line]
+                    self.assertEqual(['lockMs', 'decodeMs', 'loadMs', 'touchFrames'], observed)
+                    self.assertIn('visible lock, never readyMs', run.stdout)
+
     def test_keep_book_one_row_labels_and_units_by_key(self):
         with tempfile.TemporaryDirectory() as folder:
             source = Path(folder) / 'tools/device/bench_all.py'

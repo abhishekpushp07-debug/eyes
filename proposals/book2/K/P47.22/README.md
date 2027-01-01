@@ -9,10 +9,10 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The 78 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
+The 81 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
 A standalone preview labels its inventory unchecked. For the inventory check, use run.sh or
 set BOOK1_REF to the absolute reference root before invoking the same dry run.
-The checked plan reads literal driver names in order, scored row labels and units by key,
+The checked plan reads all eight driver names in order and their exact descriptions, row labels and units by key,
 and all nine host checks from `tools/device/bench_all.py` without importing it.
 Before printing, it compares all ten Floor and eight Reference maxima in `docs/book1/slice.toml`
 with the plan. Keep the exact numeric limits and their integer or decimal types. Missing or
@@ -20,6 +20,23 @@ extra limits, a missing file and malformed tables stop the preview. The standalo
 without BOOK1_REF remains unchecked. The runner checks shell syntax, saves a dry plan and compares
 the blank report against `--template`. This projection never invokes the inherited collector.
 Keep that collector, its observations, regression baselines and reports intact at integration.
+
+The first eight stages retain P25.07's order. Four scored rows need a separate
+`DEVICE_OBSERVATIONS` input even when their scheduled driver succeeds. Both previews
+identify them next to their limits. The cold-start log gives `coldMs` and title readiness.
+Only an observation of the visible lock supplies `lockMs`. Substituting `readyMs` could
+hide a slow lock. Keep the touch trace for `touchFrames` and separate Floor probes for
+`decodeMs` and `loadMs`. On Reference only the lock and touch observations apply.
+
+The checked preview compares the pinned observation block in `collect`, including
+the environment lookup, JSON load, matching model, Android version, revision and tier,
+then the tier guard and positive reading from each matching key. The four observation
+keys can change order. A substitution, duplicate, missing identity field or delayed
+input stops the preview before the first header. This checks the spelling and structure
+of that route. It cannot establish runtime behavior or authenticate the input. At collection,
+verify the model, Android version, revision and tier and retain the source and run ID.
+The in-memory `numbers` function trusts staged observations. It cannot establish that
+the visible lock, touch or timing probes ran. These rows remain pending-device.
 
 The ten scored Book 1 rows may be reordered. Each key must keep its exact label and unit.
 Changing chat P95 from ms to s while keeping `scrollP95Ms` once printed the same checked plan.
