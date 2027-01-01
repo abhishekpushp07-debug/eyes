@@ -56,12 +56,15 @@ def _snapshot_seeks(row):
 
 
 def check_clip_inputs(plan, entry, everyday, *, readings=_OMITTED, playback_traces=(), stress_summaries=(),
-                      strict_phone=None):
+                      strict_phone=None, observations=None):
     """Check both traces and render all phones together so P47.22 can detect run ID reuse."""
     if not isinstance(plan, dict):
         raise ValueError('Need a saved plan')
     # A staged iterator can change the caller's plan before the renderer sees it.
     plan = dict(plan)
+    # The saved (digest, bytes) pairs are immutable. Keep their phone assignments before opening any source.
+    if type(observations) is dict:
+        observations = observations.copy()
     if 'expected_stress' in plan:
         plan['expected_stress'] = bench['stress_pins'](plan)
     if isinstance(plan.get('requests'), (list, tuple)):
@@ -142,4 +145,4 @@ def check_clip_inputs(plan, entry, everyday, *, readings=_OMITTED, playback_trac
             raise ValueError('Only Entry and Everyday can supply clip readings')
         phones.append(strict_phone)
     return bench['numbers'](phones, batch, clip_plan=plan,
-                            playback_traces=playback, stress_summaries=stress)
+                            playback_traces=playback, stress_summaries=stress, observations=observations)

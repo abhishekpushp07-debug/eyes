@@ -25,6 +25,11 @@ def accuracy(label, tier):
 ENTRY = accuracy('Entry', 'Lite'), 48, SEEKS
 EVERYDAY = accuracy('Everyday', 'Mid'), 48, SEEKS
 STRICT = replace(ENTRY[0].phone, label='Strict', tier='Floor')
+PROBES = (b'{"label":"Strict","model":"Neutral","android":"14","date":"2026-01-01",'
+          b'"revision":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","tier":"floor",'
+          b'"lockMs":901,"touchFrames":1,"decodeMs":30,"loadMs":80,'
+          b'"runs":{"lockMs":"L1","touchFrames":"T1","decodeMs":"D1","loadMs":"S1"}}')
+PROBE_DIGEST = '322640aea1a7a0c8559cdfb90b2a36da7a8e1f936ba4e59ca33327b8e7eda0c6'
 
 
 def pinned_fixtures():
@@ -267,6 +272,35 @@ class ClipInputsTest(unittest.TestCase):
             pair[side] = sample.capture(phone, alias, run, seeks=[[n, n, 1] for n in ORDER[:-1]])
             with self.subTest(label=phone.label), self.assertRaisesRegex(ValueError, '50 raw seek'):
                 sample.collect_clips(PLAN, 3, sample.FIXTURE, *pair)
+
+    def test_staged_report_keeps_the_original_floor_probes_with_both_clip_results(self):
+        captures = {STRICT: (PROBE_DIGEST, PROBES)}
+
+        def rows():
+            captures.clear()
+            yield from (ENTRY[0], EVERYDAY[0])
+
+        report = check_clip_inputs(PLAN, ENTRY, EVERYDAY, strict_phone=STRICT,
+                                   readings=rows(), observations=captures)
+        entry, everyday, strict, _ = report.split('\n## ')[1:]
+        self.assertIn('| wrongSeeksOf50 | 0 | 0 | Entry | pass |', entry)
+        self.assertIn('| wrongSeeksOf50 | 0 | 0 | Everyday | pass |', everyday)
+        self.assertIn('| lockMs | 900 | 901 | L1 | fail |', strict)
+        self.assertIn('| touchFrames | 1 | 1 | T1 | pass |', strict)
+        self.assertIn('| decodeMs | 30 | 30 | D1 | pass |', strict)
+        self.assertIn('| loadMs | 80 | 80 | S1 | pass |', strict)
+
+    def test_staged_probes_reject_changed_bytes_incomplete_captures_and_shared_runs(self):
+        incomplete = '81ff6fc64cec6e2bb9f8580f4836597085c7a84c2b9bbc50d04ede8b0f897924'
+        for saved, raw, problem in (
+            (PROBE_DIGEST, PROBES.replace(b'901', b'450'), 'digest'),
+            (incomplete, PROBES.replace(b'"loadMs":80,', b''), 'all observations'),
+        ):
+            with self.subTest(problem=problem), self.assertRaisesRegex(ValueError, problem):
+                check_clip_inputs(PLAN, ENTRY, EVERYDAY, strict_phone=STRICT, observations={STRICT: (saved, raw)})
+        with self.assertRaisesRegex(ValueError, 'reused run ID'):
+            check_clip_inputs(PLAN, ENTRY, EVERYDAY, strict_phone=STRICT, observations={STRICT: (PROBE_DIGEST, PROBES)},
+                              readings=[ENTRY[0], EVERYDAY[0], *battery(standard='L1')])
 
     def test_one_report_keeps_the_floor_pair_and_stress_on_strict_only(self):
         pair = battery()

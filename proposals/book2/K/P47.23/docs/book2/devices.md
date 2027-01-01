@@ -57,6 +57,24 @@ For each phone record the model, Android version, build revision, date and run I
 of `docs/book2/numbers.md`. Omit serial numbers and account details. Never average phones together.
 The original checks, device proof and owner reviews remain open.
 
+## What to keep for steps 1 and 3
+
+The launch and picker scripts can succeed while these four rows stay open.
+For each eligible phone, keep the original traces and each probe's run ID alongside
+the separate `DEVICE_OBSERVATIONS` record. Use the tier the phone actually reported.
+
+| Probe | Eligible tiers | Evidence to keep |
+| --- | --- | --- |
+| `lockMs` | Floor and Reference | Time to the visible lock. The launch log's `readyMs` only records title readiness. |
+| `touchFrames` | Floor and Reference | Frames from touch to visible response in the touch trace. |
+| `decodeMs` | Floor | Pack decode probe in milliseconds. |
+| `loadMs` | Floor | Save load probe in milliseconds. |
+
+Keep the original bytes and an independently recorded SHA-256 digest. The Book 1
+collector does not supply that digest or the per-probe IDs. Leave the rows open
+when the evidence is missing. The offline example in the P47.23 README uses
+synthetic captures and cannot establish a physical measurement.
+
 ## What to keep for step 24
 
 Run `bench-stress.sh` once on each of Entry, Everyday and Strict in the approved session.

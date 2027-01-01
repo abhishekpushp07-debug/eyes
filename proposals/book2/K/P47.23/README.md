@@ -51,6 +51,32 @@ and each reported miss count before calling P47.22. It cannot establish whether 
 physical phones, fixture mapping or observations are genuine. The P48.24 fixture and key frame
 checks remain separate.
 
+### Include the observations for steps 1 and 3
+
+Pass the complete P47.22 observation objects to the staged checker in the same call
+as the clip records. Use `Phone` objects from `clip_inputs.bench` and the independently
+saved digest and original UTF-8 JSON bytes for each eligible phone. In this example
+Strict was detected as Floor.
+
+```python
+report = check_clip_inputs(plan, entry, everyday, strict_phone=strict,
+                           observations={strict: (saved_digest, raw_bytes)})
+```
+
+Keep the model, Android version, revision, lowercase tier, label, date and `runs`
+mapping described in P47.22. Floor needs all four probes. Reference needs only
+`lockMs` and `touchFrames`. Omit a phone to leave its probe rows open. Individual
+probe readings, incomplete captures and IDs shared with a clip, battery interval
+or stress run invalidate the batch. The checker copies the saved mapping before
+reading the other inputs. P47.22 checks the bytes and scores all rows together.
+
+This option belongs to the staged checker. The complete clip collector above still
+covers steps 24–26. Keep those reports separate. Only a host with original traces
+and independent run records can verify the source. Book 1 supplies neither the new
+IDs nor the digest. Never create missing evidence from the submitted readings.
+
+### Include other staged evidence
+
 For per-attempt miss details, attach the P47.22 `seek_trace` to the failed accuracy row.
 The 50 requests and prints must agree by position with the checked pairs, even when the
 total number of misses is identical. Use `collect_clips` for complete pinned captures.

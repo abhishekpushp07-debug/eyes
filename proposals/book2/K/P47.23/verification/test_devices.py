@@ -26,3 +26,13 @@ class DevicesTest(unittest.TestCase):
         names = [name for line in schedule.splitlines() if re.match(r'^\| [0-9]', line)
                  for name in line.split('|')[2].strip().split(', ')]
         self.assertEqual([name.split('/')[-1] for _, name in drivers], names)
+
+    def test_owner_guide_keeps_every_separately_observed_probe(self):
+        root = Path(__file__).resolve().parents[1]
+        script = root.parent / 'P47.22/tools/device/bench-all.sh'
+        plan = subprocess.check_output(['bash', script, '--dry-run'], text=True)
+        probes = re.findall(r'^  (\w+) .*DEVICE_OBSERVATIONS required', plan, re.MULTILINE)
+        guide = (root / 'docs/book2/devices.md').read_text()
+        listed = re.findall(r'^\| `(\w+)` \|', guide.partition('## What to keep for step 24')[0], re.MULTILINE)
+        self.assertCountEqual(probes, listed)
+        self.assertIn('`readyMs`', guide)
