@@ -1,10 +1,31 @@
 package studio.script.cli
 
+import java.io.IOException
 import java.io.PrintStream
 import studio.kernel.SeasonId
 import studio.kernel.TitleId
+import studio.script.compiler.read.TitleSource
 import studio.script.compiler.report.MediaBudget.Asset
 import studio.script.compiler.report.VoiceWeight
+
+/** Selected title plus all emitted .pack files keyed by their title-relative paths. */
+internal fun sizeVoice(
+    args: Array<String>,
+    selected: TitleSource,
+    files: Map<String, ByteArray>,
+    output: PrintStream,
+): Int {
+    val reports by lazy {
+        try {
+            VoiceWeight.checkedReports(selected, files)
+        } catch (_: IOException) {
+            null
+        } catch (_: RuntimeException) {
+            null
+        }
+    }
+    return compareSeasons(args, selected.manifest.seasons.indices.map { it + 1 }.toSet(), output) { reports?.get(it) }
+}
 
 /** Manifest identity, display ordinal and checked episode content hashes, including silent episodes. */
 internal data class VoiceBinding(

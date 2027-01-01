@@ -1,5 +1,28 @@
 package studio.script.compiler.report
 
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
+import studio.script.compiler.CompileOptions
+import studio.script.compiler.ast.Item
+import studio.script.compiler.emit.AssetFile
+import studio.script.compiler.emit.AssetManifest
+import studio.script.compiler.emit.Emitter
+import studio.script.compiler.read.ManifestReader
+import studio.script.compiler.read.ManifestRules
+import studio.script.compiler.read.TitleSource
+import studio.script.compiler.resolve.Context
+import studio.script.compiler.resolve.Media
+import studio.script.compiler.resolve.SeasonEpisode
+import studio.script.compiler.resolve.SeasonTree
+import studio.script.model.ThreadKind
+import studio.script.model.ir.Body
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.pack.PackExpectation
+import studio.script.model.pack.PackReader
+
 /** Build-only voicing alternatives for one season. Supply each distinct spoken line once across branches. */
 public object VoiceWeight {
     public enum class Kind { VOICE_NOTE, RECORDING, CALL, SCENE, STREAM }
@@ -24,6 +47,130 @@ public object VoiceWeight {
         val uses: Set<MediaBudget.Asset>,
         val retainedAudio: Set<MediaBudget.Asset>,
     )
+
+    /** Whole development title. Only chat notes and explicit stage beds have complete source evidence here. */
+    public fun checkedReports(selected: TitleSource, files: Map<String, ByteArray>): Map<Int, String>? {
+        val read = ManifestReader.read(selected.titleDir)
+        val source = read.getOrNull() ?: return null
+        val manifest = source.manifest
+        if (manifest != selected.manifest || source.cast != selected.cast ||
+            read.problemsOrEmpty().isNotEmpty() || ManifestRules.validate(source).problemsOrEmpty().isNotEmpty()
+        ) return null
+        val built = Emitter.prepare(source, CompileOptions())
+        if (built.compilation.problems.any { it.severity == Severity.ERROR || it.code in unresolved } ||
+            built.assets.missing.isNotEmpty() || built.assets.files.any { it.kind != "voice" } ||
+            files.keys != built.files.keys || files.size != 1 + manifest.seasons.sumOf { it.episodes.size }
+        ) return null
+        // Compare complete envelopes before decoding. Header contentHash is not a file digest.
+        for ((name, expected) in built.files) if (!expected.contentEquals(files[name])) return null
+        val title = PackReader.readTitle(files.getValue("title.pack"), manifest.id).getOrNull() ?: return null
+        if (title.manifest != manifest || title.release || title.files != null || title.seeds != null ||
+            manifest.phone.soundSet != null || manifest.phone.hapticSet != null
+        ) return null
+        val reports = mutableMapOf<Int, String>()
+        for ((index, season) in manifest.seasons.withIndex()) {
+            val tree = built.seasons.single { it.tree.season == season }.tree
+            val expected = mutableMapOf<Int, EpisodeMedia>()
+            val measured = mutableMapOf<Int, List<MediaBudget.Asset>>()
+            val retained = mutableMapOf<Int, Set<MediaBudget.Asset>>()
+            val speech = mutableMapOf<Int, List<Speech>>()
+            for (entry in season.episodes) {
+                val n = entry.number
+                val episode = tree.episodes.single { it.entry == entry && it.number == n }
+                val notes = sourceNotes(tree, episode, built.assets) ?: return null
+                val beds = sourceBeds(episode, built.assets) ?: return null
+                expected[n] = EpisodeMedia(notes.mapNotNull { it.second }.toSet() + beds, beds)
+                speech[n] = notes.map { it.first }
+
+                val name = "${season.id}/e${n.toString().padStart(2, '0')}.pack"
+                val identity = PackExpectation(manifest.id, season.id, n, title.cast)
+                val pack = PackReader.read(files.getValue(name), identity).getOrNull() ?: return null
+                val actual = packNotes(pack, built.assets) ?: return null
+                if (actual != notes) return null
+                val selectedBeds = pack.ambientUses(built.assets)
+                measured[n] = actual.mapNotNull { it.second } + selectedBeds
+                retained[n] = selectedBeds
+            }
+            val input = Season(MediaBudget(measured), speech)
+            reports[index + 1] = report(input, retained, expected) ?: return null
+        }
+        return reports
+    }
+
+    private val unresolved = setOf(
+        ProblemCode.BIND_INVALID, ProblemCode.PARSE_KEY_UNKNOWN, ProblemCode.SEMANTIC_MEDIA_TAG_UNKNOWN,
+        ProblemCode.SEMANTIC_SPEAKER_UNDECLARED, ProblemCode.SEMANTIC_THREAD_UNDECLARED,
+    )
+
+    private fun AssetFile.measured() = MediaBudget.Asset(path, kind, size, sha256)
+
+    private fun note(speaker: String, seconds: Int) =
+        Speech(speaker, Kind.VOICE_NOTE, "${seconds / 60}.${(seconds % 60).toString().padStart(2, '0')}")
+
+    private fun sourceNotes(
+        tree: SeasonTree,
+        episode: SeasonEpisode,
+        assets: AssetManifest,
+    ): List<Pair<Speech, MediaBudget.Asset?>>? {
+        val bindings = episode.bindings.overrides.art
+        val notes = mutableListOf<Pair<Speech, MediaBudget.Asset?>>()
+        for (item in episode.ast?.items ?: return null) {
+            if (item is Item.ThreadSwitch || item is Item.Note || item is Item.Notif ||
+                item is Item.BranchOpen || item is Item.BranchClose
+            ) {
+                continue
+            }
+            if (item !is Item.Message) return null
+            val thread = tree.resolved.contexts[item.ref] as? Context.InThread ?: return null
+            if (tree.resolved.threads.threads[thread.id]?.kind != ThreadKind.CHAT) return null
+            val media = episode.media[item.ref]?.media ?: return null
+            if (media.isEmpty()) continue
+            val voice = media.singleOrNull() as? Media.Voice ?: return null
+            if (voice.transcript.isNullOrBlank()) return null
+            val speaker = tree.resolved.speakers[item.ref]?.value ?: return null
+            val file = bindings[item.ref]?.let { art ->
+                if (art.depth != null) return null
+                val id = art.assets.singleOrNull() ?: return null
+                assets.files.singleOrNull { it.matches(id) }?.measured() ?: return null
+            }
+            notes.add(note(speaker, voice.seconds) to file)
+        }
+        return notes
+    }
+
+    private fun sourceBeds(episode: SeasonEpisode, assets: AssetManifest): Set<MediaBudget.Asset>? {
+        val bindings = episode.bindings.overrides
+        val sounds = bindings.sounds
+        if (sounds != null && sounds.keys.any { it != "bed" }) return null
+        val beds = sounds?.get("bed") as? JsonObject
+        val selected = mutableSetOf<MediaBudget.Asset>()
+        for (stage in bindings.stage.values) {
+            if (stage.cue != null || stage.tension != null) return null
+            val name = stage.ambient ?: continue
+            if (name == "none") continue
+            val bed = beds?.get(name) as? JsonObject
+            if (bed == null && (name == "room-tone" || name == "crowd")) continue
+            val path = bed?.get("file")?.jsonPrimitive?.content ?: return null
+            selected.add(assets.files.singleOrNull { it.path == "assets/$path" }?.measured() ?: return null)
+        }
+        return selected
+    }
+
+    private fun packNotes(pack: EpisodePack, assets: AssetManifest): List<Pair<Speech, MediaBudget.Asset?>>? {
+        val refs = pack.header.assetRefs.associateBy { it.op }
+        val notes = mutableListOf<Pair<Speech, MediaBudget.Asset?>>()
+        for ((pc, op) in pack.ops.withIndex()) {
+            if (op !is Op.Say || op.body is Body.Text) continue
+            val body = op.body as? Body.Media ?: return null
+            val ref = refs[pc] ?: return null
+            if (body.kind != "voice" || body.count != 1 || ref.kind != "voice") return null
+            val file = if (ref.placeholder) null else {
+                assets.files.singleOrNull { it.matches(ref.id) && it.sha256 == ref.hash }?.measured() ?: return null
+            }
+            notes.add(note(op.from.value, body.seconds ?: return null) to file)
+        }
+        return notes.takeIf { it.size == pack.header.assetRefs.size }
+    }
 
     private enum class Level(val basis: String) {
         NOTES("script"), EVERYTHING("estimated (profile + script)"), NOTHING("no speech"),

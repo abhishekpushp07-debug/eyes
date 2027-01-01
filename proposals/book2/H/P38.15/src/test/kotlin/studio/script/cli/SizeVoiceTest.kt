@@ -4,7 +4,15 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.OutputStream
 import java.io.PrintStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.nio.file.Files
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import studio.script.compiler.emit.Emitter
+import studio.script.compiler.read.ManifestReader
+import studio.script.compiler.read.TitleSource
 import studio.script.compiler.report.MediaBudget
 import studio.script.compiler.report.MediaBudget.Asset
 import studio.script.compiler.report.VoiceWeight
@@ -14,11 +22,143 @@ import studio.script.compiler.report.VoiceWeight.Season
 import studio.script.compiler.report.VoiceWeight.Speech
 
 class SizeVoiceTest {
+    @get:Rule val temp = TemporaryFolder()
     private val command = arrayOf("size", "--voice")
     private val one = Speech("a", Kind.VOICE_NOTE, "0.38", lines = 2)
     private val call = Speech("d", Kind.CALL, profileMs = 250)
     private val empty = MediaBudget(mapOf(1 to emptyList()))
     private val single = Season(empty, mapOf(1 to listOf(one)))
+
+    private fun write(path: String, body: String) {
+        val file = temp.root.toPath().resolve(path)
+        Files.createDirectories(file.parent)
+        Files.writeString(file, body.trimIndent())
+    }
+
+    private fun fixture() {
+        write("title.toml", """
+            id="sample"
+            name="Sample"
+            version=7
+            engineApi=1
+            [[seasons]]
+            id="z"
+            name="First"
+            episodes=[{id="intro",number=1,file="e1.story"},{id="quiet",number=2,file="e2.story"}]
+            [[seasons]]
+            id="a"
+            name="Next"
+            episodes=[{id="close",number=1,file="e1.story"}]
+        """)
+        write("cast.toml", """
+            contacts=[{id="me",name="Me",kind="ME"},{id="speaker",name="A"}]
+            threads=[{id="a",written="A",kind="CHAT",title="A",host="chat",members=["me","speaker"]}]
+        """)
+        val relative = "audio/voice/e1/note.ogg"
+        val file = temp.root.toPath().resolve("assets/$relative")
+        Files.createDirectories(file.parent)
+        // Synthetic Ogg header, sufficient for the compiler's measurements.
+        Files.write(file, ByteBuffer.allocate(47).order(ByteOrder.LITTLE_ENDIAN).apply {
+            put("OggS".encodeToByteArray())
+            putLong(6, 5000L * 48)
+            put(26, 1)
+            put(27, 19)
+            put(28, "OpusHead".encodeToByteArray())
+            put(37, 1)
+        }.array())
+        write("sounds.toml", """
+            [bed.fog]
+            file="$relative"
+            loopEndMs=5000
+            overlapMs=300
+        """)
+        fun story(season: String, n: Int, lines: String) {
+            val header = "= EP $n | E$n | $n Jan 2026 | 1 2 3 4 5 6 7 8"
+            write("seasons/$season/e$n.story", "$header\n@ A\n$lines\n! $n\n")
+        }
+        story("z", 1, "10:00 A: [voice note, 0.05]\n10:00 A: \"one\"\n10:01 A: next")
+        story("z", 2, "10:02 A: quiet")
+        story("a", 1, "10:00 A: [voice note, 1.12]\n10:00 A: \"two\"")
+        write("seasons/z/e1.bind.toml", """
+            [[art]]
+            at='message(a,10:00,"[voice note, 0.05]")'
+            assets=["note"]
+            [[stage]]
+            at='message(a,10:01,"next")'
+            ambient="fog"
+        """)
+    }
+
+    private fun read(): TitleSource {
+        val read = ManifestReader.read(temp.root.toPath())
+        return checkNotNull(read.getOrNull()) { read.problemsOrEmpty() }
+    }
+
+    private fun emit(source: TitleSource): Map<String, ByteArray> {
+        val emitted = Emitter.emit(source, temp.root.toPath().resolve("out"))
+        val root = checkNotNull(emitted.getOrNull()) { emitted.problemsOrEmpty() }
+        return Files.walk(root).use { paths ->
+            paths.filter { it.toString().endsWith(".pack") }.toList().associate { path ->
+                root.relativize(path).joinToString("/") to Files.readAllBytes(path)
+            }
+        }
+    }
+
+    private fun checked(
+        selected: TitleSource,
+        files: Map<String, ByteArray>,
+        args: Array<String> = command,
+    ): Pair<Int, String> {
+        val bytes = ByteArrayOutputStream()
+        val code = PrintStream(bytes).use { sizeVoice(args, selected, files, it) }
+        return code to bytes.toString(Charsets.UTF_8)
+    }
+
+    @Test fun checkedTitlePricesEachWrittenNoteAndKeepsSharedBedsAndSilence() {
+        fixture()
+        val source = read()
+        val files = emit(source)
+        check(files.keys == setOf("title.pack", "z/e01.pack", "z/e02.pack", "a/e01.pack"))
+        val (exit, text) = checked(source, files)
+        check(exit == 0) { text }
+        val first = text.substringBefore("season 2\n")
+        val second = text.substringAfter("season 2\n")
+        check(first.startsWith("season 1\n") && "speaker\tNOTES\t5\t1\tscript\n" in first)
+        check("speaker\tNOTES\t72\t1\tscript\n" in second)
+        check("episode 1\tNOTES\t5\t1\tscript\t24\t15000\t47\t15047\t12000000\tOK\n" in first)
+        check("episode 2\tNOTHING\t0\t0\tno speech\t40\t0\t0\t0\t12000000\tOK\n" in first)
+        check("season\tNOTHING\t0\t0\tno speech\t24\t0\t47\t47\t16000000\tOK\n" in first)
+        check("season\tNOTES\t72\t1\tscript\t40\t360000\t0\t360000\t8000000\tOK\n" in second)
+        check(text.lines().count { it.startsWith("episode ") } == 27)
+        check(checked(source, emptyMap(), command + "--release").first == 2)
+    }
+
+    @Test fun selectedRosterAndFreshBuildRejectCoOmissionsAndUnsupportedRolesBeforeOutput() {
+        fixture()
+        val source = read()
+        val files = emit(source)
+        fun invalid(input: Map<String, ByteArray>, title: TitleSource = source) {
+            val (exit, text) = checked(title, input)
+            check(exit == 1 && text.lines().count { it.isNotEmpty() } == 1 && '\t' !in text)
+        }
+        for (key in files.keys) invalid(files - key)
+        val bytes = files.getValue("z/e01.pack")
+        invalid(files + ("z/e03.pack" to bytes))
+        invalid(files + ("a/e01.pack" to bytes))
+        invalid(files + ("z/e01.pack" to bytes.copyOf(11)))
+        invalid(files + ("z/e01.pack" to bytes.copyOf().apply { this[4] = (this[4].toInt() xor 1).toByte() }))
+        val title = temp.root.toPath().resolve("title.toml")
+        val original = Files.readString(title)
+        write("title.toml", original.replace("version=7", "version=8"))
+        invalid(files)
+        invalid(files, read())
+        write("title.toml", original.replace("id=\"sample\"", "id=\"other\""))
+        invalid(files, read())
+        write("title.toml", original)
+        write("sounds.toml", Files.readString(temp.root.toPath().resolve("sounds.toml")) +
+            "\n[tension]\nfile=\"audio/voice/e1/note.ogg\"\n")
+        invalid(emit(read()))
+    }
 
     private fun run(seasons: Map<Int, Season>, args: Array<String> = command): Pair<Int, String> {
         val bytes = ByteArrayOutputStream()

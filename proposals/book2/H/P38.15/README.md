@@ -1,10 +1,40 @@
 # Voice size scenarios
 
-Call `sizeVoice(args, packs, sources, output)` after selecting a title.
-Pass `size --voice`, the two season maps below and a local print stream.
+The isolated handler accepts `size --voice` and a local print stream.
 Return 0 for a complete comparison including over-budget options, 1 for
 invalid inventory, arithmetic overflow or output failure, and 2 for bad usage.
 Discard incomplete output on failure. Keep the report out of packs.
+
+## Check an emitted development title
+
+Call `sizeVoice(args, selected, files, output)`. Pass the `TitleSource` from
+`ManifestReader.read` and all the emitted `.pack` files as byte arrays. Use
+title-relative keys including `title.pack` and e.g. `s1/e01.pack`. Keep the
+source directory stable for the check. Pass no index or asset files.
+
+`VoiceWeight.checkedReports` reads the selected manifest and cast again,
+prepares the current compilation and checks all pack paths and exact bytes.
+`PackReader` checks title and episode identities. The manifest sets season
+order and episode membership, including episodes with no speech or media.
+The bound source supplies note lengths, declared speaker IDs, measured art
+bindings and selected stage beds. The emitted instructions, asset references
+and P36.16 ambient selection supply the comparison. A path used for a note
+and a bed stays in every scenario, once per episode that needs the bed.
+
+Use this entry only for chat messages, paired single voice notes and explicit
+ambient beds. A written note with a paired transcript counts as one line,
+even before a take exists. Bind a measured take explicitly with `[[art]]`.
+Use the compiler's `assets/audio/voice/e1/name.ogg` layout. Supported titles
+have only voice-kind measured files, no other media uses and no sound table
+overrides beyond beds. Unsupported stage cues, tension, non-chat speech
+and incomplete inventories fail the comparison. The argument check does
+not verify an output directory, its index, moved media bytes or playback.
+
+## Compare already resolved scenarios
+
+The earlier `sizeVoice(args, packs, sources, output)` is a comparison for
+prechecked inventories. It cannot establish the selected title or detect
+the same omission in both maps. Keep it separate from command routing.
 
 For each season, give `VoiceWeight.Season` the P36.16 budget and the same
 episode numbers, including an empty list for every silent episode. Supply all
@@ -60,35 +90,43 @@ The one-argument `VoiceWeight.report` retains its speech-only assumption.
 The caller must check pack integrity, episode and asset references, source
 bindings, the selected title and complete season membership first. Do not
 copy evidence between the two maps or infer empty roles. Agreement cannot
-detect a shared omission or authenticate caller-supplied values. The
-producer and dispatcher registration remain open.
+detect a shared omission or authenticate caller-supplied values.
 
 ## Reproduce the isolated checks
 
-From the proposal checkout root set LIB to the existing Kotlin 2.5.0 compiler
-and runtime jars with JUnit 4.13.2 and Hamcrest 1.3. Use JDK 21.
+Run from a checkout of `5318a2bce38e7d2a08aaed51390d89613e977155`
+with the two H proposal folders available under `proposals/book2/H`.
+Use Bash and JDK 21. Set LIB to the existing Kotlin 2.5.0 compiler, runtime
+and serialization plugin jars, kotlinx serialization, immutable collections,
+coroutines, TOML, JUnit 4.13.2 and Hamcrest 1.3. The report belongs to
+`:script:compiler` and uses its internal preparation step. Only the report
+compilation needs access to those compiler internals.
 
 ```bash
 set -eu
 p=proposals/book2/H
 out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
-cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
+cp=$(printf '%s:' "$LIB"/*.jar)
+cp=${cp%:}
 compile() {
-    java -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -cp "$LIB/*" \
-      org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror -jvm-target 17 "$@"
+    java -Xmx1400m -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -cp "$LIB/*" \
+      org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 "$@"
 }
-compile -Xexplicit-api=strict -classpath "$cp" -d "$out/report.jar" \
-  "$p/P36.16/src/main/kotlin/studio/script/compiler/report/MediaBudget.kt" \
-  "$p/P38.15/src/main/kotlin/studio/script/compiler/report/VoiceWeight.kt"
+compile -classpath "$cp" -Xplugin="$LIB/kotlin-serialization-compiler-plugin-embeddable-2.5.0.jar" \
+  -d "$out/tech.jar" kernel/src/main script/{model,compiler}/src/main
+cp="$out/tech.jar:$cp"
 src="$p/P38.15/src"
-k=kernel/src/main/kotlin/studio/kernel
-compile -classpath "$cp:$out/report.jar" -d "$out/tests.jar" "$src/main/kotlin/studio/script/cli" "$src/test" \
-  "$k"/{Ids,Outcome,Problem,SourceRef}.kt
+report=main/kotlin/studio/script/compiler/report
+compile -Werror -Xexplicit-api=strict -classpath "$cp" -Xfriend-paths="$out/tech.jar" \
+  -d "$out/report.jar" "$p/P36.16/src/$report/"{MediaBudget,AmbientUses}.kt "$src/$report/VoiceWeight.kt"
+compile -Werror -classpath "$out/report.jar:$cp" -d "$out/tests.jar" "$src/main/kotlin/studio/script/cli" "$src/test"
 java -cp "$out/tests.jar:$out/report.jar:$cp" org.junit.runner.JUnitCore studio.script.cli.SizeVoiceTest
 ```
 
-Only synthetic tags, speakers, durations and file measurements are tested.
-The 240-second example verifies arithmetic. Actual title checks, binding and
-profile extraction, casting-sheet integration, CLI registration and Gradle
-checks remain open. Retain the integration and chapter holds.
+All checks use synthetic material. The 240-second example verifies arithmetic.
+The emitted fixture exercises the actual compiler, two seasons, a silent
+episode, a measured shared path and an unrecorded note. Full title coverage,
+profile extraction for recordings, calls, scenes and streams, the remaining
+media roles, casting-sheet integration, CLI registration and Gradle checks
+remain open. Retain the integration and chapter holds.
