@@ -60,6 +60,10 @@ class MediaBudgetTest {
         episodes.clear()
         files.clear()
         check(season.rows.map { it.number } == listOf(1, 2))
+        val uses = season.rows.first().uses
+        check(uses == setOf(sound.copy(path = "media/z"), sound))
+        check(season.rows.last().uses == setOf(sound))
+        assertThrows(UnsupportedOperationException::class.java) { (uses as MutableSet).clear() }
         check(season.rows.all { it.assets == listOf(sound) && it.audio == 700L })
         check(season.total == 1_400L)
         check(season.rows.flatMap { it.assets }.distinctBy { it.sha256 }.sumOf { it.size } == 700L)

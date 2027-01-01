@@ -28,8 +28,10 @@ public class MediaBudget(episodes: Map<Int, List<Asset>>) {
     }
 
     public class Episode internal constructor(public val number: Int, files: List<Asset>) {
+        /** All measured paths required by this episode, including aliases of the same blob. */
+        public val uses: Set<Asset> = Collections.unmodifiableSet(files.toSet())
         public val assets: List<Asset> = Collections.unmodifiableList(
-            files.sortedWith(compareByDescending<Asset> { it.size }.thenBy { it.path }).distinctBy { it.sha256 },
+            uses.sortedWith(compareByDescending<Asset> { it.size }.thenBy { it.path }).distinctBy { it.sha256 },
         )
         public val total: Long = assets.fold(0L) { n, asset -> Math.addExact(n, asset.size) }
         public val images: Long = assets.sumOf { if (it.kind == "image") it.size else 0L }

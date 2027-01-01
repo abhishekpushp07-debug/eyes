@@ -6,26 +6,34 @@ digests. Resolve shared files into each episode that uses them. Supply the measu
 next WebP size from the P36.02 JSON, using null only at the last quality step. Exclude
 packs, documents and build metadata. The compiler should stop on `fails(release)`.
 The CLI handler accepts `size --media [--release]`. Key each budget by the
-exact season ID. Pass the independent source roster as in P36.03, before
-reducing it to a set or filtering episodes.
+exact season ID. Recompile callers of the internal handler. Its third argument
+now requires `Iterable<SourceEpisode>` in place of season and episode pairs.
+
+Resolve each episode's source references independently against the measured
+manifest before grouping, filtering or deduplicating them. Include companion
+files and preserve canonical paths. An unresolved reference is an input error.
+The following sketch assumes a resolver that returns every measured file per use.
 
 ```kotlin
 val roster = source.manifest.seasons.flatMap { season ->
-    season.episodes.map { season.id.value to it.number }
+    season.episodes.map { episode ->
+        SourceEpisode(season.id.value, episode.number, resolveMeasuredUses(season, episode))
+    }
 }
 sizeMedia(args, seasons, roster, output)
 ```
 
-Keep IDs such as `1` and `01` distinct. The handler rejects missing, duplicate
-or extra episode identities before printing. Adding an undeclared empty row
-would otherwise reduce a 9 MB average to 4.5 MB. A declared empty row counts.
-This checks membership only. Resolve the media for each episode independently.
-Recompile the isolated CLI caller with the required roster.
+Never derive the roster from budget rows. The handler checks exact season IDs
+(`1` and `01` differ), unique episodes and all measured files before printing.
+Dropping a shared 9 MB image from episode two must fail inventory validation
+in either mode. A genuinely empty episode two gives a valid 4.5 MB average.
+Identical repeated references count once. Distinct paths with equal digests
+must all match even though the report charges the blob once per episode.
 
-For P43.03 use `rows` and each row's `assets`. The draft charges one copy per
-hash per episode and shows the first path alphabetically for identical copies.
-Deduplicate again by emitted file within a delivery unit and include its other
-files before applying the unit cap. Verify every size and hash at emission.
+For P43.03, `row.uses` preserves every distinct measured path. `row.assets`
+keeps the first path alphabetically per digest for charging. Check all paths
+for each cut and verify sizes and hashes at emission. Deduplicate by emitted
+file within a delivery unit and include its other files before applying the cap.
 
 The decimal 8 MB average and 12 MB episode limits follow `docs/size-budget.md`.
 The pinned Book 1 manifest applies 8 MiB across the title even in development.

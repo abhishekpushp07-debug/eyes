@@ -4,11 +4,13 @@ import studio.kernel.SeasonId
 import studio.script.compiler.report.MediaBudget
 import java.io.PrintStream
 
-/** Pass the source manifest's (season ID, episode number) pairs before grouping or filtering. */
+/** Resolve each source episode independently against the measured manifest, including empty episodes. */
+internal data class SourceEpisode(val season: String, val number: Int, val uses: List<MediaBudget.Asset>)
+
 internal fun sizeMedia(
     args: Array<String>,
     seasons: Map<String, MediaBudget>,
-    roster: Iterable<Pair<String, Int>>,
+    roster: Iterable<SourceEpisode>,
     output: PrintStream,
 ): Int {
     val release = when (args.toList()) {
@@ -20,9 +22,12 @@ internal fun sizeMedia(
         }
     }
     val budgets = seasons.toSortedMap()
-    val remaining = budgets.flatMapTo(mutableSetOf()) { (id, budget) -> budget.rows.map { id to it.number } }
+    val remaining = mutableMapOf<Pair<String, Int>, Set<MediaBudget.Asset>>()
+    for ((id, budget) in budgets) {
+        for (row in budget.rows) remaining[id to row.number] = row.uses
+    }
     if (budgets.isEmpty() || budgets.keys.any { SeasonId.of(it).getOrNull() == null } ||
-        roster.any { !remaining.remove(it) } || remaining.isNotEmpty()
+        roster.any { remaining.remove(it.season to it.number) != it.uses.toSet() } || remaining.isNotEmpty()
     ) {
         output.println("Invalid season inventory")
         return 1
