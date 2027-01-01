@@ -1,5 +1,6 @@
 package studio.script.compiler
 
+import kotlinx.serialization.json.JsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import studio.kernel.AssetId
@@ -10,6 +11,9 @@ import studio.script.compiler.ast.Item
 import studio.script.compiler.ast.Option
 import studio.script.compiler.parse.OptionKind
 import studio.script.compiler.parse.OptionResult
+import studio.script.compiler.bind.BindingBlock
+import studio.script.compiler.bind.CheckedChoice
+import studio.script.compiler.bind.InteractionBinding
 import studio.script.compiler.bind.SceneBinding
 import studio.script.compiler.bind.SceneTargetBinding
 import studio.script.model.PlaceDef
@@ -159,6 +163,52 @@ class SceneTargetBindingTest {
                 run, episode, first, place, null, bad, mapOf(main to labels), emptySet(), ref,
             )
             assertEquals("BIND_SCENE_TARGET_COUNT", result.problemsOrEmpty().single().message)
+        }
+    }
+
+    private fun interaction(node: Item.Choice) =
+        InteractionBinding(node, null, null, emptyMap(), null, BindingBlock(JsonObject(emptyMap()), ref))
+
+    private fun resolveChecked(
+        current: InteractionBinding,
+        checked: CheckedChoice,
+        source: List<Item> = listOf(current.item),
+    ) = SceneTargetBinding.bind(
+        SceneBinding.bind(source, mapOf(place.id to place), listOf(scene), emptyMap()) {
+            null
+        }.getOrNull()!!.single(),
+        source, checked, place, null, mapOf(main to labels), emptySet(), ref, current,
+    )
+
+    @Test fun staleResolutionCannotFollowAnEqualBindingOnTheSameAst() {
+        val old = interaction(question(10))
+        val current = old.copy()
+        val rows = picks.indices.reversed().associateWith { listOf(picks[it]) }
+        val prior = CheckedChoice(old, rows)
+        assertEquals(0, resolveChecked(old, prior).getOrNull()!!.byRegion["right"])
+        assertEquals("BIND_SCENE_TARGET_CONTEXT", resolveChecked(current, prior).problemsOrEmpty().single().message)
+        val fresh = CheckedChoice(current, rows.mapValues { (i, _) -> listOf(picks[2 - i]) })
+        assertEquals(2, resolveChecked(current, fresh).getOrNull()!!.byRegion["right"])
+    }
+
+    @Test fun checkedRowsRequireTheExactOptionDomain() {
+        val current = interaction(question(10))
+        val rows = picks.indices.associateWith { listOf(picks[it]) }
+        for (bad in listOf(rows - 1, rows + (3 to picks), rows - 0 + (-1 to listOf(picks.first())))) {
+            val result = resolveChecked(current, CheckedChoice(current, bad))
+            assertEquals("BIND_SCENE_TARGET_COUNT", result.problemsOrEmpty().single().message)
+        }
+    }
+
+    @Test fun rejectCollidingOptionsBeforeFlattening() {
+        val first = question(10)
+        val current = interaction(first)
+        val checked = CheckedChoice(current, picks.indices.associateWith { listOf(picks[it]) })
+        val other = question(20)
+        val shared = other.copy(options = other.options.dropLast(1) + first.options.last())
+        for (source in listOf(listOf(first, shared), listOf(shared, first))) {
+            val result = resolveChecked(current, checked, source)
+            assertEquals("BIND_SCENE_TARGET_CONTEXT", result.problemsOrEmpty().single().message)
         }
     }
 }

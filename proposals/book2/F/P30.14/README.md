@@ -24,3 +24,17 @@ This is an isolated consumer of the binder's map shape. A caller that mixes
 generations or changes values under valid keys still needs independent
 producer verification. Scene registration, lowering, decoded pack order
 and actual button dispatch remain open.
+
+For ordinary hotspot questions use the CheckedChoice overload immediately
+after ClockBinding.resolve in the current choice iteration, before writing
+the byOption map. Pass the loop's original InteractionBinding as current.
+Retain a previous resolution and copy the binding on the same AST to
+reproduce the stale case. The prior result is rejected even with identical
+keys. A fresh resolution in reverse declaration order uses the current
+option indices. Missing, extra and shared keys fail before projection.
+
+The check script also requires the pinned serialization JSON jar on SERIAL
+and extracts the compiler data constructors. This draft does not install
+the hook in Binder, authorize clock artifact rewrites, or authenticate
+forged or mutated CheckedChoice contents. The caller must supply the
+current binding independently and discard failed compilation results.
