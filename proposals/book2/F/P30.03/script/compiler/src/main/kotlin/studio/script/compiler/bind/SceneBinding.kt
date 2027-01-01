@@ -96,7 +96,15 @@ internal data class SceneBinding(
             if (stack.isNotEmpty()) return fail(items[stack.last()].ref, "BIND_SCENE_BRANCH")
 
             val result = mutableListOf<Run>()
-            for (scene in scenes.sortedBy { it.from }) {
+            val ordered = scenes.sortedBy { it.from }
+            if (ordered.isNotEmpty()) {
+                // A stale offset can otherwise silently move a tool onto an event.
+                val invalid = toolChoices.asSequence().filter { items.getOrNull(it) !is Item.Choice }.minOrNull()
+                if (invalid != null) {
+                    return fail(items.getOrNull(invalid)?.ref ?: ordered.first().ref, "BIND_SCENE_TOOL_INDEX")
+                }
+            }
+            for (scene in ordered) {
                 val start = scene.from
                 val ref = scene.ref
                 if (start !in items.indices) return fail(ref, "BIND_SCENE_RANGE")

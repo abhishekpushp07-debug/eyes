@@ -63,6 +63,30 @@ class SceneBindingTest {
     }
 
     @Test
+    fun movingAToolPastAnEventInvalidatesTheOldIndex() {
+        val clock = ask.copy(ref = ref.copy(line = 12))
+        val speech = scene.copy(from = 0, to = 1)
+        for (index in 3..4) {
+            val items = listOf(beat, ask) + List(index - 2) { beat } + clock
+            val tool = scene.copy(from = index, to = index, heading = "none")
+            for (reverse in listOf(false, true)) {
+                fun resolve(position: Int, block: SceneBinding = tool) = SceneBinding.bind(
+                    items, places, listOf(speech, block).let { if (reverse) it.reversed() else it },
+                    emptyMap(), setOf(position),
+                ) { it.text }
+                val problem = resolve(index).problemsOrEmpty().single()
+                assertEquals("BIND_SCENE_AWAY_TOOL", problem.message)
+                assertEquals(clock.ref, problem.ref)
+                val runs = resolve(index, tool.copy(phone = "in-hand")).getOrNull()!!
+                assertEquals(listOf(setOf(1), setOf(index)), runs.map { it.choices.keys })
+                for (bad in listOf(index - 1, -1, items.size)) {
+                    assertEquals("BIND_SCENE_TOOL_INDEX", resolve(bad).problemsOrEmpty().singleOrNull()?.message)
+                }
+            }
+        }
+    }
+
+    @Test
     fun inclusiveOverlapInReversedOrder() {
         val items = listOf(beat, beat, beat)
         val error = bind(items, scene.copy(from = 1), scene.copy(to = 1)).problemsOrEmpty().single()

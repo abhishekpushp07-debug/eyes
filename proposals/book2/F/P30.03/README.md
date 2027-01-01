@@ -21,3 +21,10 @@ place = "room", phone = "in-hand", attention = "free" and heading = "place".
 Pass all successful results to bind together. Discard the batch on any failure.
 The isolated harness runs the pinned Anchors.at with a minimal season container,
 extracted Context and a placeholder for the unused choice-block overload.
+
+When binding scenes, every supplied tool index must point to a choice in the
+same item list. Insert an event before a tool at index 3 and keep the old
+index. Binding now returns BIND_SCENE_TOOL_INDEX at the event. Supply 4
+instead to get BIND_SCENE_AWAY_TOOL in away mode or a valid in-hand route.
+A missing index or one pointing to a different choice still requires the
+caller to check identity against the current episode.
