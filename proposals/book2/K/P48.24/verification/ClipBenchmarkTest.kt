@@ -5,6 +5,8 @@ import studio.app.film.FilmEdition
 import studio.app.film.FilmExit
 import studio.app.film.FilmGate
 import studio.app.film.FilmInterruption
+import studio.app.film.FilmPhase
+import studio.app.film.FilmView
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -328,6 +330,56 @@ class ClipBenchmarkTest {
     @Test fun pendingReplayReturnsToTitleAfterEditionChange() = restorePendingReplay(film.copy(version = "v2"))
 
     @Test fun pendingReplayReturnsToTitleAfterFilmRemoval() = restorePendingReplay(null)
+
+    private fun interruptedReplay(installed: FilmEdition, expected: FilmView) {
+        val owner = FilmGate.Host("fixture")
+        val automatic = checkNotNull(owner.open(film))
+        val opening = ordinary.bind(owner, automatic)
+        opening.skip(1_000_000_000)
+        assertEquals(FilmExit.BEGIN_EPISODE, opening.takeExit(1_010_000_000))
+        val replay = checkNotNull(owner.open(film, replayRequested = true))
+        val old = ordinary.bind(owner, replay)
+        replay.position(6_321)
+        val blockers = FilmInterruption.entries.toSet()
+        for (reason in blockers) replay.interrupt(reason, true)
+        val saved = checkNotNull(owner.save(replay))
+        assertEquals(FilmView.InProgress(6_321, true), saved.visit.view)
+        old.retire()
+
+        val restored = FilmGate.Host("fixture", saved)
+        val gate = checkNotNull(restored.open(installed, interruptions = blockers))
+        val fresh = ordinary.bind(restored, gate)
+        assertEquals(expected, gate.view)
+        gate.interrupt(FilmInterruption.CALL, false)
+        fresh.skip(900_000_000)
+        assertNull(fresh.takeExit(950_000_000))
+        gate.interrupt(FilmInterruption.BACKGROUND, false)
+        fresh.skipFrom(old, 999_999_999)
+        assertEquals(expected, gate.view)
+        val matching = expected is FilmView.InProgress
+        assertEquals(if (matching) FilmPhase.OFFER else FilmPhase.CLOSED, gate.phase)
+        fresh.skip(1_000_000_000)
+        assertNull(fresh.takeExitFrom(old, 1_009_999_999))
+        assertEquals(FilmExit.RETURN_TO_TITLE, fresh.takeExit(1_010_000_000))
+        assertNull(fresh.takeExit(1_011_000_000))
+        val delivered = checkNotNull(restored.save(gate))
+        assertEquals(installed, delivered.edition)
+        assertTrue(delivered.visit.replay && delivered.visit.delivered)
+        fresh.lockFrom(opening, 1_020_000_000)
+        fresh.responsiveLock(1_020_000_000)
+        val title = fresh.forGate(gate)
+        assertEquals(second.copy(replay = true, exit = Exit.RETURN_TO_TITLE,
+            skipAtNs = second.skipAtNs.takeIf { matching }, lockAtNs = null), title)
+        assertFailsWith<IllegalArgumentException> { rows(ordinary to title) }
+        val next = checkNotNull(restored.open(installed, replayRequested = true))
+        assertEquals(FilmView.InProgress(0, true), next.view)
+    }
+
+    @Test fun changedReplayEditionDiscardsPositionBeforeSkip() =
+        interruptedReplay(film.copy(version = "v2"), FilmView.Closed)
+
+    @Test fun matchingReplayEditionOffersSavedPositionBeforeSkip() =
+        interruptedReplay(film.copy(), FilmView.InProgress(6_321, true))
 
     private fun crossedLock(staleFirst: Boolean, currentResponds: Boolean) {
         val retired = FilmGate.Host("fixture")

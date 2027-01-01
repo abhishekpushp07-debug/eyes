@@ -123,6 +123,13 @@ RETURN_TO_TITLE once, even if the edition changed. Save that delivery before
 reopening with the original film. A title response supplies no lock interval.
 Keep the replay out of the comparison even if a lock callback arrives.
 
+If a call and backgrounding interrupted a replay before skip, restore both
+interruptions with the saved visit. Only an exact edition match may offer
+the saved position after both clear. A different version of the same length
+closes the replay without a seek or accepted skip. Deliver RETURN_TO_TITLE
+once, then save it. A late lock from the automatic visit cannot supply a
+timing for either replay. The next explicit replay starts at zero.
+
 After a delivered automatic skip exit, a same-process replacement can keep waiting
 for the lock. Call `visit.replaceForLock(film, atNs)` with the same verified edition
 and the handoff time. Use the returned gate and visit together for subsequent
