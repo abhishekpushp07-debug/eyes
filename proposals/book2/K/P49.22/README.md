@@ -7,7 +7,7 @@ name the required originals. Use Bash, sed, GNU patch, JDK 17+, existing Kotlin 
 and JUnit 4.13.2 jars with supporting jars and a fresh output directory.
 The runner applies the diffs only to private copies. It compiles the hub policy
 alongside JumpLink and RehearsalStrip with explicit API and standard library only,
-then runs forty isolated JVM checks. The fixture filesystem must support
+then runs forty-two isolated JVM checks. The fixture filesystem must support
 symbolic links and atomic moves within a directory. Two checks need Bash
 with `ulimit -f` and the XFSZ signal.
 Keep P49.04, P49.05, P49.06 and P49.10 beside this pocket. The runner compiles Play.kt
@@ -32,8 +32,15 @@ files before rebuilding. Use a private build directory with one writer.
 Copy to a unique `.part` file in that directory. Close it before moving it
 atomically to the Kotlin name. If the copy or move throws, remove the
 temporary file and fail the task. The old staged file is already gone.
-Never fall back to a direct copy. If a process dies before cleanup, inspect
-any leftover file before retrying. The next action rejects unexpected files.
+Never fall back to a direct copy. If the writer dies before cleanup, staging
+stops on any unexpected file. Before retrying, confirm the writer for that
+directory has stopped. Inspect the exact path and bytes against the source
+from the interrupted build. A name ending in `.part` alone proves nothing.
+If ownership is uncertain, stop. Move only the confirmed file to a new,
+private location outside generated sources. Use a move that refuses to
+overwrite, such as `Files.move(part, destination)` without options. Leave
+the other module and unrelated files alone. If another entry still blocks
+staging, inspect it separately. Never sweep a directory or a filename pattern.
 
 The runner checks the patched declarations, extracts both Kotlin file actions
 and executes them in fresh, isolated fixtures. Both actions run again with
@@ -42,7 +49,7 @@ down. The fixtures also cover missing input, empty directories in place of
 files, output redirected to the source directory, a different source reached
 through a file or directory link, and recovery without cleaning. Fixtures
 place each build directory directly under the module root.
-The direct JVM compile uses the original files. Nine recovery tests use
+The direct JVM compile uses the original files. Eleven recovery tests use
 private copies. Each records the source of every class in a clean compile,
 then adds a temporary annotation to JumpLink and RehearsalStrip to change
 their class bytes. Both files also gain a temporary class with a nested class.
@@ -55,8 +62,18 @@ Two more interrupt a copy at the same point. A child JVM with a small
 file-size limit first proves that a direct copy leaves a nonempty prefix.
 Running the patched action on the same padded input must fail with the
 same I/O error, leave the input intact and leave the output directory
-empty. The limit applies only to the child. In both failure modes, remove
-the old copy and leave the valid peer alone. Check its input and staged
+empty. The limit applies only to the child.
+
+The final two cases model the disk state after a writer dies mid-copy.
+Each seeds a known prefix at a unique temporary path. Two ordinary retries
+must refuse it and preserve its bytes. The fixture tries an occupied
+destination, then explicitly moves the inspected file aside. A separate
+writer keeps a temporary file open in the peer directory across both retries
+and the move. It writes another byte before closing and setting its own file
+aside. These checks model the interruption and do not kill a process or
+coordinate concurrent writers to the same directory.
+
+In each case remove the old copy and leave the valid peer alone. Check its input and staged
 bytes through both failures, the staging rejection and the final repair.
 Submit only the broken file on the second failure, even though both must
 still compile.

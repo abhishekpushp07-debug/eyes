@@ -4,6 +4,8 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.PrintStream
+import java.nio.file.FileAlreadyExistsException
+import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -47,6 +49,8 @@ private object LimitedCopy {
 
 /** Each test keeps one compiler cache through failure and repair. Changes are supplied explicitly. */
 class RehearsalRecoveryTest {
+    private enum class Failure { MISSING, PARTIAL, ABANDONED }
+
     @Test fun repairedRehearsalMatchesFreshClasses() = recover()
     @Test fun repairingJumpLinkAlsoRebuildsEditedStrip() = recover("JumpLink")
     @Test fun repairingStripAlsoRebuildsEditedLink() = recover("RehearsalStrip")
@@ -54,8 +58,49 @@ class RehearsalRecoveryTest {
     @Test fun stripFailsThenLinkFailsBeforeRecovery() = recover("RehearsalStrip", "JumpLink")
     @Test fun missingLinkBetweenFailuresKeepsEditedStrip() = recover("JumpLink", "JumpLink")
     @Test fun missingStripBetweenFailuresKeepsEditedLink() = recover("RehearsalStrip", "RehearsalStrip")
-    @Test fun partialLinkCopyKeepsEditedStrip() = recover("JumpLink", "JumpLink", limitCopy = true)
-    @Test fun partialStripCopyKeepsEditedLink() = recover("RehearsalStrip", "RehearsalStrip", limitCopy = true)
+    @Test fun partialLinkCopyKeepsEditedStrip() = recover("JumpLink", "JumpLink", failure = Failure.PARTIAL)
+    @Test fun partialStripCopyKeepsEditedLink() = recover("RehearsalStrip", "RehearsalStrip", failure = Failure.PARTIAL)
+    @Test fun abandonedLinkKeepsEditedStrip() = recover("JumpLink", "JumpLink", failure = Failure.ABANDONED)
+    @Test fun abandonedStripKeepsEditedLink() = recover("RehearsalStrip", "RehearsalStrip", failure = Failure.ABANDONED)
+
+    private fun abandonedCopy(input: File, staged: File, peer: File, checkPeer: () -> Unit) {
+        val output = staged.parentFile
+        val source = input.readBytes()
+        val prefix = source.copyOf(source.size / 2)
+        // Model a stopped writer after removing its own stale target and writing a prefix.
+        Files.delete(staged.toPath())
+        val part = Files.createTempFile(output.toPath(), input.name, ".part")
+        Files.write(part, prefix)
+        val live = Files.createTempFile(peer.parentFile.toPath(), peer.name, ".part")
+        val inspection = Files.createTempDirectory(input.parentFile.toPath(), "inspection-")
+        val occupied = Files.writeString(inspection.resolve(part.fileName), "unrelated")
+        val recovered = inspection.resolve("inspected.part")
+        Files.newOutputStream(live).use { writer ->
+            writer.write(1)
+            repeat(2) {
+                val refusal = assertFailsWith<IllegalStateException> {
+                    actions.getValue(input.nameWithoutExtension)(input, output)
+                }
+                assertTrue("Unexpected files in $output" in refusal.message.orEmpty())
+                assertEquals(listOf(part), output.listFiles()?.map { it.toPath() })
+                assertContentEquals(prefix, Files.readAllBytes(part))
+                assertContentEquals(source, input.readBytes())
+                assertContentEquals(byteArrayOf(1), Files.readAllBytes(live))
+                checkPeer()
+            }
+            // Only the inspected path moves. An existing destination must survive.
+            assertFailsWith<FileAlreadyExistsException> { Files.move(part, occupied) }
+            Files.move(part, recovered)
+            assertEquals(emptyList(), output.list()?.toList())
+            assertEquals("unrelated", Files.readString(occupied))
+            assertContentEquals(prefix, Files.readAllBytes(recovered))
+            checkPeer()
+            writer.write(2)
+        }
+        assertContentEquals(byteArrayOf(1, 2), Files.readAllBytes(live))
+        Files.move(live, inspection.resolve(live.fileName))
+        println("inspected=${input.name} prefix=${prefix.size} blocked=2 peerWriter=2")
+    }
 
     private fun failCopy(input: File, output: File, text: String) {
         val padded = text + " ".repeat(4096)
@@ -72,10 +117,14 @@ class RehearsalRecoveryTest {
         assertEquals(emptyList(), output.list()?.toList(), "Partial output for ${input.name}")
     }
 
-    private fun recover(vararg failuresInPair: String, limitCopy: Boolean = false) {
+    private fun recover(vararg failuresInPair: String, failure: Failure = Failure.MISSING) {
         val work = File(System.getProperty("rehearsal.work"))
         val root = work.resolve("recovery")
-        val prefix = if (limitCopy) "build-limited" else "build"
+        val prefix = when (failure) {
+            Failure.MISSING -> "build"
+            Failure.PARTIAL -> "build-limited"
+            Failure.ABANDONED -> "build-abandoned"
+        }
         val build = root.resolve((listOf(prefix) + failuresInPair).joinToString("-"))
         val inputs = build.resolve("inputs").apply { mkdirs() }
         val classes = build.resolve("classes")
@@ -206,18 +255,22 @@ class RehearsalRecoveryTest {
                 val changed = if (name == failures.getOrNull(index - 1)) {
                     // Fail staging between edits. Do not restage or resubmit the valid peer.
                     val input = inputs.resolve("$name.kt")
-                    if (limitCopy) {
-                        failCopy(input, broken.parentFile, originals.getValue(name))
-                    } else {
-                        assertTrue(input.delete())
-                        val failure = assertFailsWith<IllegalStateException> {
-                            actions.getValue(name)(input, broken.parentFile)
+                    when (failure) {
+                        Failure.PARTIAL -> failCopy(input, broken.parentFile, originals.getValue(name))
+                        Failure.ABANDONED -> abandonedCopy(input, broken, (edits - name).values.single()) {
+                            checkSurvivors(name)
                         }
-                        assertTrue(input.name in failure.message.orEmpty())
+                        Failure.MISSING -> {
+                            assertTrue(input.delete())
+                            val error = assertFailsWith<IllegalStateException> {
+                                actions.getValue(name)(input, broken.parentFile)
+                            }
+                            assertTrue(input.name in error.message.orEmpty())
+                        }
                     }
                     assertFalse(broken.exists())
                     checkSurvivors(name)
-                    val reason = if (limitCopy) "partial" else "missing"
+                    val reason = failure.name.lowercase()
                     println("$reason=$name kept=${(edits.keys - name).single()} classes=${siblings.size}")
                     listOf(broken)
                 } else {
