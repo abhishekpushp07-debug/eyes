@@ -94,14 +94,52 @@
          if (alreadyPlayed(event, index < skip)) continue
 --- a/RevealLoop.kt
 +++ b/RevealLoop.kt
-@@ -58,6 +58,21 @@
+@@ -58,6 +58,59 @@
              }
          }
  
 +    internal val opening: StageSleep.Opening? get() = synchronized(playback) { playback.opening }
 +
-+    internal fun stagedStep(step: Step, stage: OutcomeStage) {
-+        mailbox.trySend { enqueue(step, stage) }
++    // Only the current single session writer may commit the candidate after a true reply.
++    internal suspend fun stagedStep(step: Step, stage: OutcomeStage): Boolean =
++        admitStage(step, stage, null, null)
++
++    internal suspend fun beginStagedStep(
++        step: Step,
++        stage: OutcomeStage,
++        recap: Boolean,
++        attendedDraft: Int?,
++    ): Boolean = admitStage(step, stage, recap, attendedDraft)
++
++    private suspend fun admitStage(
++        step: Step,
++        stage: OutcomeStage,
++        recap: Boolean?,
++        attendedDraft: Int?,
++    ): Boolean {
++        if (!reader.isActive) return false
++        val reply = CompletableDeferred<Boolean>(reader)
++        val posted = mailbox.trySend {
++            if (outcome?.awaitingWake == true || opening != null ||
++                (recap == null && (paused != null || waitingForRecap || current.gate != null || stage.trailingBookmark))
++            ) {
++                reply.complete(false)
++            } else {
++                if (recap != null) {
++                    waitingForRecap = recap
++                    restoredDraft = attendedDraft
++                }
++                enqueue(step, stage)
++                reply.complete(true)
++            }
++        }
++        if (posted.isFailure) reply.complete(false)
++        return try {
++            reply.await()
++        } catch (cancelled: kotlinx.coroutines.CancellationException) {
++            if (reader.isActive) throw cancelled
++            false
++        }
 +    }
 +
 +    internal fun stageDark(token: StageSleep.Opening) {
@@ -116,7 +154,7 @@
      override fun onStep(step: Step) {
          mailbox.trySend { enqueue(step) }
      }
-@@ -89,7 +104,7 @@
+@@ -89,7 +142,7 @@
  
      public fun unlock(notice: Notice? = null) {
          mailbox.trySend {

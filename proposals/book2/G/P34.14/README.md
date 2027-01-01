@@ -166,3 +166,26 @@ already omits live bookmark callbacks. Report actual darkness with the
 opening token, then submit stageWake on a fresh press. Use a new loop on
 replacement. This patch exercises Playback and RevealLoop in scratch.
 SessionActor wiring, mounted callbacks, migration and product gates remain open.
+
+## Admission across the session and reveal mailboxes
+
+Run `bash actor.sh /path/to/jars /path/to/reference` with the same reference
+as playback.sh. The test compiles the pinned Navigation and MountedControls
+predicates, VM, journal and patched reveal loop. Writer is a single-writer
+test fixture, not a running SessionActor. No mounted code is patched.
+
+Choose an option with a timed hold and then a second question. With no
+new visible rows the unmounted input predicate accepts a second choice
+during HOLDING. The VM can compute it before the first wake token exists.
+An unchecked post could replace the outcome owning that token. A closed
+loop can also refuse the post. Both cases must leave the current journal
+and world unchanged. Retry the second choice after the wake.
+
+For an isolated staged session, await beginStagedStep on a fresh loop with
+the validated replay step, journal, recap and attended draft. Keep the gate
+in the initial state. For a live non-bookmark step, derive the candidate
+journal without publishing it. Await stagedStep, reject on false and commit
+only on true. Keep bookmarks out of the playback queue. Serialize replacement,
+checkpoint and publication on that same writer and sync before capture.
+Never mix ordinary onStep calls into this path. The reply confirms queue
+admission only. Actor callbacks, save rollback and migration remain open.

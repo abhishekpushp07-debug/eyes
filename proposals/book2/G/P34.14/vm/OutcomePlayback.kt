@@ -71,6 +71,9 @@ internal class OutcomePlayback(
         OutcomeWake(step.world.episode, journalPosition, count, interaction, option, lastIndex, resumePc, revision)
     }
 
+    private var outstanding = 0
+    val awaitingWake: Boolean get() = outstanding > 0
+
     val canReveal: Boolean get() = sleep.canReveal
 
     fun capture(state: DirectorSnapshot): DirectorSnapshot =
@@ -80,6 +83,7 @@ internal class OutcomePlayback(
 
     fun wake(token: StageSleep.Opening, now: Long): Boolean {
         if (!sleep.wake(token, now)) return false
+        outstanding--
         accepted = checkNotNull(pending)
         pending = null
         return true
@@ -102,6 +106,7 @@ internal class OutcomePlayback(
             if (count < skip) continue
             val point = points[count]?.takeIf(sleep::scheduled)
             if (count == skip && (point == null || accepted != null)) continue
+            if (point != null) outstanding++
             enqueue {
                 check(canReveal)
                 completed = count
