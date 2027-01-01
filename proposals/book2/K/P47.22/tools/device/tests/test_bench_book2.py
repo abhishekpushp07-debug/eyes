@@ -74,6 +74,40 @@ class BenchPlanTest(unittest.TestCase):
         self.assertEqual([f'{i:02} {d}' for i, (d, _) in enumerate(DRIVERS, 1)], steps[::2])
         self.assertEqual(['cool down 60 s or longer until baseline'] * 25, steps[1::2])
 
+    def test_each_metric_belongs_to_its_reviewed_driver(self):
+        # Keep the reviewed assignments independent of changes to the live schedule.
+        reviewed = {
+            'cold-start.sh': 'coldMs lockMs decodeMs loadMs',
+            'bench-chat.sh': 'scrollP95Ms jankPercent',
+            'bench-picker.sh': 'touchFrames',
+            'bench-search.sh': 'typingMs',
+            'bench-compare.sh': 'comparePeakBytes',
+            'bench-effects.sh': 'effectsFrameMs',
+            'bench-3d.sh': 'viewerLoadMs',
+            'meminfo.sh': 'chatPssMb viewerPssMb returnMb',
+            'P27.24/bench-recorder.sh': 'recorderLate recorderCaptionChanges recorderGrowthMb',
+            'P28.24/bench-calls.sh': 'callFrames callLate ringChanges callAudioMs',
+            'P31.24/bench-papers.sh': 'paperLate sharpMs firstPageMs',
+            'P32.23/bench-forensics.sh': 'loupeLate loupeChanges',
+            'P33.24/bench-stream.sh': 'streamLate streamChatChanges',
+            'P34.23/bench-case.sh': 'caseLate caseGrowthMb',
+            'P35.24/bench-season.sh': 'seasonThreadMs seasonHistoryMb',
+            'P36.24/bench-art.sh': 'previewFrames pictureMs sceneFrameMs',
+            'P37.24/bench-objects.sh': 'pairMb objectSwitchMs',
+            'P38.24/bench-audio.sh': 'warmVoiceMs',
+            'P40.24/GuidanceBenchmark': 'guidanceDeltaMs',
+            'P42.24/bench-language.sh': 'languageMs',
+            'P43.24/bench-delivery.sh': 'verify12MbMs deliveredOpenMs',
+            'P45.24/bench-services.sh': 'servicesDeltaMs storeDrops',
+            'P47.07/profiles.sh': 'profileColdMs profileFirstOpenMs',
+            'P47.16/bench-stress.sh':
+                'stressChatP95Ms stressBoardMs stressSearchMs stressPapersMs stressSceneMs stressAudioMs',
+            'P47.19/battery.sh': 'standardDrain lighterDrain',
+            'P48.24/bench-clips.sh': 'firstFrameMs seekMs stepBackMs droppedPerMin wrongSeeksOf50',
+        }
+        expected = {(key, driver) for driver, keys in reviewed.items() for key in keys.split()}
+        self.assertEqual(expected, set(claims().items()))
+
     def test_no_missing_duplicate_or_unknown_claim(self):
         for bad in (DRIVERS[1:], DRIVERS + (('new', 'coldMs'),), DRIVERS + (('new', 'bogus'),),
                     DRIVERS + (('new', ''),), DRIVERS + DRIVERS[:1]):

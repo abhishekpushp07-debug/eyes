@@ -9,7 +9,7 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The 73 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
+The 74 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
 A standalone preview labels its inventory unchecked. For the inventory check, use run.sh or
 set BOOK1_REF to the absolute reference root before invoking the same dry run.
 The checked plan reads literal driver names in order, scored row keys and host labels from
