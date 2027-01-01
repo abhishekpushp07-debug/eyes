@@ -39,12 +39,16 @@ class MediaBoundaryTest {
         module = ":media:video", direct = setOf(player, ":media", ":platform", ":kernel", ":script:model"),
     )
 
-    private val expected = setOf(":media", ":media:video", ":apps:chat")
-    private fun chat(input: MediaInventory) = checkMediaBoundary(expected, listOf(media, motion, input))
+    private val expected = setOf(":media", ":media:video", ":apps:chat", ":platform", ":kernel", ":script:model")
+    private val support = listOf(":platform", ":kernel", ":script:model").map {
+        MediaInventory(it, emptyList(), emptySet(), emptySet())
+    }
+    private val all = support + listOf(media, motion, plain)
+    private fun chat(input: MediaInventory) = checkMediaBoundary(expected, all - plain + input)
 
     @Test fun allowedProjectsAndPlayerHomes() {
         val source = imports("import androidx.media3.exoplayer.ExoPlayer")
-        val allowed = listOf(
+        val allowed = support + listOf(
             media.copy(imports = source), motion.copy(imports = source), plain,
             plain.copy(module = ":app", direct = setOf(":media:video")),
             plain.copy(module = ":apps:evidence", direct = setOf(":media:video")),
@@ -73,7 +77,7 @@ class MediaBoundaryTest {
     @Test fun forbidPrebuiltUiEverywhere() {
         val source = imports("import androidx.media3.ui.*\nimport androidx.media3.ui.compose.PlayerSurface")
         for (owner in listOf(media, motion, plain)) {
-            val context = listOf(media, motion, plain).filter { it.module != owner.module }
+            val context = all - owner
             assertEquals(2, checkMediaBoundary(expected, context + owner.copy(imports = source)).size)
             for (suffix in listOf("", "-compose", "-compose-material3")) {
                 val ui = "androidx.media3:media3-ui$suffix"
@@ -95,17 +99,35 @@ class MediaBoundaryTest {
     @Test fun videoEdges() {
         for (from in listOf(":apps:chat", ":apps:files", ":kernel")) {
             val bad = plain.copy(module = from, direct = setOf(":media:video"))
-            val roster = setOf(":media", ":media:video", from)
-            val failures = checkMediaBoundary(roster, listOf(media, motion, bad))
+            val failures = checkMediaBoundary(expected + from, all.filterNot { it.module == from } + bad)
             assertEquals(listOf("$from -> :media:video is not allowed"), failures)
         }
         val bad = motion.copy(direct = motion.direct + ":apps:evidence")
-        val failures = checkMediaBoundary(expected, listOf(media, bad, plain))
+        val viewer = plain.copy(module = ":apps:evidence")
+        val failures = checkMediaBoundary(expected + viewer.module, all - motion + bad + viewer)
         assertEquals(listOf(":media:video -> :apps:evidence is not allowed"), failures)
     }
 
+    @Test fun directProjectsRequireIndependentEnrollmentEvenWithAnInventory() {
+        for (input in support) {
+            val target = input.module
+            val roster = expected - target
+            val missing = ":media:video -> $target missing from enrollment"
+            assertEquals(listOf(missing), checkMediaBoundary(roster, all - input))
+            assertEquals(
+                listOf(missing, "$target unexpected media inventory").sorted(),
+                checkMediaBoundary(roster, all),
+            )
+        }
+        val external = plain.copy(direct = setOf("org.example:platform"))
+        assertTrue(chat(external).isEmpty())
+        assertEquals(
+            listOf(":apps:chat -> :unlisted missing from enrollment"),
+            chat(external.copy(direct = external.direct + ":unlisted")),
+        )
+    }
+
     @Test fun requireExactEnrollmentIncludingNonLeafMedia() {
-        val all = listOf(media, motion, plain)
         for (missing in all) {
             val failures = checkMediaBoundary(expected, all - missing)
             assertEquals(listOf("${missing.module} missing media inventory"), failures)
@@ -114,7 +136,7 @@ class MediaBoundaryTest {
         assertEquals(listOf(":other unexpected media inventory"), checkMediaBoundary(expected, all + extra))
         assertEquals(listOf("Repeated module inventory"), checkMediaBoundary(expected, all + plain))
         val absent = checkMediaBoundary(expected - ":media", all - media)
-        assertEquals(listOf(":media missing from enrollment"), absent)
+        assertEquals(listOf(":media missing from enrollment", ":media:video -> :media missing from enrollment"), absent)
     }
 
     @Test fun projectedLeavesAndDocumentedModulesHaveEqualCountsButDifferentNames() {

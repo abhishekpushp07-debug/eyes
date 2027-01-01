@@ -19,6 +19,10 @@ The file at the planned task path contains a pure function. No task has been reg
   group:name coordinates. Keep direct Media3 ownership in `:media` and `:media:video`.
   Only `:app` and `:apps:evidence` may depend directly on the video module. Its project
   inputs are limited to `:kernel`, `:script:model`, `:platform` and `:media`.
+  Check every direct project path against the independent enrollment. For example, if
+  both lists omit `:platform`, a declared `:media:video -> :platform` edge still exposes
+  the omission. An unexpected report cannot enrol its project. External coordinates
+  such as `org.example:platform` need no project entry. Keep test dependencies separate.
 - In resolved coordinates include all direct and transitive external components. Reject
   Media3 UI imports and the media3-ui artifact family everywhere. Other Media3 libraries
   can be present transitively because a consumer packages the media implementation.

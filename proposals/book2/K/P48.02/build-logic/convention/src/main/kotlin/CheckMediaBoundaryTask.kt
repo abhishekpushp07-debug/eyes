@@ -30,6 +30,7 @@ internal fun checkMediaBoundary(expectedModules: Set<String>, inventories: List<
         }
         for (target in direct) {
             if (target.startsWith(":")) {
+                if (target !in expectedModules) problems += "$module -> $target missing from enrollment"
                 if (module == video && target !in inputs || target == video && module !in viewers) {
                     problems += "$module -> $target is not allowed"
                 }
