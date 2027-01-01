@@ -214,6 +214,31 @@ internal class SceneSurfacesTest {
         assertEquals(SurfaceResult.Submit("current"), results.single())
     }
 
+    @Test fun retainedFramesStopExposingContentBeforeTheNextProjection() {
+        val first = assertNotNull(tools.project(scene, show()))
+        val next = show(compare.copy(view = "clock", required = false))
+        assertNull(first.bar)
+        assertNull(first.surface)
+        assertNull(first.place)
+
+        val clock = assertNotNull(tools.project(scene, next))
+        assertSame(next.request, clock.surface)
+        assertEquals(next.prompt, clock.bar?.spokenPrompt)
+        dispatch(PhoneAction.Lock)
+        assertNull(clock.bar)
+        assertNull(clock.surface)
+        assertNull(clock.place)
+        dispatch(PhoneAction.Unlock)
+        assertNull(clock.bar)
+
+        val fresh = assertNotNull(tools.project(scene, next))
+        assertSame(scene, fresh.place)
+        dispatch(PhoneAction.Back)
+        assertNull(fresh.bar)
+        assertNull(fresh.surface)
+        assertSame(scene, tools.project(scene, null)?.place)
+    }
+
     @Test fun requiredReplacementOnThePhoneCanReturnButOnlyOpensOverThePlace() {
         val first = show()
         assertNotNull(tools.project(scene, first)).pin(true)

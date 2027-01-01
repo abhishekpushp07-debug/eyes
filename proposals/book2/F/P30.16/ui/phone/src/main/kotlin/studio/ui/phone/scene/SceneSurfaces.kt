@@ -49,14 +49,19 @@ internal class SceneSurfaces<T, V>(
     inner class Frame internal constructor(
         private val handle: SceneTransitions.Handle,
         private val state: PhoneUiState<*>,
-        val place: SceneUi?,
+        private val scene: SceneUi?,
         private val tool: Tool<T, V>?,
-        val bar: QuestionBar?,
+        private val question: QuestionBar?,
     ) : SurfaceHost<T> {
         // A retry can replace a pinned question on the phone. Keep the return handle until the place is visible.
-        val surface = tool?.request?.takeIf { place != null && state.overlay?.pinned == false }
+        private val request = tool?.request?.takeIf { scene != null && state.overlay?.pinned == false }
         private val current get() = this === active && handle === visit.handle && shell() === state
-        private val expanded get() = if (current && surface != null) tool?.host else null
+
+        // A redraw or accessibility read can arrive before the next projection.
+        val place get() = if (current) scene else null
+        val bar get() = if (current) question else null
+        val surface get() = if (current) request else null
+        private val expanded get() = if (surface != null) tool?.host else null
 
         override fun submit(target: T) { expanded?.submit(target) }
         override fun choose(optionIndex: Int) { expanded?.choose(optionIndex) }
@@ -64,11 +69,11 @@ internal class SceneSurfaces<T, V>(
 
         /** Reopening is only valid back at the place. Wait for the pinned projection before travel. */
         fun pin(pinned: Boolean) {
-            if (current && place != null) tool?.host?.pin(pinned)
+            if (current && scene != null) tool?.host?.pin(pinned)
         }
 
         fun travel(): Boolean {
-            if (!current || surface != null || !handle.press()) return false
+            if (!current || request != null || !handle.press()) return false
             active = null
             // Only the shell route changes. PhoneReducer allows app navigation when that route is clear.
             dispatch(if (visit.showPlace) PhoneAction.EnterScene(layer.backdrop.id) else PhoneAction.LeaveScene)
@@ -76,7 +81,7 @@ internal class SceneSurfaces<T, V>(
         }
 
         fun openPin(pin: PinId, open: (PinId) -> Unit): Boolean {
-            if (!current || surface != null || place == null || pin !in place.pins) return false
+            if (!current || request != null || scene == null || pin !in scene.pins) return false
             active = null
             layer.bind(null)
             open(pin)
