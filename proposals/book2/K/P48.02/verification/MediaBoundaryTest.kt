@@ -116,4 +116,43 @@ class MediaBoundaryTest {
         val absent = checkMediaBoundary(expected - ":media", all - media)
         assertEquals(listOf(":media missing from enrollment"), absent)
     }
+
+    @Test fun projectedLeavesAndDocumentedModulesHaveEqualCountsButDifferentNames() {
+        val settings = setOf(
+            ":kernel", ":script:model", ":script:compiler", ":script:cli", ":engine", ":sim", ":testkit",
+            ":platform", ":media", ":render:fx", ":render:scene3d", ":ui:kit", ":ui:testkit", ":ui:phone",
+            ":ui:hub", ":ui:settings", ":apps:chat", ":apps:evidence", ":apps:files", ":apps:ledger",
+            ":surfaces", ":app", ":benchmark",
+        )
+        val additions = setOf(
+            ":apps:recorder", ":apps:calls", ":apps:stream", ":services:core", ":services:net", ":services:play",
+        )
+        val scaffold = settings + additions
+        val enrolled = scaffold + ":media:video"
+        val documented = enrolled - ":ui:settings"
+        val leaves = enrolled.filter { parent -> enrolled.none { it.startsWith("$parent:") } }
+        fun scan(expected: Set<String>, observed: Collection<String>) = checkMediaBoundary(
+            expected, observed.map { MediaInventory(it, emptyList(), emptySet(), emptySet()) },
+        )
+        assertEquals(23, settings.size)
+        assertEquals(29, scaffold.size)
+        assertEquals(30, enrolled.size)
+        assertTrue(scan(enrolled, enrolled).isEmpty())
+        for (missing in enrolled) {
+            val incomplete = enrolled - missing
+            val problem = "$missing missing media inventory"
+            assertEquals(listOf(problem), scan(enrolled, incomplete))
+            assertEquals(
+                listOf(problem, ":services unexpected media inventory").sorted(),
+                scan(enrolled, incomplete + ":services"),
+            )
+        }
+        assertEquals(29, leaves.size)
+        assertEquals(documented.size, leaves.size)
+        assertEquals(listOf(":media missing media inventory"), scan(enrolled, leaves))
+        assertEquals(
+            listOf(":media missing media inventory", ":ui:settings unexpected media inventory"),
+            scan(documented, leaves),
+        )
+    }
 }

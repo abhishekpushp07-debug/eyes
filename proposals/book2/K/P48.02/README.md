@@ -10,7 +10,7 @@ The file at the planned task path contains a pure function. No task has been reg
 - Enrol modules from an independent, approved project list. Require one inventory for every
   enrolled module. The Book 1 graph plugin at 5318a2bce38e7d2a08aaed51390d89613e977155
   filters projects with children. Adding `:media:video` makes `:media` a parent, so explicitly
-  retain both. The synthetic roster exercises this hazard. Verify all 29 modules separately.
+  retain both. Compare names before counts. Never derive enrollment from the reports.
 - Supply a parsed Kotlin import's relative file, one-based line and qualified name before
   any alias. The verification harness uses the existing compiler parser on synthetic strings
   only. The policy has no compiler dependency. Production collection still needs complete
@@ -24,6 +24,19 @@ The file at the planned task path contains a pure function. No task has been reg
   can be present transitively because a consumer packages the media implementation.
   This gives it no right to import those types. Retain the existing Book 1 sound player
   and the pinned media3-exoplayer dependency. A new UI module name needs policy review.
+
+## Why 29 reports can hide a missing project
+
+The documented plan starts with 22 projects and adds six at P26.04 and one here.
+The pinned settings include a 23rd project, `:ui:settings`. Keeping it gives 29
+names after the six additions and 30 after adding `:media:video`. Filtering that
+last projection to leaves gives 29 reports, omitting the sound project `:media`.
+Those 29 names differ from the documented 29 by exactly one substitution.
+
+The fixture checks each omission and each same-size substitution of the grouping
+path `:services` for a named project. Its lists are static projections. Keep both
+media projects and `:ui:settings` pending an explicit decision on the approved
+roster. Neither projection establishes the evaluated Gradle project set.
 
 ## Open work
 
