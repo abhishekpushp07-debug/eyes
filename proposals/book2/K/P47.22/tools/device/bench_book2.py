@@ -3,11 +3,12 @@ import ast
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from datetime import date
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 import os
 from pathlib import Path
 import re
 import sys
+import tomllib
 
 # Keep P25.07 in order. These are claims for future adapters, never shell commands.
 STRESS_DRIVER = 'P47.16/bench-stress.sh'
@@ -81,6 +82,15 @@ BUDGETS = {
     'stressAudioMs': every(None), 'standardDrain': every(None), 'lighterDrain': every(None),
     'firstFrameMs': pair('600', '300'), 'seekMs': pair('300', '150'), 'stepBackMs': pair('200', '100'),
     'droppedPerMin': every('3'), 'wrongSeeksOf50': every('0'),
+}
+
+# Pin each unit and label to its metric. Declaration order has no scoring meaning.
+_BOOK_ONE_ROWS = {
+    'coldMs': 'Hub cold start · ms', 'lockMs': 'First title lock · ms',
+    'scrollP95Ms': 'Chat frame P95 · ms', 'jankPercent': 'Janky frames · %',
+    'touchFrames': 'Touch response · frames', 'chatPssMb': 'Chat PSS · MB',
+    'viewerPssMb': '3D PSS · MB', 'returnMb': 'Absolute hub return delta · MB',
+    'decodeMs': 'Pack decode on phone · ms', 'loadMs': 'Save load on phone · ms',
 }
 
 # These checks retain their own evidence. They cannot pass from a phone timing.
@@ -185,16 +195,17 @@ def check_inventory(reference):
         keys = [ast.literal_eval(key) if key is not None else None for key in node.value.keys]
         if not all(type(k) is str and k.strip() for k in keys) or len(set(keys)) != len(keys):
             raise ValueError(f'Duplicate or invalid Book 1 key in {name}')
-        if not all(type(v) is str and v.strip() for v in map(ast.literal_eval, node.value.values)):
+        entries = dict(zip(keys, map(ast.literal_eval, node.value.values), strict=True))
+        if not all(type(v) is str and v.strip() for v in entries.values()):
             raise ValueError(f'Invalid Book 1 entry in {name}')
-        declarations[name] = keys
+        declarations[name] = entries
     if missing := required_names - declarations.keys():
         raise ValueError(f'Missing Book 1 declarations {sorted(missing)}')
     inherited = [driver for driver, _ in _DRIVER_PLAN if '/' not in driver]
     if [f'{driver}.sh' for driver in declarations['DRIVERS']] != inherited:
         raise ValueError('Book 1 driver order disagrees with plan')
     rows = {key for key, driver in claims().items() if driver in inherited and any(BUDGETS[key])}
-    if rows != set(declarations['ROWS']):
+    if rows != _BOOK_ONE_ROWS.keys() or declarations['ROWS'] != _BOOK_ONE_ROWS:
         raise ValueError('Book 1 budget rows disagree with plan')
     host = declarations['HOST']
     if any(type(row) is not tuple or len(row) != 3 or not all(type(s) is str and s.strip() for s in row)
@@ -257,6 +268,25 @@ def check_inventory(reference):
     return f'Book 1 declarations checked · {len(scripts)} Book 2 scripts and {len(sources)} Kotlin names only', coverage
 
 
+def check_maxima(reference):
+    # Parse the exact decimal before comparing. A float can hide a changed ceiling.
+    try:
+        with (Path(reference) / 'docs/book1/slice.toml').open('rb') as source:
+            tables = tomllib.load(source, parse_float=Decimal)['budgets']
+        for tier in ('Floor', 'Reference'):
+            maximum = tables[tier.lower()]['maximum']
+            expected = {}
+            for key in _BOOK_ONE_ROWS:
+                limit = BUDGETS[key][TIERS.index(tier)]
+                if limit is not None:
+                    expected[key] = Decimal(limit) if '.' in limit else int(limit)
+            if (type(maximum) is not dict or maximum.keys() != expected.keys()
+                    or any(type(maximum[k]) is not type(v) or maximum[k] != v for k, v in expected.items())):
+                raise ValueError(f'Book 1 {tier} maxima disagree with plan')
+    except (KeyError, TypeError, InvalidOperation, RecursionError) as error:
+        raise ValueError('Invalid Book 1 budget tables') from error
+
+
 def plan():
     claims()
     drivers = _DRIVER_PLAN  # The caller may edit the live list after either header.
@@ -264,6 +294,7 @@ def plan():
     inventory, coverage = 'Preview only · inventories unchecked', {}
     if reference is not None:
         inventory, coverage = check_inventory(reference)
+        check_maxima(reference)
     yield 'DRY RUN ONLY · no collection · target order ' + ' / '.join(TIERS)
     yield inventory
     for index, (driver, keys) in enumerate(drivers):

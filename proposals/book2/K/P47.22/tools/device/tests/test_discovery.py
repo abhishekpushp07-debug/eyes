@@ -10,9 +10,60 @@ from bench_book2 import check_inventory
 
 DEVICE = Path(__file__).resolve().parents[1]
 REFERENCE = Path(os.environ['BOOK1_REF']) / 'tools/device/bench_all.py'
+SLICE = REFERENCE.parents[2] / 'docs/book1/slice.toml'
 
 
 class DiscoveryTest(unittest.TestCase):
+    def test_keep_book_one_row_labels_and_units_by_key(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / 'tools/device/bench_all.py'
+            source.parent.mkdir(parents=True)
+            original = 'raise SystemExit("never import the collector")\n' + REFERENCE.read_text()
+            first = "'coldMs': 'Hub cold start · ms'"
+            second = "'lockMs': 'First title lock · ms'"
+            pair = f'{first}, {second}'
+            self.assertEqual(original.count(pair), 1)
+            source.write_text(original.replace(pair, f'{second}, {first}'))
+            self.assertEqual(check_inventory(folder), check_inventory(REFERENCE.parents[2]))
+            for old, new in (('Absolute hub return delta · MB', 'Absolute hub return delta · ms'),
+                             ('Chat frame P95 · ms', 'Chat frame P95 · s'),
+                             ('Janky frames · %', 'Janky frames · frames'),
+                             ('Touch response · frames', 'Touch response · %'),
+                             (pair, "'coldMs': 'First title lock · ms', 'lockMs': 'Hub cold start · ms'")):
+                with self.subTest(change=new):
+                    self.assertEqual(original.count(old), 1)
+                    source.write_text(original.replace(old, new))
+                    with self.assertRaisesRegex(ValueError, 'Book 1 budget rows'):
+                        check_inventory(folder)
+
+    def test_check_book_one_tier_maxima_before_printing(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / 'tools/device/bench_all.py'
+            source.parent.mkdir(parents=True)
+            source.write_text('raise SystemExit("never import the collector")\n' + REFERENCE.read_text())
+            limits = Path(folder) / 'docs/book1/slice.toml'
+            limits.parent.mkdir(parents=True)
+            original = SLICE.read_text()
+            for old, new in (('16.6', '10.0'), ('16.6', '16.6000000000000001'), ('16.6', 'nan'),
+                             ('16.6', '1e99999999999999999999'), ('coldMs = 400', 'coldMs = 399'),
+                             ('coldMs = 400', 'coldMs = "400"'), ('coldMs = 700', 'coldMs = 700.0'),
+                             ('jankPercent = 1', 'jankPercent = true'), ('loadMs = 80, ', ''),
+                             ('coldMs = 400', 'loadMs = 80, coldMs = 400'),
+                             ('[budgets.floor]', 'bad ['), ('[budgets.reference]', '[budgets.other]'),
+                             (original, 'budgets.floor.maximum = 1'), (original, None)):
+                with self.subTest(change=new):
+                    self.assertEqual(original.count(old), 1)
+                    if new is None:
+                        limits.unlink(missing_ok=True)
+                    else:
+                        limits.write_text(original.replace(old, new))
+                    run = subprocess.run(['bash', DEVICE / 'bench-all.sh', '--dry-run'], capture_output=True,
+                                         text=True, env=dict(os.environ, BOOK1_REF=folder))
+                    self.assertNotEqual(run.returncode, 0)
+                    self.assertEqual(run.stdout, '')
+                    self.assertTrue(run.stderr.startswith('Inventory:'), run.stderr)
+                    self.assertNotIn('Traceback', run.stderr)
+
     def test_keep_book_one_host_limits_and_evidence_sources(self):
         with tempfile.TemporaryDirectory() as folder:
             source = Path(folder) / 'tools/device/bench_all.py'
@@ -51,6 +102,9 @@ class DiscoveryTest(unittest.TestCase):
             device.mkdir(parents=True)
             for name in ('bench-all.sh', 'bench_book2.py'):
                 shutil.copyfile(DEVICE / name, device / name)
+            limits = root / 'ref/docs/book1/slice.toml'
+            limits.parent.mkdir(parents=True)
+            shutil.copyfile(SLICE, limits)
             source = root / 'ref/tools/device/bench_all.py'
             source.parent.mkdir(parents=True)
             original = 'raise SystemExit("never import the collector")\n' + REFERENCE.read_text()

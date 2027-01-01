@@ -9,14 +9,21 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The 76 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
+The 78 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
 A standalone preview labels its inventory unchecked. For the inventory check, use run.sh or
 set BOOK1_REF to the absolute reference root before invoking the same dry run.
-The checked plan reads literal driver names in order, scored row keys and all nine host checks from
-`tools/device/bench_all.py` without importing it. Tests also compare Floor and Reference
-budgets in `docs/book1/slice.toml`. The runner checks shell syntax, saves a dry plan and compares
+The checked plan reads literal driver names in order, scored row labels and units by key,
+and all nine host checks from `tools/device/bench_all.py` without importing it.
+Before printing, it compares all ten Floor and eight Reference maxima in `docs/book1/slice.toml`
+with the plan. Keep the exact numeric limits and their integer or decimal types. Missing or
+extra limits, a missing file and malformed tables stop the preview. The standalone preview
+without BOOK1_REF remains unchecked. The runner checks shell syntax, saves a dry plan and compares
 the blank report against `--template`. This projection never invokes the inherited collector.
 Keep that collector, its observations, regression baselines and reports intact at integration.
+
+The ten scored Book 1 rows may be reordered. Each key must keep its exact label and unit.
+Changing chat P95 from ms to s while keeping `scrollP95Ms` once printed the same checked plan.
+That change and a swap of the two launch labels now stop the preview before the first header.
 
 Each host label, limit and evidence source must match the pinned Book 1 declaration in order.
 For example, changing the base download from 15 MB to 18 MB or using `stackBytes` for that row
