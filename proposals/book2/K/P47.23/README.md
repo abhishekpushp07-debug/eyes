@@ -83,8 +83,18 @@ directly. A separate call to the P47.22 renderer cannot verify the raw accuracy 
 If a readings, playback or stress source fails while opening or yielding records,
 the checker propagates the original exception, stops before the next source and
 returns no report. This applies even after the last expected row has arrived.
-A non-iterable argument raises `ValueError` naming that argument. Supply fresh
-captures for a retry because a one-shot source may already be exhausted.
+A non-iterable argument raises `ValueError` naming that argument. Omit `readings`
+to use the two accuracy rows alone. Explicit `None` or an empty source stops the
+check before playback. Supply fresh captures for a retry because a one-shot
+source may already be exhausted.
+
+For indexed sources using Python's fallback or the default iterator from
+`collections.abc.Sequence`, supply an accurate `__len__` so a
+missing field inside a row cannot silently end the report. The checker reads
+each declared index once, propagates even `IndexError` and `StopIteration`
+within that range, and rejects an extra row at the boundary. Without a length,
+Python treats either exception from `__getitem__` as normal exhaustion. Use
+a distinct error such as `ValueError` for missing data in an unsized source.
 
 ### Include the third phone in a staged report
 

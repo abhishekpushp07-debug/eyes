@@ -1,5 +1,5 @@
 """Check both step 26 records and optional non-clip evidence for a third phone offline."""
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence, Sized
 from dataclasses import replace
 from pathlib import Path
 import re
@@ -8,16 +8,27 @@ import runpy
 root = Path(__file__).resolve().parents[2]
 bench = runpy.run_path(str(root / 'P47.22/tools/device/bench_book2.py'))
 requests = runpy.run_path(str(root / 'P48.24/verification/clip_plan.py'))['requests']
+_OMITTED = object()
 
 
-def evidence_rows(values, name):
-    """Keep producer errors intact, including TypeError while opening a capture."""
-    if not isinstance(values, Iterable):
+def evidence_rows(values, name, capture=lambda row: row):
+    """Save each row before advancing its producer and preserve in-bounds lookup errors."""
+    if not isinstance(values, Iterable) or getattr(type(values), '__iter__', None) is Sequence.__iter__:
         try:
-            values = iter(values)  # Also allow sequences that implement only __getitem__.
+            iterator = iter(values)
         except TypeError as error:
             raise ValueError(f'Need iterable {name}') from error
-    yield from values
+        if isinstance(values, Sized):
+            # Python's fallback iterator treats even a nested IndexError as exhaustion.
+            size = len(values)
+            rows = [capture(values[i]) for i in range(size)]
+            try:
+                values[size]
+            except (IndexError, StopIteration):
+                return rows
+            raise ValueError(f'Extra row beyond declared length of {name}')
+        values = iterator
+    return [capture(row) for row in values]
 
 
 def _snapshot_seeks(row):
@@ -35,7 +46,7 @@ def _snapshot_seeks(row):
     return replace(row, seek_trace=replace(trace, seeks=tuple(events)))
 
 
-def check_clip_inputs(plan, entry, everyday, *, readings=None, playback_traces=(), stress_summaries=(),
+def check_clip_inputs(plan, entry, everyday, *, readings=_OMITTED, playback_traces=(), stress_summaries=(),
                       strict_phone=None):
     """Check both traces and render all phones together so P47.22 can detect run ID reuse."""
     if not isinstance(plan, dict):
@@ -64,20 +75,22 @@ def check_clip_inputs(plan, entry, everyday, *, readings=None, playback_traces=(
             pairs.append(tuple(pair))
         records.append((snapshots[id(row)], key_frame, pairs))
     accuracy = []
-    batch = []
-    for row in rows if readings is None else evidence_rows(readings, 'readings'):
+
+    def capture(row):
         key = getattr(row, 'key', None)
         if key == 'wrongSeeksOf50':
             accuracy.append(row)
-            row = snapshots.get(id(row), row)
-        elif key == 'seekMs':
+            return snapshots.get(id(row), row)
+        if key == 'seekMs':
             # The producer may reuse its event buffer as soon as iteration resumes.
-            row = _snapshot_seeks(row)
-        batch.append(row)
-    playback = tuple(evidence_rows(playback_traces, 'playback_traces'))
-    stress = tuple(evidence_rows(stress_summaries, 'stress_summaries'))
+            return _snapshot_seeks(row)
+        return row
+
+    batch = evidence_rows(rows if readings is _OMITTED else readings, 'readings', capture)
     if len(accuracy) != 2 or any(sum(r is checked for r in accuracy) != 1 for checked in rows):
         raise ValueError('Need each checked accuracy row exactly once')
+    playback = evidence_rows(playback_traces, 'playback_traces')
+    stress = evidence_rows(stress_summaries, 'stress_summaries')
     expected = requests(plan.get('frame_count'), plan.get('seed'))
     order = plan.get('requests')
     if (not isinstance(order, (list, tuple)) or len(order) != len(expected)

@@ -1,4 +1,5 @@
 """Synthetic step 26 inputs only. Known order from the P48.24 JDK Random fixture."""
+from collections.abc import Sequence
 from dataclasses import replace
 from itertools import product
 from pathlib import Path
@@ -56,6 +57,52 @@ def stress(record, run_id, digest=None):
 
 
 class ClipInputsTest(unittest.TestCase):
+    def test_nested_failure_inside_a_declared_sequence_cannot_end_a_valid_prefix(self):
+        class Indexed:
+            def __len__(self):
+                return declared
+
+            def __getitem__(self, index):
+                return blocks[index][0]
+
+        class DefaultIterator(Indexed, Sequence):
+            pass
+
+        class Unreadable:
+            def __getitem__(self, field):
+                raise error
+
+        expected = check_clip_inputs(PLAN, ENTRY, EVERYDAY)
+        prefixes = dict(readings=[ENTRY[0], EVERYDAY[0]], playback_traces=[], stress_summaries=[])
+        for (name, prefix), kind in product(prefixes.items(), (Indexed, DefaultIterator)):
+            blocks = [(row,) for row in prefix]
+            declared = len(blocks)
+            source = {name: kind()}
+            self.assertEqual(expected, check_clip_inputs(PLAN, ENTRY, EVERYDAY, **source))
+            blocks.append(Unreadable())
+            declared += 1
+            with patch.dict(bench, numbers=Mock()):
+                for error in (IndexError('missing field'), StopIteration('missing field')):
+                    with self.subTest(source=name, error=error, kind=kind):
+                        with self.assertRaises(type(error)) as caught:
+                            check_clip_inputs(PLAN, ENTRY, EVERYDAY, **source)
+                        self.assertIs(error, caught.exception)
+                blocks[-1] = (ENTRY[0],)
+                declared -= 1
+                with self.subTest(source=name, kind=kind, extra=True), self.assertRaisesRegex(ValueError, name):
+                    check_clip_inputs(PLAN, ENTRY, EVERYDAY, **source)
+                with self.subTest(source=name, kind=kind, render=False):
+                    bench['numbers'].assert_not_called()
+
+    def test_only_omission_supplies_default_readings_before_opening_playback(self):
+        class Playback:
+            def __iter__(self):
+                raise AssertionError('opened playback after missing readings')
+
+        for readings, message in ((None, 'Need iterable readings'), (iter(()), 'exactly once')):
+            with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
+                check_clip_inputs(PLAN, ENTRY, EVERYDAY, readings=readings, playback_traces=Playback())
+
     def test_interrupted_capture_keeps_its_error_and_never_renders_a_prefix(self):
         row = ENTRY[0]
         drops = replace(row, key='droppedPerMin', attempts=None, playback_seconds=60)
