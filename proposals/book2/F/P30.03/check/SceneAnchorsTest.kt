@@ -258,4 +258,37 @@ class SceneAnchorsTest {
         assertEquals(false, run.owns(1, question))
         assertEquals("BIND_SCENE_ANCHOR", bind().problemsOrEmpty().singleOrNull()?.message)
     }
+
+    @Test
+    fun redecodingAnEditedOptionCannotReviveStaleFlags() {
+        val tokens = mutableListOf("FOUND", "SEEN")
+        val row = Option(OptionKind.OK, emptyList(), OptionResult.RIGHT, "go", "", tokens, ref)
+        fun decodeRow(option: Option) = SceneBinding.decode(
+            listOf(items.first(), Item.Choice("Pick", listOf(option), ref), msg), fields, ref, anchors::at,
+        )
+        tokens.reverse()
+        assertEquals("BIND_SCENE_ANCHOR", decodeRow(row).problemsOrEmpty().singleOrNull()?.message)
+        assertEquals(true, decodeRow(row.copy()).getOrNull() != null)
+    }
+
+    @Test
+    fun liveContextRejectsStaleFlagsBeforeLookingUpTheHeading() {
+        val scene = decode(fields + mapOf("to" to "context-end", "heading" to "first-beat")).getOrNull()!!
+        val tokens = mutableListOf("SEEN")
+        val row = Option(OptionKind.OK, emptyList(), OptionResult.RIGHT, "go", "", tokens, ref)
+        val id = PlaceId("room")
+        var lookups = 0
+        fun bind(option: Option) = SceneBinding.bind(
+            listOf(items.first(), Item.Choice("Pick", listOf(option), ref), items.last()),
+            mapOf(id to PlaceDef(id, "Room")), listOf(scene), emptyMap(),
+        ) {
+            lookups++
+            "Entry"
+        }
+        tokens.add("FOUND")
+        assertEquals("BIND_SCENE_ANCHOR", bind(row).problemsOrEmpty().singleOrNull()?.message)
+        assertEquals(0, lookups)
+        assertEquals("Entry", bind(row.copy()).getOrNull()?.single()?.title)
+        assertEquals(1, lookups)
+    }
 }

@@ -30,9 +30,12 @@ internal data class SceneBinding(
         private class Row(private val option: Option) {
             private val pins = option.pins.toList()
             private val tokens = option.tokens.toList()
+            // Reuse the AST's flag derivation. The original row may predate an in-place token edit.
+            private val flags = option.copy(tokens = tokens).flags
 
             fun matches(current: Option): Boolean =
-                current === option && current.pins == pins && current.tokens == tokens
+                current === option && current.pins == pins && current.tokens == tokens &&
+                    current.flags == flags
         }
 
         private val order = node.options.map(::Row)
@@ -204,6 +207,9 @@ internal data class SceneBinding(
                             is Item.Choice -> {
                                 if (scene.phone == "away" && i in tools) {
                                     return fail(source[i].ref, "BIND_SCENE_AWAY_TOOL")
+                                }
+                                if (scene.startNode != null && !original.getValue(i).unchanged()) {
+                                    return fail(ref, "BIND_SCENE_ANCHOR")
                                 }
                                 put(i, routes[i])
                             }

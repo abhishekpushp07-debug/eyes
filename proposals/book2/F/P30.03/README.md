@@ -90,3 +90,10 @@ and supply current routes before binding. The new choice is valid. Reverse
 its options during first-beat lookup and the batch fails with BIND_SCENE_ANCHOR,
 even if the lookup belongs to another scene. Manual ranges still require
 the caller to check ownership. This does not validate the route producer.
+
+Reversing the tokens FOUND and SEEN in an existing option leaves its derived
+flags in the original order. Decoding that row in an explicit span now fails
+with BIND_SCENE_ANCHOR. A live context-end checks the current rows before
+its heading lookup. Rebuild edited options from current tokens before binding.
+The AST determines which tokens yield flags. Order and duplicates matter.
+This checks row consistency only. The caller still owns route regeneration.
