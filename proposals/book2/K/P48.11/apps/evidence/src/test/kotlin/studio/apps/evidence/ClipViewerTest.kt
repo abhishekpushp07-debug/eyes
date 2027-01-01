@@ -15,6 +15,7 @@ import studio.media.video.api.VideoEngine
 import studio.media.video.fake.FakeVideoEngine
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -128,6 +129,70 @@ class ClipViewerTest {
         assertEquals(61, reopened.drawFrame())
         reopened.close()
         assertEquals(2, closes)
+    }
+
+    @Test
+    fun failedCloseKeepsViewerRetiredAndOnlyExplicitRetriesReachPlayback() {
+        lateinit var viewer: ClipViewer
+        val source = fake.open(clip)
+        val failing = object : VideoEngine {
+            override fun open(clip: ClipRef) = object : ClipPlayback by source {
+                override fun close() {
+                    closes++
+                    if (closes <= 3) viewer.close()
+                    source.close()
+                    if (closes <= 2) error("refund")
+                }
+            }
+        }
+        viewer = ClipViewer(failing, clip)
+        viewer.drawFrame(0)
+        viewer.togglePlay()
+        now = 1_125
+        assertEquals(27, viewer.drawFrame())
+        val controls = viewer.state.value
+        repeat(2) { attempt ->
+            assertEquals("refund", assertFailsWith<IllegalStateException> { viewer.close() }.message)
+            assertEquals(attempt + 1, closes)
+            viewer.tap()
+            viewer.toggleWords()
+            viewer.toggleSpeed()
+            viewer.togglePlay()
+            assertEquals(controls, viewer.state.value)
+            assertEquals(POSTER, viewer.drawFrame(27))
+            assertEquals(27, viewer.resumePoint().frame)
+        }
+        viewer.close()
+        viewer.close()
+        assertEquals(3, closes)
+    }
+
+    @Test
+    fun closingAtEndDiscardsTheReturningFrame() = closeAtEnd { assertEquals(POSTER, it.drawFrame()) }
+
+    @Test
+    fun closingAtEndDiscardsTheReturningSpeedChange() = closeAtEnd { it.toggleSpeed() }
+
+    private fun closeAtEnd(command: (ClipViewer) -> Unit) = runBlocking {
+        val viewer = ClipViewer(engine, clip)
+        viewer.drawFrame(0)
+        viewer.togglePlay()
+        now = 1_125
+        assertEquals(27, viewer.drawFrame())
+        val controls = viewer.state.value
+        val observer = launch(Dispatchers.Unconfined) {
+            viewer.playbackState.collect { if (it == PlaybackState.Ended) viewer.close() }
+        }
+        try {
+            now = 15_000
+            command(viewer)
+            assertEquals(1, closes)
+            assertEquals(27, viewer.resumePoint().frame)
+            assertEquals(controls, viewer.state.value)
+        } finally {
+            observer.cancel()
+            viewer.close()
+        }
     }
 
     @Test

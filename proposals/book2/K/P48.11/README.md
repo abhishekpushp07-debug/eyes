@@ -19,6 +19,13 @@ Close on disposal. Retain resumePoint() for the same route and content revision.
 uses the last draw, ignores size availability and rejects a changed asset, frame
 count or rate. The host must discard a bookmark on a revision change.
 
+The first close retires the viewer immediately. If playback close throws, retain
+the viewer for a later explicit close after repair. This retries only the original
+playback. Its controls stay inert, its poster stays up and the last draw stays
+bookmarked. A close from an Ended observer discards the returning frame or speed
+change. Nested closes and closes after a normal return do nothing. A failure
+handled entirely below the playback API remains the host's responsibility.
+
 The ten-second check observes both flows across 1,200 draw samples. It measures
 progress emissions only. Closing is checked against the fake playback owner. Real
 decoder leasing, playback, presentation callbacks, Android composition counts, the

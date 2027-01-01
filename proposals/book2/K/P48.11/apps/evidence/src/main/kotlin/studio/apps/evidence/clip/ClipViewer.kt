@@ -21,6 +21,7 @@ internal class ClipViewer(
     private var prepared = false
     private var poster = true
     private var closed = false
+    private var retryClose = false
 
     init {
         onReady()
@@ -41,6 +42,8 @@ internal class ClipViewer(
     fun drawFrame(firstPresented: Int = POSTER): Int {
         if (closed || !prepared || (poster && firstPresented != last)) return POSTER
         val at = playback.frame()
+        // Sampling can deliver Ended and close the viewer before this call returns.
+        if (closed) return POSTER
         val status = playbackState.value
         if (status is PlaybackState.Failed || status == PlaybackState.Opening || at !in 0 until clip.frameCount) {
             poster = true
@@ -73,15 +76,23 @@ internal class ClipViewer(
         if (closed || poster) return
         val half = !state.value.halfSpeed
         playback.speed(if (half) 0.5f else 1f)
+        if (closed) return
         controls.value = state.value.copy(halfSpeed = half)
     }
 
     fun resumePoint(): ClipResume = ClipResume(clip, last)
 
     override fun close() {
-        if (closed) return
+        if (closed && !retryClose) return
+        // Retire controls before callbacks. Only a thrown close permits a later retry.
         closed = true
-        playback.close()
+        retryClose = false
+        try {
+            playback.close()
+        } catch (failure: Throwable) {
+            retryClose = true
+            throw failure
+        }
     }
 
     companion object {
