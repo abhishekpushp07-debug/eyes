@@ -108,6 +108,14 @@ can supply a lock interval. Withhold the comparison even when the other phone
 has a complete sample. An interruption alone, with the listener still attached,
 keeps the original skip and can yield a valid interval after delivery.
 
+When rebuilding after skip but before delivery, save the pending visit and
+retire the old binding. The discarded host still owns its gate. Forwarding
+a queued exit directly to that gate can start the episode twice. Pass the
+original binding to `takeExitFrom` on the new listener. Only the fresh request
+can deliver once interruptions clear. Save the delivered visit immediately
+and use that save on the next restart. The old skip and the new exit remain
+separate observations even if the lock responds.
+
 After a delivered automatic skip exit, a same-process replacement can keep waiting
 for the lock. Call `visit.replaceForLock(film, atNs)` with the same verified edition
 and the handoff time. Use the returned gate and visit together for subsequent

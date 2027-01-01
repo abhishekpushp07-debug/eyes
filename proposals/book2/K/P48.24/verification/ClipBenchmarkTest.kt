@@ -255,6 +255,39 @@ class ClipBenchmarkTest {
         }
     }
 
+    @Test fun onlyTheRebuiltListenerCanDeliverAPendingExit() {
+        val owner = FilmGate.Host("fixture")
+        val gate = checkNotNull(owner.open(film))
+        val old = ordinary.bind(owner, gate)
+        old.skip(1_000_000_000)
+        val pending = checkNotNull(owner.save(gate))
+        assertEquals(false, pending.visit.delivered)
+        old.retire()
+
+        val restored = FilmGate.Host("fixture", pending)
+        val rebuilt = checkNotNull(restored.open(film, interruptions = setOf(FilmInterruption.CALL)))
+        val fresh = ordinary.bind(restored, rebuilt)
+        assertNull(fresh.takeExit(1_005_000_000))
+        rebuilt.interrupt(FilmInterruption.CALL, false)
+        // Both gates could navigate. The discarded host still owns its original gate.
+        assertNull(old.takeExit(1_009_999_998))
+        val queued = fresh.takeExitFrom(old, 1_009_999_999)
+        val current = fresh.takeExit(1_010_000_000)
+        assertEquals(listOf(null, FilmExit.BEGIN_EPISODE), listOf(queued, current))
+        assertNull(fresh.takeExit(1_011_000_000))
+        val delivered = checkNotNull(restored.save(rebuilt))
+        assertTrue(delivered.visit.delivered)
+        fresh.responsiveLock(1_020_000_000)
+        assertEquals(second.copy(exit = null, exitAtNs = null, lockAtNs = null), old.forGate(gate))
+        assertEquals(second.copy(skipAtNs = null, lockAtNs = null), fresh.forGate(rebuilt))
+        assertFailsWith<IllegalArgumentException> { rows(ordinary to fresh.forGate(rebuilt)) }
+        fresh.retire()
+
+        val resumed = FilmGate.Host("fixture", delivered)
+        val closed = checkNotNull(resumed.open(film))
+        assertNull(ordinary.bind(resumed, closed).takeExit(1_021_000_000))
+    }
+
     private fun crossedLock(staleFirst: Boolean, currentResponds: Boolean) {
         val retired = FilmGate.Host("fixture")
         val oldGate = checkNotNull(retired.open(film))
