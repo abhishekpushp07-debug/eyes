@@ -30,28 +30,68 @@ internal class JUnitProducer<T : Any>(
 }
 
 /** Resolve each request once. Discovery and execution must use the same runner. */
-internal class JUnitTasks<T : Any>(
+internal class JUnitTasks<T : Any> private constructor(
     owner: ProducerSwitch,
     scratch: Path,
     scheduled: List<T>,
     plan: List<Pair<TestEvents.Requirement, List<T>>>,
     path: (T) -> String,
-    expected: List<Pair<T, Runner>>,
-    request: (T) -> Request,
+    resolve: (T) -> Runner,
 ) : AutoCloseable {
-    private val tasks = scheduled.toList()
-    private val runners = IdentityHashMap<T, Runner>().apply {
-        for ((task, runner) in expected) {
-            require(!containsValue(runner)) { "Shared JUnit runner" }
-            require(put(task, runner) == null) { "Duplicate JUnit task" }
+    companion object {
+        // Shared class selection. Construct runners only after checking the graph and freezing paths.
+        fun <T : Any> classTasks(
+            owner: ProducerSwitch,
+            scratch: Path,
+            scheduled: List<T>,
+            plan: List<Pair<TestEvents.Requirement, List<T>>>,
+            path: (T) -> String,
+            classes: List<Class<*>>,
+        ): JUnitTasks<T> {
+            val selected = classes.toTypedArray()
+            require(selected.isNotEmpty() && selected.distinct().size == selected.size)
+            return JUnitTasks(owner, scratch, scheduled, plan, path) { Request.classes(*selected).runner }
         }
-        require(size == tasks.size && tasks.all { containsKey(it) }) { "Wrong JUnit task selection" }
+
+        private fun <T : Any> checkedRequests(
+            tasks: List<T>,
+            expected: List<Pair<T, Runner>>,
+            request: (T) -> Request,
+        ): (T) -> Runner {
+            val selection = IdentityHashMap<T, Runner>()
+            for ((task, runner) in expected) {
+                require(!selection.containsValue(runner)) { "Shared JUnit runner" }
+                require(selection.put(task, runner) == null) { "Duplicate JUnit task" }
+            }
+            require(selection.size == tasks.size && tasks.all { selection.containsKey(it) }) {
+                "Wrong JUnit task selection"
+            }
+            return { task ->
+                val runner = request(task).runner
+                require(runner === selection[task]) { "Unexpected JUnit runner" }
+                runner
+            }
+        }
     }
+
+    // Custom runners still require a trusted independent supervisor.
+    constructor(
+        owner: ProducerSwitch,
+        scratch: Path,
+        scheduled: List<T>,
+        plan: List<Pair<TestEvents.Requirement, List<T>>>,
+        path: (T) -> String,
+        expected: List<Pair<T, Runner>>,
+        request: (T) -> Request,
+    ) : this(owner, scratch, scheduled.toList(), plan, path, checkedRequests(scheduled, expected, request))
+
+    private val runners = IdentityHashMap<T, Runner>()
     private val events = enrollTests(
-        owner, scratch, tasks, plan, path, Description::getClassName, Description::getMethodName,
+        owner, scratch, scheduled, plan, path, Description::getClassName, Description::getMethodName,
     ) { task ->
-        val runner = request(task).runner
-        require(runner === runners[task]) { "Unexpected JUnit runner" }
+        val runner = resolve(task)
+        require(!runners.containsValue(runner)) { "Shared JUnit runner" }
+        runners[task] = runner
         discoveredCases(
             runner.description, Description::getChildren, Description::getClassName, Description::getMethodName,
         )

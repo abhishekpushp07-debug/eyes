@@ -199,16 +199,12 @@ class DiscoveryTest {
             var reads = 0
             var effects = 0
             check(CheckoutBuild.run(temp.root.toPath()) { owner, scratch ->
-                val requests = tasks.map { Request.classes(LivePlanTest::class.java, Label::class.java) }
-                for (request in requests) {
-                    val cases = discover(request.runner.description)
-                    check(cases.count { it.first == tests.first() } == 5 && cases.size == 9)
-                }
-                val expected = tasks.zip(requests.map { it.runner })
-                JUnitTasks(owner, scratch, tasks, plan, { it }, expected) { task ->
-                    requests[tasks.indexOf(task)]
-                }.use { events ->
+                val classes = listOf(LivePlanTest::class.java, Label::class.java)
+                JUnitTasks.classTasks(owner, scratch, tasks, plan, { it }, classes).use { events ->
                     for (task in tasks.take(count)) check(events.run(task))
+                    val files = scratch.toFile().walkTopDown().filter { it.extension == "xml" }.toList()
+                    val sizes = files.map { "<testcase ".toRegex().findAll(it.readText()).count() }
+                    check(sizes.sorted() == List(count) { 4 } + List(count) { 5 })
                     val credited = events.completeBooks(true, docs, { index ->
                         val id = Files.readString(index).removeSurrounding("[\"", "\"]")
                         val second = id == ids.last()
@@ -226,6 +222,23 @@ class DiscoveryTest {
                 }
             })
             check(effects == count - 1 && reads == 2 * effects)
+        }
+    }
+
+    @Test fun sharedClassSelectionStartsFreshAfterAPartialRun() {
+        val task = Any()
+        val type = Cases::class.java
+        val retained = Request.aClass(type).runner
+        val one = retained.description.children.first().children.single()
+        org.junit.runner.manipulation.Filter.matchMethodDescription(one).apply(retained)
+        check(discover(retained.description).size == 1)
+        val scratch = temp.newFolder().toPath()
+        JUnitTasks.classTasks(
+            ProducerSwitch(), scratch, listOf(task), emptyList(), { ":tools:test" }, listOf(type),
+        ).use { batch ->
+            check(batch.run(task))
+            val xml = scratch.toFile().walkTopDown().single { it.extension == "xml" }.readText()
+            check("item[case-1]" in xml && "item[case-2]" in xml)
         }
     }
 

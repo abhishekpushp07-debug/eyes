@@ -246,7 +246,16 @@ Even an explicit reference to a second ID in the guide leaves all eleven
 missing. The complete control applies one local effect. This checks structure
 only and supplies no owner evidence.
 
-For local JUnit 4 execution, enrol each unfiltered request with JUnitTasks.
+For local JUnit 4 tasks sharing a complete suite, use JUnitTasks.classTasks
+with the selected classes. It creates a new request per task after graph
+checks. A retained runner filtered before discovery can otherwise omit a
+parameter on both sides of the identity check. Reproduce with
+DiscoveryTest.sharedClassSelectionStartsFreshAfterAPartialRun. Filter a
+two-case request to one leaf, then use the class selection and verify both
+case names in the new report. The two-task checkout test checks each report
+has all four or five expected cases, even on the missing-task control.
+
+For custom runners, enrol each unfiltered request with JUnitTasks.
 Call run with the registered task object only. The batch holds the exact
 runner used for discovery. Two tasks cannot share a runner in that batch.
 Run DiscoveryTest.executionUsesTheExactRunnerDiscoveredForThisInvocation.
