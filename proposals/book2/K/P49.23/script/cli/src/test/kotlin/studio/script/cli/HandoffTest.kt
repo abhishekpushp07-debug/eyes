@@ -4,7 +4,9 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.time.LocalDate
 import java.util.concurrent.CancellationException
+import java.util.zip.ZipInputStream
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
@@ -121,6 +123,51 @@ class HandoffTest {
         )
         assertEquals(index.counts, index.lists.mapValues { it.value.size })
         for ((kind, ids) in index.lists) assertEquals(f.expected.getValue(kind).values.sorted(), ids)
+    }
+
+    @Test fun writerInventoryRoundTripsEveryCountAndOrderedIdWithoutTouchingTheDestination() {
+        val f = Fixture()
+        val d = destination()
+        val bytes = assertNotNull(f.handoff.writerInventory(d))
+        val expected = mapOf(
+            "writing.txt" to listOf("w1", "w2"),
+            "art.txt" to listOf("e1-a", "e2-a"),
+            "voice_and_sound.txt" to listOf("v1"),
+            "translation.txt" to listOf("t1"),
+            "models.txt" to emptyList(),
+            "store_texts.txt" to listOf("s1"),
+            "pace.txt" to listOf("e1", "e2"),
+            "storyboards.txt" to listOf("e1", "e2"),
+        )
+        ZipInputStream(bytes.inputStream()).use { zip ->
+            fun read(name: String): String {
+                assertEquals(name, assertNotNull(zip.nextEntry).name)
+                return zip.readBytes().decodeToString(throwOnInvalidSequence = true)
+            }
+            val table = read("index.tsv").split('\n')
+            assertEquals(listOf("file\tcount") + expected.map { (name, ids) -> "$name\t${ids.size}" } + "", table)
+            for ((name, ids) in expected) assertEquals(ids.joinToString("") { "$it\n" }, read(name))
+            assertNull(zip.nextEntry)
+        }
+        assertContentEquals(bytes, f.handoff.writerInventory(d))
+        assertEquals(setOf(Audience.WRITER), f.reads.toSet())
+        for (dir in listOf(d.checkout, d.build)) Files.list(dir).use { assertEquals(0L, it.count()) }
+    }
+
+    @Test fun writerInventoryRequiresAnEligibleDestinationAndAValidatedWriterSnapshot() {
+        val d = destination()
+        val unopened = Handoff(Revision()) { throw AssertionError() }
+        val tracked = d.copy(build = d.checkout, target = d.checkout.resolve(d.target.fileName))
+        assertNull(unopened.writerInventory(tracked))
+        for (id in listOf("t2", "é")) {
+            val f = Fixture()
+            f.listed[Kind.TRANSLATION] = Ids(f.revision, Kind.TRANSLATION, listOf(id))
+            if (id == "é") f.expected[Kind.TRANSLATION] = f.listed.getValue(Kind.TRANSLATION)
+            assertNull(f.handoff.writerInventory(d))
+        }
+        val stale = Fixture()
+        stale.revision.retire()
+        assertNull(stale.handoff.writerInventory(d))
     }
 
     @Test fun builderKeepsExplicitBreakAndRequiresLastTagEvidence() {

@@ -24,8 +24,16 @@ source edit with its timestamp restored. This test uses synthetic bytes. Keep th
 retire on every loss and discard on any later change. No index grants permission to sign or dispatch.
 
 Only `--to writer` and `--to builder` select an index. Use opaque synthetic IDs. Null means
-unavailable. Counts derive from sorted ID lists. Forty-six local JVM tests use temporary
-directories on a filesystem with symbolic links and stable file keys. No archive is written.
+unavailable. Counts derive from sorted ID lists. Forty-eight local JVM tests use temporary
+directories on a filesystem with symbolic links and stable file keys. No archive is written to disk.
+
+Call `handoff.writerInventory(destination)` for a synthetic in-memory ZIP preview.
+It checks the writer destination and captures the validated index once. The first entry,
+`index.tsv`, names each file and gives its row count. The eight writer lists follow in kind order,
+including empty files. Entry names use lowercase kind names with a .txt suffix. Each sorted ID
+occupies one UTF-8 line with an LF ending. IDs stay opaque and use the existing ASCII grammar.
+Entry timestamps use local midnight on the supplied date. The preview contains no payloads,
+grants no permission to write and must be discarded on later loss of the pin.
 
 - Pass a Destination to index for read-only checks before enrollment and throughout collection.
   Omit it for inventory alone. Supply the canonical checkout root and an independently
@@ -102,8 +110,8 @@ directories on a filesystem with symbolic links and stable file keys. No archive
   P49.14 text reports alone cannot establish that mapping or prove the input revisions.
 
 Open real P49.14, P49.15, P31.20 and P36.19 adapters, enrollment, actual data and approval evidence,
-mini, CLI, dated private archive, actual tracked-tree discovery and release checks.
-No title, archive, integration, ledger or formal acceptance.
+mini, CLI, dated private archive with actual payloads, tracked-tree discovery and release checks.
+No title, archive on disk, integration, ledger or formal acceptance.
 Keep F0 inventory and enrollment, H3 recovery and dispatch holds, P25.25, Book 1 owner GO,
 approved immutable P26.01, P26.25, CAST-01, LOG_ROW, level 0, 2D fallback, independent P35/P42
 reviews, P42.25 GO, chapter holds and P50 owner GO.

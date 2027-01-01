@@ -24,7 +24,7 @@ jvm=(java -XX:-UsePerfData -Djava.io.tmpdir="$out" -XX:ActiveProcessorCount=2
 compile=("${jvm[@]}" -cp "$jars" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler
     -Werror -no-reflect -no-stdlib -jvm-target 17)
 "${compile[@]}" -Xexplicit-api=strict -classpath "$std:$path" -Xfriend-paths="$friends" -d "$out/cli" \
-    "$here"/script/cli/src/main/kotlin/studio/script/cli/{Handoff,BuilderHandoff}.kt
+    "$here"/script/cli/src/main/kotlin/studio/script/cli/{Handoff,BuilderHandoff,WriterHandoff}.kt
 "${compile[@]}" -classpath "$out/cli:$path:$jars" -Xfriend-paths="$out/cli,$friends" -d "$out/test" \
     "$here/script/cli/src/test/kotlin/studio/script/cli/HandoffTest.kt"
 "${jvm[@]}" -cp "$out/test:$out/cli:$path:$jars" org.junit.runner.JUnitCore studio.script.cli.HandoffTest
