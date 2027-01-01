@@ -12,6 +12,7 @@ import studio.script.compiler.assets.ClipProvenance
 import studio.script.compiler.assets.ClipSource
 import studio.script.compiler.assets.IntakeMovie
 import studio.script.compiler.delivery.ClipBytes
+import studio.script.compiler.delivery.EpisodeClips
 import studio.script.compiler.delivery.EpisodeVideos
 import studio.script.compiler.delivery.VideoInput
 import studio.script.compiler.delivery.planVideos
@@ -62,13 +63,52 @@ class VideoUnitsTest {
             ClipProvenance(ClipSource.FILMED, "fixture", "test-only", headers.mapValues { digest(it.value) }, false))
     }
 
-    private fun episode(vararg clips: VideoInput) = EpisodeVideos(2, "base", clips.toList())
+    private fun episode(vararg clips: VideoInput) = EpisodeVideos("01", 2, "base", clips.toList())
+    private fun declared(vararg ids: String) = listOf(EpisodeClips("01", 2, ids.map(::AssetId)))
+
+    @Test fun sharedClipMustBeAvailableInEveryDeclaredEpisode() {
+        val shared = input("shared", 360 to 512, 540 to 1024)
+        val first = episode(shared).copy(episode = 1, requiredName = "first")
+        val source = listOf(1, 2).map { EpisodeClips("01", it, listOf(AssetId("shared"))) }
+        val omitted = listOf(first, episode())
+        for (release in listOf(false, true)) {
+            val plan = planVideos(omitted, null, release, source, null)
+            assertEquals("ASSET_VIDEO_INVENTORY", plan.error)
+            assertNull(plan.report)
+            assertTrue(plan.units.isEmpty())
+        }
+        val complete = planVideos(listOf(episode(shared), first), null, true, source, null)
+        assertEquals(listOf(1, 2), complete.units.map { it.episode })
+        for (unit in complete.units) {
+            assertEquals(512L, unit.required.files[shared.id])
+            assertEquals(1024L, unit.companion?.files?.get(shared.id))
+        }
+        val empty = planVideos(omitted, null, true, listOf(source.first(), declared().single()), null)
+        assertTrue(requireNotNull(empty.report).passed)
+        assertTrue(empty.units.last().required.files.isEmpty())
+        assertNull(empty.units.last().companion)
+    }
+
+    @Test fun inventoryMatchesExactIdentitiesBeforeCutting() {
+        val movie = input("clip", 360 to 512, 540 to 1024)
+        val row = declared("clip").single()
+        val charged = listOf(episode(movie))
+        val wrong = listOf(emptyList(), listOf(row.copy(season = "1")), declared("other"), declared("clip", "clip"))
+        for (source in wrong) {
+            assertEquals("ASSET_VIDEO_INVENTORY", planVideos(charged, null, true, source, null).error)
+        }
+        val duplicate = planVideos(charged + charged, null, true, listOf(row, row), null)
+        assertEquals("ASSET_VIDEO_INVENTORY", duplicate.error)
+        val missingFilm = planVideos(charged, null, true, listOf(row), AssetId("intro"))
+        assertEquals("ASSET_VIDEO_INVENTORY", missingFilm.error)
+        assertTrue(requireNotNull(planVideos(emptyList(), null, true, emptyList(), null).report).passed)
+    }
 
     @Test fun acceptedWholeFilesSetBothCutsAndTheReleaseDecision() {
         val full = input("full", 360 to 8_000_001, 540 to 24_000_001)
         val episodes = listOf(episode(full))
-        val dev = planVideos(episodes, null, false)
-        val release = planVideos(episodes, null, true)
+        val dev = planVideos(episodes, null, false, declared("full"), null)
+        val release = planVideos(episodes, null, true, declared("full"), null)
         val units = dev.units.single()
         assertEquals(8_000_001L, units.required.files[full.id])
         assertEquals(24_000_001L, units.companion?.files?.get(full.id))
@@ -82,7 +122,8 @@ class VideoUnitsTest {
     @Test fun filmUsesOnlyItsOwnAccepted540File() {
         val movie = input("clip", 360 to 512, 540 to 1024)
         for (size in 12_000_000..12_000_001) {
-            val plan = planVideos(listOf(episode(movie)), input("intro", 540 to size), true)
+            val plan = planVideos(listOf(episode(movie)), input("intro", 540 to size), true,
+                declared("clip"), AssetId("intro"))
             val report = requireNotNull(plan.report)
             assertEquals(size == 12_000_000, report.passed)
             assertEquals(report.passed, plan.units.isNotEmpty())
@@ -103,7 +144,8 @@ class VideoUnitsTest {
             (other.accepted + (540 to row.copy(fps = 29))) to "ASSET_CLIP_RATE",
         )) {
             for (release in listOf(false, true)) {
-                val plan = planVideos(listOf(episode(valid, other.copy(accepted = rows))), null, release)
+                val episodes = listOf(episode(valid, other.copy(accepted = rows)))
+                val plan = planVideos(episodes, null, release, declared("ok", "bad"), null)
                 assertEquals(error, plan.error)
                 assertNull(plan.report)
                 assertTrue(plan.units.isEmpty())
@@ -114,10 +156,10 @@ class VideoUnitsTest {
     @Test fun developmentWarningDoesNotAuthorizeRelease() {
         val movie = input("missing", 360 to 512, 540 to 1024).copy(provenance = null)
         val episodes = listOf(episode(movie))
-        val dev = planVideos(episodes, null, false)
+        val dev = planVideos(episodes, null, false, declared("missing"), null)
         assertEquals(mapOf(movie.id to "ASSET_PROVENANCE_MISSING"), dev.warnings)
         assertEquals(512L, dev.units.single().required.files[movie.id])
-        val release = planVideos(episodes, null, true)
+        val release = planVideos(episodes, null, true, declared("missing"), null)
         assertEquals("ASSET_PROVENANCE_MISSING", release.error)
         assertNull(release.report)
         assertTrue(release.units.isEmpty())

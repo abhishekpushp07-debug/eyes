@@ -15,22 +15,31 @@ bash K/P48.08/run.sh lib build/k2/video build/k2/PrefetchPolicy.kt
 The third argument is the unchanged J30 P43.08 policy. The runner verifies SHA-256
 `27617042ed0c674054c94db457feee43c1571b5a0331c09eb78c337212e00fe6`.
 The optional fourth argument points to K containing P48.07. The runner verifies both
-synthetic header sources. Eleven compiler tests use a temporary kernel AssetId.
+synthetic header sources. Thirteen compiler tests use a temporary kernel AssetId.
 Ten service tests exercise the J policy and K extension in the same package. When reconciling
 the two PrefetchPolicy.kt files, append the extension to the existing policy and retain J’s code.
 
 ## Budget and cut the same accepted files
 
-Use `planVideos(episodes, film, release)` for the synthetic compiler rehearsal. Supply each
-resolved asset with its P48.07 headers, sidecar and complete P48.06 accepted movie rows.
+Use `planVideos(episodes, film, release, declarations, declaredFilm)` for the synthetic compiler rehearsal.
+From the source manifest and resolved bindings supply one `EpisodeClips` per episode, including
+empty ones. Preserve the exact season slug (`01` and `1` differ) and episode number. Include each
+canonical clip ID once in every episode that uses it, before grouping files for delivery.
+Supply the opening film asset ID separately, or null for a title without a film. Never infer
+these declarations from charged rows or from the ordinary media totals in P36.16.
+Missing, extra, duplicate or misplaced entries fail with `ASSET_VIDEO_INVENTORY` in both modes.
+Episode numbers must remain unique in a plan because the current companion keys use only the number.
+
+Supply each resolved asset with its P48.07 headers, sidecar and complete P48.06 accepted movie rows.
 The planner checks each input in the selected mode, then uses the same rows for the 360
 and 540 cuts and the independent 540 film total. A validation error returns its fixed code
 with no report or units. A release excess retains the table and withholds all units.
 Development retains the cuts and any missing-provenance warnings by asset ID.
 A passing report with no episodes is valid.
 
-Keep the inventory, asset IDs and mapping to accepted rows trusted and stable throughout
-the call. The planner cannot authenticate the producer or prove that every asset was supplied.
+Keep declarations, asset IDs and mapping to accepted rows trusted and stable throughout
+the call. The planner cannot authenticate their origin, detect a joint omission from source and
+charged rows, or prove that an ID resolves to the intended file. Manifest wiring remains open.
 `cutVideoUnits` and `videoBudget` remain arithmetic helpers for already checked lengths.
 Neither verifies file identity. P48.20 still uses the separate film limit directly.
 
