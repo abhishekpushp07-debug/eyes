@@ -1,7 +1,8 @@
 # Voice size scenarios
 
-Call `sizeVoice` with `size --voice`, the resolved seasons and a local print
-stream. Return 0 for a complete comparison including over-budget options, 1 for
+Call `sizeVoice(args, packs, sources, output)` after selecting a title.
+Pass `size --voice`, the two season maps below and a local print stream.
+Return 0 for a complete comparison including over-budget options, 1 for
 invalid inventory, arithmetic overflow or output failure, and 2 for bad usage.
 Discard incomplete output on failure. Keep the report out of packs.
 
@@ -31,30 +32,36 @@ sizes. These are planning figures. Keep the measured file and release checks.
 
 ## When a voice path also supplies a bed
 
-The compatibility call `VoiceWeight.report(season)` and the existing
-`sizeVoice` handler assume every measured voice path is speech only. They
-can underestimate a bed stored at a voice path. Before routing the command,
-provide two independently resolved inputs to
-`VoiceWeight.report(season, retainedAudio, expected)`.
+Supply one entry per requested season in both maps. The integer map key is
+the positive display ordinal, distinct from the season ID. For each entry
+provide a `VoiceBinding` from that side of the comparison.
 
-* Resolve `retainedAudio` from checked packs. For each episode include all
-  explicit non-speech audio paths as measured assets. P36.16
+* Use the exact title ID, manifest version (`edition`), season ID and
+  display ordinal. Use one title and version across the command. Keep the
+  season IDs distinct.
+* Include every episode number and its lowercase SHA-256 content hash.
+  Use the checked pack header's `contentHash` and the corresponding expected
+  values from the current build. These are canonical episode hashes,
+  distinct from file measurements and the structure hash.
+* For `VoicePack`, supply the season comparison and the explicitly retained
+  audio paths per episode, resolved from checked packs. P36.16
   `pack.ambientUses(manifest)` covers explicit ambient stages only.
-* Resolve `expected` independently from source. Each `EpisodeMedia` holds
-  every measured path for that episode in `uses` and the explicit non-speech
-  audio subset in `retainedAudio`. Include all episodes in both maps,
-  supplying empty sets where appropriate.
+* For `VoiceSource`, resolve each `EpisodeMedia` independently from the
+  selected source. Include all measured paths in `uses` and the non-speech
+  audio subset in `retainedAudio`. Include every alias before digest
+  deduplication. Provide explicit empty sets for known empty episodes.
 
-The overload returns null for mismatched episode keys, measured assets or
-selected roles, and for selections outside the measured audio inventory.
-Never fall back to the compatibility call after a mismatch. The projection
-keeps nonvoice assets and selected voice paths before charging each digest
-once per episode. The same path can be speech only in another episode.
+The handler compares bindings and passes both inventories to the strict
+report. Any mismatch or invalid season returns 1 before printing any
+comparison. An output failure can still leave partial output. The
+three-argument handler rejects any measured voice path without evidence.
+The one-argument `VoiceWeight.report` retains its speech-only assumption.
 
-The caller must verify the title, edition, season, pack integrity and source
-bindings before calling. The comparison cannot detect a shared omission if
-both input maps come from the same incomplete inventory. Keep unknown roles
-unresolved. Never substitute empty sets for missing evidence.
+The caller must check pack integrity, episode and asset references, source
+bindings, the selected title and complete season membership first. Do not
+copy evidence between the two maps or infer empty roles. Agreement cannot
+detect a shared omission or authenticate caller-supplied values. The
+producer and dispatcher registration remain open.
 
 ## Reproduce the isolated checks
 
@@ -75,7 +82,9 @@ compile -Xexplicit-api=strict -classpath "$cp" -d "$out/report.jar" \
   "$p/P36.16/src/main/kotlin/studio/script/compiler/report/MediaBudget.kt" \
   "$p/P38.15/src/main/kotlin/studio/script/compiler/report/VoiceWeight.kt"
 src="$p/P38.15/src"
-compile -classpath "$cp:$out/report.jar" -d "$out/tests.jar" "$src/main/kotlin/studio/script/cli" "$src/test"
+k=kernel/src/main/kotlin/studio/kernel
+compile -classpath "$cp:$out/report.jar" -d "$out/tests.jar" "$src/main/kotlin/studio/script/cli" "$src/test" \
+  "$k"/{Ids,Outcome,Problem,SourceRef}.kt
 java -cp "$out/tests.jar:$out/report.jar:$cp" org.junit.runner.JUnitCore studio.script.cli.SizeVoiceTest
 ```
 

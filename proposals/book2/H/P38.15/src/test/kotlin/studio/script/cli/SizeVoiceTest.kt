@@ -26,6 +26,19 @@ class SizeVoiceTest {
         return code to bytes.toString(Charsets.UTF_8)
     }
 
+    private fun checked(
+        season: Season,
+        selected: Map<Int, Set<Asset>>,
+        expected: Map<Int, EpisodeMedia>,
+    ): Pair<Int, String> {
+        val binding = VoiceBinding("sample", 1, "intro", 1, expected.keys.associateWith { it.toString().repeat(64) })
+        val bytes = ByteArrayOutputStream()
+        val packs = mapOf(1 to VoicePack(binding, season, selected))
+        val sources = mapOf(1 to VoiceSource(binding.copy(), expected))
+        val code = PrintStream(bytes).use { sizeVoice(command, packs, sources, it) }
+        return code to bytes.toString(Charsets.UTF_8)
+    }
+
     @Test fun writtenNotesAndAllProfileKindsExtendTheCast() {
         val episodes = mapOf(
             3 to listOf(Speech("b", Kind.VOICE_NOTE, "1.12"), Speech("a", Kind.STREAM, profileMs = 3000)),
@@ -56,12 +69,13 @@ class SizeVoiceTest {
     }
 
     @Test fun replaceOldVoiceAndCompareBothMediaCapsIncludingSilentEpisodes() {
-        val media = MediaBudget(mapOf(
-            1 to listOf(Asset("base", "audio", 11_999_997, "a".repeat(64)), Asset("v", "voice", 900, "b".repeat(64))),
-            2 to listOf(Asset("other", "image", 4_000_000, "c".repeat(64))),
-        ))
+        val base = Asset("base", "audio", 11_999_997, "a".repeat(64))
+        val voice = Asset("v", "voice", 900, "b".repeat(64))
+        val other = Asset("other", "image", 4_000_000, "c".repeat(64))
+        val media = MediaBudget(mapOf(1 to listOf(base, voice), 2 to listOf(other)))
         val report = Season(media, mapOf(1 to listOf(call.copy(profileMs = 1)), 2 to emptyList()))
-        val (code, text) = run(mapOf(1 to report))
+        val source = mapOf(1 to EpisodeMedia(setOf(base, voice), setOf(base)), 2 to EpisodeMedia(setOf(other), emptySet()))
+        val (code, text) = checked(report, mapOf(1 to setOf(base), 2 to emptySet()), source)
         check(code == 0)
         check("2\tCALL\t0\t0\testimated (profile)\n" in text)
         check("\t24\t3\t11999997\t12000000\t12000000\tOK\n" in text)
@@ -89,7 +103,13 @@ class SizeVoiceTest {
         for ((files, retained) in cases) {
             val media = MediaBudget(mapOf(1 to files + base, 2 to listOf(other, voice)))
             val season = Season(media, mapOf(1 to listOf(one, call), 2 to emptyList()))
-            val (code, text) = run(mapOf(1 to season))
+            // This fixture assigns every cue and generic audio path to background use, every voice to speech.
+            val background = files.filter { it == bed || it == distinct || it == audio }.toSet()
+            val source = mapOf(
+                1 to EpisodeMedia(files.toSet() + base, files.filter { it.kind != "voice" }.toSet()),
+                2 to EpisodeMedia(setOf(other, voice), emptySet()),
+            )
+            val (code, text) = checked(season, mapOf(1 to background, 2 to emptySet()), source)
             val rows = text.lines()
             check(code == 0)
             for ((level, ms) in listOf("NOTHING" to 0, "NOTES" to 38_000, "EVERYTHING" to 38_250)) {
@@ -141,7 +161,8 @@ class SizeVoiceTest {
         }
         check(media.total == 141L)
         val legacy = checkNotNull(VoiceWeight.report(season))
-        check(run(mapOf(1 to season)) == (0 to "season 1\n$legacy"))
+        check(run(mapOf(1 to season)).first == 1)
+        check(checked(season, selected, source) == (0 to "season 1\n$report"))
         check("season\tNOTHING\t0\t0\tno speech\t24\t0\t0\t0\t32000000\tOK" in legacy)
     }
 
@@ -166,6 +187,39 @@ class SizeVoiceTest {
             val declared = source + (1 to first.copy(retainedAudio = bad))
             check(VoiceWeight.report(season, selected + (1 to bad), declared) == null)
         }
+    }
+
+    @Test fun requireMatchingIdentityAndCompleteRolesBeforePrinting() {
+        val clip = Asset("bed", "voice", 47, "c".repeat(64))
+        val season = single.copy(media = MediaBudget(mapOf(1 to listOf(clip))))
+        val id = VoiceBinding("sample", 1, "intro", 1, mapOf(1 to "a".repeat(64)))
+        val next = id.copy(season = "next", number = 2, digests = mapOf(1 to "b".repeat(64)))
+        val start = VoicePack(id, single, mapOf(1 to emptySet()))
+        val end = VoicePack(next, season, mapOf(1 to setOf(clip)))
+        val first = VoiceSource(id, mapOf(1 to EpisodeMedia(emptySet(), emptySet())))
+        val last = VoiceSource(next, mapOf(1 to EpisodeMedia(setOf(clip), setOf(clip))))
+        fun invalid(pack: VoicePack, source: VoiceSource?) {
+            val bytes = ByteArrayOutputStream()
+            val sources = if (source == null) mapOf(1 to first) else mapOf(1 to first, 2 to source)
+            val code = sizeVoice(command, mapOf(2 to pack, 1 to start), sources, PrintStream(bytes))
+            check(code == 1 && bytes.toString(Charsets.UTF_8).lines().filter { it.isNotEmpty() }.single()
+                .startsWith("Invalid"))
+        }
+        invalid(end, null)
+        invalid(end.copy(retainedAudio = emptyMap()), last)
+        invalid(end.copy(retainedAudio = mapOf(1 to emptySet())), last)
+        invalid(end, last.copy(expected = emptyMap()))
+        invalid(end.copy(season = season.copy(episodes = mapOf(1 to listOf(call.copy(profileMs = null))))), last)
+        for (wrong in listOf(
+            next.copy(title = "other"), next.copy(edition = 2), next.copy(season = "other"), next.copy(number = 1),
+            next.copy(digests = id.digests),
+        )) invalid(end, last.copy(binding = wrong))
+        for (wrong in listOf(
+            next.copy(title = "other"), next.copy(edition = 2), next.copy(season = "intro"),
+            next.copy(digests = emptyMap()), next.copy(digests = mapOf(1 to "bad")),
+        )) invalid(end.copy(binding = wrong), last.copy(binding = wrong))
+        val (exit, text) = run(mapOf(2 to season, 1 to single))
+        check(exit == 1 && "OK" !in text && !text.startsWith("season"))
     }
 
     @Test fun fractionalBytesRoundUpPerEpisodeAndOutputOrderIsStable() {
