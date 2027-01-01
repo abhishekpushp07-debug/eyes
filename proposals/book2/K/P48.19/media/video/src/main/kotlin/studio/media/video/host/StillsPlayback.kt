@@ -78,7 +78,13 @@ internal class StillsPlayback(
             val outer = pausingDecoder
             if (decoderFault) pausingDecoder = checkNotNull(decoder) to reason
             val frozen = try {
-                lease.freeze(this, player) && (!decoderFault || pausingDecoder != null)
+                val ready = lease.freeze(this, player)
+                // Nested pressure can defer the refund without retiring the paused visit.
+                if (!ready && active && lease.releasePending && (!decoderFault || liveFault != null)) {
+                    silence()
+                    useStills(reason)
+                }
+                ready && (!decoderFault || pausingDecoder != null)
             } finally {
                 if (decoderFault) pausingDecoder = outer
             }

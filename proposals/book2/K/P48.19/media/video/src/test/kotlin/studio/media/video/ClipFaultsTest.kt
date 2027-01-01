@@ -232,6 +232,63 @@ class ClipFaultsTest {
         }
     }
 
+    @Test fun decoderErrorSurvivesPressureInsidePause() = interruptedPressure(ClipFault.DECODER_ERROR)
+
+    @Test fun noDecoderSurvivesPressureInsidePause() = interruptedPressure(ClipFault.NO_DECODER)
+
+    @Test fun damagedFileSurvivesPressureInsidePause() = interruptedPressure(ClipFault.DAMAGED_FILE)
+
+    @Test fun modelWithdrawalSurvivesPressureInsidePause() = interruptedPressure(ClipFault.MODEL_DISABLED)
+
+    private fun interruptedPressure(fault: ClipFault) = runBlocking {
+        for (persistent in listOf(false, true)) {
+            val images = Pictures()
+            val f = ClipFixture(images)
+            val p = f.open()
+            p.attach(Surface())
+            p.play()
+            val report = p.captureFaults()
+            var reads = 0
+            val observer = launch(Dispatchers.Unconfined) {
+                p.state.collect {
+                    if (it == PlaybackState.Paused(27)) {
+                        images.unreadable = { ++reads == 1 || persistent }
+                        assertFailsWith<IllegalArgumentException> { f.lease.pressure() }
+                    }
+                }
+            }
+            f.now = 1125
+            try {
+                report(fault)
+            } finally {
+                observer.cancel()
+            }
+            assertEquals(ClipSize.STILLS, p.size)
+            assertEquals(listOf(fault), f.diagnostics)
+            report(ClipFault.DAMAGED_FILE)
+            report(fault)
+            assertEquals(1, reads)
+            assertTrue(f.lease.releasePending && !f.voice && !f.screen)
+            assertEquals(-1, f.releasedAt)
+            if (persistent) {
+                assertFailsWith<IllegalArgumentException> { p.frame() }
+                assertEquals(2, reads)
+            }
+            images.unreadable = { false }
+            assertEquals(4608L, f.lease.bytes())
+            p.play()
+            assertEquals(27, f.releasedAt)
+            assertTrue(!f.lease.releasePending && !f.voice && f.screen)
+            assertEquals(512L, f.lease.bytes())
+            f.now += 500
+            assertEquals(ClipPicture(39, 48, "key.39"), p.picture())
+            assertEquals(1, f.attempts.size)
+            assertEquals(listOf(fault), f.diagnostics)
+            p.close()
+            assertEquals(0L, f.lease.bytes())
+        }
+    }
+
     @Test fun liveDecoderFaultSurvivesReplacementInsidePause() = runBlocking {
         for (fault in listOf(ClipFault.DECODER_ERROR, ClipFault.NO_DECODER)) {
             for (failedRefund in listOf(false, true)) {

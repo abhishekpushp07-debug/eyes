@@ -107,6 +107,13 @@ cannot switch the replacement clock to stills. A failed refund keeps both
 charges until close or open succeeds. The regression reuses the same surface
 after frame 27 and injects late reports from the original visit. A natural
 Ended notification still retires a decoder report without a diagnostic.
+If a Paused observer catches a failed pressure refund during a live decoder error,
+no-decoder report, file damage or model withdrawal, keep the original diagnostic
+and select stills immediately. Leave the decoder silent and charged until the
+next explicit command retries the refund. At frame 27 the four tests check
+both a single failed read and continued rejection. Once accounting recovers,
+play releases at 27 and shows still 48 with the words for frame 39 without
+a second decoder acquisition.
 An immediate replay of that same visit also owns a new decoder. Only its
 own faults can move the replay to stills, even within the Ended observer.
 A seek from Ended retires the old fault too. Releasing the replay decoder
