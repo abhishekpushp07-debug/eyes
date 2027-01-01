@@ -170,6 +170,47 @@ class HandoffTest {
         assertNull(stale.handoff.writerInventory(d))
     }
 
+    @Test fun writerRefusesAnotherCheckoutBeforeEnrollment() {
+        val d = destination()
+        val nested = Files.createDirectories(d.build.resolve("out/private"))
+        val deep = d.copy(build = nested, target = nested.resolve(d.target.fileName))
+        var calls = 0
+        val unopened = Handoff(Revision()) {
+            calls++
+            null
+        }
+        val marker = d.build.resolve(".git")
+        Files.createDirectory(marker)
+        assertNull(unopened.writerInventory(d))
+        assertNull(unopened.writerInventory(deep))
+        Files.delete(marker)
+        Files.createFile(marker)
+        assertNull(unopened.writerInventory(deep))
+        Files.delete(marker)
+        Files.createSymbolicLink(marker, d.build.resolve("absent"))
+        assertNull(unopened.writerInventory(deep))
+        assertEquals(0, calls)
+        Files.delete(marker)
+        Files.createDirectory(d.checkout.resolve(".git"))
+        assertNotNull(Fixture().handoff.writerInventory(deep))
+        assertTrue(Files.notExists(deep.target))
+    }
+
+    @Test fun writerRejectsCheckoutAppearingDuringCollectionAndRetiresThePin() {
+        val d = destination()
+        val f = Fixture()
+        val marker = d.build.resolve(".git")
+        f.current = {
+            if (Files.notExists(marker)) Files.createFile(marker)
+            true
+        }
+        assertNull(f.handoff.writerInventory(d))
+        Files.delete(marker)
+        f.current = { true }
+        assertNull(f.handoff.writerInventory(d))
+        assertTrue(Files.notExists(d.target))
+    }
+
     @Test fun builderKeepsExplicitBreakAndRequiresLastTagEvidence() {
         val f = Fixture()
         val index = assertNotNull(f.handoff.index(builder))

@@ -24,7 +24,7 @@ source edit with its timestamp restored. This test uses synthetic bytes. Keep th
 retire on every loss and discard on any later change. No index grants permission to sign or dispatch.
 
 Only `--to writer` and `--to builder` select an index. Use opaque synthetic IDs. Null means
-unavailable. Counts derive from sorted ID lists. Forty-eight local JVM tests use temporary
+unavailable. Counts derive from sorted ID lists. Fifty local JVM tests use temporary
 directories on a filesystem with symbolic links and stable file keys. No archive is written to disk.
 
 Call `handoff.writerInventory(destination)` for a synthetic in-memory ZIP preview.
@@ -34,6 +34,14 @@ including empty files. Entry names use lowercase kind names with a .txt suffix. 
 occupies one UTF-8 line with an LF ending. IDs stay opaque and use the existing ASCII grammar.
 Entry timestamps use local midnight on the supplied date. The preview contains no payloads,
 grants no permission to write and must be discarded on later loss of the pin.
+
+The writer preview also checks for a second checkout on the build side of the directory split.
+A .git directory, file or dangling link in the build directory or a parent below the first shared
+ancestor blocks enrollment. The check requires observed absence, never reads metadata contents
+and runs again at inventory witness checks. A marker or read failure seen then retires the pin.
+The bare index and builder review retain their original scope. The check cannot establish tracked
+status or detect a transient marker removed between observations. The host must still exclude
+tracked shared ancestors, redirected Git directories and changes between observations.
 
 - Pass a Destination to index for read-only checks before enrollment and throughout collection.
   Omit it for inventory alone. Supply the canonical checkout root and an independently
