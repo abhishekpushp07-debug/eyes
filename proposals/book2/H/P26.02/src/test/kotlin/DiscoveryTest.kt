@@ -200,7 +200,15 @@ class DiscoveryTest {
             var effects = 0
             check(CheckoutBuild.run(temp.root.toPath()) { owner, scratch ->
                 val classes = listOf(LivePlanTest::class.java, Label::class.java)
-                JUnitTasks.classTasks(owner, scratch, tasks, plan, { it }, classes).use { events ->
+                val roster = listOf(
+                    "consumeReadsBothSectionsAtSelection", "acceptsAdditionalPlannedSectionsAndWindowsLines",
+                    "duplicateOrEmptySectionCannotBorrowInstructions", "hiddenContentIsNotAnInstruction",
+                    "examplesAndCommentsAreNotSteps",
+                ).map { tests.first() to it } + listOf("left & <right>", "a\tb", "a b", "quoted \"item\"").map {
+                    tests.last() to "visible[$it]"
+                }
+                val expected = tasks.map { it to roster }
+                JUnitTasks.classTasks(owner, scratch, tasks, plan, { it }, classes, expected).use { events ->
                     for (task in tasks.take(count)) check(events.run(task))
                     val files = scratch.toFile().walkTopDown().filter { it.extension == "xml" }.toList()
                     val sizes = files.map { "<testcase ".toRegex().findAll(it.readText()).count() }
@@ -235,6 +243,7 @@ class DiscoveryTest {
         val scratch = temp.newFolder().toPath()
         JUnitTasks.classTasks(
             ProducerSwitch(), scratch, listOf(task), emptyList(), { ":tools:test" }, listOf(type),
+            listOf(task to fullCases),
         ).use { batch ->
             check(batch.run(task))
             val xml = scratch.toFile().walkTopDown().single { it.extension == "xml" }.readText()
@@ -243,6 +252,25 @@ class DiscoveryTest {
     }
 
     private val fullCases = listOf("item[case-1]", "item[case-2]").map { Cases::class.java.name to it }
+
+    @Test fun sharedClassesCannotSilentlyDropAnExpectedParameter() {
+        val tasks = listOf(":tools:hub", ":tools:solo")
+        val expected = tasks.map { it to fullCases.toMutableList() }
+        // A supervisor expects three inputs on solo. The current provider only yields two.
+        expected.last().second.add(Cases::class.java.name to "item[case-3]")
+        val failure = runCatching {
+            JUnitTasks.classTasks(
+                ProducerSwitch(), temp.root.toPath(), tasks, emptyList(),
+                { task ->
+                    if (task === tasks.first()) expected.last().second.clear()
+                    task
+                },
+                listOf(Cases::class.java), expected,
+            ).close()
+        }.exceptionOrNull()
+        check(failure?.message == "Unexpected JUnit cases")
+        check(temp.root.listFiles()!!.isEmpty())
+    }
 
     @Test fun oppositeFiltersCannotPoolCasesAcrossVariants() {
         val tasks = listOf(":tools:hub", ":tools:solo")

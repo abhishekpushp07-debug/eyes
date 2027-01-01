@@ -247,7 +247,12 @@ missing. The complete control applies one local effect. This checks structure
 only and supplies no owner evidence.
 
 For local JUnit 4 tasks sharing a complete suite, use JUnitTasks.classTasks
-with the selected classes. It creates a new request per task after graph
+with the selected classes and an independent expectedCases list per task.
+Recompile callers. A fresh parameter provider can still omit a case.
+Run DiscoveryTest.sharedClassesCannotSilentlyDropAnExpectedParameter.
+One variant expects three parameters but receives two. Changing its roster
+during path lookup must not erase the mismatch or produce reports.
+The class factory creates a new request per task after graph
 checks. A retained runner filtered before discovery can otherwise omit a
 parameter on both sides of the identity check. Reproduce with
 DiscoveryTest.sharedClassSelectionStartsFreshAfterAPartialRun. Filter a

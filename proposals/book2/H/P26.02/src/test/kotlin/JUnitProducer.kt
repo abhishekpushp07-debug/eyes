@@ -36,7 +36,7 @@ internal class JUnitTasks<T : Any> private constructor(
     scheduled: List<T>,
     plan: List<Pair<TestEvents.Requirement, List<T>>>,
     path: (T) -> String,
-    expectedCases: List<Pair<T, List<Pair<String, String>>>>?,
+    expectedCases: List<Pair<T, List<Pair<String, String>>>>,
     resolve: (T) -> Runner,
 ) : AutoCloseable {
     companion object {
@@ -48,10 +48,13 @@ internal class JUnitTasks<T : Any> private constructor(
             plan: List<Pair<TestEvents.Requirement, List<T>>>,
             path: (T) -> String,
             classes: List<Class<*>>,
+            expectedCases: List<Pair<T, List<Pair<String, String>>>>,
         ): JUnitTasks<T> {
             val selected = classes.toTypedArray()
             require(selected.isNotEmpty() && selected.distinct().size == selected.size)
-            return JUnitTasks(owner, scratch, scheduled, plan, path, null) { Request.classes(*selected).runner }
+            return JUnitTasks(owner, scratch, scheduled.toList(), plan, path, expectedCases) {
+                Request.classes(*selected).runner
+            }
         }
 
         private fun <T : Any> checkedRequests(
@@ -88,7 +91,7 @@ internal class JUnitTasks<T : Any> private constructor(
     ) : this(owner, scratch, scheduled.toList(), plan, path, expectedCases, checkedRequests(scheduled, expected, request))
 
     // Freeze every variant before the first path or request callback.
-    private val rosters = expectedCases?.let { entries ->
+    private val rosters = expectedCases.let { entries ->
         val byTask = IdentityHashMap<T, Map<Pair<String, String>, Int>>()
         for ((task, cases) in entries) {
             require(cases.isNotEmpty() && byTask.put(task, cases.groupingBy { it }.eachCount()) == null) {
@@ -112,7 +115,7 @@ internal class JUnitTasks<T : Any> private constructor(
         val cases = discoveredCases(
             runner.description, Description::getChildren, Description::getClassName, Description::getMethodName,
         )
-        require(rosters == null || rosters[task] == cases.groupingBy { it }.eachCount()) { "Unexpected JUnit cases" }
+        require(rosters[task] == cases.groupingBy { it }.eachCount()) { "Unexpected JUnit cases" }
         cases
     }
 
