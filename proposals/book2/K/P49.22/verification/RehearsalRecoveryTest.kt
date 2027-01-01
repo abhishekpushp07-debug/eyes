@@ -6,6 +6,8 @@ import java.io.PrintStream
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.jetbrains.kotlin.build.report.BuildReporter
 import org.jetbrains.kotlin.build.report.DoNothingICReporter
@@ -32,6 +34,8 @@ class RehearsalRecoveryTest {
     @Test fun repairingStripAlsoRebuildsEditedLink() = recover("RehearsalStrip")
     @Test fun linkFailsThenStripFailsBeforeRecovery() = recover("JumpLink", "RehearsalStrip")
     @Test fun stripFailsThenLinkFailsBeforeRecovery() = recover("RehearsalStrip", "JumpLink")
+    @Test fun missingLinkBetweenFailuresKeepsEditedStrip() = recover("JumpLink", "JumpLink")
+    @Test fun missingStripBetweenFailuresKeepsEditedLink() = recover("RehearsalStrip", "RehearsalStrip")
 
     private fun recover(vararg failuresInPair: String) {
         val work = File(System.getProperty("rehearsal.work"))
@@ -149,18 +153,47 @@ class RehearsalRecoveryTest {
             val before = inventory(classes)
             val removed = edits.keys.flatMap { obsolete.getValue(it) }.toSet()
             val siblings = before.filterKeys { owners.getValue(it) !in dirty }
-            for (name in failures) {
-                for (other in edits.keys - name) stage(other)
-                stage(name, originals.getValue(name) + "\ninternal class Broken$name {\n")
-                assertEquals(emptyMap(), compile(dirty, broken = staged.getValue(name)))
+            fun checkValidPeer(name: String) {
+                for ((peer, file) in edits - name) {
+                    val expected = originals.getValue(peer).toByteArray()
+                    assertContentEquals(expected, inputs.resolve(file.name).readBytes(), peer)
+                    assertContentEquals(expected, file.readBytes(), peer)
+                }
+            }
+            fun checkSurvivors(name: String) {
+                checkValidPeer(name)
                 val failed = inventory(classes)
                 assertEquals(siblings.keys, failed.keys)
                 for ((path, bytes) in siblings) assertContentEquals(bytes, failed[path], path)
-                println("broken=$name dirty=${dirty.map { it.name }} emitted=0 classes=${failed.size}")
+            }
+            for ((index, name) in failures.withIndex()) {
+                val broken = staged.getValue(name)
+                val changed = if (name == failures.getOrNull(index - 1)) {
+                    // Lose this input between edits. Do not restage or resubmit its valid peer.
+                    val input = inputs.resolve("$name.kt")
+                    assertTrue(input.delete())
+                    val failure = assertFailsWith<IllegalStateException> {
+                        actions.getValue(name)(input, broken.parentFile)
+                    }
+                    assertTrue(input.name in failure.message.orEmpty())
+                    assertFalse(broken.exists())
+                    checkSurvivors(name)
+                    println("missing=$name kept=${(edits.keys - name).single()} classes=${siblings.size}")
+                    listOf(broken)
+                } else {
+                    for (other in edits.keys - name) stage(other)
+                    dirty
+                }
+                stage(name, originals.getValue(name) + "\ninternal class Broken$name$index {\n")
+                assertEquals(emptyMap(), compile(changed, dirty, broken))
+                checkSurvivors(name)
+                println("broken=$name changed=${changed.map { it.name }} emitted=0 classes=${siblings.size}")
             }
             // Only the last broken file changes again. Its valid peer is still dirty.
             stage(failures.last())
+            checkValidPeer(failures.last())
             val emitted = compile(listOf(staged.getValue(failures.last())), dirty)
+            checkValidPeer(failures.last())
             assertEquals(cleanOwners.filterValues { it in dirty }, emitted)
             val repaired = inventory(classes)
             assertEquals(before.keys - removed, repaired.keys)
