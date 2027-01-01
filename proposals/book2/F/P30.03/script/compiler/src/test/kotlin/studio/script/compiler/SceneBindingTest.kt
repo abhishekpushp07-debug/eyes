@@ -25,8 +25,8 @@ class SceneBindingTest {
     private val open = Item.BranchOpen(FlagExpr.parse("A").getOrNull()!!, "", ref)
     private val close = Item.BranchClose(ref)
 
-    private fun bind(items: List<Item>, vararg blocks: SceneBinding) =
-        SceneBinding.bind(items, places, blocks.toList(), mapOf(2 to ThreadId("chat"))) {
+    private fun bind(items: List<Item>, vararg blocks: SceneBinding, routes: Map<Int, ThreadId> = emptyMap()) =
+        SceneBinding.bind(items, places, blocks.toList(), routes) {
             it.text.substringBefore('.')
         }
 
@@ -34,7 +34,7 @@ class SceneBindingTest {
     fun contextEndAndChoiceRoutingPreserveItems() {
         val items = mutableListOf<Item>(beat, ask, ask, Item.ThreadSwitch("Other", ref), Item.Notif("N", ref))
         val before = items.toList()
-        val run = bind(items, scene).getOrNull()!!.single()
+        val run = bind(items, scene, routes = mapOf(2 to ThreadId("chat"))).getOrNull()!!.single()
         assertEquals(0..2, run.span)
         assertEquals("First", run.title)
         assertEquals(mapOf(1 to null, 2 to ThreadId("chat")), run.choices)
@@ -188,5 +188,17 @@ class SceneBindingTest {
         items[1] = ask
         tools.add(1)
         assertEquals("BIND_SCENE_AWAY_TOOL", resolve("away").problemsOrEmpty().single().message)
+    }
+
+    @Test
+    fun shiftedThreadRouteCannotSilentlyBecomeSceneLocal() {
+        val inserted = beat.copy(ref = ref.copy(line = 8))
+        val items = listOf(beat, inserted, ask)
+        val chat = ThreadId("chat")
+        val error = bind(items, scene, routes = mapOf(1 to chat)).problemsOrEmpty().single()
+        assertEquals("BIND_SCENE_THREAD_INDEX", error.message)
+        assertEquals(inserted.ref, error.ref)
+        assertEquals(mapOf(2 to chat), bind(items, scene, routes = mapOf(2 to chat)).getOrNull()!!.single().choices)
+        assertEquals(mapOf(2 to null), bind(items, scene).getOrNull()!!.single().choices)
     }
 }

@@ -122,6 +122,11 @@ internal data class SceneBinding(
                 if (invalid != null) {
                     return fail(source.getOrNull(invalid)?.ref ?: ordered.first().ref, "BIND_SCENE_TOOL_INDEX")
                 }
+                // Losing a thread route would silently turn its question into a scene choice.
+                val stale = routes.keys.asSequence().filter { source.getOrNull(it) !is Item.Choice }.minOrNull()
+                if (stale != null) {
+                    return fail(source.getOrNull(stale)?.ref ?: ordered.first().ref, "BIND_SCENE_THREAD_INDEX")
+                }
             }
             for (scene in ordered) {
                 val start = scene.from

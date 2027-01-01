@@ -44,3 +44,9 @@ clear its tool and thread mappings while computing the first heading. Binding
 uses the original batch in either declaration order. The second run rejects
 the replacement node, keeps its original thread in hand and refuses the tool
 when away. The caller must still supply the correct indices at entry.
+
+Insert an event before a question at index 1 while retaining its explicit
+thread route at 1. With scenes present, binding fails before any heading
+callback with BIND_SCENE_THREAD_INDEX instead of silently routing question 2
+to the scene. Updating the route to 2 preserves the thread. A stale index
+that still names another choice requires caller-side identity validation.
