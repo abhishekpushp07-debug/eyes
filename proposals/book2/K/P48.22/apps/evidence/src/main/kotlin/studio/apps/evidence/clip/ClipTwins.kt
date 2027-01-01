@@ -15,7 +15,8 @@ internal class ClipTwins(
     private class Arm(val preview: ClipPreview, val start: Long)
     private var armed: Arm? = null
     private var pending: Arm? = null
-    private var revision = 0L
+    var revision = 0L
+        private set
     val actions = ClipActions()
 
     // Retire in-flight presses, preserving a completed first press across ordinary redraws.

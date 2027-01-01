@@ -85,27 +85,29 @@ internal class DescribedClip(
     fun queueButtons(displayed: Int, state: PlaybackState): () -> List<ClipButton>? {
         if (answer.retired || blockers.isNotEmpty()) return { null }
         val token = Any()
+        // Playing a stretch withdraws the preview through the bar, even without a cover.
+        val binding = twins.revision
         queued = token
         return {
-            if (queued !== token || answer.retired) null
-            else {
-                val request = revision + 1
-                buttons(displayed, state).takeIf { !answer.retired && revision == request && queued == null }
-            }
+            if (queued !== token || twins.revision != binding) null else draw(displayed, state)
         }
     }
 
     // Rebind the semantics after each change. A requested seek is not a presented frame.
-    fun buttons(displayed: Int, state: PlaybackState): List<ClipButton> {
-        if (answer.retired || blockers.isNotEmpty()) return emptyList()
+    fun buttons(displayed: Int, state: PlaybackState) = draw(displayed, state).orEmpty()
+
+    private fun draw(displayed: Int, state: PlaybackState): List<ClipButton>? {
+        if (answer.retired || blockers.isNotEmpty()) return null
         queued = null
         val request = ++revision
         // A replacement can be queued during a lazy read without entering buttons() yet.
-        fun current() = !answer.retired && revision == request && queued == null
+        fun active() = !answer.retired && revision == request && queued == null
         twins.rebind()
         answer.present(displayed, state)
-        // Cancellation can synchronously cover and uncover the view before the menu exists.
-        if (!current()) return emptyList()
+        if (!active()) return null
+        // Presentation can cancel the bar itself. A later cancellation interrupts the draw.
+        val binding = twins.revision
+        fun current() = active() && twins.revision == binding
         return twins.actions.bind { add ->
             fun button(name: String, bar: Boolean = false, run: () -> Unit) {
                 add(name) {
@@ -120,7 +122,7 @@ internal class DescribedClip(
             }
             fun move(run: () -> Unit) {
                 answer.leave()
-                if (current()) run()
+                if (active()) run()
             }
             // A lazy list can retire its host during either size or item access.
             fun <T> bindRows(items: List<T>, bindRow: (T) -> Unit) {
@@ -169,7 +171,7 @@ internal class DescribedClip(
             control(if (second) ClipAction.CONFIRM else ClipAction.ARM, bar = true) {
                 if (answer.preview === shown) twins.press(shown, second, confirm)
             }
-        }.takeIf { current() }.orEmpty()
+        }.takeIf { current() }
     }
 
     override fun close() {

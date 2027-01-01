@@ -60,6 +60,13 @@ publish a non-null result immediately. Null means discard the draw and leave the
 A cover, close, action or newer draw retires pending work. A callback can publish only once.
 A move discards a draw queued before the press. If cancellation queues a replacement during
 departure, that draw survives and the move stops. Retained presses cannot discard that draw.
+Requesting interval playback through P48.15 also cancels the bar. A draw queued before
+that cancellation cannot present the old paused frame inside the callback or during playback.
+To reproduce, mark 13 through 68 and queue a draw at 68. Start playback and deliver the draw.
+It must return null. The old From button could otherwise change the start to 68 while playing.
+A cancellation during label lookup also stops the draw. A fresh presentation of the paused
+frame can still replace a play request and supply a new menu. The host must withdraw any draw
+scheduled after cancellation if playback starts before delivery. Keep using block() for covers.
 Queuing a redraw during a lazy read stops the old traversal on that read, even on the same visit.
 The interrupted direct call returns no controls. Keep the newer draw queued. If a cover intervenes,
 discard both draws and schedule a fresh presentation after dismissal. The reader must select

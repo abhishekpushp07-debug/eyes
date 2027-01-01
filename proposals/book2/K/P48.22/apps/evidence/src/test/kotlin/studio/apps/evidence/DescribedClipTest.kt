@@ -103,6 +103,81 @@ internal fun findButton(nodes: List<ClipButton>, label: String): ClipButton {
 }
 
 class DescribedClipTest {
+    @Test fun aQueuedPausedDrawCannotInterruptTheRequestToPlayAStretch() {
+        for (small in listOf(false, true)) with(ClipRoute(ClipForm.STRETCH, small)) {
+            tap("DESCRIPTION", "First change", "FROM", "Second change", "TO", "ARM")
+            val old = queue()
+            val played = mutableListOf<IntRange>()
+            var menu: List<ClipButton>? = null
+            afterCancel = {
+                afterCancel = {}
+                menu = old()
+            }
+            answer.playSelection { played += it }
+            assertEquals(listOf(13..68), played)
+            assertNull(menu)
+            assertNull(answer.preview)
+            assertNull(old())
+
+            // A real presentation of the same paused frame can still replace the request.
+            tap("ARM")
+            lateinit var fresh: () -> List<ClipButton>?
+            afterCancel = {
+                afterCancel = {}
+                answer.present(player.frame(), player.state.value)
+                fresh = queue()
+            }
+            answer.playSelection { error("replaced playback $it") }
+            findButton(checkNotNull(fresh()), "ARM").activate()
+            tap("CONFIRM")
+            assertEquals(Stretch(clip.assetId, 13, 68), sent.single())
+        }
+    }
+
+    @Test fun anOldPausedDrawCannotChangeTheStretchDuringPlayback() {
+        for (small in listOf(false, true)) with(ClipRoute(ClipForm.STRETCH, small)) {
+            tap("DESCRIPTION", "First change", "FROM", "Second change", "TO")
+            val old = queue()
+            answer.playSelection {
+                player.seekTo(it.first)
+                player.play()
+            }
+            assertEquals(PlaybackState.Playing, player.state.value)
+            assertEquals(13, player.frame())
+            assertNull(answer.preview)
+            val menu = old()
+            if (menu != null) findButton(menu, "FROM").activate()
+            assertEquals(13..68, answer.handles.range())
+            assertNull(answer.preview)
+            assertNull(menu)
+            player.pause()
+            val fresh = queue()
+            assertNull(old())
+            findButton(checkNotNull(fresh()), "ARM").activate()
+            tap("CONFIRM")
+            assertEquals(Stretch(clip.assetId, 13, 68), sent.single())
+            assertEquals(if (small) null else 25, engine.stillFrame())
+        }
+    }
+
+    @Test fun playbackStartingInsideALabelLookupDiscardsTheDrawAndStopsFurtherReads() {
+        for (deferred in listOf(true, false)) with(ClipRoute(ClipForm.STRETCH, small = false)) {
+            tap("DESCRIPTION", "First change", "FROM", "Second change", "TO")
+            var reads = 0
+            beforeLabel = {
+                if (++reads == 1) answer.playSelection { player.play() }
+            }
+            if (deferred) assertNull(queue()()) else assertTrue(buttons().isEmpty())
+            assertEquals(1, reads)
+            assertEquals(PlaybackState.Playing, player.state.value)
+            assertNull(answer.preview)
+            beforeLabel = {}
+            player.pause()
+            tap("ARM", "CONFIRM")
+            assertEquals(Stretch(clip.assetId, 13, 68), sent.single())
+        }
+    }
+
     @Test fun aSupersededDrawKeepsTheDisplayedMenuUntilItsSuccessorPublishes() {
         val actions = ClipActions()
         var presses = 0
