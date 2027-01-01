@@ -152,6 +152,62 @@ class FrameClockTest {
     }
 
     @Test
+    fun sameViewerReplayCannotAcceptTheLastExactFrameFromThePreviousDecoder() {
+        val clock = FrameClock(120, 24)
+        val keys = IntArray(10) { it * 12 }
+        var decoder: Any? = null
+        fun owner(at: Int) = ExactSeek.forDecoder(clock, keys, at) { decoder }
+        val unbound = owner(0)
+        decoder = String(charArrayOf('a'))
+        unbound.step(1)
+        assertNull(unbound.poll())
+        val old = owner(27)
+        val queued = owner(27)
+        old.seekTo(39, dragging = true)
+        old.finishDrag()
+        val late = assertNotNull(old.poll())
+        assertFalse(late.scrubbing)
+
+        // No call on either old owner until a distinct but equal token is already live.
+        decoder = String(charArrayOf('a'))
+        queued.step(12)
+        assertNull(queued.poll())
+        assertFalse(old.accept(late, 39))
+        assertEquals(27, old.displayed)
+        val fresh = owner(0)
+        fresh.seekTo(39)
+        val current = assertNotNull(fresh.poll())
+        assertFalse(fresh.accept(late, 39))
+        assertTrue(fresh.accept(current, 39))
+        assertEquals(39, fresh.displayed)
+    }
+
+    @Test
+    fun trimRetiresTheOwnerEvenOnAnIdlePollOrAnIntermediatePicture() {
+        val clock = FrameClock(120, 24)
+        val keys = IntArray(10) { it * 12 }
+        val token = Any()
+        for (event in 0..3) {
+            var visible = true
+            val owner = ExactSeek.forDecoder(clock, keys, 27) { if (visible) token else null }
+            owner.seekTo(39)
+            val late = if (event == 0) null else assertNotNull(owner.poll())
+            visible = false
+            when (event) {
+                0, 1 -> assertNull(owner.poll())
+                2 -> assertFalse(owner.accept(assertNotNull(late), 38))
+                else -> assertFalse(owner.accept(assertNotNull(late), 39))
+            }
+            visible = true
+            if (late != null) assertFalse(owner.accept(late, 39))
+            owner.step(1)
+            assertNull(owner.poll())
+            assertEquals(27, owner.target)
+            assertEquals(27, owner.displayed)
+        }
+    }
+
+    @Test
     fun irregularKeysSelectTheClosestPrecedingStartIncludingTheKeyItself() {
         val keys = intArrayOf(0, 4, 16, 24)
         val seek = ExactSeek(FrameClock(35, 25), keys)

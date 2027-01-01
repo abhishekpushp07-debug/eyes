@@ -11,18 +11,30 @@ take work. Replace earlier work, decode forward from keyFrame and publish only w
 returns true for that same request and decoded frame. A host with scrubbing support should
 enable it only for previews. Apply speed and pitch together.
 
-On lease loss call `retire()` before any fallible decoder refund. Dropping the host's
+Call `retire()` before resuming playback or starting any fallible decoder refund.
+An ordinary resume and pause can reuse the same decoder and frame. Dropping the host's
 reference alone leaves pending handlers able to publish. Retirement is permanent and
 repeatable. It clears pending work and preserves the displayed frame. A queued lift,
 step, speed change or exact completion cannot wake the retired owner. After recovery
 create a fresh owner at the displayed frame. For example, if 27 was visible and 39
 was pending, only the fresh request can publish 39, even on the same surface.
 
-For a lease-backed viewer, capture the unique viewer instance for that open in
-`ExactSeek(clock, keys, at) { lease.active === viewer && !lease.releasePending }`.
-This predicate must be pure and nonthrowing. It reads only identity and refund
-state, never polls playback and never retries a refund. The first mismatch
-permanently retires the seek. The default assumes direct caller retirement.
+For the P48.19 decoder-backed draft, capture the viewer for this open and use
+the P48.04 lease from the same decoder sessions. A replay can keep the viewer
+and replace its decoder. A trim can hide it before the refund begins.
+
+```kotlin
+val lease = sessions.lease
+val seek = ExactSeek.forDecoder(clock, keys, at) {
+    if (lease.active === viewer && lease.visible && !lease.releasePending) sessions.current else null
+}
+```
+
+The read must be pure and nonthrowing. Never poll playback or retry a refund
+inside it. Use the unique token of each acquisition. An absent initial token
+cannot bind later. The first observed loss or change permanently retires the
+seek, including on an idle poll or an intermediate frame. The plain constructor
+still assumes direct retirement by the caller.
 
 To exercise the P48.04 fake, replace a playing viewer at 1,125 ms and 24 fps.
 In its Paused(27) observer try completing a pending seek to 39 before the

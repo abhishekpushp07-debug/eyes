@@ -7,6 +7,14 @@ internal class ExactSeek(
     initialFrame: Int = 0,
     private val ownsViewer: () -> Boolean = { true },
 ) {
+    companion object {
+        // Capture once, even if the first callback arrives after replay on the same viewer.
+        fun forDecoder(clock: FrameClock, keyFrames: IntArray, initialFrame: Int, current: () -> Any?): ExactSeek {
+            val decoder = current()
+            return ExactSeek(clock, keyFrames, initialFrame) { decoder != null && current() === decoder }
+        }
+    }
+
     private val keys = keyFrames.copyOf()
 
     init {
@@ -58,7 +66,7 @@ internal class ExactSeek(
     fun step(frames: Int) = seekTo((target.toLong() + frames).coerceIn(0, clock.frameCount - 1L).toInt())
 
     fun poll(): Request? {
-        if (!pending || !live()) return null
+        if (!live() || !pending) return null
         pending = false
         val index = keys.binarySearch(target)
         val key = keys[if (index >= 0) index else -index - 2]
@@ -67,7 +75,7 @@ internal class ExactSeek(
 
     // Publish only an exact picture from this request, even if an older one had the same target.
     fun accept(request: Request, decodedFrame: Int): Boolean {
-        if (active !== request || decodedFrame != request.target || !live()) return false
+        if (!live() || active !== request || decodedFrame != request.target) return false
         displayed = decodedFrame
         active = null
         return true
