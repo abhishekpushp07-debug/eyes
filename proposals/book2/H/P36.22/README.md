@@ -26,6 +26,10 @@ when every picture is fileless or approved.
   translations. Give each picture a separate `Use(episode, id, ordinal, source)`
   per occurrence in script order, starting at zero within that episode and ID.
   Include absent files and placeholders with their actual nullable source.
+  Create fresh `Use` instances on every resolution. Pass the exact instance
+  from `uses` to every language check for that occurrence. Look it up by
+  episode, ID and ordinal when joining P36.13 `checkVisible` results. A copy
+  with identical fields is rejected. The order of check rows is immaterial.
 - For every use in each language invoke that language’s P36.13 policy with
   `check(listOf(resolvedImage), release = true)`. Resolve the kind, decorative
   mark, place, translated alt and region answers for that occurrence.
@@ -41,9 +45,11 @@ when every picture is fileless or approved.
   picture with existing findings. Only missing text alone can wait in development.
   The synthetic P36.19 owed-list comparison also supplies complete evidence.
 
-The identity check rejects a previous inventory even if its keys still match.
-It cannot authenticate old checks repackaged under the current script or
-detect omissions already present in the original enumeration. Rerun P36.13
+The script identity rejects a previous inventory, and the use identity rejects
+old check rows mixed into a fresh enumeration even if the keys still match.
+These checks cannot detect a recycled use set with its original rows, old
+results relabelled with fresh instances, or omissions in the original
+enumeration. Rerun P36.13
 every time, including after a translation changes or two occurrences exchange
 decorative and required roles. Keep all inputs stable during the call.
 

@@ -85,11 +85,15 @@ internal object ArtStatus {
             return null
         }
         if (alt.checks.size.toLong() != alt.uses.size.toLong() * locales.size) return null
+        // Equal keys can outlive a translation edit. Match the instance captured before checking.
+        val current = alt.uses.associateBy { it }
         val seen = mutableSetOf<Pair<Use, String>>()
         val issues = mutableMapOf<Pair<Int, String>, MutableSet<Issue>>()
         for (check in alt.checks) {
             val use = check.use
-            if (use !in alt.uses || check.language !in alt.languages || !seen.add(use to check.language)) return null
+            if (current[use] !== use || check.language !in alt.languages || !seen.add(use to check.language)) {
+                return null
+            }
             val row = issues.getOrPut(use.episode to use.id) { mutableSetOf() }
             // A rejected decorative mark has the same code with or without text.
             if (check.missing == null && "ASSET_ALT_NOT_DECORATIVE" in check.errors) return null

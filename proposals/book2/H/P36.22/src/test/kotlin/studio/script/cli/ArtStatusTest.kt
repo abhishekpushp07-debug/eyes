@@ -186,6 +186,27 @@ class ArtStatusTest {
         check(run(mapOf(1 to emptyList(), 2 to emptyList()), alt = noUses, script = captured).code == 1)
     }
 
+    @Test fun previousTranslationCannotClearAFreshUseWithEqualKeys() {
+        val current = Script(tags, mapOf(1 to listOf("photo", "photo"), 2 to emptyList()))
+        val repeated = chat.copy()
+        val fresh = AltInventory(tags, setOf(avatar.copy(), repeated), emptyList(), current)
+        val checks = fresh.uses.flatMap { use ->
+            tags.map { language ->
+                val missing = use === repeated && language == "fr"
+                AltCheck(use, language, if (missing) listOf("ASSET_ALT_MISSING") else emptyList(), missing)
+            }
+        }
+        val mixed = fresh.copy(checks = checks.dropLast(1) + complete.checks.last())
+        for (args in listOf(devArgs, release)) {
+            val hidden = args + arrayOf("--episode", "2")
+            val stale = run(shared, args = hidden, alt = mixed, script = current)
+            check(stale.code == 1 && stale.json.isEmpty())
+            val valid = run(shared, args = hidden, alt = fresh.copy(checks = checks.reversed()), script = current)
+            check(valid.code == (if (args === release) 1 else 0))
+            check("Season problems: 1 (showing 0)" in valid.text && """"seasonProblems":1""" in valid.json)
+        }
+    }
+
     @Test fun oneUntranslatedUseCountsOncePerPictureAndBlocksTheWholeRelease() {
         val missing = AltCheck(chat, "fr", listOf("ASSET_ALT_MISSING"))
         val partial = complete.copy(checks = complete.checks.dropLast(1) + missing)
