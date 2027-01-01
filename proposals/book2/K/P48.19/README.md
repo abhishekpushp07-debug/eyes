@@ -114,8 +114,17 @@ next explicit command retries the refund. At frame 27 the four tests check
 both a single failed read and continued rejection. Once accounting recovers,
 play releases at 27 and shows still 48 with the words for frame 39 without
 a second decoder acquisition.
-An immediate replay of that same visit also owns a new decoder. Only its
-own faults can move the replay to stills, even within the Ended observer.
+If the same observer explicitly resumes a paused clip during a live fault,
+continue on the strip from the paused frame with no voice. Even a successful
+pressure refund before resume cannot erase the fault or request another decoder.
+At natural completion an immediate replay may acquire its own decoder. Reports
+from the completed decoder cannot affect it, even within the Ended observer.
+Damage, model withdrawal and a second surface loss apply to the whole visit.
+When an Ended observer replays during one of those reports, use the strip
+from frame zero without another decoder attempt. The strip needs an attached
+view, keeps the screen on while playing, and never holds voice focus.
+A step or seek sampling the old end cannot stop or redirect an immediate
+replay, whether the replay uses decoded frames or the strip.
 A seek from Ended retires the old fault too. Releasing the replay decoder
 under pressure cannot revive a completed decoder report.
 If opening inside an Ended observer fails during seek or pressure, defer

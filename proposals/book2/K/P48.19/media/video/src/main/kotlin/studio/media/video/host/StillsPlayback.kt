@@ -27,11 +27,23 @@ internal class StillsPlayback(
     private var attachment: Any? = null
     private val active get() = lease.active === this
     private var pausingDecoder: Pair<Any, ClipFault>? = null
+    private var replayFault: ClipFault? = null
     // Pressure may return a decoder during pause. Only an actual replacement supersedes it.
     private fun replaced(decoder: Any?) = decoders.current != null && decoder !== decoders.current
     private val liveFault get() = pausingDecoder?.takeIf {
         !replaced(it.first) && state.value is PlaybackState.Paused
     }?.second
+
+    // Only a fault affecting the entire visit follows a replay started by a state observer.
+    private inline fun <T> duringPause(fault: ClipFault?, pause: () -> T): T {
+        val outer = replayFault
+        replayFault = fault ?: outer
+        return try {
+            pause()
+        } finally {
+            replayFault = outer
+        }
+    }
 
     fun picture(): ClipPicture? {
         if (!active || state.value is PlaybackState.Failed) return null
@@ -61,7 +73,7 @@ internal class StillsPlayback(
                     val fallback = lost && size != ClipSize.STILLS
                     lost = true
                     try {
-                        detach()
+                        duringPause(if (fallback) reason else null) { detach() }
                     } finally {
                         if (fallback && active) useStills(reason)
                     }
@@ -78,7 +90,7 @@ internal class StillsPlayback(
             val outer = pausingDecoder
             if (decoderFault) pausingDecoder = checkNotNull(decoder) to reason
             val frozen = try {
-                val ready = lease.freeze(this, player)
+                val ready = duringPause(if (decoderFault) null else reason) { lease.freeze(this, player) }
                 // Nested pressure can defer the refund without retiring the paused visit.
                 if (!ready && active && lease.releasePending && (!decoderFault || liveFault != null)) {
                     silence()
@@ -107,7 +119,7 @@ internal class StillsPlayback(
     override fun attach(surface: Surface) {
         if (!active || state.value is PlaybackState.Failed) return
         detach()
-        if (!active || lease.releasePending) return
+        if (!active || attachment != null || lease.releasePending) return
         player.attach(surface)
         attachment = Any()
     }
@@ -130,8 +142,13 @@ internal class StillsPlayback(
     override fun play() {
         val source = attachment ?: return
         if (!active || state.value is PlaybackState.Failed || !lease.visible) return
+        // A live fault survives a Paused observer's resume, unlike a completed decoder at Ended.
+        (liveFault ?: replayFault)?.let {
+            silence()
+            useStills(it)
+        }
         val at = frame()
-        if (!active || watching || source !== attachment || lease.releasePending) return
+        if (!active || !lease.visible || watching || source !== attachment || lease.releasePending) return
         val start = if (state.value == PlaybackState.Ended) 0 else at
         if (size == ClipSize.LARGE) decoders.acquire(clip, start, at) {
             if (it == Admission.MISSING && hasSmall) {
@@ -184,11 +201,11 @@ internal class StillsPlayback(
     // Freeze the old clock once, before a move can replace an unpolled Ended with Paused.
     override fun step(frames: Int) {
         pause()
-        if (active && !lease.releasePending) player.step(frames)
+        if (active && !lease.releasePending && !watching) player.step(frames)
     }
 
     override fun seekTo(frame: Int) {
-        if (!lease.freeze(this, player)) return
+        if (!lease.freeze(this, player) || state.value == PlaybackState.Playing) return
         if (state.value == PlaybackState.Ended || lease.releasePending) sync()
         player.seekTo(frame)
         if (watching) player.play()

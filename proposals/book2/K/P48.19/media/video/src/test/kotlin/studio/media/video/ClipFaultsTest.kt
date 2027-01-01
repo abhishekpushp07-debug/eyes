@@ -352,6 +352,118 @@ class ClipFaultsTest {
         }
     }
 
+    @Test fun anImmediateResumeKeepsTheLiveFaultEvenIfPressureReturnedTheDecoder() = runBlocking {
+        for (fault in ClipFault.entries - ClipFault.SURFACE_LOST) for (pressure in listOf(false, true)) {
+            val f = ClipFixture()
+            val p = f.open()
+            p.attach(Surface())
+            p.play()
+            val report = p.captureFaults()
+            val observer = launch(Dispatchers.Unconfined) {
+                p.state.collect {
+                    if (it == PlaybackState.Paused(27)) {
+                        if (pressure) f.lease.pressure()
+                        p.play()
+                    }
+                }
+            }
+            f.now = 1125
+            try {
+                report(fault)
+            } finally {
+                observer.cancel()
+            }
+            assertEquals(PlaybackState.Playing, p.state.value)
+            assertEquals(ClipSize.STILLS, p.size)
+            assertTrue(f.screen && !f.voice)
+            assertEquals(listOf(fault), f.diagnostics)
+            assertEquals(1, f.attempts.size)
+            assertEquals(27, f.releasedAt)
+            assertEquals(512L, f.lease.bytes())
+            f.now += 500
+            assertEquals(ClipPicture(39, 48, "key.39"), p.picture())
+            p.close()
+            assertEquals(0L, f.lease.bytes())
+        }
+    }
+
+    @Test fun fileDamageReplaysOnTheStrip() = visitFaultReplay(ClipFault.DAMAGED_FILE)
+
+    @Test fun modelWithdrawalReplaysOnTheStrip() = visitFaultReplay(ClipFault.MODEL_DISABLED)
+
+    @Test fun secondSurfaceLossReplaysOnTheReattachedStrip() = visitFaultReplay(ClipFault.SURFACE_LOST)
+
+    private fun visitFaultReplay(fault: ClipFault) = runBlocking {
+        val f = ClipFixture()
+        val p = f.open()
+        val surface = Surface()
+        p.attach(surface)
+        if (fault == ClipFault.SURFACE_LOST) {
+            p.captureFaults()(fault)
+            p.attach(surface)
+        }
+        p.play()
+        val report = p.captureFaults()
+        val observer = launch(Dispatchers.Unconfined) {
+            p.state.collect {
+                if (it == PlaybackState.Ended) {
+                    if (fault == ClipFault.SURFACE_LOST) p.attach(surface)
+                    p.play()
+                }
+            }
+        }
+        f.now = 5000
+        try {
+            report(fault)
+        } finally {
+            observer.cancel()
+        }
+        report(fault)
+        assertEquals(PlaybackState.Playing, p.state.value)
+        assertEquals(ClipSize.STILLS, p.size)
+        assertEquals(listOf(fault), f.diagnostics)
+        assertEquals(1, f.attempts.size)
+        assertEquals(119, f.releasedAt)
+        assertTrue(!f.voice && f.screen)
+        assertEquals(512L, f.lease.bytes())
+        f.now += 1125
+        assertEquals(ClipPicture(27, 24, "key.27"), p.picture())
+        p.close()
+        assertTrue(!f.voice && !f.screen)
+        assertEquals(0L, f.lease.bytes())
+    }
+
+    @Test fun stepCannotStopAnImmediateReplay() = moveDuringReplay(step = true)
+
+    @Test fun seekCannotRedirectAnImmediateReplay() = moveDuringReplay(step = false)
+
+    private fun moveDuringReplay(step: Boolean) = runBlocking {
+        for (disabled in listOf(false, true)) {
+            val f = ClipFixture()
+            val p = f.open(disabled = disabled)
+            p.attach(Surface())
+            p.play()
+            val observer = launch(Dispatchers.Unconfined) {
+                p.state.collect { if (it == PlaybackState.Ended) p.play() }
+            }
+            f.now = 5000
+            try {
+                if (step) p.step(3) else p.seekTo(17)
+            } finally {
+                observer.cancel()
+            }
+            assertEquals(PlaybackState.Playing, p.state.value)
+            assertEquals(0, p.frame())
+            assertTrue(f.screen && f.voice == !disabled)
+            f.now += 1125
+            p.pause()
+            assertEquals(PlaybackState.Paused(27), p.state.value)
+            assertTrue(!f.screen && !f.voice)
+            p.close()
+            assertEquals(0L, f.lease.bytes())
+        }
+    }
+
     @Test fun completedDecoderCannotFaultAnImmediateReplay() = runBlocking {
         for (duringReplay in listOf(false, true)) {
             val f = ClipFixture()
