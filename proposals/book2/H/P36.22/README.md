@@ -1,6 +1,6 @@
 # Art status
 
-Call `ArtStatus.run` with `art status [--episode N] [--release]`, the complete
+Call `ArtStatus.runCurrent` with `art status [--episode N] [--release]`, the complete
 season inventory, one resolved picture per episode and asset ID, and separate
 text and JSON writers. Include empty episodes. Use a fresh build-only JSON file
 and publish it only after both writers close successfully. Keep both reports out of packs.
@@ -10,6 +10,19 @@ targets and owner approvals only for the named placeholder. Missing depth is
 informational. Budget fixes identify the largest asset. The episode filter limits
 details while the exit code and problem total cover the whole season.
 
+Supply P36.13 `VisibleArt` as the final argument. Construct it inside the
+compiler from the current title languages, ordered script references, policies
+and localized binding lookup. Do this before any P36.19 grouping. The grouped
+owed list loses repetitions. Keep episodes without pictures in the roster.
+The CLI captures the current source for each occurrence, asks the compiler
+to check every language again, then joins the returned coordinates to those
+uses. An unresolved binding or inconsistent role stops reporting. Missing
+words alone allow development and count against the whole release season.
+Rebuild the roster after a script change and use a live resolver. An incomplete
+roster or stale resolver can still conceal a missing translation.
+
+The lower-level `ArtStatus.run` accepts precomputed evidence for compatibility.
+It cannot establish that a complete batch belongs to the latest translations.
 Pass `AltInventory(languages, uses, checks, script)` and the current `script`
 as the last two arguments. Missing evidence fails in both modes, including
 when every picture is fileless or approved.
@@ -74,7 +87,7 @@ Invalid roles, stale results, tool errors and results without two present member
 also fail development. Count each pair once per episode against its first asset
 by ID. The caller must supply fresh measurements and rerun after tool changes.
 
-Synthetic tests leave CLI registration, compiler and P36.19 approvals adapters,
+Synthetic tests leave CLI registration, real compiler inputs and P36.19 approvals,
 actual owed list parity, Phase 50 ingestion and the legacy aggregate cap unresolved.
 
 ## Standalone JVM checks
@@ -93,9 +106,21 @@ compile() {
         org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror -jvm-target 17 "$@"
 }
 compile -Xexplicit-api=strict -classpath "$cp" -d "$out/compiler.jar" \
-    "$base/P36.16/src/main/kotlin/studio/script/compiler/report/MediaBudget.kt"
+    "$base/P36.16/src/main/kotlin/studio/script/compiler/report/MediaBudget.kt" \
+    "$base/P36.13/src/main"
 compile -Xexplicit-api=strict -classpath "$cp:$out/compiler.jar" -d "$out/cli.jar" "$base/P36.22/src/main"
 cp="$cp:$out/cli.jar:$out/compiler.jar"
 compile -Xfriend-paths="$out/cli.jar" -classpath "$cp" -d "$out/test.jar" "$base/P36.22/src/test"
 java -cp "$out/test.jar:$cp" org.junit.runner.JUnitCore studio.script.cli.ArtStatusTest
+```
+
+Run the additional cross-module regression in the same shell. Only the
+compiler fixture uses compiler internals. The CLI test sees its public API.
+
+```bash
+compile -Xexplicit-api=strict -Xfriend-paths="$out/compiler.jar" -classpath "$cp" \
+    -d "$out/fixture.jar" "$base/P36.22/checks/compiler"
+cp="$cp:$out/fixture.jar"
+compile -Xfriend-paths="$out/cli.jar" -classpath "$cp" -d "$out/joint.jar" "$base/P36.22/checks/cli"
+java -cp "$out/joint.jar:$cp" org.junit.runner.JUnitCore studio.script.cli.VisibleArtStatusTest
 ```

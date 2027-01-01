@@ -1,5 +1,6 @@
 package studio.script.cli
 
+import studio.script.compiler.check.VisibleArt
 import studio.script.compiler.report.MediaBudget
 import java.io.IOException
 import java.util.IllformedLocaleException
@@ -117,6 +118,40 @@ internal object ArtStatus {
             value.codePoints().noneMatch { it in 0xd800..0xdfff }
 
     private fun String.quoted() = "\"" + replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+    /** Capture the current script and source join before requesting fresh compiler findings. */
+    fun runCurrent(
+        args: Array<String>,
+        files: Map<Int, List<MediaBudget.Asset>>,
+        pictures: Map<Int, List<Picture>>,
+        output: Appendable,
+        json: Appendable,
+        provenance: Map<Source, String?>,
+        pairResults: Map<Pair<Int, String>, PairResult>,
+        current: VisibleArt,
+    ): Int {
+        val languages = current.languages
+        val roster = current.visibleIds
+        val script = Script(languages, roster)
+        fun report(alt: AltInventory?) = run(args, files, pictures, output, json, provenance, pairResults, alt, script)
+        val uses = mutableMapOf<Triple<Int, String, Int>, Use>()
+        for ((episode, ids) in roster) {
+            val images = pictures[episode]?.associateBy { it.id } ?: return report(null)
+            val counts = mutableMapOf<String, Int>()
+            for (id in ids) {
+                val image = images[id] ?: return report(null)
+                val ordinal = counts[id] ?: 0
+                counts[id] = ordinal + 1
+                uses[Triple(episode, id, ordinal)] = Use(episode, id, ordinal, image.source)
+            }
+        }
+        val rows = current.check() ?: return report(null)
+        val checks = rows.map { row ->
+            val use = uses[Triple(row.episode, row.id, row.ordinal)] ?: return report(null)
+            AltCheck(use, row.language, row.errors, row.missing)
+        }
+        return report(AltInventory(languages, uses.values.toSet(), checks, script))
+    }
 
     fun run(
         args: Array<String>,
