@@ -80,6 +80,45 @@ class BenchPlanTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 claims(bad)
 
+    def test_dry_plan_and_report_refuse_a_single_changed_owner(self):
+        # Keep all 59 keys and 26 drivers, the signed seed and the original timing and accuracy captures.
+        changed = tuple((name, keys.replace(' seekMs ', ' ') + (' seekMs' if name == 'bench-chat.sh' else ''))
+                        for name, keys in DRIVERS)
+        expected = numbers([FLOOR], [TIMING, PROOF], clip_plan=PLAN)
+        self.assertIn('| seekMs | 300 | 300 | A | pass |', expected)
+        with self.subTest(route='explicit'), self.assertRaisesRegex(ValueError, 'owner'):
+            claims(changed)
+        with patch('bench_book2.DRIVERS', changed):
+            with self.subTest(route='preview'), self.assertRaisesRegex(ValueError, 'owner'):
+                next(plan())
+            with self.subTest(route='report'), self.assertRaisesRegex(ValueError, 'owner'):
+                numbers([FLOOR], [TIMING, PROOF], clip_plan=PLAN)
+        self.assertEqual(expected, numbers([FLOOR], [TIMING, PROOF], clip_plan=PLAN))
+
+    def test_dry_plan_prints_the_validated_owners_after_each_header(self):
+        expected = list(plan())
+        owners = {}
+        for line in expected:
+            if line[:2].isdigit():
+                source = line.split()[1]
+            elif line.startswith('  ') and ' / ' in line:
+                key = line.split()[0]
+                self.assertNotIn(key, owners)
+                owners[key] = source
+        self.assertEqual(claims(), owners)
+        self.assertEqual('bench-chat.sh', owners['scrollP95Ms'])
+        self.assertEqual('P47.16/bench-stress.sh', owners['stressChatP95Ms'])
+        self.assertEqual('P47.19/battery.sh', owners['standardDrain'])
+        self.assertEqual('P48.24/bench-clips.sh', owners['seekMs'])
+        for count in (1, 2):
+            changed = [list(row) for row in DRIVERS]
+            with self.subTest(headers=count), patch('bench_book2.DRIVERS', changed):
+                output = plan()
+                prefix = [next(output) for _ in range(count)]
+                changed[1][1] += ' seekMs'
+                changed[-1][1] = changed[-1][1].replace(' seekMs ', ' ')
+                self.assertEqual(expected, prefix + list(output))
+
     def test_no_default_collection_or_extra_arguments(self):
         script = ROOT / 'tools/device/bench-all.sh'
         for args in ([], ['floor'], ['--live'], ['--dry-run', 'floor'], ['--template', 'x']):

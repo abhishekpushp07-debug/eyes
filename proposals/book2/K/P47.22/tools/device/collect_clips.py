@@ -107,10 +107,7 @@ def collect_clips(plan, build_id, fixture_sha256, entry, everyday, *, strict_pho
         if end == key:
             rows.append(row('stepBackMs', millis(trace.step_ns), step_trace=trace, key_frame=key,
                             step_from=start, step_printed=end))
-    try:
-        battery = list(battery_readings)
-    except TypeError as error:
-        raise ValueError('Need iterable battery readings') from error
+    battery = list(checked['evidence_rows'](battery_readings, 'battery_readings'))
     if any(type(row) is not bench['Reading'] or row.driver != bench['BATTERY_DRIVER'] for row in battery):
         raise ValueError('Only P47.19 readings can supplement the pinned captures')
     return checked['check_clip_inputs'](plan, *accuracy, readings=rows + battery, playback_traces=playback,

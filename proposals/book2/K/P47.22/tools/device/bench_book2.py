@@ -13,7 +13,7 @@ import sys
 STRESS_DRIVER = 'P47.16/bench-stress.sh'
 BATTERY_DRIVER = 'P47.19/battery.sh'
 CLIP_DRIVER = 'P48.24/bench-clips.sh'
-DRIVERS = (
+_DRIVER_PLAN = (
     ('cold-start.sh', 'coldMs lockMs decodeMs loadMs'),
     ('bench-chat.sh', 'scrollP95Ms jankPercent'),
     ('bench-picker.sh', 'touchFrames'),
@@ -42,6 +42,7 @@ DRIVERS = (
     (BATTERY_DRIVER, 'standardDrain lighterDrain'),
     (CLIP_DRIVER, 'firstFrameMs seekMs stepBackMs droppedPerMin wrongSeeksOf50'),
 )
+DRIVERS = _DRIVER_PLAN
 # An absent target means the edition or the measuring producer is still open.
 TIERS = ('Lite', 'Floor', 'Mid', 'Reference')
 COOLDOWN_SECONDS = 60
@@ -119,10 +120,10 @@ OTHER = (
 )
 
 
-def claims(drivers=DRIVERS):
+def claims(drivers=None):
     owners = {}
     seen = set()
-    for driver, keys in drivers:
+    for driver, keys in DRIVERS if drivers is None else drivers:
         if driver in seen or not keys.split():
             raise ValueError('Repeated or empty driver')
         seen.add(driver)
@@ -132,6 +133,10 @@ def claims(drivers=DRIVERS):
             owners[key] = driver
     if owners.keys() != BUDGETS.keys():
         raise ValueError(f'Unclaimed rows {sorted(BUDGETS.keys() - owners.keys())}')
+    for driver, keys in _DRIVER_PLAN:
+        for key in keys.split():
+            if owners[key] != driver:
+                raise ValueError(f'Wrong owner for {key}, expected {driver}')
     labels = [label for _, label, _ in OTHER]
     if len(set(labels)) != len(labels) or owners.keys() & set(labels):
         raise ValueError('Duplicate independent check')
@@ -155,7 +160,7 @@ def check_inventory(reference):
                                or not all(type(v) is str and v.strip() for v in value.values())):
             raise ValueError(f'Duplicate or invalid Book 1 entry in {name}')
         declarations[name] = value
-    inherited = [driver for driver, _ in DRIVERS if '/' not in driver]
+    inherited = [driver for driver, _ in _DRIVER_PLAN if '/' not in driver]
     if [f'{driver}.sh' for driver in declarations['DRIVERS']] != inherited:
         raise ValueError('Book 1 driver order disagrees with plan')
     rows = {key for key, driver in claims().items() if driver in inherited and any(BUDGETS[key])}
@@ -170,7 +175,7 @@ def check_inventory(reference):
         raise ValueError('Book 1 host checks disagree with plan')
 
     root = Path(__file__).resolve().parents[3]
-    planned = {driver.split('/')[0]: driver for driver, _ in DRIVERS if '/' in driver}
+    planned = {driver.split('/')[0]: driver for driver, _ in _DRIVER_PLAN if '/' in driver}
     classes = {
         'P27.24': 'RecorderBenchmark', 'P28.24': 'CallsBenchmark', 'P31.24': 'PapersBenchmark',
         'P32.23': 'ForensicsBenchmark', 'P33.24': 'StreamBenchmark', 'P34.23': 'CaseBenchmark',
@@ -179,7 +184,7 @@ def check_inventory(reference):
         'P43.24': 'DeliveryBenchmark', 'P45.24': 'ServicesStartupBenchmark', 'P47.07': 'BaselineProfileBook2',
         'P47.16': 'StressBenchmark', 'P47.19': None, 'P48.24': 'ClipBenchmark',
     }
-    if planned.keys() != classes.keys() or len(planned) != len(DRIVERS) - len(inherited):
+    if planned.keys() != classes.keys() or len(planned) != len(_DRIVER_PLAN) - len(inherited):
         raise ValueError('Need one source declaration per Book 2 route')
     scripts = {f'{p.parents[2].name}/{p.name}' for p in root.glob('P??.??/tools/device/*.sh')
                if p.is_file() and (p.name.startswith('bench-') or p.name in ('profiles.sh', 'battery.sh'))
@@ -216,13 +221,14 @@ def check_inventory(reference):
 
 def plan():
     claims()
+    drivers = _DRIVER_PLAN  # The caller may edit the live list after either header.
     reference = os.environ.get('BOOK1_REF')
     inventory, coverage = 'Preview only · inventories unchecked', {}
     if reference is not None:
         inventory, coverage = check_inventory(reference)
     yield 'DRY RUN ONLY · no collection · target order ' + ' / '.join(TIERS)
     yield inventory
-    for index, (driver, keys) in enumerate(DRIVERS):
+    for index, (driver, keys) in enumerate(drivers):
         if index:
             yield f'cool down {COOLDOWN_SECONDS} s or longer until baseline'
         yield f'{index + 1:02} {driver}'

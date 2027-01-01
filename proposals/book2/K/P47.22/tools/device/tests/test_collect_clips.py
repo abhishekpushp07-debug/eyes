@@ -294,6 +294,37 @@ def stress(phone, run_id, *, passing_chat=False):
 
 
 class CombinedCaptureTest(unittest.TestCase):
+    def test_interrupted_battery_keeps_the_original_error_before_stress_or_render(self):
+        from unittest.mock import Mock, patch
+
+        pair = battery()
+        render = Mock(wraps=bench['numbers'])
+        later = Mock(return_value=stress(STRICT, 'S'))
+
+        def interrupted():
+            yield from pair[:count]
+            raise error
+
+        def summaries():
+            yield from later()
+
+        with patch.dict(bench, numbers=render):
+            for count in (0, 1, 2):
+                error = TypeError('battery capture interrupted')
+                with self.subTest(rows=count):
+                    with self.assertRaises(TypeError) as caught:
+                        collect_clips(PLAN, 3, FIXTURE, ONE, TWO, strict_phone=STRICT,
+                                      battery_readings=interrupted(), stress_summaries=summaries())
+                    self.assertIs(error, caught.exception)
+                    later.assert_not_called()
+                    render.assert_not_called()
+            report = collect_clips(PLAN, 3, FIXTURE, ONE, TWO, strict_phone=STRICT,
+                                   battery_readings=iter(pair), stress_summaries=summaries())
+            self.assertIn('| firstFrameMs | 600 | 601 | 11 | fail |', report)
+            self.assertIn('| lighterDrain | unsettled | 12.000000 | B | unscored |', report)
+            later.assert_called_once()
+            render.assert_called_once()
+
     def saved_stress(self):
         reader = Path(__file__).resolve().parents[4] / 'P47.16/verification/stress_inputs.py'
         raw = (b'Entry\tNeutral\t14\taaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\t2026-12-31\tFloor\tF1\tfalse\n'

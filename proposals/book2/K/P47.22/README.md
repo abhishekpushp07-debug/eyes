@@ -9,7 +9,7 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The 70 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
+The 73 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
 A standalone preview labels its inventory unchecked. For the inventory check, use run.sh or
 set BOOK1_REF to the absolute reference root before invoking the same dry run.
 The checked plan reads literal driver names in order, scored row keys and host labels from
@@ -38,7 +38,10 @@ profile routes and the P47.19 battery pair. The 60-second minimum cool-down is p
 P48.24 is a future, conditional step. Do not start the 3D stack on Lite or substitute a renderer
 measurement for stills. Battery requires a true Floor phone. See P47.23 for the other conditions.
 
-Each of 59 proposed phone metrics has one assigned driver. The 32 separate checks keep their
+Each of 59 proposed phone metrics has one assigned driver. Both the preview and the report
+reject a change in ownership even when all metrics still appear exactly once. After the
+first header the preview finishes from the same immutable schedule. Keep the original plan,
+captures and full signed seed independently. The 32 separate checks keep their
 own evidence, including all six P49.24 host timings. Ms means milliseconds, Mb means decimal
 megabytes, Percent uses 0–100 and Late is a count of late frames. Use the worst part for a
 per-part maximum. Preserve each underlying trace. An em dash means no target available here.
@@ -108,10 +111,9 @@ For stress alone, use `report_plan = dict(expected_stress=saved)`. The mapping m
 cover every submitted stress run exactly. Missing runs, a new run object with the
 same fields, mixed routes or a different block reject the batch before any stress
 score. Replay each pair with its own saved mapping. Never derive it from incoming
-summaries or bytes. The collector and `numbers` copy the mapping before reading
-iterators. Direct P47.23 `check_clip_inputs` callers must keep a private copy of
-the plan and inputs stable until return. That helper reads the iterators before
-passing the plan to `numbers`.
+summaries or bytes. The collector, P47.23 staged checker and `numbers` each copy
+the mapping before reading iterators. If a battery or stress source fails, collection
+stops with the original exception and no report, even after the last expected row.
 
 Only legacy synthetic examples with entirely hand-built, untagged rows may omit
 the mapping. They cannot establish capture identity. A caller replacing the trusted
