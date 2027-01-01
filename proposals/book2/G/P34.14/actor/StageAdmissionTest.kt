@@ -1,6 +1,7 @@
 package studio.engine.session
 
 import kotlinx.coroutines.*
+import kotlinx.serialization.json.Json
 import org.junit.Assert.*
 import org.junit.Test
 import studio.engine.director.*
@@ -34,20 +35,119 @@ class StageAdmissionTest {
         RevealLoop(this, title, pack, clock, Sleeper { awaitCancellation() }, locked = false,
             restored = saved, gate = gate)
 
-    // Single session writer. Hold both immutable candidates until the loop acknowledges admission.
+    private data class Row(val journal: Journal, val world: studio.engine.world.World)
+
     private inner class Writer(val loop: RevealLoop) {
-        var journal = Journal()
-        var world = Vm.run(pack, start).world
+        val row = java.util.concurrent.atomic.AtomicReference(Row(Journal(), Vm.run(pack, start).world))
+        val journal get() = row.get().journal
+        val world get() = row.get().world
 
         suspend fun apply(input: Input): Boolean {
-            val before = world
-            val step = Vm.applyRecorded(pack, before, input).getOrNull() ?: return false
-            if (step.world.fault != null || step.world === before) return false
-            val candidate = journal.append(input, before, step)
-            if (input.bookmarkSeq == null && !loop.stagedStep(step, OutcomeStage(candidate, delays))) return false
-            journal = candidate
-            world = step.world
-            return true
+            val before = row.get()
+            val step = Vm.applyRecorded(pack, before.world, input).getOrNull() ?: return false
+            if (step.world.fault != null || step.world === before.world) return false
+            val candidate = Row(before.journal.append(input, before.world, step), step.world)
+            if (input.bookmarkSeq != null) return row.compareAndSet(before, candidate)
+            return loop.stagedStep(step, OutcomeStage(candidate.journal, delays)) {
+                row.compareAndSet(before, candidate)
+            }
+        }
+    }
+
+    private val stage = OutcomeStage(Journal().append(Input.Choose(0, 0)), delays)
+
+    @Test fun refusalAndCancellationBeforeDispatchLeaveNoPresentation() = runBlocking {
+        loop().use { loop ->
+            val before = loop.snapshot()
+            val request = launch(start = CoroutineStart.UNDISPATCHED) {
+                loop.stagedStep(choose(pack), stage) { error("cancelled request reached commit") }
+            }
+            request.cancelAndJoin()
+            assertFalse(loop.stagedStep(choose(pack), stage) { false })
+            loop.setPace(Pace.INSTANT)
+            loop.sync()
+            assertNull(loop.opening)
+            assertEquals(before.completedEmits, loop.snapshot().completedEmits)
+        }
+    }
+
+    @Test fun closeAtCommitKeepsTheReplayRowEvenWithoutSync() = runBlocking {
+        val original = loop()
+        val step = choose(pack)
+        var committed: Step? = null
+        assertTrue(original.stagedStep(step, stage) {
+            committed = step
+            original.close()
+            true
+        })
+        assertTrue(runCatching { original.sync() }.isFailure)
+        loop().use { replacement ->
+            replacement.setPace(Pace.INSTANT)
+            assertTrue(replacement.beginStagedStep(checkNotNull(committed), stage, false, null))
+            replacement.sync()
+            assertNotNull(replacement.opening)
+            assertFalse(replacement.beginStagedStep(step, stage, false, null))
+        }
+    }
+
+    @Test fun teardownDuringCheckpointReplaysOnlyThePublishedInput() = runBlocking {
+        val file = java.io.File.createTempFile("journal", ".json")
+        try {
+            loop().use { live ->
+                val writer = Writer(live)
+                assertTrue(writer.apply(Input.Choose(0, 0)))
+                val captured = live.checkpoint { _, _, _ ->
+                    val row = writer.row.get()
+                    live.close()
+                    row.journal
+                }
+                // Flush the journal outside the lock, without a final sync.
+                file.outputStream().use { stream ->
+                    stream.write(Json.encodeToString(Journal.serializer(), captured).encodeToByteArray())
+                    stream.fd.sync()
+                }
+            }
+            val saved = Json.decodeFromString(Journal.serializer(), file.readText())
+            val replay = Vm.applyRecorded(pack, Vm.run(pack, start).world, saved.inputs.single()).getOrNull()!!
+            loop().use { fresh ->
+                fresh.setPace(Pace.INSTANT)
+                assertTrue(fresh.beginStagedStep(replay, OutcomeStage(saved, delays), false, null))
+                fresh.sync()
+                val token = checkNotNull(fresh.opening)
+                assertEquals(2, fresh.snapshot().completedEmits)
+                fresh.stageDark(token)
+                fresh.sync()
+                now = 125
+                fresh.stageWake(token)
+                fresh.sync()
+                assertNull(fresh.opening)
+                assertEquals(replay.emits.size, fresh.snapshot().completedEmits)
+            }
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test fun ordinaryAndStagedWritersCannotReplaceEachOther() = runBlocking {
+        val step = choose(pack)
+        loop().use { loop ->
+            loop.onStep(step)
+            assertFalse(loop.stagedStep(step, stage) { error("mixed mode") })
+        }
+        loop().use { loop ->
+            assertTrue(loop.stagedStep(step, stage) { true })
+            loop.onStep(step)
+            loop.beginStep(step, true, 8)
+            loop.setPace(Pace.INSTANT)
+            loop.sync()
+            val token = checkNotNull(loop.opening)
+            loop.stageDark(token)
+            loop.sync()
+            now = 125
+            loop.stageWake(token)
+            loop.sync()
+            assertNull(loop.opening)
+            assertFalse(loop.state.value.locked)
         }
     }
 

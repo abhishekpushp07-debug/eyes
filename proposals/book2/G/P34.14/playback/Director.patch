@@ -94,37 +94,49 @@
          if (alreadyPlayed(event, index < skip)) continue
 --- a/RevealLoop.kt
 +++ b/RevealLoop.kt
-@@ -58,6 +58,59 @@
+@@ -58,8 +58,73 @@
              }
          }
  
 +    internal val opening: StageSleep.Opening? get() = synchronized(playback) { playback.opening }
 +
-+    // Only the current single session writer may commit the candidate after a true reply.
-+    internal suspend fun stagedStep(step: Step, stage: OutcomeStage): Boolean =
-+        admitStage(step, stage, null, null)
++    // The first step selects one delivery path for the lifetime of this loop.
++    private var staged: Boolean? = null
++
++    // A non-suspending compare-and-set publishes the prepared immutable row before any reveal.
++    internal suspend fun stagedStep(step: Step, stage: OutcomeStage, commit: () -> Boolean): Boolean =
++        admitStage(step, stage, null, null, commit)
 +
 +    internal suspend fun beginStagedStep(
 +        step: Step,
 +        stage: OutcomeStage,
 +        recap: Boolean,
 +        attendedDraft: Int?,
-+    ): Boolean = admitStage(step, stage, recap, attendedDraft)
++    ): Boolean = admitStage(step, stage, recap, attendedDraft) { true }
 +
 +    private suspend fun admitStage(
 +        step: Step,
 +        stage: OutcomeStage,
 +        recap: Boolean?,
 +        attendedDraft: Int?,
++        commit: () -> Boolean,
 +    ): Boolean {
-+        if (!reader.isActive) return false
-+        val reply = CompletableDeferred<Boolean>(reader)
-+        val posted = mailbox.trySend {
-+            if (outcome?.awaitingWake == true || opening != null ||
-+                (recap == null && (paused != null || waitingForRecap || current.gate != null || stage.trailingBookmark))
-+            ) {
-+                reply.complete(false)
-+            } else {
++        val caller = kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]
++        val reply = CompletableDeferred<Boolean>()
++        // Reader completion runs after any in-flight command, even if close races the commit.
++        val closed = reader.invokeOnCompletion { reply.complete(false) }
++        try {
++            val posted = mailbox.trySend {
++                if (!reader.isActive || caller?.isActive == false || staged == false ||
++                    outcome?.awaitingWake == true || opening != null ||
++                    (recap != null && staged != null) ||
++                    (recap == null && (paused != null || waitingForRecap || current.gate != null || stage.trailingBookmark)) ||
++                    !commit()
++                ) {
++                    reply.complete(false)
++                    return@trySend
++                }
++                staged = true
 +                if (recap != null) {
 +                    waitingForRecap = recap
 +                    restoredDraft = attendedDraft
@@ -132,13 +144,9 @@
 +                enqueue(step, stage)
 +                reply.complete(true)
 +            }
-+        }
-+        if (posted.isFailure) reply.complete(false)
-+        return try {
-+            reply.await()
-+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-+            if (reader.isActive) throw cancelled
-+            false
++            return posted.isSuccess && reply.await()
++        } finally {
++            closed.dispose()
 +        }
 +    }
 +
@@ -152,9 +160,25 @@
 +    }
 +
      override fun onStep(step: Step) {
-         mailbox.trySend { enqueue(step) }
+-        mailbox.trySend { enqueue(step) }
++        mailbox.trySend {
++            if (staged == true) return@trySend
++            staged = false
++            enqueue(step)
++        }
      }
-@@ -89,7 +142,7 @@
+ 
+     internal fun beginStep(
+@@ -68,6 +133,8 @@
+         attendedDraft: Int?,
+     ) {
+         mailbox.trySend {
++            if (staged == true) return@trySend
++            staged = false
+             waitingForRecap = recap
+             restoredDraft = attendedDraft
+             enqueue(step)
+@@ -89,7 +156,7 @@
  
      public fun unlock(notice: Notice? = null) {
          mailbox.trySend {

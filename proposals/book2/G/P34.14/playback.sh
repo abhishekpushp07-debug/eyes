@@ -25,4 +25,4 @@ java -Xmx1100m -XX:ActiveProcessorCount=3 -XX:TieredStopAtLevel=1 -cp "$lib/*" \
     org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -Werror \
     -Xplugin="$lib/kotlin-serialization-compiler-plugin-embeddable-2.5.0.jar" -classpath "${cp%:}" \
     "$out/src" linked/{OutcomePoint,OutcomeDelivery,QueueOutcomes}.kt engine/src vm/DispatchTest.kt vm/OutcomePlayback.kt playback/*.kt "${extra[@]}" -d "$out/vm.jar"
-java -cp "$out/vm.jar:${cp%:}" org.junit.runner.JUnitCore studio.engine.vm.PlaybackTest "${@:4}"
+java -cp "$out/vm.jar:${cp%:}" org.junit.runner.JUnitCore "${4:-studio.engine.vm.PlaybackTest}"

@@ -184,8 +184,19 @@ and world unchanged. Retry the second choice after the wake.
 For an isolated staged session, await beginStagedStep on a fresh loop with
 the validated replay step, journal, recap and attended draft. Keep the gate
 in the initial state. For a live non-bookmark step, derive the candidate
-journal without publishing it. Await stagedStep, reject on false and commit
-only on true. Keep bookmarks out of the playback queue. Serialize replacement,
-checkpoint and publication on that same writer and sync before capture.
-Never mix ordinary onStep calls into this path. The reply confirms queue
-admission only. Actor callbacks, save rollback and migration remain open.
+journal and world as one immutable row. Supply a nonblocking, nonthrowing
+compare-and-set to stagedStep. It runs under the playback lock. Never call
+session code or do I/O inside it. False leaves presentation untouched.
+Cancellation before dispatch discards the request. After the swap, authority
+survives cancellation even if the caller never receives the reply. Recover
+from the committed row before retrying. Serialize replacement on that writer.
+Keep bookmarks outside the queue. Boot and live traffic must use one path.
+
+To reproduce the split, delay the writer continuation after the mailbox
+accepts the first choice, then cancel it. Previously the timed hold could
+play with an empty journal. The tests also close at commit, close during
+capture and replay a flushed journal in a fresh loop. Ordinary posts cannot
+replace a staged outcome. An ordinary caller that has already advanced its
+own journal cannot be repaired by this guard. The fixture assumes validated
+inputs. Real actor ownership, index publication, disk transaction and save
+migration remain open.
