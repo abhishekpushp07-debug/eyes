@@ -9,7 +9,7 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The 67 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
+The 69 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
 A standalone preview labels its inventory unchecked. For the inventory check, use run.sh or
 set BOOK1_REF to the absolute reference root before invoking the same dry run.
 The checked plan reads literal driver names in order, scored row keys and host labels from
@@ -59,7 +59,7 @@ Do not overwrite that pocket's report with this empty template.
 ## Keep the six P47.16 routes together
 
 Previously, a bare Lite chat reading of 16.600000 ms could pass with no run evidence.
-Use `numbers(phones, readings, stress_summaries=rows)` and omit stress from `readings`.
+Use `numbers(phones, readings, clip_plan=report_plan, stress_summaries=rows)` and omit stress from `readings`.
 For each P47.16 Run, keep one fresh `StressRun(phone, run_id, lighter)` object. Reuse
 that object by identity throughout its six summaries and original end samples.
 Keep retries and different modes in separate reports. Lite requires lighter mode.
@@ -94,9 +94,28 @@ Keep the digest of the whole P47.16 block with every route. Two saved blocks
 can name the same phone and run while disagreeing on chat by one nanosecond.
 When the reader passes the verified digest to `StressEnd` as `_block`, the
 summary and end retain it through copies. All six routes on that phone must
-then carry the same digest, even if their values match. A separate report can
-replay either complete block. Hand-built rows without digests still work as
-a set, but cannot establish that the six routes came from one block.
+then carry the same digest, even if their values match.
+
+Matching all six routes still allowed a complete replacement. The same F1 and F2
+labels could produce a pass and a fail where the intended pair failed and passed.
+Keep the exact saved run objects and their independently retained lowercase SHA-256
+digests on a copy of the six-field P47.23 plan before reading the inputs.
+
+    saved = {first: first_digest, second: second_digest}
+    report_plan = dict(plan, expected_stress=saved)
+
+For stress alone, use `report_plan = dict(expected_stress=saved)`. The mapping must
+cover every submitted stress run exactly. Missing runs, a new run object with the
+same fields, mixed routes or a different block reject the batch before any stress
+score. Replay each pair with its own saved mapping. Never derive it from incoming
+summaries or bytes. The collector and `numbers` copy the mapping before reading
+iterators. Direct P47.23 `check_clip_inputs` callers must keep a private copy of
+the plan and inputs stable until return. That helper reads the iterators before
+passing the plan to `numbers`.
+
+Only legacy synthetic examples with entirely hand-built, untagged rows may omit
+the mapping. They cannot establish capture identity. A caller replacing the trusted
+mapping and the original records together is outside this check.
 
 Copying an earlier build's passing chat row and relabelling
 both its run and end sample could hide a failure by one nanosecond. The whole report
@@ -217,7 +236,8 @@ When combining these steps, pass the original captures and all observations in o
 Separate reports can silently accept the same run ID for playback and a battery interval.
 
 ```python
-report = collect_clips(plan, build_id, fixture_sha256, entry, everyday,
+report_plan = dict(plan, expected_stress=saved)
+report = collect_clips(report_plan, build_id, fixture_sha256, entry, everyday,
                        strict_phone=strict, battery_readings=rows, stress_summaries=summaries)
 ```
 

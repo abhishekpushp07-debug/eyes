@@ -39,6 +39,8 @@ def collect_clips(plan, build_id, fixture_sha256, entry, everyday, *, strict_pho
             or not re.fullmatch('[0-9a-f]{64}', fixture_sha256)):
         raise ValueError('Need an independent plan and fixture digest')
     plan = plan.copy()
+    if 'expected_stress' in plan:
+        plan['expected_stress'] = bench['stress_pins'](plan)
     if isinstance(plan.get('requests'), (tuple, list)):
         plan['requests'] = tuple(plan['requests'])
     rows, playback, accuracy = [], [], []

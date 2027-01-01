@@ -6,6 +6,7 @@ import os
 import subprocess
 import tomllib
 import unittest
+from unittest.mock import patch
 
 from bench_book2 import BUDGETS, DRIVERS, OTHER, TIERS, Phone, PlaybackTrace, Reading, SeekTrace, StepTrace
 from bench_book2 import STRESS_DRIVER, StressEnd, StressRun, StressSummary, claims, numbers, plan
@@ -40,11 +41,11 @@ STEP = with_step(replace(CLIP, key='stepBackMs', value='200', key_frame=48, step
 STRESS = ('stressChatP95Ms', 'stressBoardMs', 'stressSearchMs', 'stressPapersMs', 'stressSceneMs', 'stressAudioMs')
 
 
-def stress(phone=FLOOR, run_id='R02', lighter=True, delta=0, charges=(288, 545, 320, 352)):
+def stress(phone=FLOOR, run_id='R02', lighter=True, delta=0, charges=(288, 545, 320, 352), digest=None):
     source = StressRun(phone, run_id, lighter)
     rows = []
     for index, key in enumerate(STRESS):
-        end = StressEnd(source, key, 100, None if index == 1 else charges)
+        end = StressEnd(source, key, 100, None if index == 1 else charges, _block=digest)
         scored = index == 0 and phone.tier != 'Mid'
         ns = (8_300_000 if phone.tier == 'Reference' else 16_600_000) + delta + index
         value = '%d.%06d' % divmod(ns, 1_000_000) if scored else None
@@ -146,11 +147,14 @@ class BenchPlanTest(unittest.TestCase):
             return StressSummary(row.run, row.key, row.frame_count, row.p50_ns, row.p95_ns, row.p99_ns,
                                  row.end_pss_bytes, row.within_budget, row.report_ms, end)
 
-        def report(rows):
-            return numbers([FLOOR], [], stress_summaries=rows)
+        saved = {original[0].run: 'a' * 64}
+
+        def report(rows, pins=saved):
+            return numbers([FLOOR], [], clip_plan=dict(expected_stress=pins), stress_summaries=rows)
 
         pinned = [tagged(row, 'a' * 64) for row in original]
-        self.assertEqual(report(original), report(replace(row, end=replace(row.end)) for row in reversed(pinned)))
+        legacy = numbers([FLOOR], [], stress_summaries=original)
+        self.assertEqual(legacy, report(replace(row, end=replace(row.end)) for row in reversed(pinned)))
         chat, *rest = pinned
         other = tagged(chat, 'b' * 64)
         for bad in (other, original[0], replace(chat, end=other.end), replace(other, end=chat.end),
@@ -160,6 +164,36 @@ class BenchPlanTest(unittest.TestCase):
         for digest in ('', 'A' * 64, 'a' * 63, ['b']):
             with self.assertRaises(ValueError):
                 report(tagged(row, digest) for row in original)
+
+    def test_check_the_whole_saved_set_before_computing_a_score(self):
+        digest = 'a' * 64
+        rows = stress(run_id='F1', delta=1, digest=digest)
+        source = rows[0].run
+        pins = {source: digest}
+
+        def report(batch, expected):
+            return numbers([FLOOR], [], clip_plan=dict(expected_stress=expected), stress_summaries=batch)
+
+        saved = report(rows, pins)
+
+        def changed():
+            pins.clear()
+            yield from rows
+
+        self.assertEqual(saved, report(changed(), pins))
+        self.assertFalse(pins)
+        pins[source] = digest
+        with patch('bench_book2.Decimal', side_effect=AssertionError('scored before checking the saved set')):
+            for expected in (None, [], {}, {'F1': digest}, {replace(source): digest}, {source: 'b' * 64},
+                             {source: None}, {source: digest.upper()}, {source: [digest]},
+                             {**pins, replace(source, run='F2'): 'b' * 64}):
+                with self.subTest(expected=expected), self.assertRaises(ValueError):
+                    report(rows, expected)
+            for batch in ((), rows[:-1], stress()):
+                with self.assertRaises(ValueError):
+                    report(batch, pins)
+            with self.assertRaises(ValueError):
+                numbers([FLOOR], [], stress_summaries=rows)
 
     def test_stress_never_accepts_a_mismatched_score_or_impossible_sample(self):
         rows = stress(delta=1)

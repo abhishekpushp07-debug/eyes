@@ -509,7 +509,21 @@ class StressSummary(_StressRecord):
     end: StressEnd
 
 
-def check_stress(summaries, by_phone, owners, runs):
+def stress_pins(plan):
+    """Snapshot the host's exact StressRun objects and digests before reading any observations."""
+    if not isinstance(plan, dict) or 'expected_stress' not in plan:
+        return None
+    pins = plan['expected_stress']
+    if type(pins) is not dict:
+        raise ValueError('Need a saved stress run to digest mapping')
+    pins = pins.copy()
+    if any(type(run) is not StressRun or type(digest) is not str or not re.fullmatch('[0-9a-f]{64}', digest)
+           for run, digest in pins.items()):
+        raise ValueError('Need the original stress run and lowercase block digest')
+    return pins
+
+
+def check_stress(summaries, by_phone, owners, runs, pins):
     # P47.16 emits all six routes together. Unknown targets have no reportMs.
     keys = [key for key, owner in owners.items() if owner == STRESS_DRIVER]
     stress = {}
@@ -532,8 +546,11 @@ def check_stress(summaries, by_phone, owners, runs):
                 or row._origin != (run, row.key, end.pss_bytes, end.charges, end._block)
                 or type(end.pss_bytes) is not int or end.pss_bytes != row.end_pss_bytes):
             raise ValueError('Stress end sample disagrees with original run, route, PSS, charges or block')
-        if end._block is not None and (type(end._block) is not str or not re.fullmatch('[0-9a-f]{64}', end._block)):
-            raise ValueError('Need the original stress block digest')
+        if pins is None:
+            if end._block is not None:
+                raise ValueError('Need an independent expected stress capture')
+        elif type(end._block) is not str or pins.get(run) != end._block:
+            raise ValueError('Stress capture disagrees with the saved run or digest')
         if end.charges is not None:
             if (type(end.charges) is not tuple or len(end.charges) != 4
                     or any(type(n) is not int or not 0 <= n < 1 << 63 for n in end.charges)):
@@ -550,20 +567,13 @@ def check_stress(summaries, by_phone, owners, runs):
         ranks = [(row.frame_count * p - 1) // 100 for p in (50, 95, 99)]
         if times != tuple(sorted(times)) or len(set(zip(ranks, times))) != len(set(ranks)):
             raise ValueError('Inconsistent stress percentiles')
-        limit = BUDGETS[row.key][TIERS.index(phone.tier)]
-        value = None if limit is None else f'{row.p95_ns // 1_000_000}.{row.p95_ns % 1_000_000:06d}'
-        passed = None if limit is None else Decimal(value) <= Decimal(limit)
-        if row.within_budget is not passed or row.report_ms != value:
-            raise ValueError('Stress score disagrees with P47.16')
-        if limit is not None:
-            by_phone[phone][row.key] = value, run.run, 'pass' if passed else 'fail'
         rows[row.key] = row
+    if pins is not None and pins.keys() != {run for run, _ in stress.values()}:
+        raise ValueError('Need every saved stress run')
+    if any(len(rows) != len(keys) for _, rows in stress.values()):
+        raise ValueError('Need all six stress routes')
     details = {}
     for phone, (run, rows) in stress.items():
-        if len(rows) != len(keys):
-            raise ValueError('Need all six stress routes')
-        if len({row.end._block for row in rows.values()}) != 1:
-            raise ValueError('Need all six stress routes from one block')
         mode = 'lighter' if run.lighter else 'standard'
         lines = ['', f'Stress observations for run {run.run} ({mode}). Only chat with a target is scored above.',
                  '', '| Route | Run ID | Frames | P50 ns | P95 ns | P99 ns | End PSS bytes | '
@@ -571,6 +581,13 @@ def check_stress(summaries, by_phone, owners, runs):
                  '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |']
         for key in keys:
             row = rows[key]
+            limit = BUDGETS[key][TIERS.index(phone.tier)]
+            value = None if limit is None else f'{row.p95_ns // 1_000_000}.{row.p95_ns % 1_000_000:06d}'
+            passed = None if limit is None else Decimal(value) <= Decimal(limit)
+            if row.within_budget is not passed or row.report_ms != value:
+                raise ValueError('Stress score disagrees with P47.16')
+            if limit is not None:
+                by_phone[phone][key] = value, run.run, 'pass' if passed else 'fail'
             charges = row.end.charges or ('—',) * 4
             fields = (key, run.run, row.frame_count, row.p50_ns, row.p95_ns, row.p99_ns, row.end_pss_bytes, *charges)
             lines.append('| ' + ' | '.join(map(str, fields)) + ' |')
@@ -580,6 +597,7 @@ def check_stress(summaries, by_phone, owners, runs):
 
 def numbers(phones, readings, *, clip_plan=None, playback_traces=(), stress_summaries=()):
     """Return Markdown after validating the whole batch. Callers own physical provenance."""
+    pins = stress_pins(clip_plan)
     owners = claims()
     by_phone = {}
     labels = set()
@@ -618,7 +636,7 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=(), stress_summ
             diagnostics[trace.phone] = bound.readings()
         playback[trace.phone] = trace, millis(trace.first_moving_ns)
     runs = {}
-    stress = check_stress(stress_summaries, by_phone, owners, runs)
+    stress = check_stress(stress_summaries, by_phone, owners, runs, pins)
     batteries = {}
     clip_runs = {}
     clip_fixture = None

@@ -294,7 +294,7 @@ def stress(phone, run_id, *, passing_chat=False):
 
 
 class CombinedCaptureTest(unittest.TestCase):
-    def test_pinned_stress_timings_survive_a_coordinated_score_change(self):
+    def saved_stress(self):
         reader = Path(__file__).resolve().parents[4] / 'P47.16/verification/stress_inputs.py'
         raw = (b'Entry\tNeutral\t14\taaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\t2026-12-31\tFloor\tF1\tfalse\n'
                b'stressAudioMs 20 300 16600006 9223372036854775807 305 null null stressAudioMs 305 6,80,7,18\n'
@@ -306,10 +306,15 @@ class CombinedCaptureTest(unittest.TestCase):
                b'stressChatP95Ms 20 300 16600001 9223372036854775807 300 false 16.600001 stressChatP95Ms 300 6,80,7,18')
         pin = '69c9ee2d2b4647c276e7f004db82acf7d3430e37f4031f113ece3c86b207b984'
         source = bench['StressRun'](ENTRY, 'F1', False)
-        *rest, chat = runpy.run_path(str(reader))['read_stress'](source, pin, raw)
+        return runpy.run_path(str(reader))['read_stress'], source, pin, raw
+
+    def test_pinned_stress_timings_survive_a_coordinated_score_change(self):
+        read, source, pin, raw = self.saved_stress()
+        *rest, chat = read(source, pin, raw)
+        plan = dict(PLAN, expected_stress={source: pin})
 
         def report(row):
-            return collect_clips(PLAN, 3, FIXTURE, ONE, TWO, stress_summaries=(*rest, row))
+            return collect_clips(plan, 3, FIXTURE, ONE, TWO, stress_summaries=(*rest, row))
 
         text = report(replace(chat, end=replace(chat.end)))
         self.assertIn('| stressChatP95Ms | 16.6 | 16.600001 | F1 | fail |', text)
@@ -321,6 +326,35 @@ class CombinedCaptureTest(unittest.TestCase):
                     replace(chat, p50_ns=301), replace(chat, p99_ns=chat.p99_ns - 1)):
             with self.subTest(row=bad), self.assertRaises(ValueError):
                 report(bad)
+
+    def test_whole_capture_cannot_replace_the_failure_or_change_the_saved_plan_during_collection(self):
+        read, source, pin, raw = self.saved_stress()
+        other = (raw.replace(b'16600001 ', b'16600000 ').replace(b'false 16.600001', b'true 16.600000')
+                 .replace(b'16600004 ', b'16600003 '))
+        alternate = 'ca7e5d1acb1a3af17c6548073e2eb24ea0759f770906db42233b8c87e95eab73'
+        a = read(source, pin, raw)
+        b = read(source, alternate, other)
+        saved = {source: pin}
+
+        def report(rows, expected=saved):
+            plan = dict(PLAN, expected_stress=expected)
+            return collect_clips(plan, 3, FIXTURE, ONE, TWO, stress_summaries=rows)
+
+        self.assertIn('| 16.600001 | F1 | fail |', report(a))
+        self.assertIn('| 16.600000 | F1 | pass |', report(reversed(b), {source: alternate}))
+        for rows in (b, (), stress(ENTRY, 'F1')):
+            with self.subTest(count=len(rows)), self.assertRaises(ValueError):
+                report(rows)
+
+        def switched():
+            saved[source] = alternate
+            yield from b
+
+        with self.assertRaises(ValueError):
+            report(switched())
+        self.assertEqual(saved[source], alternate)
+        with self.assertRaises(ValueError):
+            collect_clips(PLAN, 3, FIXTURE, ONE, TWO, stress_summaries=b)
 
     def test_a_copied_stress_route_keeps_its_original_run_across_builds_and_days(self):
         old = stress(ENTRY, 'F1', passing_chat=True)
