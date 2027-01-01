@@ -24,7 +24,10 @@ internal fun sizeVoice(
             null
         }
     }
-    return compareSeasons(args, selected.manifest.seasons.indices.map { it + 1 }.toSet(), output) { reports?.get(it) }
+    // checkedReports rejects the whole title. The first requested season need not be the one that failed.
+    val numbers = selected.manifest.seasons.indices.map { it + 1 }.toSet()
+    val invalid = "Invalid speech or media inventory for selected title"
+    return compareSeasons(args, numbers, output, invalid) { reports?.get(it) }
 }
 
 /** Manifest identity, display ordinal and checked episode content hashes, including silent episodes. */
@@ -80,6 +83,7 @@ private fun compareSeasons(
     args: Array<String>,
     numbers: Set<Int>,
     output: PrintStream,
+    inventoryError: String? = null,
     report: (Int) -> String?,
 ): Int {
     if (args.toList() != listOf("size", "--voice")) {
@@ -92,7 +96,7 @@ private fun compareSeasons(
     }
     val reports = numbers.sorted().associateWith { number ->
         report(number) ?: run {
-            output.println("Invalid speech or media inventory or rates for season $number")
+            output.println(inventoryError ?: "Invalid speech or media inventory or rates for season $number")
             return 1
         }
     }

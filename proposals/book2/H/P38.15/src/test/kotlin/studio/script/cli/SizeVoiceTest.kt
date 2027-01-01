@@ -10,8 +10,10 @@ import java.nio.file.Files
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import studio.kernel.Problem
 import studio.kernel.ProblemCode
 import studio.kernel.Severity
+import studio.kernel.SourceRef
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.TitleSource
@@ -96,9 +98,14 @@ class SizeVoiceTest {
         return checkNotNull(read.getOrNull()) { read.problemsOrEmpty() }
     }
 
-    private fun emit(source: TitleSource, misplaced: Int? = null): Map<String, ByteArray> {
+    private fun emit(
+        source: TitleSource,
+        misplaced: Int? = null,
+        inspect: (List<Problem>) -> Unit = {},
+    ): Map<String, ByteArray> {
         val emitted = Emitter.emit(source, temp.root.toPath().resolve("out"))
         val root = checkNotNull(emitted.getOrNull()) { emitted.problemsOrEmpty() }
+        inspect(emitted.problemsOrEmpty())
         if (misplaced != null) {
             val warnings = emitted.problemsOrEmpty().filter { it.code == ProblemCode.SEMANTIC_SPEAKER_NOT_IN_THREAD }
             check(warnings.size == misplaced && warnings.all { it.severity == Severity.WARNING }) { warnings }
@@ -190,6 +197,36 @@ class SizeVoiceTest {
         val (exit, text) = price("B", members, 2)
         check(exit == 1 && text.startsWith("Invalid") && text.lineSequence().count { it.isNotBlank() } == 1) {
             exit to text.lineSequence().filter { it.startsWith("season ") || it.startsWith("other\tNOTES") }.toList()
+        }
+    }
+
+    @Test fun laterVoiceAndTranscriptWarningsDoNotBlameTheFirstSeason() {
+        fixture()
+        val root = temp.root.toPath()
+        val path = "seasons/a/e1.story"
+        val header = Files.readString(root.resolve(path)).substringBefore("10:00")
+        write("cast.toml", Files.readString(root.resolve("cast.toml"))
+            .replace("name=\"A\"}", "name=\"A\"},{id=\"other\",name=\"B\"}"))
+        val outside = ProblemCode.SEMANTIC_SPEAKER_NOT_IN_THREAD
+        val unpaired = ProblemCode.SEMANTIC_VOICE_NO_TRANSCRIPT
+        fun price(sender: String, quote: String, vararg sites: Pair<Int, ProblemCode>): Pair<Int, String> {
+            write(path, "${header}10:00 $sender: [voice note, 1.12]\n# gap\n10:00 $quote: \"two\"\n! 1\n")
+            val source = read()
+            val files = emit(source) { problems ->
+                val warnings = problems.filter { it.code == outside || it.code == unpaired }
+                val expected = sites.map { (line, code) -> SourceRef(path, line) to code }
+                check(warnings.all { it.severity == Severity.WARNING } && warnings.size == expected.size &&
+                    warnings.map { it.ref to it.code }.toSet() == expected.toSet()) { warnings }
+            }
+            return checked(source, files)
+        }
+        val (code, report) = price("A", "A")
+        check(code == 0 && "speaker\tNOTES\t72\t1\tscript\n" in report.substringAfter("season 2\n", ""))
+        val mismatched = price("A", "B", 3 to unpaired, 5 to outside)
+        val excluded = price("B", "B", 3 to outside, 5 to outside)
+        for ((status, message) in listOf(mismatched, excluded)) {
+            check(status == 1 && message.lines().filter { it.isNotBlank() } ==
+                listOf("Invalid speech or media inventory for selected title")) { listOf(mismatched, excluded) }
         }
     }
 

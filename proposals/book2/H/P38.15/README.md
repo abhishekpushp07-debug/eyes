@@ -28,6 +28,14 @@ membership fails the comparison before any season prints. The compiler
 exempts the player and chats with no listed members. A membership warning
 on ordinary text alone does not affect the quote.
 
+The compiler pairs a quoted transcript only when the written speaker
+and time match. It can skip intervening author notes. A different sender
+on the quoted line leaves the voice unpaired, even if both tokens resolve
+to one person. For a rejected title, the handler reports one title-level
+error. The whole-title comparison cannot identify a failing season.
+Use the compiler diagnostics for individual source locations. The two
+map-based handlers still name a season when its own comparison fails.
+
 Bind a measured take explicitly with `[[art]]`.
 Use the compiler's `assets/audio/voice/e1/name.ogg` layout. Supported titles
 have only voice-kind measured files, no other media uses and no sound table
@@ -137,10 +145,19 @@ compile -Werror -classpath "$out/report.jar:$cp" -d "$out/tests.jar" \
 java -cp "$out/tests.jar:$out/report.jar:$cp" org.junit.runner.JUnitCore studio.script.cli.SizeVoiceTest
 ```
 
-With the H137 proposal at `09468de96afddfde170108616dbae988814c2462`
-expect 12 passing tests. With these changes expect 13. To expose the
-casting error, compile the current tests against only the older
-`VoiceWeight.kt`. The new test emits a paired 72-second note by a contact
+Expect 14 passing tests. To reproduce the attribution error, use only
+`SizeVoice.kt` from H138 at `a6644dc036fdb953a3dab8e369502a4f6f866064`
+with the current tests. The new test checks the compiler warnings at
+lines 3 and 5 of season 2. An excluded speaker on both lines yields two
+membership warnings. Changing only the quoted sender yields a missing
+transcript warning on the note and a membership warning on the quote.
+H138 incorrectly names season 1 for both rejections. The corrected
+handler returns 1 with one title error and no tables. A matching pair
+from the listed member still counts as one 72-second line.
+
+To expose the earlier casting error, compile the current tests against
+only `VoiceWeight.kt` from `09468de96afddfde170108616dbae988814c2462`.
+The membership test emits a paired 72-second note by a contact
 outside a nonempty chat roster. Both note and transcript carry the
 compiler's membership warning. The old report still lists this contact
 at 72 seconds and returns 0. The corrected report returns 1 with only
