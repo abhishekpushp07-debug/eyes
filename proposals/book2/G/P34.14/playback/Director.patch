@@ -94,11 +94,14 @@
          if (alreadyPlayed(event, index < skip)) continue
 --- a/RevealLoop.kt
 +++ b/RevealLoop.kt
-@@ -58,8 +58,77 @@
+@@ -58,8 +58,80 @@
              }
          }
  
 +    internal val opening: StageSleep.Opening? get() = synchronized(playback) { playback.opening }
++
++    internal val sendFocus: Any
++        get() = synchronized(playback) { playback.composer.focusToken }
 +
 +    internal fun retainStagedSend() {
 +        synchronized(playback) { playback.composer.retainSend = true }
@@ -173,7 +176,7 @@
      }
  
      internal fun beginStep(
-@@ -68,6 +137,8 @@
+@@ -68,6 +140,8 @@
          attendedDraft: Int?,
      ) {
          mailbox.trySend {
@@ -182,7 +185,16 @@
              waitingForRecap = recap
              restoredDraft = attendedDraft
              enqueue(step)
-@@ -89,7 +160,7 @@
+@@ -83,6 +157,8 @@
+             if (current.locked) return@trySend
+             // Android can resume the visible route before the queued session wake-up.
+             val pause = paused
++            // Thaw sees only the last destination, even if the player left and returned.
++            if (pause != null && composer.retainSend && pause.focus != ctx) composer.focusToken = Any()
+             if (pause == null) changeFocus(ctx) else paused = pause.copy(focus = ctx)
+         }
+     }
+@@ -89,7 +165,7 @@
  
      public fun unlock(notice: Notice? = null) {
          mailbox.trySend {
@@ -193,15 +205,25 @@
              changeFocus(notice?.context)
 --- a/SendPlayback.kt
 +++ b/SendPlayback.kt
-@@ -10,6 +10,7 @@
+@@ -10,6 +10,9 @@
  
  /** A generation invalidates the single outstanding continuation on a tap or focus change. */
  internal class ComposerTrack {
 +    var retainSend = false
++    var manualRetry = false
++    var focusToken = Any()
      var active: Composer? = null
      var typed = NONE
      var generation = NONE
-@@ -102,7 +103,13 @@
+@@ -53,6 +56,7 @@
+     val op = step.world.cursor.current(pack) as? Op.Say ?: return
+     val line = title.composer(step.world.context, op)
+     queue.add {
++        composer.manualRetry = false
+         composer.active = line
+         composer.typed = NONE
+         advanceComposer(line)
+@@ -102,7 +106,14 @@
          composer.typed = line.count
          advanceComposer(line)
      } else {
@@ -209,6 +231,7 @@
 +        if (composer.retainSend) {
 +            cancelWait()
 +            composer.generation++
++            composer.manualRetry = true
 +            current = current.copy(ready = line.ready)
 +        } else {
 +            resetComposer()
@@ -216,3 +239,20 @@
          send()
      }
  }
+@@ -110,6 +121,7 @@
+ internal fun Playback.composerFocusChanged() {
+     val line = composer.active ?: return
+     if (line.context == current.focus || current.mode == DirectorMode.WAITING_FOCUS) return
++    composer.focusToken = Any()
+     cancelWait()
+     composer.generation++
+     advanceComposer(line)
+@@ -125,7 +137,7 @@
+         }
+ 
+         composer.typed == line.count -> {
+-            val delay = if (autoSend) pacing.scale(profile.autoSendMs, current.pace) else null
++            val delay = if (autoSend && !composer.manualRetry) pacing.scale(profile.autoSendMs, current.pace) else null
+             val ready = if (delay == null) line.ready else line.ready.copy(autoSendRemainingMs = delay)
+             current = current.copy(mode = DirectorMode.IDLE, composing = null, ready = ready)
+             if (delay != null) {

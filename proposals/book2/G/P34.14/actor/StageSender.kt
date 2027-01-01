@@ -19,7 +19,7 @@ internal class StageSender(
     delays: Map<OutcomePoint, Long> = emptyMap(),
 ) {
     class Row(val journal: Journal, val world: World)
-    class Request
+    class Request(val focus: Any)
     private class Slot(val row: Row, val pending: Request? = null, val retired: Boolean = false)
 
     private val schedule = delays.toMap()
@@ -27,9 +27,10 @@ internal class StageSender(
     val row: Row get() = slot.get().row
 
     fun reserve(expected: Row): Request? {
+        val focus = loop.sendFocus
         val before = slot.get()
-        if (before.retired || before.row !== expected || before.pending != null) return null
-        val request = Request()
+        if (before.retired || before.row !== expected || before.pending?.focus === focus) return null
+        val request = Request(focus)
         return request.takeIf { slot.compareAndSet(before, Slot(expected, request)) }
     }
 
@@ -44,7 +45,7 @@ internal class StageSender(
         val reserved = slot.get()
         if (reserved.pending !== request) return false
         // Claim before suspending. Late discard or duplicate delivery cannot cancel the writer.
-        val writing = Slot(reserved.row, Request())
+        val writing = Slot(reserved.row, Request(request.focus))
         if (!slot.compareAndSet(reserved, writing)) return false
         try {
             val before = writing.row
@@ -53,7 +54,8 @@ internal class StageSender(
             if (step.world.fault != null || step.world === before.world) return false
             val next = Slot(Row(before.journal.append(input, before.world, step), step.world))
             return loop.stagedStep(step, OutcomeStage(next.row.journal, schedule)) {
-                slot.compareAndSet(writing, next)
+                // The mailbox holds the playback lock across this check and publication.
+                loop.sendFocus === request.focus && slot.compareAndSet(writing, next)
             }
         } finally {
             // Compete with an in-flight commit. Never undo a swap or revive a retired owner.

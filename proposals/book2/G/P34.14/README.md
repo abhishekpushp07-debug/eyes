@@ -224,3 +224,11 @@ actor.sh takes exactly two paths and runs StageAdmissionTest. playback.sh
 takes the same two paths for PlaybackTest or two further arguments for an
 extra source directory and one explicit JUnit class. Extra classes are
 rejected. Run the two suites separately.
+
+To reproduce, let instant auto-send reserve a line, pause, refuse the
+request, resume and leave the composer. Returning without a tap used to
+post a second request. A retained attempt now waits for a manual tap.
+Leaving also invalidates a pending send, even on a return to the same
+line. Only a fresh tap can replace that reservation. The next line gets
+its own automatic send even if its text is identical. See the five
+refocus cases, including a round trip entirely during pause, in StageAdmissionTest.

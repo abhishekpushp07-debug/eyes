@@ -351,4 +351,63 @@ class StageAdmissionTest {
             }
         }
     }
+
+    private fun refocus(auto: Boolean, refuse: Boolean, paused: Boolean = false) = runBlocking {
+        val repeated = decoded(EpisodePack(header, listOf(line, line, Op.Lock("", true)), emptyList()))
+        val boot = Vm.run(repeated, start)
+        lateinit var writer: StageSender
+        val posts = mutableListOf<StageSender.Request>()
+        var signals = 0
+        RevealLoop(this, title, repeated, clock, Sleeper { awaitCancellation() }, restored = instant,
+            autoSend = auto, send = {
+                signals++
+                writer.reserve(writer.row)?.let(posts::add)
+            }).use { loop ->
+            writer = StageSender(loop, repeated, Journal(), boot.world)
+            val before = writer.row
+            loop.retainStagedSend()
+            assertTrue(loop.beginStagedStep(boot, OutcomeStage(before.journal, emptyMap()), false, null))
+            if (!auto) loop.tapSend()
+            loop.sync()
+            val stale = posts.single()
+            if (refuse) {
+                loop.pause()
+                assertFalse(writer.submit(stale))
+                loop.resume()
+                loop.sync()
+            }
+            if (paused) loop.pause()
+            loop.focus(null)
+            loop.sync()
+            if (!paused) assertNull(loop.state.value.ready)
+            loop.focus(start.context)
+            if (paused) loop.resume()
+            loop.sync()
+            assertSame(before, writer.row)
+            assertEquals("refocus must not send without a tap", 1, signals)
+            assertEquals(1, posts.size)
+            assertNotNull(loop.state.value.ready)
+            if (!refuse && !auto) assertFalse(writer.submit(stale))
+            repeat(2) { loop.tapSend() }
+            loop.sync()
+            assertEquals(2, posts.size)
+            assertFalse(writer.submit(stale))
+            assertTrue(writer.submit(posts[1]))
+            loop.sync()
+            assertEquals(listOf(Input.Send), writer.row.journal.inputs)
+            assertEquals(if (auto) 3 else 2, posts.size)
+            if (!auto) loop.tapSend()
+            loop.sync()
+            assertTrue(writer.submit(posts[2]))
+            loop.sync()
+            assertEquals(listOf(Input.Send, Input.Send), writer.row.journal.inputs)
+            assertEquals(DirectorMode.ENDED, loop.state.value.mode)
+        }
+    }
+
+    @Test fun refusedAutoWaitsForTapOnRefocus() = refocus(auto = true, refuse = true)
+    @Test fun refusedManualWaitsForTapOnRefocus() = refocus(auto = false, refuse = true)
+    @Test fun oldManualRequestCannotCommitAfterRoundTrip() = refocus(auto = false, refuse = false)
+    @Test fun pausedRoundTripInvalidatesReservation() = refocus(auto = false, refuse = false, paused = true)
+    @Test fun freshTapSupersedesAnOldAutoReservation() = refocus(auto = true, refuse = false)
 }
