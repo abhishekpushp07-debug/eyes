@@ -9,7 +9,7 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The 81 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
+The 85 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
 A standalone preview labels its inventory unchecked. For the inventory check, use run.sh or
 set BOOK1_REF to the absolute reference root before invoking the same dry run.
 The checked plan reads all eight driver names in order and their exact descriptions, row labels and units by key,
@@ -35,8 +35,41 @@ keys can change order. A substitution, duplicate, missing identity field or dela
 input stops the preview before the first header. This checks the spelling and structure
 of that route. It cannot establish runtime behavior or authenticate the input. At collection,
 verify the model, Android version, revision and tier and retain the source and run ID.
-The in-memory `numbers` function trusts staged observations. It cannot establish that
-the visible lock, touch or timing probes ran. These rows remain pending-device.
+These rows remain pending-device.
+
+## Check the original observation values before scoring
+
+In this synthetic draft, a bare `Reading` for any of the four probes now fails.
+A 450 ms readiness value could previously pass for a 901 ms visible lock on Floor.
+Use the independently retained SHA-256 of the original UTF-8 JSON and keep the
+run IDs with their values. From `tools/device`, call the renderer as follows.
+
+```python
+report = numbers([phone], other_readings, observations={phone: (saved_digest, raw_bytes)})
+```
+
+The draft accepts a P25.07 observation object extended with a non-identifying
+`label`, ISO `date` and a `runs` object mapping each probe key to its original run ID.
+These fields are local to this draft. Keep the original model, Android version,
+full revision and lowercase tier. Use JSON numbers with up to 18 decimal places.
+For example, these synthetic values retain the lock failure in the same report
+as the successful touch, decode and load readings.
+
+```json
+{
+  "label": "Entry", "model": "Fixture", "android": "14", "date": "2026-01-02",
+  "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "tier": "floor",
+  "lockMs": 901, "touchFrames": 1, "decodeMs": 30, "loadMs": 80,
+  "runs": {"lockMs": "L1", "touchFrames": "T1", "decodeMs": "D1", "loadMs": "S1"}
+}
+```
+
+On Reference omit both Floor probes and their run IDs. Omit a phone's entire
+capture to leave its probe rows open. Duplicate fields, missing readings, a
+different phone or build, and conflicting run IDs reject the batch. The digest
+checks consistency with previously saved bytes. It cannot verify the original
+observation, physical phone, detected tier or a caller replacing both inputs.
+Keep the raw traces independently. No inherited file or collector changes.
 
 The ten scored Book 1 rows may be reordered. Each key must keep its exact label and unit.
 Changing chat P95 from ms to s while keeping `scrollP95Ms` once printed the same checked plan.

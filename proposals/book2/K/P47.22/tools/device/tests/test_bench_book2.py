@@ -1,6 +1,8 @@
 """Offline checks only. No Android process or inherited benchmark module is started."""
 import ast
 from dataclasses import replace
+from hashlib import sha256
+import json
 from pathlib import Path
 import os
 import subprocess
@@ -51,6 +53,19 @@ def stress(phone=FLOOR, run_id='R02', lighter=True, delta=0, charges=(288, 545, 
         value = '%d.%06d' % divmod(ns, 1_000_000) if scored else None
         rows.append(StressSummary(source, key, 100, 1, ns, ns + 1, 100, delta <= 0 if scored else None, value, end))
     return rows
+
+
+def observation(phone=FLOOR):
+    values = dict(lockMs=900, touchFrames=1)
+    if phone.tier == 'Floor':
+        values.update(decodeMs=30, loadMs=81)
+    return json.dumps(dict(label=phone.label, model=phone.model, android=phone.android, date=phone.day,
+                           tier=phone.tier.lower(), revision=phone.build, **values,
+                           runs={k: f'{phone.label}-{k}' for k in values})).encode()
+
+
+def pin(raw):
+    return sha256(raw).hexdigest(), raw
 
 
 class BenchPlanTest(unittest.TestCase):
@@ -174,6 +189,52 @@ class BenchPlanTest(unittest.TestCase):
         self.assertNotIn('R02', budget + ordinary + other)
         self.assertEqual(len(BUDGETS), ordinary.count('not yet measured'))
         self.assertEqual(len(OTHER), other.count('not yet measured'))
+
+    def test_naked_probe_cannot_pass(self):
+        # A 450 ms title-ready time could hide a 901 ms visible lock.
+        for key, value in [('lockMs', '450'), ('decodeMs', '30'), ('loadMs', '80'), ('touchFrames', '1')]:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                numbers([FLOOR], [Reading(FLOOR, claims()[key], 'R1', key, value)])
+
+    def test_observations_keep_exact_timing_and_tier_scope(self):
+        ref = replace(FLOOR, label='ref', tier='Reference')
+        raw = observation().replace(b'900', b'900.000000000000000001')
+        captures = {FLOOR: pin(raw), ref: pin(observation(ref).replace(b'900', b'500'))}
+
+        def phones():
+            captures.clear()
+            yield from (FLOOR, ref)
+
+        report = numbers(phones(), [SAMPLE], observations=captures)
+        floor_table, reference = report.split('## ref')
+        self.assertIn('| lockMs | 900 | 900.000000000000000001 | budget-lockMs | fail |', floor_table)
+        self.assertIn('| decodeMs | 30 | 30 | budget-decodeMs | pass |', floor_table)
+        self.assertIn('| loadMs | 80 | 81 | budget-loadMs | fail |', floor_table)
+        self.assertIn('| touchFrames | 1 | 1 | budget-touchFrames | pass |', floor_table)
+        self.assertIn('| lockMs | 500 | 500 | ref-lockMs | pass |', reference)
+        self.assertIn('| decodeMs | unsettled | — | — | not yet measured |', reference)
+
+    def test_observations_reject_wrong_identity_or_changed_bytes_and_reused_runs(self):
+        raw = observation()
+        saved, _ = pin(raw)
+        with self.assertRaises(ValueError):
+            numbers([FLOOR], [], observations={FLOOR: (saved, raw.replace(b'900', b'899'))})
+        for field, value in dict(label='other', day='2026-02-04', tier='Mid', model='Other',
+                                 android='15', build='b' * 40).items():
+            phone = replace(FLOOR, **{field: value})
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                numbers([phone], [], observations={phone: pin(raw)})
+        with self.assertRaises(ValueError):
+            numbers([FLOOR], [replace(SAMPLE, run='budget-lockMs')], observations={FLOOR: pin(raw)})
+
+    def test_observation_object_needs_complete_distinct_measurements(self):
+        raw = observation()
+        for old, new in [(b'"lockMs": 900', b'"readyMs": 450'), (b'900', b'901, "lockMs": 450'),
+                         (b'900', b'true'), (b'900', b'"450"'), (b'900', b'NaN'), (b'900', b'1e1000000'),
+                         (b'"loadMs": 81, ', b''), (b'"touchFrames": 1', b'"touchFrames": 0.5'),
+                         (b'"budget-lockMs"', b'"R1", "lockMs": "R2"'), (b'budget-touchFrames', b'budget-lockMs')]:
+            with self.subTest(change=new), self.assertRaises(ValueError):
+                numbers([FLOOR], [], observations={FLOOR: pin(raw.replace(old, new))})
 
     def test_stress_score_needs_complete_evidence_even_for_a_pass(self):
         for tier in TIERS:

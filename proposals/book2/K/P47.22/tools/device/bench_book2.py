@@ -4,6 +4,9 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from datetime import date
 from decimal import Decimal, InvalidOperation
+from hashlib import sha256
+from itertools import chain
+import json
 import os
 from pathlib import Path
 import re
@@ -728,7 +731,46 @@ def check_stress(summaries, by_phone, owners, runs, pins):
     return details
 
 
-def numbers(phones, readings, *, clip_plan=None, playback_traces=(), stress_summaries=()):
+def observation_rows(observations, owners):
+    """Read a pinned P25.07 observation object with synthetic alias, date and run IDs."""
+    def unique(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError('Duplicate observation field')
+        return result
+
+    if observations is None:
+        return []
+    if type(observations) is not dict:
+        raise ValueError('Need saved observations by phone')
+    rows = []
+    for phone, capture in observations.items():
+        if (type(phone) is not Phone or phone.tier not in ('Floor', 'Reference')
+                or type(capture) is not tuple or len(capture) != 2):
+            raise ValueError('Need one observation capture per eligible phone')
+        digest, raw = capture
+        if type(raw) is not bytes or type(digest) is not str or sha256(raw).hexdigest() != digest:
+            raise ValueError('Observation capture disagrees with saved digest')
+        try:
+            facts = json.loads(raw.decode('utf-8'), object_pairs_hook=unique, parse_int=Decimal, parse_float=Decimal)
+        except (RecursionError, InvalidOperation) as error:
+            raise ValueError('Malformed observation capture') from error
+        identity = dict(label=phone.label, model=phone.model, android=phone.android,
+                        revision=phone.build, date=phone.day, tier=phone.tier.lower())
+        keys = [key for key in _BOOK_ONE_OBSERVATIONS if BUDGETS[key][TIERS.index(phone.tier)] is not None]
+        if (type(facts) is not dict or facts.keys() != identity.keys() | set(keys) | {'runs'}
+                or any(facts[k] != v for k, v in identity.items())
+                or type(facts['runs']) is not dict or facts['runs'].keys() != set(keys)):
+            raise ValueError('Need matching phone, run IDs and all observations for this tier')
+        for key in keys:
+            value = facts[key]
+            if type(value) is not Decimal or value <= 0 or value.adjusted() >= 18 or value.as_tuple().exponent < -18:
+                raise ValueError('Need a positive observation within report precision')
+            rows.append(Reading(phone, owners[key], facts['runs'][key], key, format(value, 'f')))
+    return rows
+
+
+def numbers(phones, readings, *, clip_plan=None, playback_traces=(), stress_summaries=(), observations=None):
     """Return Markdown after validating the whole batch. Callers own physical provenance."""
     pins = stress_pins(clip_plan)
     # Direct callers can supply generators that reuse the plan or its mutable request list.
@@ -737,6 +779,7 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=(), stress_summ
         if isinstance(clip_plan.get('requests'), (list, tuple)):
             clip_plan['requests'] = tuple(clip_plan['requests'])
     owners = claims()
+    probes = observation_rows(observations, owners)
     by_phone = {}
     labels = set()
     for phone in phones:
@@ -779,8 +822,10 @@ def numbers(phones, readings, *, clip_plan=None, playback_traces=(), stress_summ
     clip_runs = {}
     clip_fixture = None
     clip_key = None
-    for sample in readings:
+    for index, sample in enumerate(chain(probes, readings)):
         phone, key = sample.phone, sample.key
+        if index >= len(probes) and key in _BOOK_ONE_OBSERVATIONS:
+            raise ValueError('Supply the original observations instead of an individual probe reading')
         if phone not in by_phone or key not in owners or sample.driver != owners[key] or key in by_phone[phone]:
             raise ValueError('Unexpected context, claim or duplicate reading')
         if sample.driver == STRESS_DRIVER:
