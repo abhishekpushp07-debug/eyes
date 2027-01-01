@@ -68,7 +68,20 @@ directly while the picture remains visible. If the viewport changes during a raw
 retired read returns null. A fresh binding can still use its result without inheriting an old
 pin. Use bindings for panning under tight limits.
 
-Bind a fresh P36.05 preview slot first. Pass the image to its `complete` on success. Use
+For packed slots import `studio.media.image.bindIndexed` and call
+`view.bindIndexed(previews, index, selected, picture, box, resolve) { slot = it }`.
+Authenticate the selected physical row, index and URI lookup against the same revision first.
+Resolve the exact picture URI independently to a P36.05 Asset in memory. Never derive a path
+from that URI. The extension clears the previous ticket and installs a fresh slot before dispatch.
+Keep lookup, preview decoding, detachment and installation synchronous and non-reentrant.
+Installation only replaces the slot used by display and failure callbacks. Drop it on recycle.
+On a missing row, lookup IOException, different row, non-image, invalid size or mismatch in
+source dimensions or full digest, the new slot is already broken. Its preview stays if available.
+No worker runs for that bind. A missing thumbnail alone still allows the full read.
+Clear the view before using the ordinary P36.05 placeholder path. All cache fills, including
+prefetches, still require a verified full decoder.
+
+Pass the image to the installed slot's `complete` on success. Use
 `onBroken` to call `complete(null, nowMs)` for an unreadable image. A decoder signals this with
 null or an IOException, unless `grow` refused a reservation. Release partial work before returning
 or throwing. Each active binding receives its result on the serial host, including when joining a
@@ -88,7 +101,7 @@ when the decoder returns. Measurement and discard cannot extend or invalidate th
 Supply a reader for the backing allocation and discard rejected results. A late overrun can be
 refused for retention, but its transient peak has already occurred.
 
-Thirty-nine tests use synthetic sources, JVM array lengths and controlled queues. They include
+Forty-one tests use synthetic sources, JVM array lengths and controlled queues. They include
 a twelve-picture scroll, the 122,880-byte exact fit and excesses of 1, 2,304 and 6,400 bytes. The host
 tests reject a 321-byte backing on a 320-byte reservation and refund 32 bytes for a 288-byte backing.
 Even with a spare byte available, a late growth request during measurement cannot cover the
@@ -126,6 +139,12 @@ Seven invalid parent selections include 450,001 bytes with spare budget. Short r
 byte and same-length corruption precede a successful one-byte-at-a-time read. Another test
 wraps the growth function and allows one 32-byte source charge plus a separate 32-byte
 approval for a 288-byte result. A second copy would fit but cannot open.
+
+The indexed tests pair preview value 11 with an independently valid stale edition (22)
+at the same URI and 8 × 8 dimensions. Separate binds displayed 22 after the fade. The joined
+bind queues nothing, retires a pending delivery and releases a held image on rejection.
+The retry peaks at 257 bytes with one encoded byte. A physical alias, a digest differing
+only at the last digit and missing metadata also fail. A missing thumbnail alone passes.
 
 The JDK reader is test-only. The earlier PNG tests measure decoded pixel buffers only.
 A real authenticated resolver, Android bitmap allocationByteCount, hardware residency,

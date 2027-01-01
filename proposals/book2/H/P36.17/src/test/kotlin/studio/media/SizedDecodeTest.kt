@@ -17,6 +17,7 @@ import studio.media.image.SizedDecode.Request
 import studio.media.image.SizedDecode.Size
 import studio.media.image.SizedDecode.Source
 import studio.media.image.SizedDecode.Tile
+import studio.media.image.bindIndexed
 import java.awt.Rectangle
 import java.awt.image.BufferedImage
 import java.awt.image.DataBufferInt
@@ -57,6 +58,111 @@ internal class SizedDecodeTest {
     private class Backing(size: Int) {
         val pixels = ByteArray(size)
         val allocationByteCount get() = pixels.size
+    }
+
+    @Test
+    fun anIndexedPreviewCannotSwitchToAnIndependentlyVerifiedOldEdition() {
+        val current = byteArrayOf(11)
+        val stale = byteArrayOf(22)
+        val side = Size(8, 8)
+        val fresh = picture("pack://mini/a", side, current)
+        val old = picture(fresh.uri, side, stale)
+        val selected = PreviewFirst.Asset("img/e1/a.webp", "a", "image", 8, 8, Hash.sha256(current).hex)
+        val bytes = byteArrayOf(0, 8, 0, 8) + ByteArray(28) { 11 }
+        val index = PreviewFirst.Index(listOf(selected), bytes, 0, bytes.size)
+        val previews = PreviewFirst<ByteArray>({ input, w, h -> IntArray(w * h) { input.first().toInt() } })
+        val worker = Queue()
+        val host = Queue()
+        var opens = 0
+        var parent = old
+        val cache = SizedDecode<ByteArray>(257, false, ::arrayBytes, decode = SizedDecode.streamDecode(
+            { Source(parent, 1) {
+                opens++
+                ByteArrayInputStream(if (parent == old) stale else current)
+            } },
+        ) { source, _, _ -> source.copyOf() })
+        cache.viewport(mapOf(old.id to 0, fresh.id to 0))
+        var slot: PreviewFirst.Slot<ByteArray>? = null
+        val view = cache.Binding(worker, host, onBroken = { error("unexpected decode failure") }) {
+            if (it == null) slot = null else assertTrue(checkNotNull(slot).complete(it, 1))
+        }
+        fun bind(item: Picture): PreviewFirst.Slot<ByteArray> {
+            view.bindIndexed(previews, index, selected, item, side, { selected }) { slot = it }
+            return checkNotNull(slot)
+        }
+
+        val rejected = bind(old).frame(121)
+        assertEquals(11, rejected.preview?.get(0))
+        assertNull(rejected.image)
+        assertTrue(rejected.broken)
+        assertTrue(worker.tasks.isEmpty())
+        assertEquals(0L, cache.peakBytes)
+
+        parent = fresh
+        val waiting = bind(fresh)
+        assertEquals(11, waiting.frame(0).preview?.get(0))
+        worker.next()
+        assertFalse(cache.tryOtherBytes(257))
+        val replacement = bind(old)
+        assertTrue(cache.tryOtherBytes(257))
+        host.next()
+        assertNull(waiting.frame(121).image)
+        assertNull(replacement.frame(121).image)
+        assertTrue(worker.tasks.isEmpty())
+
+        assertTrue(cache.tryOtherBytes(0))
+        val retry = bind(fresh)
+        worker.next()
+        host.next()
+        assertEquals(11, retry.frame(121).image?.single()?.toInt())
+        assertEquals(2, opens)
+        assertEquals(257L, cache.peakBytes)
+        assertFalse(cache.tryOtherBytes(257))
+        assertTrue(bind(old).frame(0).broken)
+        assertTrue(cache.tryOtherBytes(257))
+    }
+
+    @Test
+    fun indexedBindingRequiresAnExactPhysicalImageButNotAnAvailableThumbnail() {
+        val side = Size(8, 8)
+        val item = picture("pack://mini/logical", side)
+        val asset = PreviewFirst.Asset("img/e1/a.webp", "a", "image", 8, 8, checkNotNull(item.hash).hex)
+        val previews = PreviewFirst<ByteArray>({ _, _, _ -> error("no thumbnail") })
+        val index = PreviewFirst.Index(listOf(asset), ByteArray(0), 0, 0)
+        val cache = SizedDecode<ByteArray>(256, true, ::arrayBytes) { request, _ ->
+            assertFalse(request.hardware)
+            ByteArray(256)
+        }
+        lateinit var slot: PreviewFirst.Slot<ByteArray>
+        val view = cache.Binding({ it.run() }, { it.run() }) { assertTrue(slot.complete(checkNotNull(it), 10)) }
+        fun attempt(
+            selected: PreviewFirst.Asset = asset,
+            picture: Picture = item,
+            resolve: (String) -> PreviewFirst.Asset? = { selected },
+        ): PreviewFirst.Frame<ByteArray> {
+            cache.viewport(mapOf(picture.id to 0))
+            view.bindIndexed(previews, index, selected, picture, side, resolve, shader = true) { slot = it }
+            return slot.frame(10)
+        }
+        assertTrue(attempt { asset.copy(path = "img/e2/a.webp") }.broken)
+        assertTrue(attempt { asset.copy(id = "alias") }.broken)
+        assertTrue(attempt { null }.broken)
+        assertTrue(attempt { throw IOException() }.broken)
+        assertTrue(attempt(asset.copy(kind = "depth")).broken)
+        assertTrue(attempt(asset.copy(width = 7)).broken)
+        assertTrue(attempt(asset.copy(height = 7)).broken)
+        assertTrue(attempt(asset.copy(width = 2049), item.copy(source = Size(2049, 8))).broken)
+        assertTrue(attempt(picture = Picture("opaque", side)).broken)
+        val last = if (asset.sha256.last() == '0') "1" else "0"
+        assertTrue(attempt(asset.copy(sha256 = asset.sha256.dropLast(1) + last)).broken)
+        assertEquals(0L, cache.peakBytes)
+        val good = attempt { uri ->
+            assertEquals(item.uri, uri)
+            asset.copy()
+        }
+        assertNull(good.preview)
+        assertFalse(good.broken)
+        assertNotNull(good.image)
     }
 
     @Test
