@@ -9,7 +9,7 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The 69 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
+The 70 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
 A standalone preview labels its inventory unchecked. For the inventory check, use run.sh or
 set BOOK1_REF to the absolute reference root before invoking the same dry run.
 The checked plan reads literal driver names in order, scored row keys and host labels from
@@ -182,7 +182,9 @@ failed frame counts. Do not submit their seek time for scoring. Input order is i
 Attach `seek_trace=SeekTrace(phone, run, fixture, frame_count, seed, key_frame, seeks)` to
 seekMs on success or wrongSeeksOf50 on a miss. Pass the independent saved P48.24 plan to
 `numbers(..., clip_plan=plan)`.
-Use the six named inputs in P47.23, including the original 50 requests. Keep ordered triples
+Use the six named inputs in P47.23, including the original 50 requests. The renderer
+copies the saved plan and request order before reading even the first phone. Keep
+the full signed seed, since different seeds can yield the same order. Keep ordered triples
 of requested frame, printed frame and positive signed Long elapsed nanoseconds. All prints
 must match for timing. Submit the slowest elapsed time rounded up to whole milliseconds, even when over
 budget. For example, 300,000,001 ns gives 301 ms and fails Floor. No timing can be released

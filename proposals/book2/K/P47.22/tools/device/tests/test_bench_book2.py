@@ -345,6 +345,36 @@ class BenchPlanTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 numbers([FLOOR], batch, clip_plan=PLAN)
 
+    def test_direct_report_binds_seed_and_order_before_any_input_iterator(self):
+        for field in ('seed', 'requests'):
+            for route in ('phones', 'playback_traces', 'stress_summaries', 'readings'):
+                for valid in (False, True):
+                    saved = dict(PLAN, requests=list(ORDER))
+                    evidence = dict(phones=[FLOOR], readings=[TIMING, PROOF], playback_traces=(), stress_summaries=())
+
+                    def change():
+                        if field == 'seed':
+                            saved['seed'] ^= 1 << 48  # Same low bits can produce the same request order.
+                        else:
+                            saved['requests'].reverse()
+
+                    def delayed(values):
+                        change()
+                        yield from values
+
+                    if not valid:
+                        change()
+                    evidence[route] = delayed(evidence[route])
+                    with self.subTest(field=field, route=route, valid=valid):
+                        if valid:
+                            report = numbers(clip_plan=saved, **evidence)
+                            self.assertIn('| seekMs | 300 | 300 | A | pass |', report)
+                        else:
+                            reason = 'seed' if field == 'seed' else 'ordered request'
+                            with self.assertRaisesRegex(ValueError, reason):
+                                numbers(clip_plan=saved, **evidence)
+                        self.assertEqual(not valid, saved['seed'] == 0 and tuple(saved['requests']) == ORDER)
+
     def test_incomplete_reordered_wrong_or_unreadable_seek_withholds_only_time(self):
         miss = replace(PROOF, value='1')
         self.assertIn('| wrongSeeksOf50 | 0 | 1 | A | fail |', numbers([FLOOR], [miss]))

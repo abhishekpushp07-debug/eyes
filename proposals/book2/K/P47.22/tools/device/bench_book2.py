@@ -598,6 +598,11 @@ def check_stress(summaries, by_phone, owners, runs, pins):
 def numbers(phones, readings, *, clip_plan=None, playback_traces=(), stress_summaries=()):
     """Return Markdown after validating the whole batch. Callers own physical provenance."""
     pins = stress_pins(clip_plan)
+    # Direct callers can supply generators that reuse the plan or its mutable request list.
+    if isinstance(clip_plan, dict):
+        clip_plan = dict(clip_plan)
+        if isinstance(clip_plan.get('requests'), (list, tuple)):
+            clip_plan['requests'] = tuple(clip_plan['requests'])
     owners = claims()
     by_phone = {}
     labels = set()
