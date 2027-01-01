@@ -28,3 +28,7 @@ index. Binding now returns BIND_SCENE_TOOL_INDEX at the event. Supply 4
 instead to get BIND_SCENE_AWAY_TOOL in away mode or a valid in-hand route.
 A missing index or one pointing to a different choice still requires the
 caller to check identity against the current episode.
+
+A run remembers each choice node at its absolute index. Bind two equal
+questions at 1 and 2, then substitute the second at 1. The run still owns
+the original first node only at 1. Rebind after parsing a new episode.

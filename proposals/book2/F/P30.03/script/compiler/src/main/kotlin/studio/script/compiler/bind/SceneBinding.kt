@@ -27,7 +27,10 @@ internal data class SceneBinding(
         val title: String?,
         // A present key with null destination routes that choice to this scene.
         val choices: Map<Int, ThreadId?>,
-    )
+        private val questions: Map<Int, Item.Choice>,
+    ) {
+        fun owns(index: Int, question: Item.Choice): Boolean = questions[index] === question
+    }
 
     companion object {
         private val required = setOf("from", "to", "place", "phone", "attention", "heading")
@@ -139,6 +142,10 @@ internal data class SceneBinding(
                         }
                     }
                 }
+                // Capture choice nodes before the heading callback runs.
+                val questions = buildMap {
+                    for (index in choices.keys) put(index, items[index] as Item.Choice)
+                }
                 val title = when (scene.heading) {
                     "place" -> place.name
                     "none" -> null
@@ -152,7 +159,7 @@ internal data class SceneBinding(
                         ?.takeIf { it.isNotBlank() } ?: return fail(ref, "BIND_SCENE_BEAT")
                     else -> return fail(ref, "BIND_SCENE_HEADING")
                 }
-                result.add(Run(scene, span, title, choices))
+                result.add(Run(scene, span, title, choices, questions))
             }
             return Outcome.Ok(buildList { addAll(result) })
         }

@@ -39,6 +39,18 @@ class SceneBindingTest {
     }
 
     @Test
+    fun questionIdentitySurvivesReplacementOfTheSourceListEntries() {
+        val twin = ask.copy()
+        val items = mutableListOf<Item>(beat, ask, twin)
+        val run = bind(items, scene).getOrNull()!!.single()
+        items[1] = twin
+        assertEquals(true, run.owns(1, ask))
+        assertEquals(false, run.owns(1, twin))
+        assertEquals(true, run.owns(2, twin))
+        assertEquals(false, run.owns(0, ask))
+    }
+
+    @Test
     fun awayForbidsIncomingOutgoingAndNotices() {
         for (item in listOf(Item.Message("08:00", "A", "x", true, ref),
             Item.Message("08:00", "B", "x", false, ref), Item.Notif("n", ref), Item.LedgerLine("a", listOf(), ref))) {
