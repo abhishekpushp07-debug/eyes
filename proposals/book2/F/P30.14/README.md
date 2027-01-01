@@ -11,3 +11,16 @@ question with a freshly parsed copy. The old run now refuses either input
 with BIND_SCENE_TARGET_CONTEXT. A new list containing the original nodes
 in order is valid. The caller must still associate each target list with
 the intended choice before calling bind.
+
+For compiler overrides, pass InteractionBinding.item and Overrides.targets
+from the same binding with the complete original episode. The overload
+looks up each option by its own source reference in AST order. Two matching
+prompts can map right to rows zero and two respectively. Reverse the
+declaration order in declarationOrderCannotChangeTheSelectedOption to
+reproduce the ordering check. A copied question, shared choice or option
+key, or missing or multiple targets fails before a row is selected.
+
+This is an isolated consumer of the binder's map shape. A caller that mixes
+generations or changes values under valid keys still needs independent
+producer verification. Scene registration, lowering, decoded pack order
+and actual button dispatch remain open.

@@ -13,6 +13,39 @@ import studio.script.model.ir.Target
 internal object SceneTargetBinding {
     data class Bound(val byRegion: Map<String, Int>, val artOwed: Boolean)
 
+    /** Supply InteractionBinding.item and Overrides.targets from the same episode binding. */
+    fun bind(
+        run: SceneBinding.Run,
+        items: List<Item>,
+        choice: Item.Choice,
+        place: PlaceDef,
+        overrideAsset: AssetId?,
+        targets: Map<SourceRef, List<Target>>,
+        regions: Map<AssetId, Collection<String>>,
+        available: Set<AssetId>,
+        ref: SourceRef,
+    ): Outcome<Bound> {
+        fun reject(code: String) = Outcome.Err(listOf(Problem(ProblemCode.BIND_INVALID, Severity.ERROR, code, ref)))
+        if (run.binding.phone != "in-hand") return reject("BIND_SCENE_AWAY_TARGETS")
+        val index = items.indexOfFirst { it === choice }
+        if (!run.owns(index, choice)) return reject("BIND_SCENE_TARGET_CONTEXT")
+
+        // Binder keys choices and options separately. A shared key loses occurrence information.
+        val refs = choice.options.map { it.ref }
+        val unique = refs.toSet()
+        if (unique.size != refs.size) return reject("BIND_SCENE_TARGET_CONTEXT")
+        for ((i, item) in items.withIndex()) {
+            if (i == index || item !is Item.Choice) continue
+            if (item.ref == choice.ref || item.options.any { it.ref in unique }) {
+                return reject("BIND_SCENE_TARGET_CONTEXT")
+            }
+        }
+        val ordered = refs.map { key ->
+            targets[key]?.singleOrNull() as? Target.Hotspot ?: return reject("BIND_SCENE_TARGET_COUNT")
+        }
+        return bind(run, items, index, place, overrideAsset, ordered, regions, available, ref)
+    }
+
     /** The list is in option order. Missing pixels never waive region validation. */
     fun bind(
         run: SceneBinding.Run,

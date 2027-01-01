@@ -106,4 +106,59 @@ class SceneTargetBindingTest {
         episode[1] = first.copy()
         assertEquals("BIND_SCENE_TARGET_CONTEXT", resolve(1, picks).problemsOrEmpty().single().message)
     }
+
+    private fun question(line: Int) = Item.Choice(
+        "?", options.mapIndexed { i, row -> row.copy(ref = ref.copy(line = line + i + 1)) }, ref.copy(line = line),
+    )
+
+    @Test fun declarationOrderCannotChangeTheSelectedOption() {
+        val first = question(10)
+        val second = question(20)
+        val episode = listOf(items.first(), first, second)
+        val run = SceneBinding.bind(episode, mapOf(place.id to place), listOf(scene), emptyMap()) {
+            null
+        }.getOrNull()!!.single()
+        val rows = first.options.zip(picks) + second.options.zip(picks.reversed())
+        for (order in listOf(rows, rows.reversed())) {
+            val targets = order.associate { (option, target) -> option.ref to listOf(target) }
+            fun resolve(node: Item.Choice) = SceneTargetBinding.bind(
+                run, episode, node, place, null, targets, mapOf(main to labels), emptySet(), ref,
+            )
+            assertEquals(0, resolve(first).getOrNull()!!.byRegion["right"])
+            assertEquals(2, resolve(second).getOrNull()!!.byRegion["right"])
+            assertEquals("BIND_SCENE_TARGET_CONTEXT", resolve(first.copy()).problemsOrEmpty().single().message)
+        }
+    }
+
+    @Test fun duplicateSourceKeysCannotBorrowAnOverride() {
+        val first = question(10)
+        val other = question(20)
+        val targets = first.options.zip(picks).associate { (row, target) -> row.ref to listOf(target) }
+        for (second in listOf(other.copy(ref = first.ref), other.copy(options = first.options), first)) {
+            val episode = listOf(first, second)
+            val run = SceneBinding.bind(episode, mapOf(place.id to place), listOf(scene), emptyMap()) {
+                null
+            }.getOrNull()!!.single()
+            val result = SceneTargetBinding.bind(
+                run, episode, first, place, null, targets, mapOf(main to labels), emptySet(), ref,
+            )
+            assertEquals("BIND_SCENE_TARGET_CONTEXT", result.problemsOrEmpty().single().message)
+        }
+    }
+
+    @Test fun missingOrMultipleTargetsDoNotShiftLaterRows() {
+        val first = question(10)
+        val episode = listOf(first)
+        val run = SceneBinding.bind(episode, mapOf(place.id to place), listOf(scene), emptyMap()) {
+            null
+        }.getOrNull()!!.single()
+        val targets = first.options.zip(picks).associate { (row, target) -> row.ref to listOf(target) }
+        val middle = first.options[1].ref
+        for (bad in listOf(targets - middle, targets + (middle to picks))) {
+            val result = SceneTargetBinding.bind(
+                run, episode, first, place, null, bad, mapOf(main to labels), emptySet(), ref,
+            )
+            assertEquals("BIND_SCENE_TARGET_COUNT", result.problemsOrEmpty().single().message)
+        }
+    }
 }
