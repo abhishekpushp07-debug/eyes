@@ -62,7 +62,8 @@ public object VoiceWeight {
             row.number to season.episodes.getValue(row.number).map { it.resolve() ?: return null }
         }
         val base = rows.associate { row ->
-            row.number to row.assets.sumOf { if (it.kind == "voice") 0L else it.size }
+            row.number to row.uses.asSequence().filterNot { it.kind == "voice" }
+                .distinctBy { it.sha256 }.sumOf { it.size }
         }
         return try {
             buildString {

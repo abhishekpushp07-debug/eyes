@@ -69,6 +69,44 @@ class SizeVoiceTest {
         check("\t40\t0\t11999997\t11999997\t12000000\tOK\n" in text)
     }
 
+    @Test fun keepSharedNonvoiceBytesRegardlessOfTheMeasuredRepresentative() {
+        val digest = "49b60ba51c99b2719aecbae3dbae05aa0a5128c48d648d69fe46efad93648ecf"
+        val voice = Asset("assets/audio/voice/e1/tone.ogg", "voice", 47, digest)
+        val bed = Asset("assets/audio/cue/hum.ogg", "cue", 47, digest)
+        val distinct = bed.copy(sha256 = "8a6ad8fa1b82d9f2efb1900cba3f44588ef6f62b439315ed2e220fb7bc250824")
+        // TitleWalker admits cue before voice only. These alternative paths exercise the budget API.
+        val early = voice.copy(path = "assets/audio/alternate/tone.ogg")
+        val audio = bed.copy(path = "assets/audio/wind.ogg", kind = "audio")
+        val base = Asset("base", "image", 11_999_954, "a".repeat(64))
+        val other = Asset("other", "image", 4_000_000, "b".repeat(64))
+        val cases = listOf(
+            listOf(voice) to 0L, listOf(bed) to 47L, listOf(voice, distinct) to 47L,
+            listOf(voice, bed) to 47L, listOf(early, bed) to 47L,
+            listOf(voice, audio) to 47L, listOf(voice, bed, audio) to 47L, listOf(voice, distinct, audio) to 94L,
+        )
+        for ((files, retained) in cases) {
+            val media = MediaBudget(mapOf(1 to files + base, 2 to listOf(other, voice)))
+            val season = Season(media, mapOf(1 to listOf(one, call), 2 to emptyList()))
+            val (code, text) = run(mapOf(1 to season))
+            val rows = text.lines()
+            check(code == 0)
+            for ((level, ms) in listOf("NOTHING" to 0, "NOTES" to 38_000, "EVERYTHING" to 38_250)) {
+                for (rate in listOf(24, 32, 40)) {
+                    fun verify(scope: String, projected: Int, measured: Long, limit: Long) {
+                        val row = rows.single { it.startsWith("$scope\t$level\t") && it.split('\t')[5] == "$rate" }
+                        val total = measured + projected
+                        val status = if (total > limit) "OVER" else "OK"
+                        check(row.endsWith("\t$projected\t$measured\t$total\t$limit\t$status")) { "$files: $row" }
+                    }
+                    val bytes = ms * rate / 8
+                    verify("episode 1", bytes, 11_999_954 + retained, 12_000_000)
+                    verify("episode 2", 0, 4_000_000, 12_000_000)
+                    verify("season", bytes, 15_999_954 + retained, 16_000_000)
+                }
+            }
+        }
+    }
+
     @Test fun fractionalBytesRoundUpPerEpisodeAndOutputOrderIsStable() {
         val media = MediaBudget(mapOf(2 to emptyList(), 1 to emptyList()))
         val speech = listOf(call.copy(profileMs = 1))
