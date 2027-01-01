@@ -12,4 +12,12 @@ grade = "dusk"
 spots = [{ id = "entry", name = "Entry" }]
 ```
 
-Draft conventions require the exact registered display name and slug IDs for spots and ambient beds. Unknown fields are rejected. BIND_PLACE_UNKNOWN is the detail on BIND_INVALID pending a shared diagnostic. The host test checks model fields and synthetic registry resolution. TOML loading, asset existence, generated serializer and pack round trips, and chapter checks remain open.
+Draft conventions require the exact registered display name and slug IDs for spots and ambient beds. Unknown fields are rejected. BIND_PLACE_UNKNOWN is the detail on BIND_INVALID pending a shared diagnostic. The host test checks model fields and synthetic registry resolution. TOML loading, asset existence, title pack round trips, and chapter checks remain open.
+
+For the generated serializer checks, set SERIAL to the colon-separated paths
+of the serialization core and JSON JVM jars (tested with 1.13.0). Set
+SERIAL_PLUGIN to the Kotlin serialization compiler plugin jar matching the
+compiler (tested with 2.5.0). Run the same command. The extra tests encode
+a sparse seven-place registry, check the decoded order and frozen spots,
+and inject a description into a place and a spot. Strict JSON decoding must
+reject both. This exercises PlaceDef records independently of the title pack.
