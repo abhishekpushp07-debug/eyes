@@ -60,3 +60,11 @@ choice and switch away to in-hand. Decode keeps the validated fields and
 binding still rejects the message. Inserting an item during resolution
 invalidates the returned indices and must fail with BIND_SCENE_ANCHOR.
 The caller must keep the original episode unchanged after decode.
+
+For decoded scenes, bind checks both explicit endpoint identities before
+asking for any heading. Insert a choice immediately before the end message
+after decode. Even with an updated thread route, the old range now fails
+with BIND_SCENE_ANCHOR. Decode again to include the message. Away rejects
+it and in-hand retains the route. A context-end still scans for the next
+switch from the original start. This does not validate the intervening
+tool inventory or add identity evidence to manually supplied indices.

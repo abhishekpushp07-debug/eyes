@@ -101,4 +101,37 @@ class SceneAnchorsTest {
         }
         assertEquals("BIND_SCENE_ANCHOR", scene.problemsOrEmpty().single().message)
     }
+
+    @Test
+    fun insertionAfterDecodeCannotShortenAwayToExcludeTheMessage() {
+        val old = decode(fields + ("phone" to "away")).getOrNull()!!
+        val shifted = items.toMutableList().apply {
+            add(2, Item.Choice("Later", emptyList(), SourceRef("input", 8)))
+        }
+        val id = PlaceId("room")
+        val places = mapOf(id to PlaceDef(id, "Room"))
+        fun bind(scene: SceneBinding) =
+            SceneBinding.bind(shifted, places, listOf(scene), mapOf(2 to ThreadId("box"))) { null }
+        assertEquals("BIND_SCENE_ANCHOR", bind(old).problemsOrEmpty().singleOrNull()?.message)
+
+        val episode = SeasonEpisode(EpisodeAst(1, "", StoryDate(2025, 1, 1), "", shifted))
+        val current = Anchors(anchors.tree, episode)
+        fun fresh(phone: String) =
+            SceneBinding.decode(shifted, fields + ("phone" to phone), ref, current::at).getOrNull()!!
+        assertEquals("BIND_SCENE_AWAY_HAS_MESSAGE", bind(fresh("away")).problemsOrEmpty().single().message)
+        val run = bind(fresh("in-hand")).getOrNull()!!.single()
+        assertEquals(0..3, run.span)
+        assertEquals(ThreadId("box"), run.choices[2])
+    }
+
+    @Test
+    fun contextEndStillRequiresItsOriginalStart() {
+        val old = decode(fields + ("to" to "context-end")).getOrNull()!!
+        val id = PlaceId("room")
+        fun bind(source: List<Item>) =
+            SceneBinding.bind(source, mapOf(id to PlaceDef(id, "Room")), listOf(old), emptyMap()) { null }
+        assertEquals(0..2, bind(items.toMutableList()).getOrNull()!!.single().span)
+        val replacement = items.toMutableList().apply { this[0] = (first() as Item.Event).copy() }
+        assertEquals("BIND_SCENE_ANCHOR", bind(replacement).problemsOrEmpty().singleOrNull()?.message)
+    }
 }
