@@ -242,6 +242,27 @@ class DiscoveryTest {
         }
     }
 
+    private val fullCases = listOf("item[case-1]", "item[case-2]").map { Cases::class.java.name to it }
+
+    @Test fun oppositeFiltersCannotPoolCasesAcrossVariants() {
+        val tasks = listOf(":tools:hub", ":tools:solo")
+        val selected = tasks.mapIndexed { index, task ->
+            val runner = Request.aClass(Cases::class.java).runner
+            val leaf = runner.description.children[index].children.single()
+            org.junit.runner.manipulation.Filter.matchMethodDescription(leaf).apply(runner)
+            task to runner
+        }
+        val expected = tasks.map { it to fullCases.toMutableList() }
+        val result = runCatching {
+            JUnitTasks(ProducerSwitch(), temp.root.toPath(), tasks, emptyList(), { it }, selected, expected) { task ->
+                expected.first().second.removeLast()
+                Request.runner(selected.single { it.first == task }.second)
+            }.close()
+        }
+        check(result.exceptionOrNull()?.message == "Unexpected JUnit cases")
+        check(temp.root.listFiles()!!.isEmpty())
+    }
+
     @Test fun runnerCannotPublishAnAssumedOrPartialRequest() {
         for (type in listOf(Assumed::class.java, Ignored::class.java, Cases::class.java)) {
             val task = Any()
@@ -250,6 +271,7 @@ class DiscoveryTest {
             JUnitTasks(
                 ProducerSwitch(), temp.root.toPath(), listOf(task), emptyList(), { ":tools:test" },
                 listOf(task to runner),
+                listOf(task to if (type == Cases::class.java) fullCases else listOf(type.name to "item")),
             ) { Request.runner(runner) }.use { batch ->
                 if (type == Cases::class.java) {
                     val leaf = runner.description.children.first().children.single()
@@ -283,7 +305,7 @@ class DiscoveryTest {
             selected = runner
             JUnitTasks(
                 ProducerSwitch(), temp.root.toPath(), listOf(task), emptyList(), { ":app:testDebugUnitTest" },
-                listOf(task to runner),
+                listOf(task to runner), listOf(task to listOf("Common" to "check")),
             ) { request }.use { batch ->
                 selected = if (runner === hub) solo else hub
                 check(batch.run(task))
@@ -302,6 +324,7 @@ class DiscoveryTest {
         val expected = mutableListOf(solo to current)
         fun enroll(request: Request) = JUnitTasks(
             ProducerSwitch(), temp.root.toPath(), listOf(solo), emptyList(), { it.path }, expected,
+            listOf(solo to fullCases),
         ) {
             expected.clear()
             request
@@ -324,7 +347,7 @@ class DiscoveryTest {
         val result = runCatching {
             JUnitTasks(
                 ProducerSwitch(), temp.root.toPath(), listOf(":tools:a", ":tools:b"), emptyList(), { it },
-                listOf(":tools:a" to runner, ":tools:b" to runner),
+                listOf(":tools:a" to runner, ":tools:b" to runner), emptyList(),
             ) { Request.runner(runner) }.close()
         }
         check(result.exceptionOrNull()?.message == "Shared JUnit runner")
@@ -358,7 +381,7 @@ class DiscoveryTest {
             }
             JUnitTasks(
                 ProducerSwitch(), scratch, listOf(task), emptyList(), { taskPath() },
-                listOf(task to request.runner),
+                listOf(task to request.runner), listOf(task to fullCases),
             ) { request }.use { batch ->
                 val finished = batch.run(task)
                 check(changed)

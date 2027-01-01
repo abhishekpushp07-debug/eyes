@@ -255,7 +255,14 @@ two-case request to one leaf, then use the class selection and verify both
 case names in the new report. The two-task checkout test checks each report
 has all four or five expected cases, even on the missing-task control.
 
-For custom runners, enrol each unfiltered request with JUnitTasks.
+For custom runners, enrol each unfiltered request with JUnitTasks and pass
+expectedCases from an independent full selection for each task object.
+Preserve each class, method, parameter label and occurrence count. Discovery
+order may differ. Never build this roster from the runner being checked.
+Run DiscoveryTest.oppositeFiltersCannotPoolCasesAcrossVariants. Give hub
+only case 1 and solo only case 2, then shorten the input during lookup.
+The union looks complete but enrolment must fail before any task starts.
+This checks agreement with supplied rosters. It cannot establish their origin.
 Call run with the registered task object only. The batch holds the exact
 runner used for discovery. Two tasks cannot share a runner in that batch.
 Run DiscoveryTest.executionUsesTheExactRunnerDiscoveredForThisInvocation.
