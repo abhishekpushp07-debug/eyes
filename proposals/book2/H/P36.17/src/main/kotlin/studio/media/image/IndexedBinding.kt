@@ -15,7 +15,7 @@ internal fun <I : Any> SizedDecode<I>.Binding.bindIndexed(
 ) {
     clear()
     val slot = previews.bindIndexed(selected, index)
-    val matches = selected.kind == "image" && selected.sha256 == picture.hash?.hex &&
+    val matches = index.imageOrdinal(selected) >= 0 && selected.sha256 == picture.hash?.hex &&
         selected.width in 1..2048 && selected.height in 1..2048 &&
         selected.width == picture.source.width && selected.height == picture.source.height &&
         try {

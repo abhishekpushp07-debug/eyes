@@ -86,8 +86,8 @@ internal class SizedDecodeTest {
         val view = cache.Binding(worker, host, onBroken = { error("unexpected decode failure") }) {
             if (it == null) slot = null else assertTrue(checkNotNull(slot).complete(it, 1))
         }
-        fun bind(item: Picture): PreviewFirst.Slot<ByteArray> {
-            view.bindIndexed(previews, index, selected, item, side, { selected }) { slot = it }
+        fun bind(item: Picture, from: PreviewFirst.Index = index): PreviewFirst.Slot<ByteArray> {
+            view.bindIndexed(previews, from, selected, item, side, { selected }) { slot = it }
             return checkNotNull(slot)
         }
 
@@ -103,7 +103,12 @@ internal class SizedDecodeTest {
         assertEquals(11, waiting.frame(0).preview?.get(0))
         worker.next()
         assertFalse(cache.tryOtherBytes(257))
-        val replacement = bind(old)
+        val staleRow = selected.copy(sha256 = Hash.sha256(stale).hex)
+        val staleBytes = byteArrayOf(0, 8, 0, 8) + ByteArray(28) { 22 }
+        val replacement = bind(fresh, PreviewFirst.Index(listOf(staleRow), staleBytes, 0, staleBytes.size))
+        assertEquals("Full read queued despite stale index", 0, worker.tasks.size)
+        assertTrue(replacement.frame(0).broken)
+        assertNull(replacement.frame(0).preview)
         assertTrue(cache.tryOtherBytes(257))
         host.next()
         assertNull(waiting.frame(121).image)
@@ -138,15 +143,17 @@ internal class SizedDecodeTest {
         fun attempt(
             selected: PreviewFirst.Asset = asset,
             picture: Picture = item,
+            from: PreviewFirst.Index = index,
             resolve: (String) -> PreviewFirst.Asset? = { selected },
         ): PreviewFirst.Frame<ByteArray> {
             cache.viewport(mapOf(picture.id to 0))
-            view.bindIndexed(previews, index, selected, picture, side, resolve, shader = true) { slot = it }
+            view.bindIndexed(previews, from, selected, picture, side, resolve, shader = true) { slot = it }
             return slot.frame(10)
         }
         assertTrue(attempt { asset.copy(path = "img/e2/a.webp") }.broken)
         assertTrue(attempt { asset.copy(id = "alias") }.broken)
         assertTrue(attempt { null }.broken)
+        assertTrue(attempt(from = PreviewFirst.Index(emptyList(), ByteArray(0), 0, 0)).broken)
         assertTrue(attempt { throw IOException() }.broken)
         assertTrue(attempt(asset.copy(kind = "depth")).broken)
         assertTrue(attempt(asset.copy(width = 7)).broken)

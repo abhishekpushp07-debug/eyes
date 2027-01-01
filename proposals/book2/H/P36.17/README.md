@@ -75,9 +75,11 @@ Resolve the exact picture URI independently to a P36.05 Asset in memory. Never d
 from that URI. The extension clears the previous ticket and installs a fresh slot before dispatch.
 Keep lookup, preview decoding, detachment and installation synchronous and non-reentrant.
 Installation only replaces the slot used by display and failure callbacks. Drop it on recycle.
-On a missing row, lookup IOException, different row, non-image, invalid size or mismatch in
-source dimensions or full digest, the new slot is already broken. Its preview stays if available.
-No worker runs for that bind. A missing thumbnail alone still allows the full read.
+Both the P36.05 index and the independent lookup must contain the exact selected image row.
+An absent or different row, duplicate or unsorted index paths, lookup IOException, non-image,
+invalid size or mismatch in source dimensions or full digest leaves the new slot broken.
+Only a matching index can supply its preview. No worker runs for that bind. A missing or
+malformed thumbnail alone still allows the full read.
 Clear the view before using the ordinary P36.05 placeholder path. All cache fills, including
 prefetches, still require a verified full decoder.
 
@@ -143,8 +145,10 @@ approval for a 288-byte result. A second copy would fit but cannot open.
 The indexed tests pair preview value 11 with an independently valid stale edition (22)
 at the same URI and 8 × 8 dimensions. Separate binds displayed 22 after the fade. The joined
 bind queues nothing, retires a pending delivery and releases a held image on rejection.
-The retry peaks at 257 bytes with one encoded byte. A physical alias, a digest differing
-only at the last digit and missing metadata also fail. A missing thumbnail alone passes.
+The retry peaks at 257 bytes with one encoded byte. Even when selection and lookup agree,
+a stale index used to queue another read. It now retires the pending delivery and queues none.
+An empty index, a physical alias, a digest differing only at the last digit and missing metadata
+also fail. A matching row with a missing thumbnail passes.
 
 The JDK reader is test-only. The earlier PNG tests measure decoded pixel buffers only.
 A real authenticated resolver, Android bitmap allocationByteCount, hardware residency,
