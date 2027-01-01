@@ -93,10 +93,17 @@ internal data class SceneBinding(
             toolChoices: Set<Int> = emptySet(),
             firstBeat: (Item.Event) -> String?,
         ): Outcome<List<Run>> {
+            // A heading callback can change the inputs of a later scene.
+            val source = items.toList()
+            val routes = threads.toMap()
+            val tools = toolChoices.toSet()
+            val definitions = places.toMap()
+            val original = mutableMapOf<Int, Question>()
             val stack = ArrayDeque<Int>()
-            val boundary = IntArray(items.size + 1) { -1 }
-            for ((i, item) in items.withIndex()) {
+            val boundary = IntArray(source.size + 1) { -1 }
+            for ((i, item) in source.withIndex()) {
                 when (item) {
+                    is Item.Choice -> original[i] = Question(item)
                     is Item.BranchOpen -> stack.addLast(i)
                     is Item.BranchClose -> if (stack.removeLastOrNull() == null) {
                         return fail(item.ref, "BIND_SCENE_BRANCH")
@@ -105,28 +112,28 @@ internal data class SceneBinding(
                 }
                 boundary[i + 1] = stack.lastOrNull() ?: -1
             }
-            if (stack.isNotEmpty()) return fail(items[stack.last()].ref, "BIND_SCENE_BRANCH")
+            if (stack.isNotEmpty()) return fail(source[stack.last()].ref, "BIND_SCENE_BRANCH")
 
             val result = mutableListOf<Run>()
             val ordered = scenes.sortedBy { it.from }
             if (ordered.isNotEmpty()) {
                 // A stale offset can otherwise silently move a tool onto an event.
-                val invalid = toolChoices.asSequence().filter { items.getOrNull(it) !is Item.Choice }.minOrNull()
+                val invalid = tools.asSequence().filter { source.getOrNull(it) !is Item.Choice }.minOrNull()
                 if (invalid != null) {
-                    return fail(items.getOrNull(invalid)?.ref ?: ordered.first().ref, "BIND_SCENE_TOOL_INDEX")
+                    return fail(source.getOrNull(invalid)?.ref ?: ordered.first().ref, "BIND_SCENE_TOOL_INDEX")
                 }
             }
             for (scene in ordered) {
                 val start = scene.from
                 val ref = scene.ref
-                if (start !in items.indices) return fail(ref, "BIND_SCENE_RANGE")
-                val end = scene.to ?: ((start until items.size).firstOrNull {
-                    items[it] is Item.ThreadSwitch
-                } ?: items.size) - 1
-                if (end !in start until items.size) return fail(ref, "BIND_SCENE_RANGE")
+                if (start !in source.indices) return fail(ref, "BIND_SCENE_RANGE")
+                val end = scene.to ?: ((start until source.size).firstOrNull {
+                    source[it] is Item.ThreadSwitch
+                } ?: source.size) - 1
+                if (end !in start until source.size) return fail(ref, "BIND_SCENE_RANGE")
                 if (boundary[start] != boundary[end + 1]) return fail(ref, "BIND_SCENE_BRANCH")
                 if (start <= (result.lastOrNull()?.span?.last ?: -1)) return fail(ref, "BIND_SCENE_OVERLAP")
-                val place = places[scene.place] ?: return fail(ref, "BIND_PLACE_UNKNOWN")
+                val place = definitions[scene.place] ?: return fail(ref, "BIND_PLACE_UNKNOWN")
                 if (scene.spot != null && place.spots.none { it.id == scene.spot }) {
                     return fail(ref, "BIND_SCENE_SPOT")
                 }
@@ -137,29 +144,28 @@ internal data class SceneBinding(
                 val span = start..end
                 val choices = buildMap<Int, ThreadId?> {
                     for (i in span) {
-                        when (items[i]) {
+                        when (source[i]) {
                             is Item.Message, is Item.Notif, is Item.LedgerLine -> if (scene.phone == "away") {
                                 return fail(ref, "BIND_SCENE_AWAY_HAS_MESSAGE")
                             }
                             is Item.Choice -> {
-                                if (scene.phone == "away" && i in toolChoices) {
-                                    return fail(items[i].ref, "BIND_SCENE_AWAY_TOOL")
+                                if (scene.phone == "away" && i in tools) {
+                                    return fail(source[i].ref, "BIND_SCENE_AWAY_TOOL")
                                 }
-                                put(i, threads[i])
+                                put(i, routes[i])
                             }
                             else -> Unit
                         }
                     }
                 }
-                // Capture choice nodes before the heading callback runs.
                 val questions = buildMap {
-                    for (index in choices.keys) put(index, Question(items[index] as Item.Choice))
+                    for (index in choices.keys) put(index, original.getValue(index))
                 }
                 val title = when (scene.heading) {
                     "place" -> place.name
                     "none" -> null
                     "first-beat" -> span.firstNotNullOfOrNull { index ->
-                        val beat = (items[index] as? Item.Event)?.let(firstBeat)
+                        val beat = (source[index] as? Item.Event)?.let(firstBeat)
                         if (beat != null && boundary[index] != boundary[start]) {
                             return fail(ref, "BIND_SCENE_CONDITIONAL_BEAT")
                         }

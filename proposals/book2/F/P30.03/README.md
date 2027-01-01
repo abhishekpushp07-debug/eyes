@@ -38,3 +38,9 @@ during first-beat resolution. The original index and choice object still match,
 but the old targets now point to different rows. Run.owns checks the ordered
 option references captured before heading resolution. Restoring the original
 references in order is valid. This does not authenticate a separate tool table.
+
+For two adjacent scenes, replace the second question with an equal copy and
+clear its tool and thread mappings while computing the first heading. Binding
+uses the original batch in either declaration order. The second run rejects
+the replacement node, keeps its original thread in hand and refuses the tool
+when away. The caller must still supply the correct indices at entry.

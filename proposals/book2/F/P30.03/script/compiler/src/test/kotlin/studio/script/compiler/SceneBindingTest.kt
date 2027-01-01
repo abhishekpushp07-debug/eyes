@@ -163,4 +163,30 @@ class SceneBindingTest {
         assertEquals("BIND_SCENE_CONDITIONAL_BEAT", bind(items, scene).problemsOrEmpty().single().message)
         assertEquals("First", bind(items, scene.copy(from = 2, to = 2)).getOrNull()!!.single().title)
     }
+
+    @Test
+    fun firstHeadingCannotReplaceTheNextScenesQuestionOrEraseItsTool() {
+        val items = mutableListOf<Item>(beat, ask)
+        val twin = ask.copy()
+        val tools = mutableSetOf(1)
+        val routes = mutableMapOf(1 to ThreadId("chat"))
+        val first = scene.copy(to = 0)
+        val second = scene.copy(from = 1, heading = "none")
+        fun resolve(phone: String) = SceneBinding.bind(
+            items, places, listOf(second.copy(phone = phone), first), routes, tools,
+        ) {
+            items[1] = twin
+            tools.clear()
+            routes.clear()
+            it.text
+        }
+
+        val last = resolve("in-hand").getOrNull()!!.last()
+        assertEquals(false, last.owns(1, twin))
+        assertEquals(true, last.owns(1, ask))
+        assertEquals(ThreadId("chat"), last.choices[1])
+        items[1] = ask
+        tools.add(1)
+        assertEquals("BIND_SCENE_AWAY_TOOL", resolve("away").problemsOrEmpty().single().message)
+    }
 }
