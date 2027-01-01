@@ -410,4 +410,70 @@ class StageAdmissionTest {
     @Test fun oldManualRequestCannotCommitAfterRoundTrip() = refocus(auto = false, refuse = false)
     @Test fun pausedRoundTripInvalidatesReservation() = refocus(auto = false, refuse = false, paused = true)
     @Test fun freshTapSupersedesAnOldAutoReservation() = refocus(auto = true, refuse = false)
+
+    @Test fun retirementWinsBeforeQueuedPublication() = runBlocking<Unit> {
+        val boot = Vm.run(sendPack, start)
+        lateinit var sender: StageSender
+        lateinit var request: StageSender.Request
+        RevealLoop(this, title, sendPack, clock, Sleeper { awaitCancellation() }, restored = instant,
+            autoSend = true, send = { request = checkNotNull(sender.reserve(sender.row)) }).use { loop ->
+            sender = StageSender(loop, sendPack, Journal(), boot.world)
+            val original = sender.row
+            loop.retainStagedSend()
+            assertTrue(loop.beginStagedStep(boot, OutcomeStage(original.journal, emptyMap()), false, null))
+            loop.sync()
+            val posted = async(start = CoroutineStart.UNDISPATCHED) { sender.submit(request) }
+            val saved = sender.handoff()
+            assertFalse(posted.await())
+            loop.sync()
+            assertSame(original, saved.row)
+            assertSame(original, sender.row)
+            assertEquals(0, saved.screen.manualSendAt)
+            assertEquals(0, loop.state.value.revealed)
+            assertNull(sender.reserve(original))
+            assertThrows(IllegalStateException::class.java) { sender.handoff() }
+        }
+    }
+
+    @Test fun restoredAttemptRejectsOtherPositionAndDoesNotPoisonNextLine() = runBlocking {
+        val pack = decoded(EpisodePack(header, listOf(line, line, Op.Lock("", true)), emptyList()))
+        val boot = Vm.run(pack, start)
+        val posts = mutableListOf<StageSender.Request>()
+        lateinit var sender: StageSender
+        val saved = RevealLoop(this, title, pack, clock, Sleeper { awaitCancellation() }, restored = instant,
+            autoSend = true, send = { sender.reserve(sender.row)?.let(posts::add) }).use { loop ->
+            sender = StageSender(loop, pack, Journal(), boot.world)
+            loop.retainStagedSend()
+            assertTrue(loop.beginStagedStep(boot, OutcomeStage(sender.row.journal, emptyMap()), false, null))
+            loop.sync()
+            loop.pause()
+            loop.sync()
+            assertFalse(sender.submit(posts.single()))
+            sender.handoff()
+        }
+        val screen = Json.decodeFromString(DirectorSnapshot.serializer(),
+            Json.encodeToString(DirectorSnapshot.serializer(), saved.screen))
+        RevealLoop(this, title, pack, clock, Sleeper { awaitCancellation() }, restored = screen,
+            autoSend = true, send = { sender.reserve(sender.row)?.let(posts::add) }).use { loop ->
+            sender = StageSender(loop, pack, saved.row.journal, saved.row.world)
+            loop.retainStagedSend()
+            loop.onStep(boot)
+            loop.sync()
+            assertFalse(loop.beginStagedStep(boot, OutcomeStage(Journal().append(Input.Send), emptyMap()), false, null))
+            assertTrue(loop.beginStagedStep(boot, OutcomeStage(saved.row.journal, emptyMap()), false, null))
+            loop.sync()
+            assertNotNull(loop.state.value.ready)
+            assertFalse(sender.submit(posts.single()))
+            loop.tapSend()
+            loop.sync()
+            assertEquals(2, posts.size)
+            assertTrue(sender.submit(posts.last()))
+            loop.sync()
+            assertEquals(3, posts.size)
+            val next = sender.handoff()
+            assertEquals(listOf(Input.Send), next.row.journal.inputs)
+            assertEquals(1, next.screen.manualSendAt)
+            assertFalse(sender.submit(posts.last()))
+        }
+    }
 }

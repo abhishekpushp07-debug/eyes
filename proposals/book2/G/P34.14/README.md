@@ -232,3 +232,19 @@ Leaving also invalidates a pending send, even on a return to the same
 line. Only a fresh tap can replace that reservation. The next line gets
 its own automatic send even if its text is identical. See the five
 refocus cases, including a round trip entirely during pause, in StageAdmissionTest.
+
+For a staged restart, reproduce with instant auto-send, pause and refuse
+the send, then reopen the same replay point with auto-send enabled.
+Previously the restored line posted itself. StageSender.handoff retires
+one writer under the playback checkpoint lock. Use its row and screen
+together, never a row sampled before the cut. A retained attempt saves
+manualSendAt at the last non-bookmark position. Call retainStagedSend
+before beginStagedStep. A different position is refused. Only a new
+tap submits the line. A committed step clears that restriction even if
+the next line is identical. See the two restart cases in StageAdmissionTest.
+
+This requires a trusted same-version replay of the matching journal,
+episode and branch. Position alone cannot authenticate the pair.
+The optional snapshot field is for isolated testing only. Older strict
+readers may reject it. No production save migration, disk durability,
+mounted input or ordinary session actor adoption is implied.

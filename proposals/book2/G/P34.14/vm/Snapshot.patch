@@ -8,13 +8,16 @@
  @Suppress("LongParameterList")
  @Serializable
  public data class DirectorSnapshot(
-@@ -36,6 +37,9 @@
+@@ -36,6 +37,12 @@
      val tension: Tension? = null,
      val ambient: Ambient? = null,
      val ended: Boolean = false,
 +    @IntroducedAt("1.1")
 +    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
 +    val outcomeWake: OutcomeWake? = null,
++    @IntroducedAt("1.2")
++    @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER)
++    val manualSendAt: Int? = null,
  )
  
  private object SavedNotices : KSerializer<PersistentList<Notice>> {

@@ -31,8 +31,12 @@
          // A bookmark advances the journal, but has no playback of its own.
          if (composer.active != null && step.block == Block.NeedsSend && step.emits.isEmpty()) {
              progress.completed = step.emits.size
-@@ -85,7 +107,7 @@
+@@ -83,9 +105,11 @@
+         }
+         interrupt()
          resetComposer()
++        // Clear only when replacing the step, before a new line can enter the queue.
++        composer.manualRetry = progress.restored?.manualSendAt != null
          holds.reset()
          unreadMs = ZERO_MS
 -        scheduleEmits(step)
@@ -40,17 +44,21 @@
          enqueueInput(step)
          queue.add { current = current.copy(mode = DirectorMode.IDLE) }
      }
-@@ -211,7 +233,8 @@
+@@ -211,7 +235,12 @@
          // Instant can be reversed while paused. Only Fast changes the saved duration of a completed hold.
          val paid = if (current.pace == Pace.FAST) pacing.scale(paidHoldMs, Pace.FAST) else paidHoldMs
          // A restored recap can be saved again before fixedWait consumes the offset.
 -        return current.snapshot(maxOf(progress.offset, spent, paid), progress.completed)
 +        val state = current.snapshot(maxOf(progress.offset, spent, paid), progress.completed)
-+        return outcome?.capture(state) ?: state.copy(outcomeWake = progress.restored?.outcomeWake)
++        val staged = outcome ?: return state.copy(
++            outcomeWake = progress.restored?.outcomeWake,
++            manualSendAt = progress.restored?.manualSendAt,
++        )
++        return staged.capture(state).copy(manualSendAt = staged.journalPosition.takeIf { composer.manualRetry })
      }
  
      fun cancelWait() {
-@@ -244,7 +267,7 @@
+@@ -244,7 +273,7 @@
  
      private fun drain() {
          while (queue.isNotEmpty() && waitMs == ZERO_MS) {
@@ -94,7 +102,7 @@
          if (alreadyPlayed(event, index < skip)) continue
 --- a/RevealLoop.kt
 +++ b/RevealLoop.kt
-@@ -58,8 +58,80 @@
+@@ -58,8 +58,87 @@
              }
          }
  
@@ -134,6 +142,13 @@
 +        val closed = reader.invokeOnCompletion { reply.complete(false) }
 +        try {
 +            val posted = mailbox.trySend {
++                val pending = progress.restored?.manualSendAt
++                if (pending != null && (recap == null || !composer.retainSend ||
++                        pending != stage.position || step.block != studio.engine.vm.Block.NeedsSend)
++                ) {
++                    reply.complete(false)
++                    return@trySend
++                }
 +                if (!reader.isActive || caller?.isActive == false || staged == false ||
 +                    outcome?.awaitingWake == true || opening != null ||
 +                    (recap != null && staged != null) ||
@@ -169,23 +184,23 @@
      override fun onStep(step: Step) {
 -        mailbox.trySend { enqueue(step) }
 +        mailbox.trySend {
-+            if (staged == true) return@trySend
++            if (staged == true || progress.restored?.manualSendAt != null) return@trySend
 +            staged = false
 +            enqueue(step)
 +        }
      }
  
      internal fun beginStep(
-@@ -68,6 +140,8 @@
+@@ -68,6 +147,8 @@
          attendedDraft: Int?,
      ) {
          mailbox.trySend {
-+            if (staged == true) return@trySend
++            if (staged == true || progress.restored?.manualSendAt != null) return@trySend
 +            staged = false
              waitingForRecap = recap
              restoredDraft = attendedDraft
              enqueue(step)
-@@ -83,6 +157,8 @@
+@@ -83,13 +164,15 @@
              if (current.locked) return@trySend
              // Android can resume the visible route before the queued session wake-up.
              val pause = paused
@@ -194,7 +209,6 @@
              if (pause == null) changeFocus(ctx) else paused = pause.copy(focus = ctx)
          }
      }
-@@ -89,7 +165,7 @@
  
      public fun unlock(notice: Notice? = null) {
          mailbox.trySend {
@@ -215,15 +229,16 @@
      var active: Composer? = null
      var typed = NONE
      var generation = NONE
-@@ -53,6 +56,7 @@
-     val op = step.world.cursor.current(pack) as? Op.Say ?: return
+@@ -54,7 +57,7 @@
      val line = title.composer(step.world.context, op)
      queue.add {
-+        composer.manualRetry = false
          composer.active = line
-         composer.typed = NONE
+-        composer.typed = NONE
++        composer.typed = if (composer.manualRetry) line.count else NONE
          advanceComposer(line)
-@@ -102,7 +106,14 @@
+     }
+ }
+@@ -102,7 +105,14 @@
          composer.typed = line.count
          advanceComposer(line)
      } else {
@@ -239,7 +254,7 @@
          send()
      }
  }
-@@ -110,6 +121,7 @@
+@@ -110,6 +120,7 @@
  internal fun Playback.composerFocusChanged() {
      val line = composer.active ?: return
      if (line.context == current.focus || current.mode == DirectorMode.WAITING_FOCUS) return
@@ -247,7 +262,7 @@
      cancelWait()
      composer.generation++
      advanceComposer(line)
-@@ -125,7 +137,7 @@
+@@ -125,7 +136,7 @@
          }
  
          composer.typed == line.count -> {

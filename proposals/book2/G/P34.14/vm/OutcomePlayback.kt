@@ -23,7 +23,7 @@ public data class OutcomeWake(
 /** One live step or its replay. Replace the whole instance and its queue together. */
 internal class OutcomePlayback(
     private val step: Step,
-    private val journalPosition: Int,
+    val journalPosition: Int,
     schedule: Map<OutcomePoint, Long>,
     restored: DirectorSnapshot,
     titleContentHash: String,

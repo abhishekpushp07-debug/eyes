@@ -1,6 +1,7 @@
 package studio.engine.session
 
 import java.util.concurrent.atomic.AtomicReference
+import studio.engine.director.DirectorSnapshot
 import studio.engine.director.OutcomeStage
 import studio.engine.director.RevealLoop
 import studio.engine.vm.Input
@@ -40,6 +41,15 @@ internal class StageSender(
     }
 
     fun retire(): Row = slot.updateAndGet { Slot(it.row, retired = true) }.row
+
+    class Handoff(val row: Row, val screen: DirectorSnapshot)
+
+    // Final capture only. An already posted command either published before this cut or loses its claim.
+    fun handoff(): Handoff = loop.checkpoint { screen, _, _ ->
+        val last = slot.getAndUpdate { Slot(it.row, retired = true) }
+        check(!last.retired)
+        Handoff(last.row, screen)
+    }
 
     suspend fun submit(request: Request): Boolean {
         val reserved = slot.get()
