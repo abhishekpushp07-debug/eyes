@@ -1,12 +1,13 @@
 --- a/ui/hub/build.gradle.kts
 +++ b/ui/hub/build.gradle.kts
-@@ -2,8 +2,37 @@
+@@ -2,8 +2,39 @@
      id("studio.android.compose")
  }
  
 +val rehearsalSources = layout.buildDirectory.dir("generated/rehearsal/RehearsalStrip")
 +val stageRehearsalStrip = tasks.register("stageRehearsalStrip") {
 +    val input = layout.projectDirectory.file("src/debug/kotlin/studio/ui/hub/dev/RehearsalStrip.kt").asFile
++    val projectRoot = layout.projectDirectory.asFile
 +    val buildRoot = layout.buildDirectory.get().asFile
 +    val output = rehearsalSources.get().asFile
 +    // A required file or a skipped empty source can bypass cleanup when the input disappears.
@@ -19,7 +20,8 @@
 +        val expected = buildRoot.canonicalFile.resolve(staged.relativeTo(buildRoot))
 +        check(staged.canonicalFile == expected && expected != input.canonicalFile) { "Unexpected path $staged" }
 +        check(!staged.exists() || (staged.isFile && staged.delete())) { "Cannot remove $staged" }
-+        check(input.isFile) { "Missing rehearsal input $input" }
++        val source = projectRoot.canonicalFile.resolve(input.relativeTo(projectRoot))
++        check(input.isFile && input.canonicalFile == source) { "Missing or redirected rehearsal input $input" }
 +        check(!output.exists() || output.listFiles()?.isEmpty() == true) { "Unexpected files in $output" }
 +        input.copyTo(staged)
 +    }

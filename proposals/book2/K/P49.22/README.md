@@ -7,7 +7,7 @@ name the required originals. Use Bash, sed, GNU patch, JDK 17+, existing Kotlin 
 and JUnit 4.13.2 jars with supporting jars and a fresh output directory.
 The runner applies the diffs only to private copies. It compiles the hub policy
 alongside JumpLink and RehearsalStrip with explicit API and standard library only,
-then runs twenty-seven isolated JVM checks. The fixture filesystem must
+then runs thirty-one isolated JVM checks. The fixture filesystem must
 support symbolic links.
 Keep P49.04, P49.05, P49.06 and P49.10 beside this pocket. The runner compiles Play.kt
 and RouteFinder.kt first so that Jump.kt has its own class output directory.
@@ -22,15 +22,19 @@ A required single input can fail validation before cleanup. Each task requests
 a fresh check even with unchanged inputs because the compiler sees the whole
 generated directory. The action verifies the destination against the configured
 build root and rejects a redirected path or a directory at the file name.
-Only then may it remove its own old file. Missing inputs and unexpected
-neighbors stop staging. Restore the named input and inspect any unexpected
+Only then may it remove its own old file. Each action resolves the named
+input under the canonical project directory. A missing input, a link that
+redirects the input or a source ancestor, or an unexpected output neighbor
+stops staging. Restore the named input and inspect any unexpected
 files before rebuilding. Use a private build directory with one writer.
 
 The runner checks the patched declarations, extracts both Kotlin file actions
 and executes them in fresh, isolated fixtures. Both actions run again with
 unchanged inputs and reject added Kotlin files at the top level and one level
 down. The fixtures also cover missing input, empty directories in place of
-files, output redirected to the source directory and recovery without cleaning.
+files, output redirected to the source directory, a different source reached
+through a file or directory link, and recovery without cleaning. Fixtures
+place each build directory directly under the module root.
 The JVM compile of the policy still names the original files directly.
 Verify actual Gradle dependencies, task reuse, source inclusion and incremental
 behavior before integration. In particular, add a second Kotlin file to the

@@ -28,6 +28,45 @@ class RehearsalStageTest {
     @Test fun keepLinkWhenOutputPointsBackToDev() =
         checkRedirect("JumpLink", ::stageJumpLink)
 
+    @Test fun rejectRedirectedStripInput() =
+        checkSource("RehearsalStrip", ::stageRehearsalStrip, false)
+
+    @Test fun rejectRedirectedLinkInput() =
+        checkSource("JumpLink", ::stageJumpLink, false)
+
+    @Test fun rejectRedirectedStripParent() =
+        checkSource("RehearsalStrip", ::stageRehearsalStrip, true)
+
+    @Test fun rejectRedirectedLinkParent() =
+        checkSource("JumpLink", ::stageJumpLink, true)
+
+    private fun checkSource(name: String, stage: (File, File) -> Unit, parent: Boolean) {
+        val root = File(System.getProperty("rehearsal.work"), "source/$name/$parent")
+        val input = root.resolve("src/dev/$name.kt")
+        val output = root.resolve("build/generated/rehearsal/$name")
+        val staged = output.resolve(input.name)
+        val other = root.resolve("other/$name.kt")
+        check(input.parentFile.mkdirs() && other.parentFile.mkdirs())
+        input.writeText("class $name")
+        other.writeText("class Unrelated")
+        stage(input, output)
+        assertTrue(input.delete())
+        val redirect = if (parent) input.parentFile.also { check(it.delete()) } else input
+        val target = if (parent) other.parentFile else other
+        Files.createSymbolicLink(redirect.toPath(), target.toPath())
+        repeat(2) {
+            assertFailsWith<IllegalStateException> { stage(input, output) }
+            assertFalse(staged.exists())
+            assertTrue(Files.isSymbolicLink(redirect.toPath()))
+            assertEquals("class Unrelated", other.readText())
+        }
+        Files.delete(redirect.toPath())
+        if (parent) check(input.parentFile.mkdir())
+        input.writeText("class $name")
+        stage(input, output)
+        assertEquals(input.readText(), staged.readText())
+    }
+
     private fun checkDirectory(name: String, stage: (File, File) -> Unit) {
         val root = File(System.getProperty("rehearsal.work"), "directory/$name")
         val input = root.resolve("src/$name.kt")

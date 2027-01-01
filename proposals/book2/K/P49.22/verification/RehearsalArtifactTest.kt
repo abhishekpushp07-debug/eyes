@@ -75,6 +75,7 @@ class RehearsalArtifactTest {
         assertTrue("""val rehearsalSources = layout.buildDirectory.dir("generated/rehearsal/$name")""" in script)
         val stage = script.substringAfter("""tasks.register("$task") {""").substringBefore("\n}")
         assertTrue("""val input = layout.projectDirectory.file("$path/$name.kt").asFile""" in stage)
+        assertTrue("val projectRoot = layout.projectDirectory.asFile" in stage)
         assertTrue("val buildRoot = layout.buildDirectory.get().asFile" in stage)
         assertTrue("val output = rehearsalSources.get().asFile" in stage)
         val inputs = stage.lines().map { it.trim() }.filter { it.startsWith("inputs.") }
