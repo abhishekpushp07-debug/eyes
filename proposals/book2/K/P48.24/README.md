@@ -115,6 +115,15 @@ callbacks and comparison. The fixture calls the current owner's `replaceFilm`.
 The old visit stays incomplete. A null result grants no transfer. A direct
 replacement, a separate binding or a restart cannot recover a pending interval.
 
+After delivery the gate stays CLOSED even during a call or while backgrounded.
+Neither clearing the interruptions nor restoring a delivered visit establishes
+a responsive lock. Forward only an independently observed response from the
+current binding. The fixture trusts that observation and cannot infer screen
+readiness from the gate. A handoff shares the pending observation with the old
+binding, so even identical observations cannot authorize its queued callbacks.
+Keep the original skip time through interruptions. Without a response, leave
+the interval incomplete.
+
 A lock must be at or after delivery and the latest handoff, strictly after skip.
 Ignore earlier timestamps without consuming the first valid response. Keep that
 first response even if a later callback carries a smaller timestamp. Withhold

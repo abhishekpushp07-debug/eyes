@@ -163,6 +163,40 @@ class ClipBenchmarkTest {
         assertEquals(false, result.getValue("firstFrameMs").withinTarget)
     }
 
+    @Test fun interruptedHandoffSharesTheObservationButNeverTheLockCallback() {
+        val reasons = FilmInterruption.entries
+        for (order in listOf(reasons, reasons.reversed())) {
+            val owner = FilmGate.Host("fixture")
+            val gate = checkNotNull(owner.open(film))
+            val original = ordinary.bind(owner, gate)
+            original.skip(1_000_000_000)
+            assertEquals(FilmExit.BEGIN_EPISODE, original.takeExit(1_010_000_000))
+            val pending = original.forGate(gate)
+            for (reason in reasons) gate.interrupt(reason, true)
+            val (next, current) = checkNotNull(original.replaceForLock(film, 1_015_000_000))
+
+            fun stillWaiting() {
+                assertNull(current.takeExit(1_016_000_000))
+                original.responsiveLock(1_020_000_000)
+                current.lockFrom(original, 1_020_000_000)
+                assertSame(pending, original.forGate(gate))
+                assertSame(pending, current.forGate(next))
+                assertFailsWith<IllegalArgumentException> { rows(ordinary to current.forGate(next)) }
+            }
+            stillWaiting()
+            for (reason in order) {
+                next.interrupt(reason, false)
+                stillWaiting()
+            }
+            current.responsiveLock(1_020_000_001)
+            val observed = current.forGate(next)
+            assertEquals(second.copy(lockAtNs = 1_020_000_001), observed)
+            val result = rows(ordinary.copy(skipToLockNs = 20_000_001) to observed)
+            assertEquals(21L, result.getValue("skipToLockMs").value)
+            assertNull(result.getValue("skipToLockMs").withinTarget)
+        }
+    }
+
     @Test fun retiredHostCannotFinishOrTransferAnIntervalAfterReconstruction() {
         val owner = FilmGate.Host("fixture")
         val gate = checkNotNull(owner.open(film))
