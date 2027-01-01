@@ -124,3 +124,11 @@ Give a message anchor a nonempty text prefix, even with a clock. With only
 one message in box at 08:00, message(box, 08:00, "") previously selected it
 regardless of the text. Scene decoding now rejects that endpoint with
 BIND_SCENE_ANCHOR. A unique one-character prefix still works without a clock.
+
+Use a distinct AST node for each tool occurrence. If two scenes share the
+same Choice object and only the second index is marked as a tool, the
+first scene cannot safely treat it as phone-free. An away span containing
+that object fails with BIND_SCENE_AWAY_TOOL at the question. Equal but
+separately allocated choices keep independent routes. This guard cannot
+detect a wrong offset pointing at a different choice or a missing tool
+declaration. The binding producer must still verify occurrence indices.

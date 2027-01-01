@@ -98,6 +98,30 @@ class SceneBindingTest {
     }
 
     @Test
+    fun toolAliasAcrossTwoScenesCannotAuthorizeAnAwayQuestion() {
+        val shared = ask.copy(ref = ref.copy(line = 9))
+        val first = scene.copy(to = 1)
+        val second = scene.copy(from = 2, to = 2, phone = "in-hand", heading = "none")
+        var headings = 0
+        fun resolve(other: Item.Choice) = SceneBinding.bind(
+            listOf(beat, shared, other), places, listOf(second, first),
+            mapOf(1 to ThreadId("left"), 2 to ThreadId("right")), setOf(2),
+        ) {
+            headings++
+            it.text
+        }
+
+        val error = resolve(shared).problemsOrEmpty().singleOrNull()
+        assertEquals("BIND_SCENE_AWAY_TOOL", error?.message)
+        assertEquals(shared.ref, error?.ref)
+        assertEquals(0, headings)
+        val runs = resolve(shared.copy()).getOrNull()!!
+        assertEquals(ThreadId("left"), runs[0].choices[1])
+        assertEquals(ThreadId("right"), runs[1].choices[2])
+        assertEquals(1, headings)
+    }
+
+    @Test
     fun movingAToolPastAnEventInvalidatesTheOldIndex() {
         val clock = ask.copy(ref = ref.copy(line = 12))
         val speech = scene.copy(from = 0, to = 1)

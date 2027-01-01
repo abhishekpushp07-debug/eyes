@@ -148,6 +148,9 @@ internal data class SceneBinding(
             val source = items.toList()
             val routes = threads.toMap()
             val tools = toolChoices.toSet()
+            // A reused tool node cannot establish an independent, phone-free occurrence.
+            val toolNodes = IdentityHashMap<Item, Boolean>()
+            for (index in tools) source.getOrNull(index)?.let { toolNodes[it] = true }
             val definitions = places.toMap()
             val original = mutableMapOf<Int, Question>()
             val stack = ArrayDeque<Int>()
@@ -234,7 +237,7 @@ internal data class SceneBinding(
                                 return fail(ref, "BIND_SCENE_AWAY_HAS_MESSAGE")
                             }
                             is Item.Choice -> {
-                                if (scene.phone == "away" && i in tools) {
+                                if (scene.phone == "away" && toolNodes.containsKey(source[i])) {
                                     return fail(source[i].ref, "BIND_SCENE_AWAY_TOOL")
                                 }
                                 if (scene.startNode != null && !original.getValue(i).unchanged()) {
