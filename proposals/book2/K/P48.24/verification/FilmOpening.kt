@@ -9,11 +9,15 @@ import studio.benchmark.ClipBenchmark.Opening
 /** JVM fixture only. Register these callbacks on one title-bound gate before the first skip. */
 internal class FilmOpening(
     private val owner: FilmGate.Host, private val gate: FilmGate, phone: Int, run: Int, build: Int,
+    private val boundAtNs: Long,
 ) {
+    init {
+        require(boundAtNs >= 0)
+    }
+
     // Sole checkpoint writer for the fixture. Host.save refreshes the latest checkpoint.
     private val replay = requireNotNull(owner.save(gate)).visit.replay
     private var opening = Opening(phone, run, build, replay, null, null, null, null)
-    private var replacedAtNs = 0L
     private var retired = false
 
     /** An independently reconstructed host cannot invalidate the original owner's gate. */
@@ -23,9 +27,12 @@ internal class FilmOpening(
 
     fun skip(atNs: Long) = skipFrom(this, atNs)
 
+    private fun accepts(source: FilmOpening, atNs: Long) =
+        source === this && !retired && atNs >= boundAtNs
+
     /** A replacement listener can be bound to the very same gate. Capture this registration when queuing. */
     fun skipFrom(source: FilmOpening, atNs: Long) {
-        if (source !== this || retired || !gate.canSkip) return
+        if (!accepts(source, atNs) || !gate.canSkip) return
         gate.skip()
         opening = opening.copy(skipAtNs = atNs)
     }
@@ -33,7 +40,7 @@ internal class FilmOpening(
     fun takeExit(atNs: Long): FilmExit? = takeExitFrom(this, atNs)
 
     fun takeExitFrom(source: FilmOpening, atNs: Long): FilmExit? {
-        if (source !== this || retired) return null
+        if (!accepts(source, atNs) || atNs < (opening.skipAtNs ?: boundAtNs)) return null
         return gate.takeExit()?.also {
             opening = opening.copy(exit = Exit.valueOf(it.name), exitAtNs = atNs)
         }
@@ -44,7 +51,7 @@ internal class FilmOpening(
         val skip = opening.skipAtNs ?: return false
         val exit = opening.exitAtNs ?: return false
         return opening.exit == Exit.BEGIN_EPISODE && opening.lockAtNs == null &&
-            skip > 0 && skip <= exit && exit <= atNs && replacedAtNs <= atNs
+            skip > 0 && skip <= exit && exit <= atNs && boundAtNs <= atNs
     }
 
     /** Only the owner that retires this gate can carry a pending response to its direct successor. */
@@ -53,9 +60,8 @@ internal class FilmOpening(
         val saved = owner.save(gate) ?: return null
         if (saved.edition != film) return null
         val next = owner.replaceFilm(saved.visit, film) ?: return null
-        val visit = FilmOpening(owner, next, opening.phone, opening.run, opening.build)
+        val visit = FilmOpening(owner, next, opening.phone, opening.run, opening.build, atNs)
         visit.opening = opening
-        visit.replacedAtNs = atNs
         return next to visit
     }
 

@@ -52,7 +52,66 @@ class ClipBenchmarkTest {
 
     private val film = FilmEdition("v1", "intro", "words", "seen", 10_000)
 
-    private fun Run.bind(owner: FilmGate.Host, gate: FilmGate) = FilmOpening(owner, gate, phone, run, build)
+    private fun Run.bind(owner: FilmGate.Host, gate: FilmGate, atNs: Long = 0) =
+        FilmOpening(owner, gate, phone, run, build, atNs)
+
+    @Test fun replacementBetweenClearancesDoesNotBackdateTheSkip() {
+        val owner = FilmGate.Host("fixture")
+        val old = checkNotNull(owner.open(film))
+        val previous = ordinary.bind(owner, old)
+        old.interrupt(FilmInterruption.CALL, true)
+        old.interrupt(FilmInterruption.BACKGROUND, true)
+        old.interrupt(FilmInterruption.CALL, false)
+        val gate = checkNotNull(owner.replaceFilm(old.checkpoint(), film.copy()))
+        val bound = 1_000_000_000L
+        val current = ordinary.bind(owner, gate, bound)
+        current.skip(bound)
+        assertEquals(FilmPhase.INTERRUPTED, gate.phase)
+        gate.interrupt(FilmInterruption.BACKGROUND, false)
+        current.skipFrom(previous, bound)
+        current.skip(bound - 1)
+        assertEquals(FilmPhase.OFFER, gate.phase)
+        current.skip(bound)
+        assertEquals(FilmExit.BEGIN_EPISODE, current.takeExit(bound))
+        current.responsiveLock(bound + 20_000_000)
+        val observed = current.forGate(gate)
+        assertEquals(second.copy(exitAtNs = bound), observed)
+        assertEquals(20L, rows(ordinary to observed).getValue("skipToLockMs").value)
+    }
+
+    @Test fun changedFilmKeepsItsPendingExitForTheCurrentBinding() {
+        val owner = FilmGate.Host("fixture")
+        val old = checkNotNull(owner.open(film))
+        old.position(127)
+        old.interrupt(FilmInterruption.CALL, true)
+        old.interrupt(FilmInterruption.BACKGROUND, true)
+        old.interrupt(FilmInterruption.BACKGROUND, false)
+        val gate = checkNotNull(owner.replaceFilm(old.checkpoint(), film.copy(version = "v2")))
+        assertEquals(FilmView.Closed, gate.view)
+        val bound = 1_010_000_000L
+        val current = ordinary.bind(owner, gate, bound)
+        assertNull(current.takeExit(bound))
+        gate.interrupt(FilmInterruption.CALL, false)
+        assertNull(current.takeExit(bound - 1))
+        assertEquals(FilmExit.BEGIN_EPISODE, current.takeExit(bound))
+        assertNull(current.takeExit(bound + 1))
+        current.responsiveLock(1_020_000_000)
+        val observed = current.forGate(gate)
+        assertEquals(second.copy(skipAtNs = null, lockAtNs = null), observed)
+        assertFailsWith<IllegalArgumentException> { rows(ordinary to observed) }
+    }
+
+    @Test fun exitBeforeAcceptedSkipDoesNotConsumeNavigation() {
+        val owner = FilmGate.Host("fixture")
+        val gate = checkNotNull(owner.open(film))
+        assertFailsWith<IllegalArgumentException> { ordinary.bind(owner, gate, -1) }
+        val visit = ordinary.bind(owner, gate, 800_000_000)
+        visit.skip(1_000_000_000)
+        assertNull(visit.takeExit(999_999_999))
+        assertEquals(FilmExit.BEGIN_EPISODE, visit.takeExit(1_010_000_000))
+        visit.responsiveLock(1_020_000_000)
+        assertEquals(second, visit.forGate(gate))
+    }
 
     @Test fun automaticSkipAndReplayReachDifferentDestinations() {
         val owner = FilmGate.Host("fixture")

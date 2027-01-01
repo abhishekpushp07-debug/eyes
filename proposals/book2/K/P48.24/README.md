@@ -69,8 +69,10 @@ and build aliases and nanoseconds from the same cold launch throughout each visi
   ≤ responsive lock. The positive lock minus skip interval must equal skipToLockNs
   before rounding. Preserve incomplete raw runs separately. Never substitute a title response.
 
-For the isolated JVM fixture, keep one active `FilmOpening(owner, gate, phone, run, build)`
-per title-bound P48.21 gate before its first skip. Let the fixture own checkpoint
+For the isolated JVM fixture, keep one active
+`FilmOpening(owner, gate, phone, run, build, boundAtNs)` per title-bound P48.21
+gate before its first skip. Record registration on the visit's monotonic clock.
+Use zero only for a binding present at launch. Let the fixture own checkpoint
 refreshes. Its `owner.save(gate)` calls replace the latest checkpoint. On the same
 thread, send skip and exit requests through `skip(atNs)` and `takeExit(atNs)`.
 Deliver the first responsive lock to `responsiveLock(atNs)` on that same visit.
@@ -98,6 +100,15 @@ a new one even when the host, gate and run aliases stay the same. A queued skip
 from the old binding leaves the film open. Its exit returns null and leaves
 the pending exit for the new binding. Its lock cannot complete the interval or
 displace the first genuine response. The same rules apply after reconstruction.
+
+For same-process replacement between a call ending and foregrounding, use
+`owner.replaceFilm` with the latest checkpoint so the remaining interruption
+survives. Bind the successor at its own registration time. Even with the
+right source, an earlier skip or exit cannot consume the action. An exit
+before an accepted skip cannot consume navigation either. Equal timestamps
+are valid in delivery order. A changed edition closes without a skip and
+can deliver its pending exit once the last interruption clears. It supplies
+no skip interval. A cold start uses its own clock and a fresh observation.
 
 If the listener detaches after an accepted skip but before the exit, retire
 it immediately. Let the gate keep its pending destination while the call or
