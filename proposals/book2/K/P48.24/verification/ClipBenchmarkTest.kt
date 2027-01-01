@@ -220,6 +220,56 @@ class ClipBenchmarkTest {
 
     @Test fun staleLockWithoutACurrentResponse() = crossedLock(staleFirst = true, currentResponds = false)
 
+    private fun queuedEvent(queuedSkip: Boolean, freshEvent: Boolean) {
+        val prior = FilmGate.Host("fixture")
+        val source = checkNotNull(prior.open(film))
+        val old = ordinary.bind(prior, source)
+        var listener = old
+        // Queue before teardown. Only the destination changes when the host is reconstructed.
+        val skip = { listener.skipFrom(source, 1_000_000_001) }
+        val exit = { listener.takeExitFrom(source, 1_009_999_999) }
+        val lock = { listener.lockFrom(source, 1_019_999_999) }
+        val saved = checkNotNull(prior.save(source))
+        old.retire()
+        val current = FilmGate.Host("fixture", saved)
+        val gate = checkNotNull(current.open(film))
+        listener = ordinary.bind(current, gate)
+        old.skip(1_000_000_000)
+        assertTrue(source.canSkip)
+
+        if (queuedSkip) skip()
+        if (!queuedSkip || freshEvent) listener.skipFrom(gate, 1_000_000_000)
+        val staleExit = if (queuedSkip) null else exit()
+        val delivered = if (queuedSkip || freshEvent) listener.takeExitFrom(gate, 1_010_000_000) else null
+        lock()
+        listener.lockFrom(gate, 1_020_000_000)
+        val observed = listener.forGate(gate)
+        skip()
+        assertNull(exit())
+        lock()
+        assertSame(observed, listener.forGate(gate))
+        assertNull(staleExit)
+        if (freshEvent) {
+            assertEquals(FilmExit.BEGIN_EPISODE, delivered)
+            assertEquals(second, observed)
+            assertEquals(20L, rows(ordinary to observed).getValue("skipToLockMs").value)
+        } else {
+            assertNull(delivered)
+            assertNull(observed.lockAtNs)
+            val plausible = ordinary.copy(skipToLockNs = if (queuedSkip) 19_999_999 else 20_000_000)
+            assertFailsWith<IllegalArgumentException> { rows(plausible to observed) }
+            if (queuedSkip) assertTrue(gate.canSkip) else assertEquals(FilmExit.BEGIN_EPISODE, gate.takeExit())
+        }
+    }
+
+    @Test fun queuedSkipCannotSupplyAMissingSkip() = queuedEvent(queuedSkip = true, freshEvent = false)
+
+    @Test fun queuedExitCannotSupplyAMissingExit() = queuedEvent(queuedSkip = false, freshEvent = false)
+
+    @Test fun queuedSkipCannotDisplaceAFreshSkip() = queuedEvent(queuedSkip = true, freshEvent = true)
+
+    @Test fun queuedExitCannotConsumeAFreshExit() = queuedEvent(queuedSkip = false, freshEvent = true)
+
     @Test fun retiredCallbacksCannotSkipOrDeliverAnExit() {
         val owner = FilmGate.Host("fixture")
         val gate = checkNotNull(owner.open(film))

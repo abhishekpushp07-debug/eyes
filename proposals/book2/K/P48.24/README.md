@@ -87,11 +87,15 @@ without changing the gate or erasing a completed interval. A separate host
 cannot retire the original gate, even from a checkpoint with the same title.
 Bind a fresh visit on the new gate. It must observe its own skip and exit.
 
-Keep a bound `visit::responsiveLock` with its original visit. If dispatch goes
-through the current visit instead, call `current.lockFrom(sourceGate, atNs)`
-with the gate captured at registration. Never look up the source at delivery.
-Equal aliases and even identical offsets cannot identify the sender. A bare
-timestamp forwarded to the wrong binding carries no such identity.
+Keep bound callbacks (`visit::skip`, `visit::takeExit`, `visit::responsiveLock`)
+with their original visit. For queued dispatch through a changing listener,
+capture the source gate at registration. At delivery, use the current listener's
+`skipFrom(sourceGate, atNs)`, `takeExitFrom(sourceGate, atNs)` and
+`lockFrom(sourceGate, atNs)`. A stale skip leaves the fresh film open. A stale
+exit returns null and leaves any pending exit for the fresh visit. This also
+applies to events queued before teardown and delivered after reconstruction.
+Never look up the source at delivery. A timestamp or a matching run alias
+cannot identify the sender.
 
 After a delivered automatic skip exit, a same-process replacement can keep waiting
 for the lock. Call `visit.replaceForLock(film, atNs)` with the same verified edition

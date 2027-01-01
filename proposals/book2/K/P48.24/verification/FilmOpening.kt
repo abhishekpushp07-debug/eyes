@@ -21,14 +21,21 @@ internal class FilmOpening(
         retired = true
     }
 
-    fun skip(atNs: Long) {
-        if (retired || !gate.canSkip) return
+    fun skip(atNs: Long) = skipFrom(gate, atNs)
+
+    fun skipFrom(source: FilmGate, atNs: Long) {
+        if (source !== gate || retired || !gate.canSkip) return
         gate.skip()
         opening = opening.copy(skipAtNs = atNs)
     }
 
-    fun takeExit(atNs: Long): FilmExit? = if (retired) null else gate.takeExit()?.also {
-        opening = opening.copy(exit = Exit.valueOf(it.name), exitAtNs = atNs)
+    fun takeExit(atNs: Long): FilmExit? = takeExitFrom(gate, atNs)
+
+    fun takeExitFrom(source: FilmGate, atNs: Long): FilmExit? {
+        if (source !== gate || retired) return null
+        return gate.takeExit()?.also {
+            opening = opening.copy(exit = Exit.valueOf(it.name), exitAtNs = atNs)
+        }
     }
 
     private fun awaitingLock(atNs: Long): Boolean {
