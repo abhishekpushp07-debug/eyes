@@ -150,6 +150,28 @@ class ClipAnswerTest {
         assertTrue(played.isEmpty(), "Stale playback $played")
     }
 
+    @Test fun withdrawalDuringCancellationStopsPlayWithoutCancellingTwice() {
+        var onCancel: () -> Unit = {}
+        val a = stretch { onCancel() }
+        val old = assertNotNull(a.preview)
+        onCancel = {
+            cancels++
+            a.leave()
+        }
+        val played = mutableListOf<IntRange>()
+        a.playSelection { played += it }
+        assertEquals(1, cancels)
+        assertNull(a.preview)
+        assertFalse(a.confirmed(old, sent::add))
+        assertTrue(played.isEmpty(), "Playback after withdrawal $played")
+
+        onCancel = {}
+        a.at(13)
+        assertEquals(Stretch(id, 8, 13), a.preview?.target)
+        a.playSelection { played += it }
+        assertEquals(8..13, played.single())
+    }
+
     @Test fun leavingAgainAfterPresentationCannotRevivePlay() {
         var onCancel: () -> Unit = {}
         val a = stretch { onCancel() }

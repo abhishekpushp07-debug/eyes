@@ -85,7 +85,11 @@ internal class ClipAnswer(
         cancel()
     }
 
-    fun leave() = present(POSTER, PlaybackState.Opening)
+    fun leave() {
+        if (retired) return
+        // A cover can withdraw a pending play while its first leave is still cancelling the bar.
+        if (frame == POSTER) revision++ else present(POSTER, PlaybackState.Opening)
+    }
 
     // Pass normalized picture coordinates and a hit test independent of the answer options.
     fun touch(x: Float, y: Float, hit: (Int, Float, Float) -> RegionId?) {

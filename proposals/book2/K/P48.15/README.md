@@ -29,6 +29,10 @@ P48.11/.12 viewer, strip and step controls. No compiler, engine or surfaces impo
   mark frames 8 and 13, request playback and present paused frame 13 again inside
   the bar's cancel callback. Only the fresh preview can confirm. The old request
   must never start playback, even if the new presentation immediately leaves.
+  Also try covering the viewer during cancellation, before any new presentation.
+  Call leave on that cover even when the poster is already up. This stops the pending
+  play without cancelling the bar twice. Dismissal alone cannot start it. Present the
+  paused frame again and make a new request to play the original range.
 - Pass the shared P32.11 bar's cancel callback. Supply the current preview identity to
   that bar and call confirmed only from its send callback after a live question check.
   The bar owns retry tap, 400 ms hold, two presses, haptics and one-shot dispatch.
