@@ -291,4 +291,31 @@ class SceneAnchorsTest {
         assertEquals("Entry", bind(row.copy()).getOrNull()?.single()?.title)
         assertEquals(1, lookups)
     }
+
+    @Test
+    fun headingCannotLeaveADecodedAwaySpanPointingAtAMessage() {
+        val source = items.take(2).toMutableList()
+        val scene = decode(fields + mapOf("to" to "Pick", "heading" to "first-beat", "phone" to "away"))
+            .getOrNull()!!
+        val id = PlaceId("room")
+        val result = SceneBinding.bind(source, mapOf(id to PlaceDef(id, "Room")), listOf(scene), emptyMap()) {
+            source[0] = msg
+            it.text
+        }
+        assertEquals("BIND_SCENE_ANCHOR", result.problemsOrEmpty().singleOrNull()?.message)
+    }
+
+    @Test
+    fun contextEndCannotLoseItsThreadSwitchDuringHeadingLookup() {
+        val source = items.toMutableList()
+        val scene = decode(fields + mapOf("to" to "context-end", "heading" to "first-beat")).getOrNull()!!
+        val id = PlaceId("room")
+        fun bind(remove: Boolean) = SceneBinding.bind(source, mapOf(id to PlaceDef(id, "Room")),
+            listOf(scene), emptyMap()) {
+            if (remove) source.removeAt(3)
+            it.text
+        }
+        assertEquals(0..2, bind(false).getOrNull()!!.single().span)
+        assertEquals("BIND_SCENE_ANCHOR", bind(true).problemsOrEmpty().singleOrNull()?.message)
+    }
 }

@@ -101,7 +101,7 @@ internal data class SceneBinding(
                 val to = data.getValue("to")!!
                 val end = if (to == "context-end") Outcome.Ok(null) else endpoint(to)
                 end.flatMap finish@{ last ->
-                    if (items.size != source.size || source.indices.any { items[it] !== source[it] }) {
+                    if (!sameItems(items, source)) {
                         return@finish fail(ref, "BIND_SCENE_ANCHOR")
                     }
                     val fixed = questions?.let { snapshot -> (start..last!!).map(snapshot::get) }
@@ -115,6 +115,12 @@ internal data class SceneBinding(
                     ))
                 }
             }
+        }
+
+        private fun sameItems(items: List<Item>, source: List<Item>): Boolean {
+            if (items.size != source.size) return false
+            val current = items.iterator()
+            return source.all { current.next() === it }
         }
 
         fun bind(
@@ -236,6 +242,8 @@ internal data class SceneBinding(
                 result.add(Run(scene, span, title, choices, questions))
             }
             // Context-end follows live items up to bind entry. No heading may retarget a decoded run.
+            val decoded = ordered.firstOrNull { it.startNode != null }
+            if (decoded != null && !sameItems(items, source)) return fail(decoded.ref, "BIND_SCENE_ANCHOR")
             for (run in result) {
                 if (run.binding.startNode != null && run.choices.keys.any { !original.getValue(it).unchanged() }) {
                     return fail(run.binding.ref, "BIND_SCENE_ANCHOR")

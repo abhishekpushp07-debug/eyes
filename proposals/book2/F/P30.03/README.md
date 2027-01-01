@@ -97,3 +97,10 @@ with BIND_SCENE_ANCHOR. A live context-end checks the current rows before
 its heading lookup. Rebuild edited options from current tokens before binding.
 The AST determines which tokens yield flags. Order and duplicates matter.
 This checks row consistency only. The caller still owns route regeneration.
+
+For a decoded batch, replacing a narration event with a phone message
+during first-beat lookup used to leave an accepted away span over that
+message. Removing the thread switch could also invalidate a context end.
+Both now fail with BIND_SCENE_ANCHOR. Keep the entire episode's item
+sequence stable during binding because the returned indices are absolute.
+Manual ranges retain their snapshot behavior.
