@@ -93,18 +93,24 @@ internal data class HistoryText(val hit: HistoryHit, val text: String)
 /** Stream only revealed text. The retained index has one UTF-8 spelling per token and pairs of Int positions. */
 internal class SeasonIndex {
     private var packed: ByteArray? = null
+    private var revision = 0L
+    private var buildLimit = MAX_BYTES
     fun bytes(): Long = packed?.size?.toLong() ?: 0L
 
     fun trim(toBytes: Long) {
+        buildLimit = minOf(buildLimit, toBytes)
         if (bytes() > toBytes) packed = null
     }
 
     /** On overflow or failure, never serve partial results or positions from an earlier generation. */
     fun rebuild(input: Sequence<HistoryText>): Boolean {
+        val request = ++revision
+        buildLimit = MAX_BYTES
         packed = null
         val positions = linkedMapOf<String, MutableList<HistoryHit>>()
         var size = 0L
         for ((hit, text) in input) {
+            if (request != revision || size > buildLimit) return false
             require(hit.thread >= 0 && hit.ordinal >= 0)
             for (match in TOKEN.findAll(text.lowercase(Locale.ROOT))) {
                 val token = match.value
@@ -114,10 +120,12 @@ internal class SeasonIndex {
                 }
                 if (hits.lastOrNull() == hit) continue
                 size += 8L
-                if (size > MAX_BYTES) return false
+                if (size > buildLimit) return false
                 hits.add(hit)
             }
         }
+        // Even the final hasNext() can trim or replace this build.
+        if (request != revision || size > buildLimit) return false
         val data = ByteBuffer.allocate(size.toInt())
         for ((word, hits) in positions) {
             val spelling = word.toByteArray()
@@ -128,9 +136,10 @@ internal class SeasonIndex {
         return true
     }
 
-    /** False means unavailable, so the host must retry or use its uncached path. Matches stream to the caller. */
+    /** Discard streamed hits on false. The index was unavailable or changed during delivery. */
     fun find(token: String, emit: (HistoryHit) -> Unit): Boolean {
-        val data = ByteBuffer.wrap(packed ?: return false)
+        val snapshot = packed ?: return false
+        val data = ByteBuffer.wrap(snapshot)
         val word = token.lowercase(Locale.ROOT).toByteArray()
         while (data.hasRemaining()) {
             val length = data.int
@@ -138,7 +147,10 @@ internal class SeasonIndex {
             data.position(start + length)
             val count = data.int
             if (word.size == length && word.indices.all { word[it] == data.get(start + it) }) {
-                repeat(count) { emit(HistoryHit(data.int, data.int)) }
+                repeat(count) {
+                    emit(HistoryHit(data.int, data.int))
+                    if (packed !== snapshot) return false
+                }
                 return true
             }
             data.position(data.position() + 8 * count)

@@ -198,6 +198,73 @@ class HistoryWindowTest {
     }
 
     @Test
+    fun pressureAtEndOfInputStillLimitsThePendingIndex() {
+        val index = SeasonIndex()
+        val row = HistoryText(HistoryHit(0, 0), "X")
+        for (limit in listOf(0L, 16L, 17L)) {
+            val built = index.rebuild(sequence {
+                yield(row)
+                index.trim(limit)
+                index.trim(17)
+            })
+            assertEquals(limit == 17L, built)
+            assertEquals(if (built) 17L else 0L, index.bytes())
+            assertEquals(built, index.find("X") { assertEquals(row.hit, it) })
+        }
+    }
+
+    @Test
+    fun lateRebuildCannotReplaceANewerIndex() {
+        val index = SeasonIndex()
+        val latest = HistoryText(HistoryHit(1, 0), "X")
+        assertFalse(index.rebuild(sequence {
+            yield(HistoryText(HistoryHit(0, 0), "X"))
+            assertTrue(index.rebuild(sequenceOf(latest)))
+        }))
+        val hits = mutableListOf<HistoryHit>()
+        assertTrue(index.find("X", hits::add))
+        assertEquals(listOf(latest.hit), hits)
+    }
+
+    @Test
+    fun failedReplacementCannotRestoreOldPositions() {
+        val index = SeasonIndex()
+        val row = HistoryText(HistoryHit(0, 0), "X")
+        val failure = IllegalStateException()
+        assertFalse(index.rebuild(sequence {
+            yield(row)
+            val result = runCatching {
+                index.rebuild(sequence {
+                    yield(row)
+                    throw failure
+                })
+            }
+            assertSame(failure, result.exceptionOrNull())
+            yield(row)
+            error("read beyond an invalidated row")
+        }))
+        assertEquals(0L, index.bytes())
+        assertFalse(index.find("X") { error("stale position") })
+        assertTrue(index.rebuild(sequenceOf(row)))
+    }
+
+    @Test
+    fun invalidationDuringSearchStopsAtTheCurrentHit() {
+        val index = SeasonIndex()
+        val rows = List(3) { HistoryText(HistoryHit(0, it), "X") }
+        for (replace in listOf(false, true)) {
+            assertTrue(index.rebuild(rows.asSequence()))
+            val seen = mutableListOf<HistoryHit>()
+            assertFalse(index.find("X") {
+                seen.add(it)
+                if (replace) assertTrue(index.rebuild(sequenceOf(rows.last()))) else index.trim(0)
+            })
+            assertEquals(listOf(rows.first().hit), seen)
+            assertEquals(replace, index.find("X") { assertEquals(rows.last().hit, it) })
+        }
+    }
+
+    @Test
     fun exactFoldedTokensSurviveOnlyWithinTheBudget() {
         val index = SeasonIndex()
         val hit = HistoryHit(3, 4)

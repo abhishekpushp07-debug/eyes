@@ -21,8 +21,19 @@ Close with a compact preview and discard the window when leaving the conversatio
 
 The host maps Lite, Floor, Mid and Reference to provisional pages of 24, 48, 72 and
 96 rows. The window retains at most two pages. Stream each revealed row once to
-SeasonIndex. Queries match a single whole token after locale-independent lowercasing.
-An unavailable index returns false. Rebuild or fall back to uncached search.
+SeasonIndex on the same serialized owner. A newer rebuild supersedes a pending one
+even if the replacement fails. A trim during input limits that build to the smallest
+requested payload, including a trim as the sequence ends. A fresh build needs fresh
+growth approval. An interrupted source still propagates its exception.
+
+Queries match a single whole token after locale-independent lowercasing. If a callback
+releases or replaces the index, delivery stops and find returns false. Discard any
+hits from a failed query and retry with the current index or uncached search.
+
+Four added tests use synthetic rows. A single one-byte token and one hit need 17
+bytes. Pressure to zero or 16 bytes prevents publication. Exactly 17 bytes fit.
+The tests also cover successful and interrupted replacement and invalidation while
+streaming matches.
 
 The 2,999,936-byte cap and bytes() measure the retained encoded array payload only.
 Transient reconstruction maps, JVM overhead, layout caches and engine history require
