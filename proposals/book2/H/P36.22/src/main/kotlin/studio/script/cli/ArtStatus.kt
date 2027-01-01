@@ -119,6 +119,39 @@ internal object ArtStatus {
 
     private fun String.quoted() = "\"" + replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
+    private fun Appendable.reject(message: String, code: Int): Int = try {
+        appendLine(message)
+        code
+    } catch (_: IOException) {
+        1
+    }
+
+    private fun Appendable.usage() = reject("Usage: studioc art status [--episode N] [--release]", 2)
+
+    private data class Options(val filter: Int?, val release: Boolean) {
+        fun accepts(pictures: Map<Int, *>) = filter == null || filter in pictures
+    }
+
+    private fun parse(args: Array<String>): Options? {
+        if (args.take(2) != listOf("art", "status")) return null
+        var filter: Int? = null
+        var release = false
+        var i = 2
+        while (i < args.size) {
+            when (args[i++]) {
+                "--episode" -> {
+                    if (filter != null) return null
+                    val n = args.getOrNull(i++)?.toIntOrNull() ?: return null
+                    if (n < 1 || n.toString() != args[i - 1]) return null
+                    filter = n
+                }
+                "--release" -> if (release) return null else release = true
+                else -> return null
+            }
+        }
+        return Options(filter, release)
+    }
+
     /** Capture the current script and source join before requesting fresh compiler findings. */
     fun runCurrent(
         args: Array<String>,
@@ -130,10 +163,13 @@ internal object ArtStatus {
         pairResults: Map<Pair<Int, String>, PairResult>,
         current: VisibleArt,
     ): Int {
+        val options = parse(args) ?: return output.usage()
+        if (!options.accepts(pictures)) return output.usage()
         val languages = current.languages
         val roster = current.visibleIds
         val script = Script(languages, roster)
-        fun report(alt: AltInventory?) = run(args, files, pictures, output, json, provenance, pairResults, alt, script)
+        fun report(alt: AltInventory?) =
+            report(options, files, pictures, output, json, provenance, pairResults, alt, script)
         val uses = mutableMapOf<Triple<Int, String, Int>, Use>()
         for ((episode, ids) in roster) {
             val images = pictures[episode]?.associateBy { it.id } ?: return report(null)
@@ -164,30 +200,23 @@ internal object ArtStatus {
         alt: AltInventory? = null,
         script: Script? = null,
     ): Int {
-        fun reject(message: String, code: Int): Int = try {
-            output.appendLine(message)
-            code
-        } catch (_: IOException) {
-            1
-        }
-        fun usage() = reject("Usage: studioc art status [--episode N] [--release]", 2)
-        if (args.take(2) != listOf("art", "status")) return usage()
-        var filter: Int? = null
-        var release = false
-        var i = 2
-        while (i < args.size) {
-            when (args[i++]) {
-                "--episode" -> {
-                    if (filter != null) return usage()
-                    val n = args.getOrNull(i++)?.toIntOrNull() ?: return usage()
-                    if (n < 1 || n.toString() != args[i - 1]) return usage()
-                    filter = n
-                }
-                "--release" -> if (release) return usage() else release = true
-                else -> return usage()
-            }
-        }
-        fun invalid() = reject("Invalid episode or picture inventory", 1)
+        val options = parse(args) ?: return output.usage()
+        return report(options, files, pictures, output, json, provenance, pairResults, alt, script)
+    }
+
+    private fun report(
+        options: Options,
+        files: Map<Int, List<MediaBudget.Asset>>,
+        pictures: Map<Int, List<Picture>>,
+        output: Appendable,
+        json: Appendable,
+        provenance: Map<Source, String?>,
+        pairResults: Map<Pair<Int, String>, PairResult>,
+        alt: AltInventory?,
+        script: Script?,
+    ): Int {
+        val (filter, release) = options
+        fun invalid() = output.reject("Invalid episode or picture inventory", 1)
         if (files.isEmpty() || pictures.keys != files.keys) return invalid()
         // Inspect all paths before MediaBudget collapses aliases of the same blob.
         val sources = mutableSetOf<Source>()
@@ -214,7 +243,7 @@ internal object ArtStatus {
         } catch (_: ArithmeticException) {
             return invalid()
         }
-        if (filter != null && filter !in pictures) return usage()
+        if (!options.accepts(pictures)) return output.usage()
 
         val remainingChecks = pairResults.toMutableMap()
         val problems = mutableListOf<Problem>()
@@ -229,7 +258,7 @@ internal object ArtStatus {
                     "ASSET_PROVENANCE_MISSING" -> image.copy(issues = image.issues + Issue.PROVENANCE)
                     "ASSET_PROVENANCE_INVALID", "ASSET_CHECKSUM_MISMATCH" ->
                         image.copy(issues = image.issues + Issue.INVALID_SOURCE)
-                    else -> return reject("Unknown provenance finding", 1)
+                    else -> return output.reject("Unknown provenance finding", 1)
                 }
             }
             val pairs = mutableMapOf<String, MutableList<Picture>>()
@@ -258,7 +287,7 @@ internal object ArtStatus {
                         problems += Problem(n, id, "Bind exactly two pictures for pair $pair", true)
                     }
                     block == null || !digest.matches(block) || later.pairs.getValue(pair).blockSha256 != block ->
-                        return reject("Invalid pair binding", 1)
+                        return output.reject("Invalid pair binding", 1)
                     result == null -> {
                         unchecked++
                         problems += Problem(n, id, "Run the pair check for $pair")
@@ -268,7 +297,7 @@ internal object ArtStatus {
                         problems += Problem(n, id, "Verify inputs and rerun the pair check for $pair", true)
                     }
                     result.blockSha256 != block || !result.earlier.matches(earlier) || !result.later.matches(later) ->
-                        return reject("Pair result does not match current inputs", 1)
+                        return output.reject("Pair result does not match current inputs", 1)
                     result.exit == 1 -> problems += Problem(n, id, "Correct the differences and recheck pair $pair")
                 }
             }
@@ -294,7 +323,7 @@ internal object ArtStatus {
                 "budgetBytes" to MediaBudget.EPISODE_BYTES,
             )
         }
-        if (remainingChecks.isNotEmpty()) return reject("Unbound pair result", 1)
+        if (remainingChecks.isNotEmpty()) return output.reject("Unbound pair result", 1)
         if (budget.overAverage) {
             val largest = budget.rows.flatMap { it.assets }.maxBy { it.size }
             problems += Problem(null, largest.path, "Reduce season average to ${MediaBudget.AVERAGE_BYTES} bytes")

@@ -6,6 +6,29 @@ import studio.script.cli.ArtStatus.State
 import studio.script.compiler.check.StatusFixture
 
 class VisibleArtStatusTest {
+    @Test fun rejectedSelectorsNeverResolveTranslations() {
+        val fixture = StatusFixture()
+        val picture = Picture("sample", State.APPROVED_PLACEHOLDER, emptySet(), null)
+        val season = mapOf(1 to listOf(picture), 2 to emptyList())
+        val files = season.mapValues { emptyList<Nothing>() }
+        val selectors = listOf(
+            "--episode", "--episode 01", "--episode 3", "--episode 2 --episode 2", "--release --release",
+        )
+        val calls = selectors.associateWith { selector ->
+            val text = StringBuilder()
+            val json = StringBuilder()
+            val before = fixture.calls
+            val code = ArtStatus.runCurrent(
+                "art status $selector".split(" ").toTypedArray(), files, season, text, json,
+                emptyMap(), emptyMap(), fixture.current,
+            )
+            check(code == 2 && json.isEmpty())
+            check(text.toString() == "Usage: studioc art status [--episode N] [--release]\n")
+            fixture.calls - before
+        }
+        check(calls.values.all { it == 0 }) { "Resolver calls per rejected selector: $calls" }
+    }
+
     @Test fun reportFollowsTheSecondFrenchTranslationEvenWhenShowingAnEmptyEpisode() {
         val fixture = StatusFixture()
         val picture = Picture("sample", State.APPROVED_PLACEHOLDER, emptySet(), null)

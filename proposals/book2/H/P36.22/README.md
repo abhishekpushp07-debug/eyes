@@ -117,6 +117,16 @@ java -cp "$out/test.jar:$cp" org.junit.runner.JUnitCore studio.script.cli.ArtSta
 Run the additional cross-module regression in the same shell. Only the
 compiler fixture uses compiler internals. The CLI test sees its public API.
 
+The counting resolver covers two occurrences in two languages and an empty
+second episode. With the previous `ArtStatus.kt`, the new selector test records
+four lookups each for `--episode`, `--episode 01`, `--episode 3`,
+`--episode 2 --episode 2` and `--release --release`. Run the same test with
+the current file. Each rejected invocation of `runCurrent` must print usage,
+return 2 and leave JSON empty with zero lookups. A valid
+`art status --release --episode 2` still checks all four translations.
+When episode 1 lacks one translation, expect exit 1 and one season problem
+with no visible details.
+
 ```bash
 compile -Xexplicit-api=strict -Xfriend-paths="$out/compiler.jar" -classpath "$cp" \
     -d "$out/fixture.jar" "$base/P36.22/checks/compiler"
