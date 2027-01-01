@@ -8,6 +8,7 @@ import studio.kernel.Severity
 import studio.kernel.SourceRef
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
+import studio.script.compiler.ast.Option
 import studio.script.model.PlaceDef
 
 /** Anchors have resolved to original AST indices. A null end means context-end only. */
@@ -26,13 +27,21 @@ internal data class SceneBinding(
 ) {
     // A read-only List can still share a mutable backing list with the parser.
     class Question(private val node: Item.Choice) {
-        private val order = node.options.toList()
+        private class Row(private val option: Option) {
+            private val pins = option.pins.toList()
+            private val tokens = option.tokens.toList()
+
+            fun matches(current: Option): Boolean =
+                current === option && current.pins == pins && current.tokens == tokens
+        }
+
+        private val order = node.options.map(::Row)
 
         fun unchanged(): Boolean = matches(node)
 
         fun matches(current: Item.Choice): Boolean =
             node === current && order.size == current.options.size &&
-                order.indices.all { order[it] === current.options[it] }
+                order.indices.all { order[it].matches(current.options[it]) }
     }
 
     data class Run(

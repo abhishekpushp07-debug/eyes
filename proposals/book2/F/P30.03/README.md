@@ -78,8 +78,12 @@ still use live content, and manual indices have no decoded identity proof.
 For explicit spans, reverse the same mutable option list in an anchor
 resolver or replace an earlier option with an equal copy while looking up
 a later heading. Both operations now fail with BIND_SCENE_ANCHOR. Keep
-callbacks pure. Rejection cannot undo their external effects. This checks
-option references and order, not edits inside the option objects.
+callbacks pure. Rejection cannot undo their external effects. Keep each
+option's pins and tokens stable as well as its identity and position.
+For example, change a PIN from left to right in place during first-beat
+lookup. Binding rejects the batch with BIND_SCENE_ANCHOR. Changing a token
+after binding also makes Run.owns return false. Checks compare values at
+the boundaries and cannot detect changes already undone.
 
 For a decoded context-end, replace the choice before the next thread switch
 and supply current routes before binding. The new choice is valid. Reverse

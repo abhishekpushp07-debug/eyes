@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import studio.kernel.Outcome
+import studio.kernel.PinId
 import studio.kernel.PlaceId
 import studio.kernel.ProblemCode
 import studio.kernel.SourceRef
@@ -224,5 +225,37 @@ class SceneAnchorsTest {
             "Entry"
         }
         assertEquals("BIND_SCENE_ANCHOR", changed.problemsOrEmpty().singleOrNull()?.message)
+    }
+
+    @Test
+    fun sameOptionCannotChangeItsPinDuringHeadingLookup() {
+        val pins = mutableListOf(PinId("left"))
+        val option = Option(OptionKind.PIN, pins, OptionResult.RIGHT, "show", "", emptyList(), ref)
+        val question = Item.Choice("Pick", listOf(option), ref)
+        val source = listOf(items.first(), question, msg)
+        val scene = SceneBinding.decode(source, fields + ("heading" to "first-beat"), ref, anchors::at)
+            .getOrNull()!!
+        val id = PlaceId("room")
+        val changed = SceneBinding.bind(source, mapOf(id to PlaceDef(id, "Room")), listOf(scene), emptyMap()) {
+            pins[0] = PinId("right")
+            "Entry"
+        }
+        assertEquals("BIND_SCENE_ANCHOR", changed.problemsOrEmpty().singleOrNull()?.message)
+    }
+
+    @Test
+    fun tokenEditsRetireOnlyTheOldQuestionSnapshot() {
+        val tokens = mutableListOf("FIRST")
+        val option = Option(OptionKind.OK, emptyList(), OptionResult.RIGHT, "go", "", tokens, ref)
+        val question = Item.Choice("Pick", listOf(option), ref)
+        val source = listOf(items.first(), question, msg)
+        val id = PlaceId("room")
+        val scene = SceneBinding.decode(source, fields, ref, anchors::at).getOrNull()!!
+        fun bind() = SceneBinding.bind(source, mapOf(id to PlaceDef(id, "Room")), listOf(scene), emptyMap()) { null }
+        val run = bind().getOrNull()!!.single()
+        assertEquals(true, run.owns(1, question))
+        tokens[0] = "SECOND"
+        assertEquals(false, run.owns(1, question))
+        assertEquals("BIND_SCENE_ANCHOR", bind().problemsOrEmpty().singleOrNull()?.message)
     }
 }
