@@ -8,7 +8,10 @@ import studio.kernel.PlaceId
 import studio.kernel.SourceRef
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.Item
+import studio.script.compiler.ast.Option
 import studio.script.compiler.bind.SceneBinding
+import studio.script.compiler.parse.OptionKind
+import studio.script.compiler.parse.OptionResult
 import studio.script.model.PlaceDef
 import studio.script.model.SpotDef
 
@@ -48,6 +51,26 @@ class SceneBindingTest {
         assertEquals(false, run.owns(1, twin))
         assertEquals(true, run.owns(2, twin))
         assertEquals(false, run.owns(0, ask))
+    }
+
+    @Test
+    fun headingCannotRetargetAnOptionOnTheSameQuestion() {
+        val left = Option(OptionKind.OK, emptyList(), OptionResult.RIGHT, "left", "", emptyList(), ref)
+        val right = left.copy(label = "right")
+        val rows = mutableListOf(left, right)
+        val question = ask.copy(options = rows)
+        val run = SceneBinding.bind(listOf(beat, question), places, listOf(scene), emptyMap()) {
+            rows.reverse()
+            "First"
+        }.getOrNull()!!.single()
+
+        assertEquals(false, run.owns(1, question))
+        rows.reverse()
+        assertEquals(true, run.owns(1, question))
+        rows[0] = left.copy()
+        assertEquals(false, run.owns(1, question))
+        rows.clear()
+        assertEquals(false, run.owns(1, question))
     }
 
     @Test

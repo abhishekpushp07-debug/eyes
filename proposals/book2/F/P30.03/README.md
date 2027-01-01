@@ -32,3 +32,9 @@ caller to check identity against the current episode.
 A run remembers each choice node at its absolute index. Bind two equal
 questions at 1 and 2, then substitute the second at 1. The run still owns
 the original first node only at 1. Rebind after parsing a new episode.
+
+To reproduce stale option routing, reverse the two options of the same choice
+during first-beat resolution. The original index and choice object still match,
+but the old targets now point to different rows. Run.owns checks the ordered
+option references captured before heading resolution. Restoring the original
+references in order is valid. This does not authenticate a separate tool table.

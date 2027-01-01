@@ -21,15 +21,24 @@ internal data class SceneBinding(
     val heading: String,
     val ref: SourceRef,
 ) {
+    // A read-only List can still share a mutable backing list with the parser.
+    class Question(private val node: Item.Choice) {
+        private val order = node.options.toList()
+
+        fun matches(current: Item.Choice): Boolean =
+            node === current && order.size == current.options.size &&
+                order.indices.all { order[it] === current.options[it] }
+    }
+
     data class Run(
         val binding: SceneBinding,
         val span: IntRange,
         val title: String?,
         // A present key with null destination routes that choice to this scene.
         val choices: Map<Int, ThreadId?>,
-        private val questions: Map<Int, Item.Choice>,
+        private val questions: Map<Int, Question>,
     ) {
-        fun owns(index: Int, question: Item.Choice): Boolean = questions[index] === question
+        fun owns(index: Int, question: Item.Choice): Boolean = questions[index]?.matches(question) == true
     }
 
     companion object {
@@ -144,7 +153,7 @@ internal data class SceneBinding(
                 }
                 // Capture choice nodes before the heading callback runs.
                 val questions = buildMap {
-                    for (index in choices.keys) put(index, items[index] as Item.Choice)
+                    for (index in choices.keys) put(index, Question(items[index] as Item.Choice))
                 }
                 val title = when (scene.heading) {
                     "place" -> place.name
