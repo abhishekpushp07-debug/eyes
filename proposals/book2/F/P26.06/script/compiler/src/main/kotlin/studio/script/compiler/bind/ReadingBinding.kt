@@ -45,8 +45,10 @@ internal class ReadingBinding(
             val seen = mutableSetOf<Int>()
             val options = mutableListOf<Option>()
             for (row in overrides) {
-                val index = choice.options.indices.singleOrNull { choice.options[it].label.startsWith(row.at) }
-                if (row.at.isBlank() || index == null || !seen.add(index)) {
+                val index = row.at.takeIf { it.isNotBlank() }?.let { prefix ->
+                    choice.options.indices.singleOrNull { choice.options[it].label.startsWith(prefix) }
+                }
+                if (index == null || !seen.add(index)) {
                     val ref = index?.let { choice.options[it].ref } ?: choice.ref
                     val issue = "BIND_OPTION_NOT_FOUND at ${ref.file} line ${ref.line}"
                     val problem = invalid(row.atRef ?: row.binding, issue, ProblemCode.BIND_OPTION_NOT_FOUND)

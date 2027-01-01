@@ -8,7 +8,16 @@
  ) {
      public fun blocks(kind: String): List<BindingBlock> = entries[kind].orEmpty()
  
-@@ -148,7 +149,11 @@
+@@ -142,19 +143,26 @@
+                         if (kind !in keys || value !is JsonArray || value.any { it !is JsonObject }) {
+                             problems.add(invalid(ref, "Expected a known array of binding blocks for $kind"))
+                         }
+-                        (value as? JsonArray).orEmpty().filterIsInstance<JsonObject>().mapIndexed { i, data ->
++                        (value as? JsonArray).orEmpty().mapIndexedNotNull { i, data ->
++                            if (data !is JsonObject) return@mapIndexedNotNull null
+                             val block = BindingBlock(data, SourceRef(name, source.line("$kind[$i]")))
+-                            validate(kind, block, problems)
++                            validate(kind, block, problems, "$kind[$i]", source.lines)
                              block
                          }
                      }
@@ -21,3 +30,30 @@
              }
  
          private fun validate(
+             kind: String,
+             block: BindingBlock,
+             problems: MutableList<Problem>,
++            path: String,
++            lines: Map<String, Int>,
+         ) {
+             if (kind == "choice" && rules.count(block.data::containsKey) > ONE_RULE) {
+                 problems.add(invalid(block.ref, "Choose just one list rule per question"))
+@@ -169,9 +177,16 @@
+                     ) {
+                         problems.add(invalid(block.ref, "Expected tables for $child"))
+                     }
+-                    block.children(key).forEach { validate(child, it, problems) }
++                    (raw as? JsonArray).orEmpty().forEachIndexed { index, data ->
++                        if (data is JsonObject) {
++                            val entry = BindingBlock(data, block.ref)
++                            validate(child, entry, problems, "$path.$key[$index]", lines)
++                        }
++                    }
+                 } else if (!validValue(key, block.data.getValue(key))) {
+-                    problems.add(invalid(block.ref, "Check the TOML value type for $child"))
++                    val line = if (child == "choice.option.at") lines["$path.$key"] else null
++                    val ref = line?.let { SourceRef(block.ref.file, it) } ?: block.ref
++                    problems.add(invalid(ref, "Check the TOML value type for $child"))
+                 }
+             }
+         }

@@ -298,6 +298,35 @@ class ReadingBindingTest {
         assertEquals(listOf(binding.copy(line = 10)), tables.last().single().targetRefs)
     }
 
+    @Test fun blankOptionAnchorReportsItsOwnFieldAcrossChoices() {
+        val result = read("""
+            [[choice]]
+            [[choice.option]]
+            at = "Last"
+            [[choice]]
+            [[choice.option]]
+            at = "Other"
+            [[choice.option]]
+            targets = ["nothing()"]
+            at = " "
+        """)
+        val problem = result.problemsOrEmpty().single()
+        assertEquals(ProblemCode.BIND_INVALID, problem.code)
+        assertEquals(binding.copy(line = 9), problem.ref)
+    }
+
+    @Test fun absentPrefixCannotIdentifyEvenASingleOption() {
+        val single = choice.copy(options = choice.options.take(1))
+        val rows = decoded("""
+            [[choice.option]]
+            targets = ["nothing()"]
+        """)
+        val issue = timeline.bindChoice(single, rows, null, null).problemsOrEmpty().single()
+        assertEquals(ProblemCode.BIND_OPTION_NOT_FOUND, issue.code)
+        assertEquals(binding.copy(line = 2), issue.ref)
+        assertTrue(issue.message.endsWith("script line 20"), issue.message)
+    }
+
     @Test fun invalidSiblingPreventsPartialDecoding() {
         for (bad in listOf("targets = [12]", "target = []", "onTimeout = 1")) {
             val result = read("[[choice]]\n[[choice.option]]\nat = 'Last'\n[[choice]]\n[[choice.option]]\n$bad")
