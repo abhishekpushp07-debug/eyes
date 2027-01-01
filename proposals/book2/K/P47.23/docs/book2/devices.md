@@ -64,6 +64,8 @@ Use lighter mode on Lite. Give each phone and mode a distinct run ID, separate f
 clip run. Keep retries separate. Save all six routes together for that run, including
 chat, board, search, papers, scene and audio. Keep each route's original frames, milestones,
 P50, P95 and P99 in nanoseconds, final process PSS in bytes and any recorded memory charges.
+Save the SHA-256 digest of the original six-route block separately with its phone,
+mode and run ID. A retry can have the same labels and a different result.
 
 Only score chat P95 where a target exists. Keep a failure even by one nanosecond. Mid chat
 and the other five routes remain visible as observations. When combining steps 24 and 26,
@@ -117,6 +119,10 @@ With both complete clip captures, use the P47.22 collector once. Keep each phone
 bytes with its independently saved binding. Use the same saved plan and fixture digest for
 both. Supply the third phone as `strict_phone`, the Floor pair as `battery_readings` when
 available and all six routes for each stress run as `stress_summaries`.
+Add an `expected_stress` mapping to a copy of the six-field plan before reading
+the results. Pair each saved run object with its independently retained digest.
+Never rebuild the mapping from the submitted summaries. A missing phone or
+substituted capture must stop the report.
 
 Use `collect_clips.Binding` for each clip and `collect_clips.bench` for the phone, battery and
 stress records. The separate staged checker uses `clip_inputs.bench`. The two load their

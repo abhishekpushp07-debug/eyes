@@ -15,10 +15,13 @@ For steps 24 through 26, import the P47.22 collector once. Use its `Binding` and
 for the two original clip captures. Construct all phone, battery and stress records from
 `collect_clips.bench`, including the two samples shared by the battery readings and the
 run shared by each group of six stress summaries. Keep the plan and digests independent.
+Add the saved P47.16 run objects and lowercase SHA-256 digests to a copy of the
+six-field clip plan. Include exactly the stress runs expected in this report.
 
 ```python
 import collect_clips
 
+plan = dict(clip_plan, expected_stress={first: first_digest, second: second_digest})
 report = collect_clips.collect_clips(plan, build_id, fixture_sha256, entry_capture, everyday_capture,
                                      strict_phone=strict, battery_readings=[standard, lighter],
                                      stress_summaries=summaries)
@@ -56,9 +59,17 @@ Use the Markdown returned by `check_clip_inputs(plan, entry, everyday)` for an a
 report. For a wider report pass `readings=rows, playback_traces=traces` in the same call.
 Include step 24 with `stress_summaries=summaries` for any participating phone. Build the
 six P47.22 summaries per run using `StressRun`, `StressEnd` and `StressSummary` from
-`clip_inputs.bench`. Keep the same run object throughout those six rows. A partial set
-or a run ID shared with a clip invalidates the entire report. Omitting the argument
-leaves stress open.
+`clip_inputs.bench`. Keep the same run object throughout those six rows and in the
+`expected_stress` mapping. A missing run, a different capture or a run ID shared
+with a clip invalidates the report. Omit both the mapping and summaries to leave
+stress open. Untagged hand-built examples remain synthetic only.
+
+The staged checker copies the plan, expected digests and request order before
+reading either phone record or any iterator. It copies both lists of 50 seeks
+and each requested and printed pair before reading any supplementary iterator.
+Replacing a saved digest or rewriting a missed print during playback collection
+cannot change those original inputs. Keep the original accuracy Reading objects.
+Use the current P47.22 renderer. Keep all original records independently.
 Supply each clip phone's original accuracy Reading object exactly once, in either order, alongside
 any other readings for those phones. The check consumes the iterables once and renders that
 batch with the saved plan. Keep a failed count and omit its seek time. Use the returned report

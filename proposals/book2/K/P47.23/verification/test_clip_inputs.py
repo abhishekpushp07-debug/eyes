@@ -40,7 +40,7 @@ def battery(standard='A', lighter='B', phone=STRICT):
             for s, value in zip(pair, ('24.000000', '12.000000'), strict=True)]
 
 
-def stress(record, run_id):
+def stress(record, run_id, digest=None):
     phone = record[0].phone
     run = bench['StressRun'](phone, run_id, phone.tier == 'Lite')
     rows = []
@@ -48,13 +48,40 @@ def stress(record, run_id):
         if driver != bench['STRESS_DRIVER']:
             continue
         scored = key == 'stressChatP95Ms' and phone.tier in ('Lite', 'Floor')
-        end = bench['StressEnd'](run, key, 1234, (0, 8, 1, 5))
+        end = bench['StressEnd'](run, key, 1234, (0, 8, 1, 5), _block=digest)
         rows.append(bench['StressSummary'](run, key, 100, 1, 16_600_001, 17_000_000, 1234,
                                            False if scored else None, '16.600001' if scored else None, end))
     return rows
 
 
 class ClipInputsTest(unittest.TestCase):
+    def test_snapshot_the_saved_plan_before_any_staged_iterator_can_replace_a_capture(self):
+        rows = stress(ENTRY, 'S1', digest='b' * 64)
+        source = rows[0].run
+        for name in ('readings', 'playback_traces', 'stress_summaries'):
+            saved = {source: 'a' * 64}
+            plan = dict(PLAN, expected_stress=saved)
+            evidence = dict(readings=[ENTRY[0], EVERYDAY[0]], playback_traces=(), stress_summaries=rows)
+
+            def switch(values):
+                saved[source] = 'b' * 64
+                yield from values
+
+            evidence[name] = switch(evidence[name])
+            with self.subTest(iterator=name), self.assertRaises(ValueError):
+                check_clip_inputs(plan, ENTRY, EVERYDAY, **evidence)
+            self.assertEqual('b' * 64, saved[source])
+
+        plan = dict(PLAN, requests=list(ORDER), expected_stress={source: 'b' * 64})
+
+        def clear():
+            plan['requests'].clear()
+            plan.clear()
+            yield from rows
+
+        text = check_clip_inputs(plan, ENTRY, EVERYDAY, stress_summaries=clear())
+        self.assertIn('| 16.600001 | S1 | fail |', text)
+
     def test_pinned_report_uses_the_collectors_own_types(self):
         root = Path(__file__).resolve().parents[1]
         sample = pinned_fixtures()
@@ -217,6 +244,26 @@ class ClipInputsTest(unittest.TestCase):
             numbers.assert_not_called()
             check_clip_inputs(PLAN, ENTRY, EVERYDAY)
             numbers.assert_called_once()
+
+    def test_later_playback_cannot_erase_a_missed_print_on_either_phone(self):
+        for phone in (0, 1):
+            for nested in (False, True):
+                records = [ENTRY, EVERYDAY]
+                pairs = [list(pair) for pair in SEEKS]
+                pairs[0][1] = None
+                records[phone] = (*records[phone][:2], pairs)
+
+                def playback():
+                    if nested:
+                        pairs[0][1] = ORDER[0]
+                    else:
+                        pairs[0] = SEEKS[0]
+                    yield from ()
+
+                with self.subTest(phone=phone, nested=nested), self.assertRaisesRegex(ValueError, 'Raw misses'):
+                    check_clip_inputs(PLAN, *records, playback_traces=playback())
+                self.assertEqual(ORDER[0], pairs[0][1])
+                self.assertIn('| wrongSeeksOf50 | 0 | 0 |', check_clip_inputs(PLAN, *records))
 
     def test_compare_raw_order_on_each_phone_without_sorting(self):
         for bad in (SEEKS[::-1], SEEKS[:-1], SEEKS + SEEKS[:1], SEEKS[:1] * 50, ((7.0, 7),) + SEEKS[1:]):

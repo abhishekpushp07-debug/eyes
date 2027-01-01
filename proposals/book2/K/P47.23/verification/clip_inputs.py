@@ -11,10 +11,28 @@ requests = runpy.run_path(str(root / 'P48.24/verification/clip_plan.py'))['reque
 def check_clip_inputs(plan, entry, everyday, *, readings=None, playback_traces=(), stress_summaries=(),
                       strict_phone=None):
     """Check both traces and render all phones together so P47.22 can detect run ID reuse."""
-    if not isinstance(plan, dict) or any(not isinstance(t, (list, tuple)) or len(t) != 3 for t in (entry, everyday)):
+    if not isinstance(plan, dict):
+        raise ValueError('Need a saved plan')
+    # A staged iterator can change the caller's plan before the renderer sees it.
+    plan = dict(plan)
+    if 'expected_stress' in plan:
+        plan['expected_stress'] = bench['stress_pins'](plan)
+    if isinstance(plan.get('requests'), (list, tuple)):
+        plan['requests'] = tuple(plan['requests'])
+    if any(not isinstance(t, (list, tuple)) or len(t) != 3 for t in (entry, everyday)):
         raise ValueError('Need a saved plan and two phone records')
-    entry, everyday = tuple(entry), tuple(everyday)
-    rows = [entry[0], everyday[0]]
+    # Keep the original Reading identities but detach both levels of mutable seek data.
+    records = []
+    for row, key_frame, seeks in (entry, everyday):
+        if not isinstance(seeks, (list, tuple)) or len(seeks) != 50:
+            raise ValueError('Need all 50 raw seeks')
+        pairs = []
+        for pair in seeks:
+            if not isinstance(pair, (list, tuple)) or len(pair) != 2:
+                raise ValueError('Need requested and printed frame numbers')
+            pairs.append(tuple(pair))
+        records.append((row, key_frame, pairs))
+    rows = [row for row, _, _ in records]
     try:
         batch = rows if readings is None else tuple(readings)
         playback = tuple(playback_traces)
@@ -31,7 +49,7 @@ def check_clip_inputs(plan, entry, everyday, *, readings=None, playback_traces=(
     if (not isinstance(order, (list, tuple)) or len(order) != len(expected)
             or any(type(n) is not int for n in order) or list(order) != expected):
         raise ValueError('Saved order disagrees with the seeded requests')
-    for row, key_frame, seeks in (entry, everyday):
+    for row, key_frame, seeks in records:
         if type(key_frame) is not int or not 0 <= key_frame < plan['frame_count'] - 1:
             raise ValueError('Need a key frame with a successor')
         actual = dict(build=row.phone.build, fixture=row.fixture, frame_count=row.frame_count,
@@ -39,8 +57,6 @@ def check_clip_inputs(plan, entry, everyday, *, readings=None, playback_traces=(
         for field, value in actual.items():
             if type(plan.get(field)) is not type(value) or plan[field] != value:
                 raise ValueError(f'{field} does not match the saved plan')
-        if not isinstance(seeks, (list, tuple)) or len(seeks) != 50:
-            raise ValueError('Need all 50 raw seeks')
         # P47.22 permits integral decimals with up to 18 fractional digits, including signed zero.
         count = row.value if isinstance(row.value, str) else ''
         reported = re.fullmatch(r'(-?0|[1-9][0-9]?)(?:\.0{1,18})?', count)
@@ -52,8 +68,6 @@ def check_clip_inputs(plan, entry, everyday, *, readings=None, playback_traces=(
             raise ValueError('Need the 50 original seek triples for miss details')
         wrong = 0
         for index, (target, pair) in enumerate(zip(order, seeks, strict=True)):
-            if not isinstance(pair, (list, tuple)) or len(pair) != 2:
-                raise ValueError('Need requested and printed frame numbers')
             requested, printed = pair
             if type(requested) is not int or requested != target:
                 raise ValueError('Request out of order or different from plan')
