@@ -2,6 +2,7 @@ package verification
 
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.io.PrintStream
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -27,6 +28,23 @@ import org.jetbrains.kotlin.incremental.ClasspathSnapshotFiles
 import org.jetbrains.kotlin.incremental.IncrementalJvmCompilerRunner
 import org.jetbrains.kotlin.incremental.storage.FileLocations
 
+private val actions = mapOf("JumpLink" to ::stageJumpLink, "RehearsalStrip" to ::stageRehearsalStrip)
+
+/** Run only the copy under a file-size limit. A plain copy must first leave a real prefix. */
+private object LimitedCopy {
+    @JvmStatic fun main(args: Array<String>) {
+        val input = File(args[0])
+        val output = File(args[1])
+        val prefix = input.resolveSibling("prefix")
+        val expected = assertFailsWith<IOException> { input.copyTo(prefix) }
+        assertTrue(prefix.length() in 1 until input.length())
+        assertContentEquals(input.readBytes().copyOf(prefix.length().toInt()), prefix.readBytes())
+        val failure = assertFailsWith<IOException> { actions.getValue(input.nameWithoutExtension)(input, output) }
+        assertEquals(expected.message, failure.message)
+        println("limited=${input.name} bytes=${input.length()} prefix=${prefix.length()}")
+    }
+}
+
 /** Each test keeps one compiler cache through failure and repair. Changes are supplied explicitly. */
 class RehearsalRecoveryTest {
     @Test fun repairedRehearsalMatchesFreshClasses() = recover()
@@ -36,16 +54,33 @@ class RehearsalRecoveryTest {
     @Test fun stripFailsThenLinkFailsBeforeRecovery() = recover("RehearsalStrip", "JumpLink")
     @Test fun missingLinkBetweenFailuresKeepsEditedStrip() = recover("JumpLink", "JumpLink")
     @Test fun missingStripBetweenFailuresKeepsEditedLink() = recover("RehearsalStrip", "RehearsalStrip")
+    @Test fun partialLinkCopyKeepsEditedStrip() = recover("JumpLink", "JumpLink", limitCopy = true)
+    @Test fun partialStripCopyKeepsEditedLink() = recover("RehearsalStrip", "RehearsalStrip", limitCopy = true)
 
-    private fun recover(vararg failuresInPair: String) {
+    private fun failCopy(input: File, output: File, text: String) {
+        val padded = text + " ".repeat(4096)
+        input.writeText(padded)
+        val process = ProcessBuilder(
+            "bash", "-c", "trap '' XFSZ && ulimit -f 1 && exec \"\$@\"", "copy",
+            File(System.getProperty("java.home"), "bin/java").path, "-XX:-UsePerfData", "-Xmx64m",
+            "-cp", System.getProperty("java.class.path"), LimitedCopy::class.java.name, input.path, output.path,
+        ).redirectErrorStream(true).start()
+        val log = process.inputStream.bufferedReader().use { it.readText() }
+        assertEquals(0, process.waitFor(), log)
+        print(log)
+        assertContentEquals(padded.toByteArray(), input.readBytes())
+        assertEquals(emptyList(), output.list()?.toList(), "Partial output for ${input.name}")
+    }
+
+    private fun recover(vararg failuresInPair: String, limitCopy: Boolean = false) {
         val work = File(System.getProperty("rehearsal.work"))
         val root = work.resolve("recovery")
-        val build = root.resolve((listOf("build") + failuresInPair).joinToString("-"))
+        val prefix = if (limitCopy) "build-limited" else "build"
+        val build = root.resolve((listOf(prefix) + failuresInPair).joinToString("-"))
         val inputs = build.resolve("inputs").apply { mkdirs() }
         val classes = build.resolve("classes")
         val cache = build.resolve("cache")
         val snapshots = ClasspathSnapshotFiles(emptyList(), build.resolve("snapshots").apply { mkdirs() })
-        val actions = mapOf("JumpLink" to ::stageJumpLink, "RehearsalStrip" to ::stageRehearsalStrip)
         val staged = actions.keys.associateWith { build.resolve("generated/rehearsal/$it/$it.kt") }
         val sources = staged.values + root.resolve("src/RehearsalBuild.kt")
         fun inventory(dir: File) = dir.walk().filter { it.extension == "class" }
@@ -169,16 +204,21 @@ class RehearsalRecoveryTest {
             for ((index, name) in failures.withIndex()) {
                 val broken = staged.getValue(name)
                 val changed = if (name == failures.getOrNull(index - 1)) {
-                    // Lose this input between edits. Do not restage or resubmit its valid peer.
+                    // Fail staging between edits. Do not restage or resubmit the valid peer.
                     val input = inputs.resolve("$name.kt")
-                    assertTrue(input.delete())
-                    val failure = assertFailsWith<IllegalStateException> {
-                        actions.getValue(name)(input, broken.parentFile)
+                    if (limitCopy) {
+                        failCopy(input, broken.parentFile, originals.getValue(name))
+                    } else {
+                        assertTrue(input.delete())
+                        val failure = assertFailsWith<IllegalStateException> {
+                            actions.getValue(name)(input, broken.parentFile)
+                        }
+                        assertTrue(input.name in failure.message.orEmpty())
                     }
-                    assertTrue(input.name in failure.message.orEmpty())
                     assertFalse(broken.exists())
                     checkSurvivors(name)
-                    println("missing=$name kept=${(edits.keys - name).single()} classes=${siblings.size}")
+                    val reason = if (limitCopy) "partial" else "missing"
+                    println("$reason=$name kept=${(edits.keys - name).single()} classes=${siblings.size}")
                     listOf(broken)
                 } else {
                     for (other in edits.keys - name) stage(other)

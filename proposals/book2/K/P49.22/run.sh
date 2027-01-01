@@ -14,6 +14,9 @@ done
 {
     echo 'package verification'
     echo 'import java.io.File'
+    imports='^import java\.nio\.file\.'
+    cmp <(grep "$imports" "$out/app/build.gradle.kts") <(grep "$imports" "$out/ui/hub/build.gradle.kts")
+    grep "$imports" "$out/app/build.gradle.kts"
     for pair in 'app JumpLink' 'ui/hub RehearsalStrip'; do
         read -r module name <<< "$pair"
         echo "fun stage$name(input: File, output: File) {"

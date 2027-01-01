@@ -1,6 +1,13 @@
 --- a/app/build.gradle.kts
 +++ b/app/build.gradle.kts
-@@ -10,6 +10,32 @@
+@@ -1,3 +1,6 @@
++import java.nio.file.Files
++import java.nio.file.StandardCopyOption.ATOMIC_MOVE
++
+ plugins {
+     id("studio.android.app")
+ }
+@@ -10,6 +13,39 @@
  
  // Audition builds are private measuring tools. The ordinary debug hub requests no permissions.
  val hapticAudition = providers.gradleProperty("studio.hapticAudition").orNull == "true"
@@ -24,7 +31,14 @@
 +        val source = projectRoot.canonicalFile.resolve(input.relativeTo(projectRoot))
 +        check(input.isFile && input.canonicalFile == source) { "Missing or redirected rehearsal input $input" }
 +        check(!output.exists() || output.listFiles()?.isEmpty() == true) { "Unexpected files in $output" }
-+        input.copyTo(staged)
++        val directory = Files.createDirectories(output.toPath())
++        val partial = Files.createTempFile(directory, input.name, ".part")
++        try {
++            Files.newOutputStream(partial).use { Files.copy(input.toPath(), it) }
++            Files.move(partial, staged.toPath(), ATOMIC_MOVE)
++        } finally {
++            Files.deleteIfExists(partial)
++        }
 +    }
 +}
 +tasks.configureEach {
@@ -33,7 +47,7 @@
  
  android {
      namespace = "studio.app"
-@@ -26,6 +52,13 @@
+@@ -26,6 +62,13 @@
          sourceSets.getByName("debug").manifest.srcFile("src/audition/AndroidManifest.xml")
          buildTypes.getByName("debug").applicationIdSuffix = ".audition"
      }

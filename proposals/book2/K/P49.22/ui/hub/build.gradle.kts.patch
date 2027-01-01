@@ -1,6 +1,10 @@
 --- a/ui/hub/build.gradle.kts
 +++ b/ui/hub/build.gradle.kts
-@@ -2,8 +2,39 @@
+@@ -1,9 +1,50 @@
++import java.nio.file.Files
++import java.nio.file.StandardCopyOption.ATOMIC_MOVE
++
+ plugins {
      id("studio.android.compose")
  }
  
@@ -23,7 +27,14 @@
 +        val source = projectRoot.canonicalFile.resolve(input.relativeTo(projectRoot))
 +        check(input.isFile && input.canonicalFile == source) { "Missing or redirected rehearsal input $input" }
 +        check(!output.exists() || output.listFiles()?.isEmpty() == true) { "Unexpected files in $output" }
-+        input.copyTo(staged)
++        val directory = Files.createDirectories(output.toPath())
++        val partial = Files.createTempFile(directory, input.name, ".part")
++        try {
++            Files.newOutputStream(partial).use { Files.copy(input.toPath(), it) }
++            Files.move(partial, staged.toPath(), ATOMIC_MOVE)
++        } finally {
++            Files.deleteIfExists(partial)
++        }
 +    }
 +}
 +tasks.configureEach {
