@@ -19,6 +19,12 @@ public object VoiceWeight {
         val kbps: List<Int> = listOf(24, 32, 40),
     )
 
+    /** All measured paths and the audio paths explicitly used outside speech in one source episode. */
+    public data class EpisodeMedia(
+        val uses: Set<MediaBudget.Asset>,
+        val retainedAudio: Set<MediaBudget.Asset>,
+    )
+
     private enum class Level(val basis: String) {
         NOTES("script"), EVERYTHING("estimated (profile + script)"), NOTHING("no speech"),
     }
@@ -52,8 +58,30 @@ public object VoiceWeight {
         fold(0L) { sum, part -> Math.addExact(sum, part.speech.lines.toLong()) },
     )
 
-    /** Returns null for incomplete input, inconsistent units, unsafe columns or unrepresentable totals. */
-    public fun report(season: Season): String? {
+    /** Compatibility path for callers that treat every measured voice path as speech only. */
+    public fun report(season: Season): String? = project(season, emptyMap())
+
+    /** Compare checked pack selections with an independent source roster from the same season and edition. */
+    public fun report(
+        season: Season,
+        retainedAudio: Map<Int, Set<MediaBudget.Asset>>,
+        expected: Map<Int, EpisodeMedia>,
+    ): String? {
+        val rows = season.media.rows
+        if (retainedAudio.size != rows.size || expected.size != rows.size) return null
+        val retained = rows.associate { row ->
+            val selected = retainedAudio[row.number]?.toSet() ?: return null
+            val source = expected[row.number] ?: return null
+            if (row.uses != source.uses || selected != source.retainedAudio) return null
+            if (selected.any { it !in row.uses || it.kind !in audioKinds }) return null
+            row.number to selected
+        }
+        return project(season, retained)
+    }
+
+    private val audioKinds = setOf("voice", "cue", "audio")
+
+    private fun project(season: Season, retained: Map<Int, Set<MediaBudget.Asset>>): String? {
         val rates = season.kbps.sorted()
         if (rates.distinct().size != 3 || rates.size != 3 || rates.first() <= 0) return null
         val rows = season.media.rows
@@ -62,7 +90,8 @@ public object VoiceWeight {
             row.number to season.episodes.getValue(row.number).map { it.resolve() ?: return null }
         }
         val base = rows.associate { row ->
-            row.number to row.uses.asSequence().filterNot { it.kind == "voice" }
+            val keep = retained[row.number].orEmpty()
+            row.number to row.uses.asSequence().filter { it.kind != "voice" || it in keep }
                 .distinctBy { it.sha256 }.sumOf { it.size }
         }
         return try {

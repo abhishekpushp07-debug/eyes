@@ -7,6 +7,8 @@ import java.io.PrintStream
 import org.junit.Test
 import studio.script.compiler.report.MediaBudget
 import studio.script.compiler.report.MediaBudget.Asset
+import studio.script.compiler.report.VoiceWeight
+import studio.script.compiler.report.VoiceWeight.EpisodeMedia
 import studio.script.compiler.report.VoiceWeight.Kind
 import studio.script.compiler.report.VoiceWeight.Season
 import studio.script.compiler.report.VoiceWeight.Speech
@@ -104,6 +106,65 @@ class SizeVoiceTest {
                     verify("season", bytes, 15_999_954 + retained, 16_000_000)
                 }
             }
+        }
+    }
+
+    @Test fun retainOneMeasuredBedOnlyInEpisodesThatSelectIt() {
+        val tone = Asset("assets/audio/voice/e1/tone.ogg", "voice", 47,
+            "e7f86d3f77270e4c052531f123075a01091833a54d0e401f85e2fa22202b467f")
+        val bed = setOf(tone)
+        val none = emptySet<Asset>()
+        val heard = listOf(one.copy(noteTag = "0.01", lines = 1))
+        val media = MediaBudget(mapOf(
+            1 to listOf(tone, tone), 2 to listOf(tone), 3 to listOf(tone), 4 to emptyList(),
+        ))
+        val season = Season(media, mapOf(1 to heard, 2 to emptyList(), 3 to heard, 4 to emptyList()))
+        val selected = mapOf(1 to bed, 2 to bed, 3 to none, 4 to none)
+        val source = mapOf(
+            1 to EpisodeMedia(bed, bed), 2 to EpisodeMedia(bed, bed),
+            3 to EpisodeMedia(bed, none), 4 to EpisodeMedia(none, none),
+        )
+        val report = checkNotNull(VoiceWeight.report(season, selected, source))
+        val costs = report.lineSequence().map { it.split('\t') }.filter { it.size == 11 && it[0] != "scope" }.toList()
+        check(costs.size == 45)
+        val base = mapOf("episode 1" to 47L, "episode 2" to 47L, "episode 3" to 0L, "episode 4" to 0L, "season" to 94L)
+        for (row in costs) {
+            val seconds = when {
+                row[1] == "NOTHING" -> 0
+                row[0] == "season" -> 2
+                row[0] == "episode 1" || row[0] == "episode 3" -> 1
+                else -> 0
+            }
+            val projected = seconds * 125L * row[5].toLong()
+            val kept = base.getValue(row[0])
+            check(row[6].toLong() == projected && row[7].toLong() == kept && row[8].toLong() == kept + projected)
+        }
+        check(media.total == 141L)
+        val legacy = checkNotNull(VoiceWeight.report(season))
+        check(run(mapOf(1 to season)) == (0 to "season 1\n$legacy"))
+        check("season\tNOTHING\t0\t0\tno speech\t24\t0\t0\t0\t32000000\tOK" in legacy)
+    }
+
+    @Test fun rejectWrongEpisodeRolesAndIncompleteMeasuredRosters() {
+        val clip = Asset("voice", "voice", 1, "a".repeat(64))
+        val image = Asset("still", "image", 2, "b".repeat(64), 1)
+        val files = listOf(clip, image)
+        val budget = MediaBudget(mapOf(1 to files, 2 to files, 3 to emptyList()))
+        val season = Season(budget, mapOf(1 to emptyList(), 2 to emptyList(), 3 to emptyList()))
+        val none = emptySet<Asset>()
+        val audio = setOf(clip)
+        val selected = mapOf(1 to audio, 2 to none, 3 to none)
+        val first = EpisodeMedia(files.toSet(), audio)
+        val source = mapOf(1 to first, 2 to first.copy(retainedAudio = none), 3 to EpisodeMedia(none, none))
+        check(VoiceWeight.report(season, selected, source) != null)
+        check(VoiceWeight.report(season, selected + mapOf(1 to none, 2 to audio), source) == null)
+        check(VoiceWeight.report(season, selected - 3, source) == null)
+        check(VoiceWeight.report(season, selected, source - 3 + (4 to EpisodeMedia(none, none))) == null)
+        check(VoiceWeight.report(season, selected, source + (1 to first.copy(uses = audio))) == null)
+        for (wrong in listOf(image, clip.copy(path = "alias"), clip.copy(size = 2), clip.copy(kind = "cue"))) {
+            val bad = setOf(wrong)
+            val declared = source + (1 to first.copy(retainedAudio = bad))
+            check(VoiceWeight.report(season, selected + (1 to bad), declared) == null)
         }
     }
 
