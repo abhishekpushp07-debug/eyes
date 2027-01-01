@@ -31,6 +31,10 @@ Dropping a shared 9 MB image from episode two must fail inventory validation
 in either mode. A genuinely empty episode two gives a valid 4.5 MB average.
 Identical repeated references count once. Distinct paths with equal digests
 must all match even though the report charges the blob once per episode.
+Keep each path's original kind. Distinct paths tagged `voice`, `cue` or `audio`
+can share a digest and byte count because all three contribute to audio.
+Changing a single path's kind or assigning one digest to different report
+columns is an input error.
 Each image path appears in the quality guidance. The first path alphabetically
 shows the measured step. Other paths with the same bytes point to it in path
 order, so a shared saving is shown only once per episode.
@@ -67,10 +71,10 @@ java -cp "$out/tests.jar:$out/report.jar:$cp" org.junit.runner.JUnitCore \
     studio.script.compiler.MediaBudgetTest studio.script.cli.SizeMediaTest
 ```
 
-## Voice sidecar regression
+## Voice sidecar and shared audio regressions
 
 `VoiceMediaBudgetTest` uses the header-only Ogg from `VoiceSidecarsTest` and
-generates a two-episode fixture in a temporary folder. It changes only the
+generates a two-episode fixture in a temporary folder. One test changes only the
 64-bin waveform, emits twice into the same directory, verifies every indexed
 file against disk, and decodes both episodes to match voice references to the
 measured manifest. Only episode one's pack changes. Its compressed length
@@ -78,9 +82,15 @@ stays equal for this pair on OpenJDK 21.0.13.1. The exact length can depend on
 the compressor. The test checks the media report in isolation. Command routing
 and general source resolution remain open.
 
+The other test binds a voice note and an ambient bed in episode one. The
+manifest labels the bed `cue` from its `audio/cue/` path. The Opus header
+is valid for a `[bed.hum]` binding. A `[cue]` override requires Vorbis.
+The emitter warns about the duplicate, keeps both IDs and writes one 47-byte
+file. The budget keeps both paths and charges 47 bytes once.
+
 Run from the repository root with the existing Kotlin 2.5.0 and JUnit 4 jars in
 `LIB`, and the pinned serialization plugin, runtime, immutable collections and
-TOML reader in `SUPP`. Use a fresh shell for this test alone.
+TOML reader in `SUPP`. Use a fresh shell for these tests.
 
 ```bash
 set -eu

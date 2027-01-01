@@ -69,6 +69,21 @@ class MediaBudgetTest {
         check(season.rows.flatMap { it.assets }.distinctBy { it.sha256 }.sumOf { it.size } == 700L)
     }
 
+    @Test fun audioAliasesShareAChargeButCannotChangePathFactsOrMeasurements() {
+        val voice = file(1, 47)
+        val cue = voice.copy(path = "media/c", kind = "cue")
+        val audio = voice.copy(path = "media/a", kind = "audio")
+        val aliases = listOf(voice, cue, audio)
+        val season = MediaBudget(mapOf(1 to aliases, 2 to listOf(cue)))
+        check(season.rows.first().uses == aliases.toSet() && season.rows.first().assets == listOf(audio))
+        check(season.rows.all { it.audio == 47L } && season.total == 94L)
+        for (bad in listOf(cue.copy(path = voice.path), cue.copy(size = 48), cue.copy(kind = "model"))) {
+            assertThrows(IllegalArgumentException::class.java) {
+                MediaBudget(mapOf(1 to listOf(voice), 2 to listOf(bad)))
+            }
+        }
+    }
+
     @Test fun emptySeasonAndAmbiguousMeasurementsCannotProduceAPassingReport() {
         val asset = file(1, 90)
         assertThrows(IllegalArgumentException::class.java) { MediaBudget(emptyMap()) }

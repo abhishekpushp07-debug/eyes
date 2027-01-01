@@ -1,6 +1,7 @@
 package studio.script.compiler
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -8,6 +9,8 @@ import kotlinx.serialization.json.put
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import studio.kernel.ProblemCode
+import studio.kernel.Severity
 import studio.script.compiler.emit.AssetManifest
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.read.ManifestReader
@@ -30,6 +33,52 @@ import kotlin.io.path.invariantSeparatorsPathString
 internal class VoiceMediaBudgetTest {
     @get:Rule
     val temporary = TemporaryFolder()
+
+    @Test
+    fun voiceAndAmbientBedKeepBothPathsButChargeOneOgg() {
+        val root = temporary.newFolder().toPath()
+        val ogg = oggHeader()
+        val digest = sha256(ogg)
+        val voice = Asset("assets/audio/voice/e1/tone.ogg", "voice", ogg.size.toLong(), digest)
+        // The manifest derives "cue" from the path. The binding uses an Opus bed.
+        val bed = voice.copy(path = "assets/audio/cue/hum.ogg", kind = "cue")
+        for (asset in listOf(voice, bed)) {
+            val path = root.resolve(asset.path)
+            Files.createDirectories(path.parent)
+            Files.write(path, ogg)
+        }
+        val raw = """{"durationMs":1000,"peaks":${List(64) { it }}}"""
+        Files.writeString(root.resolve(voice.path).resolveSibling("tone.peaks.json"), raw)
+        Files.writeString(root.resolve("sounds.toml"), """
+            [bed.hum]
+            file="audio/cue/hum.ogg"
+            loopEndMs=1000
+            overlapMs=250
+        """.trimIndent())
+        val source = fixture(root, """
+            [[stage]]
+            at='message(a,10:00,"[voice note, 0.01]")'
+            ambient="hum"
+        """.trimIndent())
+        val measured = AssetManifest.collect(source).files.map { Asset(it.path, it.kind, it.size, it.sha256) }
+        check(measured.size == 2 && measured.toSet() == setOf(voice, bed))
+        val result = Emitter.emit(source, temporary.newFolder().toPath())
+        val dir = checkNotNull(result.getOrNull()) { result.problemsOrEmpty() }
+        val warning = result.problemsOrEmpty().single()
+        check(warning.code == ProblemCode.ASSET_DUPLICATE && warning.severity == Severity.WARNING)
+        val files = verifyIndex(dir, digest, raw)
+        check(files.getValue("assets/$digest").contentEquals(ogg))
+        val title = checkNotNull(TitlePack.decode(files.getValue("title.pack")).getOrNull())
+        check(title.assets == mapOf("tone" to digest, "hum" to digest))
+        val pack = checkNotNull(PackCodec.V1.decode(files.getValue("s1/e01.pack")).getOrNull())
+        check(pack.header.assetRefs.single().let { it.id == "tone" && it.hash == digest && !it.placeholder })
+        val stage = pack.direction.filterKeys { it.startsWith("stage.") }.values.single()
+        check(stage["ambient"] == JsonPrimitive("hum"))
+        val budget = MediaBudget(mapOf(1 to measured, 2 to emptyList()))
+        val first = budget.rows.first()
+        check(first.uses == setOf(voice, bed) && first.assets == listOf(bed))
+        check(first.audio == 47L && budget.total == 47L)
+    }
 
     @Test
     fun changingOnlyPeaksChangesOneSameSizePackWithoutChargingTheEnvelope() {
@@ -111,7 +160,7 @@ internal class VoiceMediaBudgetTest {
 
     private fun sha256(bytes: ByteArray) = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
 
-    private fun fixture(root: Path): TitleSource {
+    private fun fixture(root: Path, extraBindings: String = ""): TitleSource {
         Files.writeString(root.resolve("title.toml"), """
             id="wave"
             name="Wave"
@@ -134,7 +183,7 @@ internal class VoiceMediaBudgetTest {
             [[art]]
             at='message(a,10:00,"[voice note, 0.01]")'
             assets=["tone"]
-        """.trimIndent())
+        """.trimIndent() + if (extraBindings.isEmpty()) "" else "\n$extraBindings")
         val result = ManifestReader.read(root)
         return checkNotNull(result.getOrNull()) { result.problemsOrEmpty() }
     }

@@ -45,6 +45,8 @@ public class MediaBudget(episodes: Map<Int, List<Asset>>) {
     public val total: Long
     public val overAverage: Boolean
 
+    private val Asset.category: String get() = if (kind == "voice" || kind == "cue") "audio" else kind
+
     init {
         require(episodes.isNotEmpty())
         val paths = mutableMapOf<String, Asset>()
@@ -55,7 +57,8 @@ public class MediaBudget(episodes: Map<Int, List<Asset>>) {
                 require(paths.getOrPut(file.path) { file } == file) { "Conflicting media path" }
                 val prior = blobs.getOrPut(file.sha256) { file }
                 require(
-                    prior.size == file.size && prior.kind == file.kind && prior.nextStepBytes == file.nextStepBytes,
+                    prior.size == file.size && prior.category == file.category &&
+                        prior.nextStepBytes == file.nextStepBytes,
                 ) {
                     "Conflicting media measurements"
                 }
