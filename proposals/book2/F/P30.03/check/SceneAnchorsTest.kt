@@ -40,6 +40,16 @@ class SceneAnchorsTest {
     private fun decode(data: Map<String, String?>) = SceneBinding.decode(items, data, ref, anchors::at)
 
     @Test
+    fun emptyMessagePrefixCannotSelectTheOnlyMessage() {
+        for (anchor in listOf("message(box, \"\")", "message(box, 08:00, \"\")")) {
+            val failure = decode(fields + ("to" to anchor)).problemsOrEmpty().single()
+            assertEquals("BIND_SCENE_ANCHOR", failure.message)
+            assertEquals(ref, failure.ref)
+        }
+        assertEquals(2, decode(fields + ("to" to "message(box, \"N\")")).getOrNull()!!.to)
+    }
+
+    @Test
     fun eventThroughThreadMessageUsesInclusiveOriginalIndices() {
         val scene = decode(fields).getOrNull()!!
         val id = PlaceId("room")

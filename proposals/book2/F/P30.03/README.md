@@ -119,3 +119,8 @@ the revised scene. Reordering interior events also invalidates the range,
 since that could change the first narration beat. This compares item
 references and the existing option snapshots. It does not verify a lowered
 pack or change the live context-end rule.
+
+Give a message anchor a nonempty text prefix, even with a clock. With only
+one message in box at 08:00, message(box, 08:00, "") previously selected it
+regardless of the text. Scene decoding now rejects that endpoint with
+BIND_SCENE_ANCHOR. A unique one-character prefix still works without a clock.

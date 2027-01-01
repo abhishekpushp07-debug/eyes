@@ -68,6 +68,9 @@ internal data class SceneBinding(
         private val required = setOf("from", "to", "place", "phone", "attention", "heading")
         private val allowed = required + "spot"
 
+        // Anchors.at uses startsWith, so an empty prefix would select any sole message in scope.
+        private val emptyMessage = Regex("""message\(\s*[^,]+,\s*(?:\d{1,2}[.:]\d\d,\s*)?""\s*\)""")
+
         /** Pass the same episode's original items and Anchors::at. Never match by data-class equality. */
         fun decode(
             items: List<Item>,
@@ -85,7 +88,8 @@ internal data class SceneBinding(
             fun endpoint(value: String): Outcome<Int> {
                 if (value == "context-end") return fail(ref, "BIND_SCENE_RANGE")
                 // Anchors.at strips optional suffixes. Do not let truncated calls bind a prefix.
-                if (value.startsWith("event(\"") && (!value.endsWith("\")") || value.length <= 9) ||
+                if (emptyMessage.matches(value) ||
+                    value.startsWith("event(\"") && (!value.endsWith("\")") || value.length <= 9) ||
                     value.startsWith("pin(") && (!value.endsWith(")") || value.length <= 5)
                 ) {
                     return fail(ref, "BIND_SCENE_ANCHOR")
