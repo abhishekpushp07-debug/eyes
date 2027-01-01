@@ -7,7 +7,8 @@ from collect_clips import bench
 def read_stress(source, digest, raw):
     """Keep the caller's saved StressRun and digest independent of the incoming bytes."""
     if (type(source) is not bench['StressRun'] or type(source.phone) is not bench['Phone']
-            or type(source.lighter) is not bool or type(raw) is not bytes or sha256(raw).hexdigest() != digest):
+            or type(source.lighter) is not bool or type(digest) is not str
+            or type(raw) is not bytes or sha256(raw).hexdigest() != digest):
         raise ValueError('Need the saved stress context and original bytes')
     header, *lines = raw.decode('ascii').splitlines()
     phone = source.phone

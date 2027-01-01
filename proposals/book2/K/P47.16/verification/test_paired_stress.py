@@ -20,11 +20,21 @@ FIRST = saved(ENTRY, 'Floor', 'F1')
 SECOND = saved(EVERYDAY, 'Floor', 'F2')
 MID = saved(EVERYDAY, 'Mid', 'M2')
 
+# Saved separately from the five incoming blocks. Keep this order for the Kotlin export.
+PINS = {
+    LITE: '9020c62de39c125f9e01433e4c69d0887a43134a4c848ef47f6d64629520e5bc',
+    REF: 'c6e6407cb3d5820b00dbbfdef87054a971a60acac5d06d005fb690a80ba07a09',
+    FIRST: '7f8206a50ea906b15d7e28fdbe3741e95d563a2d9f86207ddc73970a033fae74',
+    SECOND: '14f2cfab62c2eacd39377a79d96511d8cd9d5ef37cb706ba1ff8ce397944b43c',
+    MID: 'e9e61c44958961f50187ce998c0196108e8515e494c15e692f80028cc1a736a0',
+}
+
 
 class PairedStressTest(unittest.TestCase):
     def report(self, left, right):
+        plan = dict(PLAN, expected_stress={left: PINS[left], right: PINS[right]})
         rows = [row for run in (right, left) for row in read_stress(run, *blocks[run])]
-        text = collect_clips(PLAN, 3, FIXTURE, with_opening(capture(left.phone)),
+        text = collect_clips(plan, 3, FIXTURE, with_opening(capture(left.phone)),
                              with_opening(capture(right.phone, 2, 22)), stress_summaries=iter(rows))
         entry, everyday, _ = text.split('\n## ')[1:]
         for source, section in ((left, entry), (right, everyday)):
@@ -34,6 +44,7 @@ class PairedStressTest(unittest.TestCase):
                 if row.run is not source:
                     continue
                 self.assertIs(source, row.end.run)
+                self.assertEqual(PINS[source], row.end._block)
                 values = row.end.charges or ('—',) * 4
                 detail = (row.key, source.run, 20, row.p50_ns, row.p95_ns, (1 << 63) - 1, row.end_pss_bytes, *values)
                 self.assertIn('| ' + ' | '.join(map(str, detail)) + ' |', section)
@@ -68,18 +79,30 @@ class PairedStressTest(unittest.TestCase):
         _, raw = blocks[FIRST]
         other = (raw.replace(b'16600001 ', b'16600000 ').replace(b'false 16.600001', b'true 16.600000')
                  .replace(b'16600004 ', b'16600003 '))
-        a = read_stress(FIRST, '7f8206a50ea906b15d7e28fdbe3741e95d563a2d9f86207ddc73970a033fae74', raw)
-        b = read_stress(FIRST, '61f160216897af09b48b7dc2ec5d9c8da5264fb0e5344baf239eaac8ea0e69b2', other)
+        alternate = '61f160216897af09b48b7dc2ec5d9c8da5264fb0e5344baf239eaac8ea0e69b2'
+        a = read_stress(FIRST, PINS[FIRST], raw)
+        b = read_stress(FIRST, alternate, other)
 
-        def report(rows):
-            return collect_clips(PLAN, 3, FIXTURE, capture(), capture(EVERYDAY, 2, 22), stress_summaries=rows)
+        def report(rows, digest=PINS[FIRST]):
+            plan = dict(PLAN, expected_stress={FIRST: digest})
+            return collect_clips(plan, 3, FIXTURE, capture(), capture(EVERYDAY, 2, 22), stress_summaries=rows)
 
         self.assertIn('| 16.600001 | F1 | fail |', report(a))
-        self.assertIn('| 16.600000 | F1 | pass |', report(reversed(b)))
+        self.assertIn('| 16.600000 | F1 | pass |', report(reversed(b), alternate))
         for i, row in enumerate(b):
             with self.subTest(route=row.key), self.assertRaises(ValueError):
                 report(a[:i] + (row,) + a[i + 1:])
         self.assertEqual(report(a), report(read_stress(FIRST, *blocks[FIRST])))
+
+    def test_only_the_saved_digest_can_identify_a_block(self):
+        class Alias(str):
+            pass
+
+        pin, raw = blocks[FIRST]
+        alternate = raw.replace(b'16600001 ', b'16600000 ').replace(b'false 16.600001', b'true 16.600000')
+        for value, data in ((pin, alternate), (pin.upper(), raw), (pin.encode(), raw), (Alias(pin), raw)):
+            with self.assertRaises(ValueError):
+                read_stress(FIRST, value, data)
 
     def test_identical_chat_time_has_no_mid_score(self):
         entry, everyday = self.report(LITE, MID)
@@ -110,14 +133,15 @@ class PairedStressTest(unittest.TestCase):
                     raw.replace(b'stressBoardMs 301', b'stressBoardMs 302')):
             self.assertNotEqual(raw, bad)
             with self.assertRaises(ValueError):
-                rows = read_stress(FIRST, sha256(bad).hexdigest(), bad)
-                collect_clips(PLAN, 3, FIXTURE, capture(), capture(EVERYDAY, 2, 22), stress_summaries=rows)
+                digest = sha256(bad).hexdigest()
+                rows = read_stress(FIRST, digest, bad)
+                plan = dict(PLAN, expected_stress={FIRST: digest})
+                collect_clips(plan, 3, FIXTURE, capture(), capture(EVERYDAY, 2, 22), stress_summaries=rows)
 
 
 if __name__ == '__main__':
     data = Path(sys.argv.pop(1)).read_bytes().split(b'\n\n')
     if data.pop() != b'':
         raise ValueError('Incomplete synthetic fixture')
-    blocks = {source: (sha256(raw).hexdigest(), raw)
-              for source, raw in zip((LITE, REF, FIRST, SECOND, MID), data, strict=True)}
+    blocks = {source: (PINS[source], raw) for source, raw in zip(PINS, data, strict=True)}
     unittest.main()

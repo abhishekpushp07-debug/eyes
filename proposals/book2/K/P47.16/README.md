@@ -3,7 +3,7 @@
 From the checkpoint run `bash K/P47.16/run.sh lib fresh-output` using JDK 17+, Bash and
 the existing Kotlin 2.5.0 and JUnit 4.13.2 jars. The runner executes ten JVM checks and
 supplies the classpath for `tools/device/bench-stress.sh --dry-run`. The plan goes to
-`fresh-output/plan.txt`. Other arguments fail. Eight paired report checks also require
+`fresh-output/plan.txt`. Other arguments fail. Nine paired report checks also require
 Python 3.11+ and sibling drafts P47.05, P47.10, P47.15, P47.22, P47.23, P48.06 and
 P48.24. Only the verification host compiles the page dependencies. It uses a four-tier
 stand-in for P47.02. No device is accessed.
@@ -72,9 +72,19 @@ only tier and mode. The host supplies the full phone context and run ID in the h
 
 Use `verification/stress_inputs.py` with P47.22's `tools/device` on the Python path.
 Call `read_stress(source, digest, raw)` per phone with that saved object, lowercase hex
-digest and original block bytes. Pass both sets of six rows as `stress_summaries` to one
-`collect_clips` call with both pinned clip captures. Only that call validates the complete
-batch and scores it. Inspect each phone separately. Two Floor P95s of 16.600001 and
+digest and original block bytes. Before reading the inputs, keep the exact run objects
+and trusted block digests on a copy of the P47.23 plan. The paired test uses five fixed
+digests saved separately from the Kotlin output. Never compute the expected values from
+the bytes under test.
+
+    saved = {first: first_digest, second: second_digest}
+    report_plan = dict(plan, expected_stress=saved)
+    rows = read_stress(first, saved[first], first_bytes) + read_stress(second, saved[second], second_bytes)
+    report = collect_clips(report_plan, build_id, fixture_digest, entry, everyday, stress_summaries=rows)
+
+Use the matching P47.22 collector and renderer. Older versions ignore the saved plan
+field and can score an entirely different pair with the same run labels. Inspect each
+phone separately. Two Floor P95s of 16.600001 and
 16.599999 ms yield a fail and a pass. Their mean would hide the failure. Untargeted
 routes retain their detailed observations while the budget cells stay open. Mid chat
 also stays open at the failing Lite time.
@@ -84,7 +94,7 @@ both the summary and the end, so all six routes must come from the same block.
 In the synthetic F1 pair, the second block changes chat from 16.600001 ms to
 16.600000 ms and papers from 16,600,004 ns to 16,600,003 ns. Taking its passing
 chat and keeping the first block's papers now rejects the batch. Each original
-block can still be replayed separately with its own saved digest.
+block can still be replayed separately with its own saved digest in the plan.
 
 This verification fixture catches accidental changes to saved bytes or phone mappings.
 It cannot authenticate a caller replacing both a capture and its trusted records.
