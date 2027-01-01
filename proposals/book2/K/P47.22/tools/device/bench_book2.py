@@ -200,9 +200,17 @@ def check_inventory(reference):
     if any(type(row) is not tuple or len(row) != 3 or not all(type(s) is str and s.strip() for s in row)
            for row in host):
         raise ValueError('Malformed Book 1 host check')
-    labels = ['Base download' if label == 'Base without titles' else label for _, label, _ in OTHER[:9]]
-    if [row[0] for row in host] != labels:
-        raise ValueError('Book 1 host checks disagree with plan')
+    # Translate only the plan's wording. The inherited literals must match the pinned revision exactly.
+    host_sources = ('P07 JVM timing', 'P06.22 JVM timing', 'P10.08 JVM timing', 'P21 search timing',
+                    'baseBytes', 'stackBytes', 'largestEpisodeBytes', 'P06.10 media inventory', 'campaign')
+    host_limits = {
+        '60 KB compressed': '60 KB',
+        '24,000 runs, zero faults and dead ends, <90 s on CI': '24,000 runs, zero faults or dead ends, <90 s',
+    }
+    expected = [('Base download' if label == 'Base without titles' else label, host_limits.get(limit, limit), source)
+                for (_, label, limit), source in zip(OTHER[:9], host_sources, strict=True)]
+    if host != expected:
+        raise ValueError('Book 1 host labels, limits or sources disagree with plan')
 
     root = Path(__file__).resolve().parents[3]
     planned = {driver.split('/')[0]: driver for driver, _ in _DRIVER_PLAN if '/' in driver}

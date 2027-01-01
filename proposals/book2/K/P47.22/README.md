@@ -9,14 +9,19 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The 75 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
+The 76 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
 A standalone preview labels its inventory unchecked. For the inventory check, use run.sh or
 set BOOK1_REF to the absolute reference root before invoking the same dry run.
-The checked plan reads literal driver names in order, scored row keys and host labels from
+The checked plan reads literal driver names in order, scored row keys and all nine host checks from
 `tools/device/bench_all.py` without importing it. Tests also compare Floor and Reference
 budgets in `docs/book1/slice.toml`. The runner checks shell syntax, saves a dry plan and compares
 the blank report against `--template`. This projection never invokes the inherited collector.
 Keep that collector, its observations, regression baselines and reports intact at integration.
+
+Each host label, limit and evidence source must match the pinned Book 1 declaration in order.
+For example, changing the base download from 15 MB to 18 MB or using `stackBytes` for that row
+now stops the preview before the first header. The plan keeps its more specific wording for the
+base download, compressed episode pack and CI campaign. These checks establish no measurements.
 
 Keep one top-level literal assignment each for `DRIVERS`, `ROWS` and `HOST`. The preview checks
 driver and row keys before Python can collapse duplicates. A second assignment, a chained

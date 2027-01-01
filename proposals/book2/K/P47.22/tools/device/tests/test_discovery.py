@@ -13,6 +13,19 @@ REFERENCE = Path(os.environ['BOOK1_REF']) / 'tools/device/bench_all.py'
 
 
 class DiscoveryTest(unittest.TestCase):
+    def test_keep_book_one_host_limits_and_evidence_sources(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / 'tools/device/bench_all.py'
+            source.parent.mkdir(parents=True)
+            original = 'raise SystemExit("never import the collector")\n' + REFERENCE.read_text()
+            for old, new in (("'15 MB'", "'18 MB'"), ("'60 KB'", "'60 MB'"), ('<90 s', '<=90 s'),
+                             ("'baseBytes'", "'stackBytes'"), ("'P07 JVM timing'", "'P21 search timing'")):
+                with self.subTest(change=new):
+                    self.assertEqual(original.count(old), 1)
+                    source.write_text(original.replace(old, new))
+                    with self.assertRaisesRegex(ValueError, 'Book 1 host'):
+                        check_inventory(folder)
+
     def test_one_literal_assignment_per_book_one_inventory(self):
         with tempfile.TemporaryDirectory() as folder:
             source = Path(folder) / 'tools/device/bench_all.py'
