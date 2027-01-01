@@ -33,13 +33,15 @@ internal class DecoderLease(
     private var pendingReplay: Pair<Int, Int>? = null
     var releasePending = false
         private set
-    var visible = true
-        private set
+    private var foreground = true
+    private var interrupted: ClipPlayback? = null
+    private var trimming = false
     private var owner: ClipPlayback? = null
     private var latestOpen: Any? = null
     private var closing = false
     private var failedRefunds = 0L
     val active: ClipPlayback? get() = if (closing) null else owner
+    val visible: Boolean get() = foreground && !trimming && (interrupted == null || interrupted !== active)
 
     init {
         require(decoderBytes > 0 && pictureBytes in 1..Long.MAX_VALUE - decoderBytes)
@@ -135,12 +137,12 @@ internal class DecoderLease(
     }
 
     fun background() {
-        visible = false
+        foreground = false
         pressure()
     }
 
     fun foreground() {
-        visible = true
+        foreground = true
     }
 
     // A pause observer can fail a nested refund. Only a later command may retry that charge.
@@ -153,12 +155,22 @@ internal class DecoderLease(
 
     fun pressure() {
         val previous = active
-        previous?.pause()
+        focusLost()
         // Retirement changes active even when a failed refund leaves the old owner in place.
         if (active === previous && (previous == null || !releasePending)) release()
     }
 
-    fun focusLost() = active?.pause() ?: Unit
+    fun focusLost() {
+        val viewer = active ?: return
+        // An immediate replay cannot override an interruption. A replacement is a separate visit.
+        val outer = interrupted
+        interrupted = viewer
+        try {
+            viewer.pause()
+        } finally {
+            interrupted = outer
+        }
+    }
 
     fun voiceNoteStarting() = focusLost()
 
@@ -173,6 +185,14 @@ internal class DecoderLease(
     override fun trim(toBytes: Long) {
         require(toBytes >= 0L)
         images?.trim((toBytes - clipBytes()).coerceAtLeast(0L))
-        if (held && bytes() > toBytes) pressure()
+        if (held && bytes() > toBytes) {
+            // No visit can grow this pool inside the budget's trim callback.
+            trimming = true
+            try {
+                pressure()
+            } finally {
+                trimming = false
+            }
+        }
     }
 }

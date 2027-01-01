@@ -18,29 +18,30 @@ internal class MediaVideoEngine(
         val clip: ClipRef,
         val player: ClipPlayback,
     ) : ClipPlayback by player {
-        private var attached = false
+        private var attachment: Any? = null
         private var stills = !clip.hasSmall && !clip.hasLarge
         private var watching = false
 
         override fun attach(surface: Surface) {
             if (lease.active !== this || state.value is PlaybackState.Failed) return
             detach()
-            if (lease.active !== this) return
+            if (lease.active !== this || attachment != null || lease.releasePending) return
             player.attach(surface)
-            attached = true
+            attachment = Any()
         }
 
         override fun detach() {
             if (lease.active !== this) return
-            attached = false
+            attachment = null
             player.detach()
-            if (lease.active === this) lease.pressure()
+            if (lease.active === this && attachment == null) lease.pressure()
         }
 
         override fun play() {
-            if (!attached || !lease.visible || lease.active !== this) return
+            val source = attachment ?: return
+            if (!lease.visible || lease.active !== this) return
             val at = frame()
-            if (lease.active !== this || watching) return
+            if (lease.active !== this || !lease.visible || watching || attachment !== source) return
             val start = if (state.value == PlaybackState.Ended) 0 else at
             if (!stills) lease.acquire(clip, start, at) {
                 timeline.loseDecoder()
@@ -60,7 +61,8 @@ internal class MediaVideoEngine(
         }
 
         private fun retireIfNeeded() {
-            if (lease.active === this && (!attached || lease.releasePending || state.value == PlaybackState.Ended)) {
+            if (lease.active !== this) return
+            if (attachment == null || lease.releasePending || state.value == PlaybackState.Ended) {
                 silence()
                 lease.release()
             }
@@ -68,20 +70,23 @@ internal class MediaVideoEngine(
 
         override fun frame(): Int = player.frame().also { retireIfNeeded() }
 
+        // Ended can synchronously start a new run on this same viewer.
+        private fun freeze() = lease.freeze(this, player) && state.value != PlaybackState.Playing
+
         override fun pause() {
-            if (!lease.freeze(this, player)) return
+            if (!freeze()) return
             silence()
             retireIfNeeded()
         }
 
         override fun step(frames: Int) {
             pause()
-            if (lease.active === this && !lease.releasePending) player.step(frames)
+            if (lease.active === this && !lease.releasePending && !watching) player.step(frames)
         }
 
         override fun seekTo(frame: Int) {
             // Freeze the old clock once. A live seek keeps the decoder, focus and screen.
-            if (!lease.freeze(this, player)) return
+            if (!freeze()) return
             retireIfNeeded()
             player.seekTo(frame)
             if (watching) player.play()
@@ -93,7 +98,7 @@ internal class MediaVideoEngine(
         }
 
         override fun close() = lease.close(this) {
-            attached = false
+            attachment = null
             silence()
             player.close()
         }

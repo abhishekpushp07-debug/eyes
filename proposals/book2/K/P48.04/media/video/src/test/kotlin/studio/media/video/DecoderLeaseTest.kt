@@ -699,6 +699,137 @@ class DecoderLeaseTest {
         assertEquals(0L, lease.bytes())
     }
 
+    private fun CoroutineScope.replayAtEnd(command: (ClipPlayback) -> Unit): ClipPlayback {
+        val p = engine.open(clip)
+        p.attach(Surface())
+        p.play()
+        host.refunds.clear()
+        val observer = launch(Dispatchers.Unconfined) {
+            p.state.collect { if (it == PlaybackState.Ended) p.play() }
+        }
+        now += 10_000
+        try {
+            command(p)
+        } finally {
+            observer.cancel()
+        }
+        assertEquals(listOf(239), host.refunds)
+        return p
+    }
+
+    @Test
+    fun anEndObserverOwnsTheReplayAfterPauseStepOrSeek() = runBlocking {
+        val commands = listOf<(ClipPlayback) -> Unit>({ it.pause() }, { it.step(3) }, { it.seekTo(17) })
+        for (command in commands) {
+            val attempts = host.attempts
+            val p = replayAtEnd(command)
+            assertEquals(PlaybackState.Playing, p.state.value)
+            assertTrue(host.voice && host.screen)
+            assertEquals(attempts + 2, host.attempts)
+            assertEquals(0, host.acquiredAt)
+            assertEquals(0, p.frame())
+            assertEquals(4608L, lease.bytes())
+            now += 1125
+            p.pause()
+            assertEquals(PlaybackState.Paused(27), p.state.value)
+            assertFalse(host.voice || host.screen)
+            p.close()
+            assertEquals(listOf(239, 27), host.refunds)
+            assertEquals(0L, lease.bytes())
+        }
+    }
+
+    @Test
+    fun pressureAndVoiceInterruptionRejectInlineReplayUntilTheyReturn() = runBlocking {
+        val events = listOf<() -> Unit>({ lease.pressure() }, { lease.voiceNoteStarting() }, { lease.focusLost() })
+        for (event in events) {
+            val attempts = host.attempts
+            val p = replayAtEnd { event() }
+            assertEquals(PlaybackState.Ended, p.state.value)
+            assertEquals(attempts + 1, host.attempts)
+            assertFalse(host.voice || host.screen)
+            assertEquals(512L, lease.bytes())
+            p.play()
+            assertEquals(0, p.frame())
+            assertTrue(host.voice && host.screen)
+            p.close()
+            assertEquals(0L, lease.bytes())
+        }
+    }
+
+    @Test
+    fun criticalTrimDoesNotReenterAdmissionFromAnEndObserver() = runBlocking {
+        val p = replayAtEnd { budget.onPressure(PressureLevel.CRITICAL) }
+        assertEquals(PlaybackState.Ended, p.state.value)
+        assertEquals(512L, budget.check().remainingBytes)
+        assertFalse(host.voice || host.screen)
+        p.close()
+        assertEquals(0L, lease.bytes())
+    }
+
+    @Test
+    fun anEndObserverCanReattachTheSameSurfaceWithoutRevivingTheOldCommand() = runBlocking {
+        val surface = Surface()
+        for (detach in listOf(false, true)) {
+            val p = engine.open(clip)
+            p.attach(surface)
+            p.play()
+            host.refunds.clear()
+            val observer = launch(Dispatchers.Unconfined) {
+                p.state.collect {
+                    if (it == PlaybackState.Ended) {
+                        p.attach(surface)
+                        if (detach) p.play()
+                    }
+                }
+            }
+            now += 10_000
+            try {
+                if (detach) p.detach() else p.play()
+            } finally {
+                observer.cancel()
+            }
+            assertTrue(clock.attached)
+            assertEquals(if (detach) PlaybackState.Playing else PlaybackState.Ended, p.state.value)
+            assertEquals(detach, host.screen)
+            assertEquals(detach, host.voice)
+            assertEquals(listOf(239), host.refunds)
+            p.close()
+            assertEquals(0L, lease.bytes())
+        }
+    }
+
+    @Test
+    fun replacementDuringBudgetTrimCanOnlyGrowAfterTrimReturns() = runBlocking {
+        val old = engine.open(clip)
+        old.attach(Surface())
+        old.play()
+        lateinit var fresh: ClipPlayback
+        val observer = launch(Dispatchers.Unconfined) {
+            old.state.collect {
+                if (it == PlaybackState.Ended) {
+                    fresh = engine.open(clip)
+                    fresh.attach(Surface())
+                    fresh.play()
+                }
+            }
+        }
+        now += 10_000
+        try {
+            budget.onPressure(PressureLevel.CRITICAL)
+        } finally {
+            observer.cancel()
+        }
+        assertTrue(lease.active === fresh && clock.attached)
+        assertEquals(PlaybackState.Ready, fresh.state.value)
+        assertEquals(0L, lease.bytes())
+        fresh.play()
+        assertTrue(host.voice && host.screen)
+        fresh.close()
+        assertEquals(listOf(239, 0), host.refunds)
+        assertEquals(0L, lease.bytes())
+    }
+
     @Test
     fun endPollRetriesTheRefundBeforeReplayOrMovement() {
         val images = Pictures()

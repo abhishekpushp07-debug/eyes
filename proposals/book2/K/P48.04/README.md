@@ -27,6 +27,12 @@ Call close on the viewer. Direct lease cleanup bypasses retirement.
 Use the matching P48.19 policy. Both now ask the lease to open the P48.03 timeline.
 A playback state observer can open another clip synchronously, even during close.
 The newest request wins. A superseded open returns a frozen viewer at frame zero.
+An Ended observer can also replay on the same viewer during pause, step or seek.
+The old command must leave that replay at zero with its own focus and window flag.
+Reattaching the same surface starts a separate attachment. A pending detach or
+play cannot stop or start it. During pressure or focus loss, defer play on the
+interrupted visit until another explicit request. A replacement visit may play
+immediately, except inside a budget trim where admission would reenter the budget.
 Silence the old viewer before its final state notification. When control returns,
 only its own lease can be refunded. The observer may already be playing on the same
 surface. These state notifications are separate from host and pool callbacks, which
