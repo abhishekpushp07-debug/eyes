@@ -203,4 +203,26 @@ class SceneAnchorsTest {
         }
         assertEquals("BIND_SCENE_ANCHOR", changed.problemsOrEmpty().singleOrNull()?.message)
     }
+
+    @Test
+    fun contextEndUsesLiveChoicesUntilBindingThenProtectsTheirOrder() {
+        val scene = decode(fields + mapOf("to" to "context-end", "heading" to "first-beat")).getOrNull()!!
+        val left = Option(OptionKind.OK, emptyList(), OptionResult.RIGHT, "left", "", emptyList(), ref)
+        val rows = mutableListOf(left, left.copy(label = "right"))
+        val current = Item.Choice("Pick", rows, ref)
+        val source = listOf(items.first(), current, items.last())
+        val id = PlaceId("room")
+        fun bind(lookup: (Item.Event) -> String?) = SceneBinding.bind(
+            source, mapOf(id to PlaceDef(id, "Room")), listOf(scene), emptyMap(), firstBeat = lookup,
+        )
+
+        val run = bind { "Entry" }.getOrNull()!!.single()
+        assertEquals(0..1, run.span)
+        assertEquals(true, run.owns(1, current))
+        val changed = bind {
+            rows.reverse()
+            "Entry"
+        }
+        assertEquals("BIND_SCENE_ANCHOR", changed.problemsOrEmpty().singleOrNull()?.message)
+    }
 }

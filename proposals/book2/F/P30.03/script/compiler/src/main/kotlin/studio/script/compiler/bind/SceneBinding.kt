@@ -220,10 +220,10 @@ internal data class SceneBinding(
                 }
                 result.add(Run(scene, span, title, choices, questions))
             }
-            // A later heading lookup may have edited an earlier explicit span.
-            for (scene in ordered) {
-                if (scene.fixedQuestions?.any { it?.unchanged() == false } == true) {
-                    return fail(scene.ref, "BIND_SCENE_ANCHOR")
+            // Context-end follows live items up to bind entry. No heading may retarget a decoded run.
+            for (run in result) {
+                if (run.binding.startNode != null && run.choices.keys.any { !original.getValue(it).unchanged() }) {
+                    return fail(run.binding.ref, "BIND_SCENE_ANCHOR")
                 }
             }
             return Outcome.Ok(buildList { addAll(result) })

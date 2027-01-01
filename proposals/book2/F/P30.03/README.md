@@ -80,3 +80,9 @@ resolver or replace an earlier option with an equal copy while looking up
 a later heading. Both operations now fail with BIND_SCENE_ANCHOR. Keep
 callbacks pure. Rejection cannot undo their external effects. This checks
 option references and order, not edits inside the option objects.
+
+For a decoded context-end, replace the choice before the next thread switch
+and supply current routes before binding. The new choice is valid. Reverse
+its options during first-beat lookup and the batch fails with BIND_SCENE_ANCHOR,
+even if the lookup belongs to another scene. Manual ranges still require
+the caller to check ownership. This does not validate the route producer.
