@@ -1,9 +1,18 @@
 #!/usr/bin/env bash
 set -euo pipefail
+if [[ $# != 2 && $# != 4 ]]; then
+    echo "Unexpected argument count" >&2
+    exit 64
+fi
 lib=$(realpath "$1")
 base=$(realpath "$2")
 extra=()
-if [[ $# == 4 ]]; then extra=("$(realpath "$3")"); fi
+suite=studio.engine.vm.PlaybackTest
+if [[ $# == 4 ]]; then
+    [[ -d $3 && -n $4 ]] || exit 64
+    extra=("$(realpath "$3")")
+    suite=$4
+fi
 cd "$(dirname "$0")"
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
@@ -25,4 +34,4 @@ java -Xmx1100m -XX:ActiveProcessorCount=3 -XX:TieredStopAtLevel=1 -cp "$lib/*" \
     org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -jvm-target 17 -Werror \
     -Xplugin="$lib/kotlin-serialization-compiler-plugin-embeddable-2.5.0.jar" -classpath "${cp%:}" \
     "$out/src" linked/{OutcomePoint,OutcomeDelivery,QueueOutcomes}.kt engine/src vm/DispatchTest.kt vm/OutcomePlayback.kt playback/*.kt "${extra[@]}" -d "$out/vm.jar"
-java -cp "$out/vm.jar:${cp%:}" org.junit.runner.JUnitCore "${4:-studio.engine.vm.PlaybackTest}"
+java -cp "$out/vm.jar:${cp%:}" org.junit.runner.JUnitCore "$suite"

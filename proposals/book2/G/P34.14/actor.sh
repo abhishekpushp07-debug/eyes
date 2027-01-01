@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
+if [[ $# != 2 ]]; then
+    echo "Unexpected argument count" >&2
+    exit 64
+fi
 lib=$(realpath "$1")
 base=$(realpath "$2")
 cd "$(dirname "$0")"

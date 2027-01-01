@@ -94,11 +94,15 @@
          if (alreadyPlayed(event, index < skip)) continue
 --- a/RevealLoop.kt
 +++ b/RevealLoop.kt
-@@ -58,8 +58,73 @@
+@@ -58,8 +58,77 @@
              }
          }
  
 +    internal val opening: StageSleep.Opening? get() = synchronized(playback) { playback.opening }
++
++    internal fun retainStagedSend() {
++        synchronized(playback) { playback.composer.retainSend = true }
++    }
 +
 +    // The first step selects one delivery path for the lifetime of this loop.
 +    private var staged: Boolean? = null
@@ -169,7 +173,7 @@
      }
  
      internal fun beginStep(
-@@ -68,6 +133,8 @@
+@@ -68,6 +137,8 @@
          attendedDraft: Int?,
      ) {
          mailbox.trySend {
@@ -178,7 +182,7 @@
              waitingForRecap = recap
              restoredDraft = attendedDraft
              enqueue(step)
-@@ -89,7 +156,7 @@
+@@ -89,7 +160,7 @@
  
      public fun unlock(notice: Notice? = null) {
          mailbox.trySend {
@@ -187,3 +191,28 @@
              midLock = false
              current = current.copy(locked = false, lockText = null)
              changeFocus(notice?.context)
+--- a/SendPlayback.kt
++++ b/SendPlayback.kt
+@@ -10,6 +10,7 @@
+ 
+ /** A generation invalidates the single outstanding continuation on a tap or focus change. */
+ internal class ComposerTrack {
++    var retainSend = false
+     var active: Composer? = null
+     var typed = NONE
+     var generation = NONE
+@@ -102,7 +103,13 @@
+         composer.typed = line.count
+         advanceComposer(line)
+     } else {
+-        resetComposer()
++        if (composer.retainSend) {
++            cancelWait()
++            composer.generation++
++            current = current.copy(ready = line.ready)
++        } else {
++            resetComposer()
++        }
+         send()
+     }
+ }

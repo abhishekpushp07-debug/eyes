@@ -216,4 +216,139 @@ class StageAdmissionTest {
             assertEquals(2, loop.snapshot().completedEmits)
         }
     }
+
+    private val line = Op.Say(me, Body.Text("x"))
+    private fun decoded(value: EpisodePack) = PackCodec.V1.run { decode(encode(value)).getOrNull()!! }
+    private val sendPack = decoded(EpisodePack(header, listOf(line, Op.Lock("", true)), emptyList()))
+    private val instant = DirectorSnapshot(locked = false, pace = Pace.INSTANT, focus = start.context)
+
+    private fun retry(auto: Boolean) = runBlocking {
+        val boot = Vm.run(sendPack, start)
+        lateinit var writer: StageSender
+        val posts = mutableListOf<StageSender.Request>()
+        val file = java.io.File.createTempFile("retry", ".json")
+        try {
+            RevealLoop(this, title, sendPack, clock, Sleeper { awaitCancellation() }, restored = instant,
+                autoSend = auto, send = { writer.reserve(writer.row)?.let(posts::add) }).use { loop ->
+                writer = StageSender(loop, sendPack, Journal(), boot.world)
+                val original = writer.row
+                loop.retainStagedSend()
+                assertTrue(loop.beginStagedStep(boot, OutcomeStage(original.journal, emptyMap()), false, null))
+                loop.sync()
+                assertEquals(if (auto) 1 else 0, posts.size)
+                repeat(2) { loop.tapSend() }
+                loop.sync()
+                val refused = posts.single()
+                val ready = loop.state.value
+                assertNotNull(ready.ready)
+                loop.pause()
+                loop.sync()
+                val frozen = loop.state.value
+                assertFalse(writer.submit(refused))
+                loop.sync()
+                assertEquals(frozen, loop.state.value)
+                loop.resume()
+                loop.sync()
+                assertEquals(ready.ready, loop.state.value.ready)
+                assertEquals(1, posts.size)
+                assertSame(original, writer.row)
+                assertSame(boot.world, writer.row.world)
+                assertTrue(writer.row.journal.inputs.isEmpty())
+                assertEquals(0L, file.length())
+                repeat(2) { loop.tapSend() }
+                loop.sync()
+                assertEquals(2, posts.size)
+                repeat(2) { assertFalse(writer.submit(refused)) }
+                assertTrue(writer.submit(posts.last()))
+                loop.sync()
+                val committed = writer.row
+                assertNotSame(original.world, committed.world)
+                assertNull(loop.state.value.ready)
+                assertEquals(DirectorMode.ENDED, loop.state.value.mode)
+                file.writeText(Json.encodeToString(Journal.serializer(), committed.journal))
+                repeat(2) { assertFalse(writer.submit(posts.last())) }
+                assertSame(committed, writer.row)
+                assertNull(writer.reserve(original))
+                assertEquals(listOf(Input.Send), Json.decodeFromString(Journal.serializer(), file.readText()).inputs)
+            }
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test fun autoAndTwoTapsSurviveRefusal() = retry(true)
+    @Test fun twoManualTapsSurviveRefusal() = retry(false)
+
+    @Test fun darkRefusalRequiresAFreshTapAfterWake() = runBlocking {
+        val staged = decoded(episode(listOf(Op.Hold(1)), line, Op.Lock("", true)))
+        val step = choose(staged)
+        val posts = mutableListOf<StageSender.Request>()
+        lateinit var writer: StageSender
+        RevealLoop(this, title, staged, clock, Sleeper { awaitCancellation() }, restored = instant,
+            send = { writer.reserve(writer.row)?.let(posts::add) }).use { loop ->
+            writer = StageSender(loop, staged, Journal().append(Input.Choose(0, 0)), step.world, delays)
+            val before = writer.row
+            loop.retainStagedSend()
+            assertTrue(loop.beginStagedStep(step, OutcomeStage(before.journal, delays), false, null))
+            loop.sync()
+            val token = checkNotNull(loop.opening)
+            loop.stageDark(token)
+            loop.sync()
+            // Inject an early request even though the screen has not yet offered a line.
+            val early = checkNotNull(writer.reserve(before))
+            assertFalse(writer.submit(early))
+            assertSame(before, writer.row)
+            assertNull(loop.state.value.ready)
+            now = 125
+            loop.stageWake(token)
+            loop.sync()
+            loop.focus(start.context)
+            loop.sync()
+            assertTrue(posts.isEmpty())
+            assertFalse(writer.submit(early))
+            loop.tapSend()
+            loop.sync()
+            assertTrue(writer.submit(posts.single()))
+            assertEquals(listOf(Input.Choose(0, 0), Input.Send), writer.row.journal.inputs)
+        }
+    }
+
+    @Test fun cancelledReplyRecoversPublishedRevisionWithoutReplay() = runBlocking {
+        val held = ArrayDeque<Runnable>()
+        val dispatcher = object : CoroutineDispatcher() {
+            override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) { held.add(block) }
+        }
+        val boot = Vm.run(sendPack, start)
+        lateinit var writer: StageSender
+        lateinit var request: StageSender.Request
+        RevealLoop(this, title, sendPack, clock, Sleeper { awaitCancellation() }, restored = instant,
+            send = { request = checkNotNull(writer.reserve(writer.row)) }).use { loop ->
+            writer = StageSender(loop, sendPack, Journal(), boot.world)
+            val before = writer.row
+            loop.retainStagedSend()
+            assertTrue(loop.beginStagedStep(boot, OutcomeStage(before.journal, emptyMap()), false, null))
+            loop.tapSend()
+            loop.sync()
+            val caller = launch(dispatcher, start = CoroutineStart.UNDISPATCHED) {
+                writer.submit(request)
+                fail("reply should be lost")
+            }
+            loop.sync()
+            val committed = writer.row
+            assertEquals(listOf(Input.Send), committed.journal.inputs)
+            caller.cancel()
+            held.removeFirst().run()
+            caller.join()
+            assertTrue(caller.isCancelled)
+            assertNull(writer.reserve(before))
+            assertFalse(writer.submit(request))
+            assertSame(committed, writer.retire())
+            assertNull(writer.reserve(committed))
+            RevealLoop(this, title, sendPack, clock, Sleeper { awaitCancellation() }).use { fresh ->
+                val replacement = StageSender(fresh, sendPack, committed.journal, committed.world)
+                assertFalse(replacement.submit(request))
+                assertEquals(1, replacement.row.journal.inputs.size)
+            }
+        }
+    }
 }

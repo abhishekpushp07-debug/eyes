@@ -200,3 +200,27 @@ replace a staged outcome. An ordinary caller that has already advanced its
 own journal cannot be repaired by this guard. The fixture assumes validated
 inputs. Real actor ownership, index publication, disk transaction and save
 migration remain open.
+
+### Retrying a staged send
+
+To reproduce, begin a one-line instant composer. Let automatic send fire
+and tap twice, or use two manual taps. Pause before dispatching the single
+reserved request. Clearing the composer before admission would lose the
+line on refusal. In this draft call retainStagedSend before staged boot and
+use one StageSender per loop. Reserve synchronously from the director send
+callback against that owner's row. Queue the returned request once. Discard
+it if posting fails. Submit on the serialized writer. Never replay a raw tap
+on another row. Retire the writer before replacing the session.
+
+The staged tap cancels its timer but keeps the line. Only an admitted step
+replaces it. Resume after refusal and tap afresh. A duplicate can return
+false even after success. Recover from the authoritative row if the reply
+is lost, without sending again. The tests also inject an early request in
+darkness and cancel a caller after publication. Temporary journal readback
+is a fixture. Real file indexing, persistence, session mailbox, mounted
+input validation and replacement orchestration are outside this draft.
+
+actor.sh takes exactly two paths and runs StageAdmissionTest. playback.sh
+takes the same two paths for PlaybackTest or two further arguments for an
+extra source directory and one explicit JUnit class. Extra classes are
+rejected. Run the two suites separately.
