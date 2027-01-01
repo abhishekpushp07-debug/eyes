@@ -1,0 +1,19 @@
+--- a/script/model/src/main/kotlin/studio/script/model/ir/IrVerifier.kt
++++ b/script/model/src/main/kotlin/studio/script/model/ir/IrVerifier.kt
+@@ -50,12 +50,15 @@
+         if (!valid) add(Problem(ProblemCode.PACK_INVARIANT, Severity.ERROR, name))
+     }
+ 
+-    private fun List<Target>.knownPins(pins: Set<PinId>): Boolean =
++    private fun Collection<Target>.knownPins(pins: Set<PinId>): Boolean =
+         all { target ->
+             when (target) {
+                 is Target.Pin -> target.id in pins
+                 is Target.Against -> listOf(target.target).knownPins(pins)
+                 is Target.Sequence -> target.items.knownPins(pins)
++                is SetOf -> target.items.knownPins(pins)
++                is Phrase -> listOf(target.of).knownPins(pins)
++                is Details -> listOf(target.of).knownPins(pins)
+                 else -> true
+             }
+         }

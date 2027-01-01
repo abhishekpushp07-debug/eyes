@@ -49,3 +49,18 @@ functions and copies of the model declarations stripped of serialization annotat
 It checks equality, journal behavior, the minor selector and synthetic envelope handling.
 The tree and canonical encoder remain controlled fixtures in both modes. Neither mode
 establishes production JSON dispatch or byte identity of any real episode.
+
+## Generated serializers and nested pins
+
+Run `bash codec.sh LIB BASE` with the reference above, JDK 21, Kotlin 2.5.0 and its embeddable
+serialization plugin, serialization core and JSON JVM 1.13.0, immutable JVM 0.5.2, JUnit 4.13.2
+and Hamcrest 1.3. The runner checks model.pins and patches disposable copies only.
+It exercises PackCodec.V1 with generated serializers, canonical re-encoding and IrVerifier.
+The older check.sh uses separate fixtures.
+
+A missing pin used directly fails option-pin. Wrapping it in a set used to pass that check.
+ReadingPins.patch traverses each new container before declaring the pins known. To reproduce,
+omit ReadingPins.patch from the loop in a disposable copy and run the same command.
+This checks pin references only. It does not validate which panels or phrases are selectable.
+The synthetic round trips do not establish real episode byte parity, old-reader behavior,
+journal compatibility or a policy for structure hashes.
