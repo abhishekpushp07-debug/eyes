@@ -82,6 +82,31 @@ class SceneAnchorsTest {
     }
 
     @Test
+    fun repeatedEndAfterDecodeCannotShareTheSameAnchor() {
+        val scene = decode(fields + ("heading" to "first-beat")).getOrNull()!!
+        val id = PlaceId("room")
+        var calls = 0
+        fun bind(extra: Item) =
+            SceneBinding.bind(items + extra, mapOf(id to PlaceDef(id, "Room")), listOf(scene), emptyMap()) {
+                calls++
+                "Entry"
+            }
+        assertEquals("BIND_SCENE_ANCHOR", bind(msg).problemsOrEmpty().singleOrNull()?.message)
+        assertEquals(0, calls)
+        assertEquals(0..2, bind(msg.copy()).getOrNull()!!.single().span)
+        assertEquals(1, calls)
+    }
+
+    @Test
+    fun contextEndCannotReuseItsStartAfterTheSwitch() {
+        val scene = decode(fields + ("to" to "context-end")).getOrNull()!!
+        val id = PlaceId("room")
+        val source = items + items.first()
+        val result = SceneBinding.bind(source, mapOf(id to PlaceDef(id, "Room")), listOf(scene), emptyMap()) { null }
+        assertEquals("BIND_SCENE_ANCHOR", result.problemsOrEmpty().singleOrNull()?.message)
+    }
+
+    @Test
     fun resolvingStartCannotRewriteEndOrDisableAway() {
         val input = (fields + ("phone" to "away")).toMutableMap()
         val scene = SceneBinding.decode(items, input, ref) { value, at ->

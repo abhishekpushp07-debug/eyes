@@ -1,5 +1,6 @@
 package studio.script.compiler.bind
 
+import java.util.IdentityHashMap
 import studio.kernel.Outcome
 import studio.kernel.PlaceId
 import studio.kernel.Problem
@@ -155,6 +156,19 @@ internal data class SceneBinding(
             val result = mutableListOf<Run>()
             val ordered = scenes.sortedBy { it.from }
             if (ordered.isNotEmpty()) {
+                // Decode requires a unique occurrence. An edit can repeat the node without moving it.
+                val endpoints = IdentityHashMap<Item, SourceRef>()
+                for (scene in ordered) {
+                    scene.startNode?.let { endpoints[it] = scene.ref }
+                    scene.endNode?.let { endpoints[it] = scene.ref }
+                }
+                if (endpoints.isNotEmpty()) {
+                    val seen = IdentityHashMap<Item, Boolean>()
+                    for (item in source) {
+                        val ref = endpoints[item] ?: continue
+                        if (seen.put(item, true) != null) return fail(ref, "BIND_SCENE_ANCHOR")
+                    }
+                }
                 // A later edit can leave valid indices pointing at different items.
                 for (scene in ordered) {
                     if (scene.startNode == null) continue

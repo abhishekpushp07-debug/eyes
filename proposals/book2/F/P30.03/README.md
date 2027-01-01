@@ -104,3 +104,10 @@ message. Removing the thread switch could also invalidate a context end.
 Both now fail with BIND_SCENE_ANCHOR. Keep the entire episode's item
 sequence stable during binding because the returned indices are absolute.
 Manual ranges retain their snapshot behavior.
+
+Decode a scene, then append its exact end node a second time after a thread
+switch. Even though the original index still matches, the endpoint is no
+longer unique. Binding fails with BIND_SCENE_ANCHOR before heading lookup.
+This also applies to the start of a context-end range. An equal but distinct
+node does not alias the anchor. Re-resolving textual anchors is the caller's
+responsibility.
