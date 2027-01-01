@@ -124,6 +124,13 @@ binding, so even identical observations cannot authorize its queued callbacks.
 Keep the original skip time through interruptions. Without a response, leave
 the interval incomplete.
 
+If the host is rebuilt after one interruption clears, retire the current binding
+even if it received the skip and exit through a handoff. Supply the remaining
+interruption when reopening the saved visit. The delivered checkpoint prevents
+a second exit. It carries no skip or exit times. A queued lock from the retired
+binding cannot restore them. Even a genuine response on the rebuilt host leaves
+the comparison incomplete.
+
 A lock must be at or after delivery and the latest handoff, strictly after skip.
 Ignore earlier timestamps without consuming the first valid response. Keep that
 first response even if a later callback carries a smaller timestamp. Withhold

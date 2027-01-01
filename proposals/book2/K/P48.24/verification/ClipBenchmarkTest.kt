@@ -218,6 +218,43 @@ class ClipBenchmarkTest {
         }
     }
 
+    @Test fun rebuildingBetweenClearancesCannotRecoverAnIntervalFromAQueuedLock() {
+        val reasons = FilmInterruption.entries
+        for (order in listOf(reasons, reasons.reversed())) {
+            val owner = FilmGate.Host("fixture")
+            val gate = checkNotNull(owner.open(film))
+            val original = ordinary.bind(owner, gate)
+            original.skip(1_000_000_000)
+            assertEquals(FilmExit.BEGIN_EPISODE, original.takeExit(1_010_000_000))
+            for (reason in reasons) gate.interrupt(reason, true)
+            val (next, current) = checkNotNull(original.replaceForLock(film, 1_015_000_000))
+            val pending = current.forGate(next)
+            assertEquals(second.copy(lockAtNs = null), pending)
+            next.interrupt(order.first(), false)
+            val saved = checkNotNull(owner.save(next))
+            current.retire()
+
+            val restored = FilmGate.Host("fixture", saved)
+            val remaining = order.last()
+            val rebuilt = checkNotNull(restored.open(film, interruptions = setOf(remaining)))
+            val fresh = ordinary.bind(restored, rebuilt)
+            assertEquals(saved, restored.save(rebuilt))
+            fresh.lockFrom(current, 1_018_000_000)
+            rebuilt.interrupt(remaining, false)
+            assertNull(fresh.takeExit(1_019_000_000))
+            current.responsiveLock(1_019_999_999)
+            fresh.lockFrom(current, 1_019_999_999)
+            fresh.responsiveLock(1_020_000_000)
+            assertFailsWith<IllegalArgumentException> { rows(ordinary to fresh.forGate(rebuilt)) }
+            assertFailsWith<IllegalArgumentException> { rows(ordinary to current.forGate(next)) }
+            assertNull(current.replaceForLock(film, 1_021_000_000))
+            assertNull(fresh.replaceForLock(film, 1_021_000_000))
+            assertSame(pending, current.forGate(next))
+            val empty = ordinary.observed(skipAt = null, exit = null, exitAt = null, lockAt = null).second
+            assertEquals(empty, fresh.forGate(rebuilt))
+        }
+    }
+
     private fun crossedLock(staleFirst: Boolean, currentResponds: Boolean) {
         val retired = FilmGate.Host("fixture")
         val oldGate = checkNotNull(retired.open(film))
