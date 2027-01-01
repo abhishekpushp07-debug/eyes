@@ -103,6 +103,38 @@ class ClipInputsTest(unittest.TestCase):
             with self.subTest(message=message), self.assertRaisesRegex(ValueError, message):
                 check_clip_inputs(PLAN, ENTRY, EVERYDAY, readings=readings, playback_traces=Playback())
 
+    def test_sized_capture_cannot_drop_or_add_optional_evidence(self):
+        sample = pinned_fixtures()
+
+        class Batch:
+            def __init__(self, rows, count):
+                self.rows = iter(rows)
+                self.count = count
+
+            def __len__(self):
+                return self.count
+
+            def __iter__(self):
+                if self.rows is None:
+                    raise AssertionError('capture reopened')
+                rows, self.rows, self.count = self.rows, None, 0
+                return rows
+
+        def report(**evidence):
+            return sample.collect_clips(PLAN, 3, sample.FIXTURE, sample.ONE, sample.TWO,
+                                        strict_phone=sample.STRICT, **evidence)
+
+        for name, rows in (('battery_readings', sample.battery()),
+                           ('stress_summaries', sample.stress(sample.ENTRY, 'S'))):
+            count = len(rows)
+            expected = report(**{name: rows})
+            self.assertNotEqual(report(), expected)
+            self.assertEqual(report(**{name: Batch(rows, count)}), expected)
+            for actual, declared in (([], count), (rows, count + 1), (rows, count - 1)):
+                with self.subTest(source=name, actual=len(actual), declared=declared):
+                    with self.assertRaisesRegex(ValueError, name):
+                        report(**{name: Batch(actual, declared)})
+
     def test_interrupted_capture_keeps_its_error_and_never_renders_a_prefix(self):
         row = ENTRY[0]
         drops = replace(row, key='droppedPerMin', attempts=None, playback_seconds=60)

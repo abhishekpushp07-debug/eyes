@@ -88,6 +88,13 @@ to use the two accuracy rows alone. Explicit `None` or an empty source stops the
 check before playback. Supply fresh captures for a retry because a one-shot
 source may already be exhausted.
 
+For an iterable with a length, the checker records its count before opening it.
+It rejects early exhaustion and the first extra row. A source promising two
+battery readings or six stress summaries cannot silently yield nothing and
+leave that section open. A one-shot source may count down as it is read.
+Unsized iterators still work, but the checker cannot detect a silent end
+without a separate expectation. Preserve the saved stress plan independently.
+
 For indexed sources using Python's fallback or the default iterator from
 `collections.abc.Sequence`, supply an accurate `__len__` so a
 missing field inside a row cannot silently end the report. The checker reads

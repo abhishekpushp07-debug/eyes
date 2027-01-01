@@ -28,7 +28,16 @@ def evidence_rows(values, name, capture=lambda row: row):
                 return rows
             raise ValueError(f'Extra row beyond declared length of {name}')
         values = iterator
-    return [capture(row) for row in values]
+    # Opening a one-shot source can change its remaining count. Keep the original promise.
+    size = len(values) if isinstance(values, Sized) else None
+    rows = []
+    for row in values:
+        if len(rows) == size:
+            raise ValueError(f'Extra row beyond declared length of {name}')
+        rows.append(capture(row))
+    if size is not None and len(rows) != size:
+        raise ValueError(f'Incomplete {name}: expected {size} rows, received {len(rows)}')
+    return rows
 
 
 def _snapshot_seeks(row):
