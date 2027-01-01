@@ -1,4 +1,5 @@
 """Check both step 26 records and optional non-clip evidence for a third phone offline."""
+from dataclasses import replace
 from pathlib import Path
 import re
 import runpy
@@ -6,6 +7,21 @@ import runpy
 root = Path(__file__).resolve().parents[2]
 bench = runpy.run_path(str(root / 'P47.22/tools/device/bench_book2.py'))
 requests = runpy.run_path(str(root / 'P48.24/verification/clip_plan.py'))['requests']
+
+
+def _snapshot_seeks(row):
+    trace = row.seek_trace
+    if trace is None:
+        return row
+    if (not isinstance(trace, bench['SeekTrace']) or not isinstance(trace.seeks, (list, tuple))
+            or len(trace.seeks) != 50):
+        raise ValueError('Need the 50 original seek triples')
+    events = []
+    for event in trace.seeks:
+        if not isinstance(event, (list, tuple)) or len(event) != 3:
+            raise ValueError('Need requested frame, printed frame and elapsed nanoseconds')
+        events.append(tuple(event))
+    return replace(row, seek_trace=replace(trace, seeks=tuple(events)))
 
 
 def check_clip_inputs(plan, entry, everyday, *, readings=None, playback_traces=(), stress_summaries=(),
@@ -21,7 +37,11 @@ def check_clip_inputs(plan, entry, everyday, *, readings=None, playback_traces=(
         plan['requests'] = tuple(plan['requests'])
     if any(not isinstance(t, (list, tuple)) or len(t) != 3 for t in (entry, everyday)):
         raise ValueError('Need a saved plan and two phone records')
-    # Keep the original Reading identities but detach both levels of mutable seek data.
+    # Check identities on the caller's rows. Both validation and rendering use the same private triples.
+    rows = [entry[0], everyday[0]]
+    if any(getattr(row, 'key', None) != 'wrongSeeksOf50' for row in rows):
+        raise ValueError('Need the seek accuracy row')
+    snapshots = {id(row): _snapshot_seeks(row) for row in rows}
     records = []
     for row, key_frame, seeks in (entry, everyday):
         if not isinstance(seeks, (list, tuple)) or len(seeks) != 50:
@@ -31,17 +51,23 @@ def check_clip_inputs(plan, entry, everyday, *, readings=None, playback_traces=(
             if not isinstance(pair, (list, tuple)) or len(pair) != 2:
                 raise ValueError('Need requested and printed frame numbers')
             pairs.append(tuple(pair))
-        records.append((row, key_frame, pairs))
-    rows = [row for row, _, _ in records]
+        records.append((snapshots[id(row)], key_frame, pairs))
+    accuracy = []
+    batch = []
     try:
-        batch = rows if readings is None else tuple(readings)
+        for row in rows if readings is None else readings:
+            key = getattr(row, 'key', None)
+            if key == 'wrongSeeksOf50':
+                accuracy.append(row)
+                row = snapshots.get(id(row), row)
+            elif key == 'seekMs':
+                # The producer may reuse its event buffer as soon as iteration resumes.
+                row = _snapshot_seeks(row)
+            batch.append(row)
         playback = tuple(playback_traces)
         stress = tuple(stress_summaries)
     except TypeError as error:
         raise ValueError('Need iterable readings, playback traces and stress summaries') from error
-    if any(getattr(row, 'key', None) != 'wrongSeeksOf50' for row in rows):
-        raise ValueError('Need the seek accuracy row')
-    accuracy = [r for r in batch if getattr(r, 'key', None) == 'wrongSeeksOf50']
     if len(accuracy) != 2 or any(sum(r is checked for r in accuracy) != 1 for checked in rows):
         raise ValueError('Need each checked accuracy row exactly once')
     expected = requests(plan.get('frame_count'), plan.get('seed'))
@@ -63,9 +89,6 @@ def check_clip_inputs(plan, entry, everyday, *, readings=None, playback_traces=(
         if not reported or int(reported[1]) > 50:
             raise ValueError('Need a whole miss count from 0 to 50')
         trace = row.seek_trace
-        if trace is not None and (not isinstance(trace, bench['SeekTrace'])
-                                  or not isinstance(trace.seeks, (list, tuple)) or len(trace.seeks) != 50):
-            raise ValueError('Need the 50 original seek triples for miss details')
         wrong = 0
         for index, (target, pair) in enumerate(zip(order, seeks, strict=True)):
             requested, printed = pair
@@ -75,8 +98,7 @@ def check_clip_inputs(plan, entry, everyday, *, readings=None, playback_traces=(
                 raise ValueError('Need a printed Int frame number or None')
             if trace is not None:
                 event = trace.seeks[index]
-                if (not isinstance(event, (list, tuple)) or len(event) != 3
-                        or type(event[0]) is not int or type(event[1]) is not type(printed)
+                if (type(event[0]) is not int or type(event[1]) is not type(printed)
                         or (event[0], event[1]) != (requested, printed)):
                     raise ValueError('Seek detail disagrees with the checked pair')
             wrong += requested != printed

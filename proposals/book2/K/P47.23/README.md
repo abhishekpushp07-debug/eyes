@@ -65,10 +65,15 @@ with a clip invalidates the report. Omit both the mapping and summaries to leave
 stress open. Untagged hand-built examples remain synthetic only.
 
 The staged checker copies the plan, expected digests and request order before
-reading either phone record or any iterator. It copies both lists of 50 seeks
-and each requested and printed pair before reading any supplementary iterator.
-Replacing a saved digest or rewriting a missed print during playback collection
-cannot change those original inputs. Keep the original accuracy Reading objects.
+reading either phone record or any iterator. Before reading supplementary iterators,
+it copies each phone's 50 request and print pairs and any attached `seek_trace`
+triples, including elapsed nanoseconds. It checks the original accuracy Reading
+objects by identity and renders from those saved triples. A missed print still
+requires a positive elapsed time in the signed Long range when a trace is supplied.
+The report withholds seek timing for that run. For 50 correct prints, the checker
+copies the `seekMs` trace as soon as the readings iterator yields that row. Later
+changes to the event buffer cannot move the slowest seek across a budget cutoff.
+The checker cannot verify changes made before a row is supplied.
 Use the current P47.22 renderer. Keep all original records independently.
 Supply each clip phone's original accuracy Reading object exactly once, in either order, alongside
 any other readings for those phones. The check consumes the iterables once and renders that

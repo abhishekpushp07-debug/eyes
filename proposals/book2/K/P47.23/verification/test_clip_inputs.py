@@ -1,5 +1,6 @@
 """Synthetic step 26 inputs only. Known order from the P48.24 JDK Random fixture."""
 from dataclasses import replace
+from itertools import product
 from pathlib import Path
 import re
 import sys
@@ -264,6 +265,92 @@ class ClipInputsTest(unittest.TestCase):
                     check_clip_inputs(PLAN, *records, playback_traces=playback())
                 self.assertEqual(ORDER[0], pairs[0][1])
                 self.assertIn('| wrongSeeksOf50 | 0 | 0 |', check_clip_inputs(PLAN, *records))
+
+    def test_later_iterators_cannot_repair_or_invalidate_original_miss_durations(self):
+        routes = ('readings', 'playback_traces', 'stress_summaries')
+        for side, index, route, nested, ns in product((0, 1), (0, 24, 49), routes, (False, True), (0, 1)):
+            records = [ENTRY, EVERYDAY]
+            row, key, _ = records[side]
+            pairs = list(SEEKS)
+            pairs[index] = (ORDER[index], -1)
+            events = [[r, p, 1] for r, p in pairs]
+            events[index][2] = ns
+            trace = bench['SeekTrace'](row.phone, row.run, 1, 50, -1, key, events)
+            records[side] = replace(row, value='1', seek_trace=trace), key, pairs
+            evidence = dict(readings=[r[0] for r in reversed(records)], playback_traces=(), stress_summaries=())
+
+            def delayed(values):
+                if nested:
+                    events[index][2] = 1 - ns
+                else:
+                    events[index] = (*pairs[index], 1 - ns)
+                yield from values
+
+            evidence[route] = delayed(evidence[route])
+            with self.subTest(side=side, index=index, route=route, nested=nested, ns=ns):
+                if ns == 0:
+                    with self.assertRaisesRegex(ValueError, 'positive signed Long'):
+                        check_clip_inputs(PLAN, *records, **evidence)
+                else:
+                    report = check_clip_inputs(PLAN, *records, **evidence)
+                    self.assertIn(f'| wrongSeeksOf50 | 0 | 1 | {row.run} | fail |', report)
+                    note = f'Seek {index + 1} of 50 in run {row.run} requested {ORDER[index]}, printed -1.'
+                    self.assertIn(note + ' Timing withheld.', report)
+                    self.assertEqual(2, report.count('| seekMs | unsettled | — | — | not yet measured |'))
+                self.assertEqual(1 - ns, events[index][2])
+
+    def test_trace_snapshot_requires_original_readings_and_preserves_original_miss(self):
+        row, key, _ = ENTRY
+        pairs = ((13, None),) + SEEKS[1:]
+        events = [[r, p, 7] for r, p in pairs]
+        trace = bench['SeekTrace'](row.phone, row.run, 1, 50, -1, key, events)
+        miss = replace(row, value='1', seek_trace=trace)
+        entry = miss, key, pairs
+        for rows in ([replace(miss), EVERYDAY[0]], [miss, miss, EVERYDAY[0]], [miss, replace(EVERYDAY[0])]):
+            with self.assertRaisesRegex(ValueError, 'exactly once'):
+                check_clip_inputs(PLAN, entry, EVERYDAY, readings=rows)
+
+        def playback():
+            events[0][1] = 13
+            events[-1] = [ORDER[-1], None, 8]
+            yield from ()
+
+        report = check_clip_inputs(PLAN, entry, EVERYDAY, playback_traces=playback(), strict_phone=STRICT)
+        self.assertIn('Seek 1 of 50 in run Entry requested 13, unreadable print. Timing withheld.', report)
+        self.assertNotIn('Seek 50 of 50', report)
+        self.assertEqual([13, 13, 7], events[0])
+        self.assertIs(events, miss.seek_trace.seeks)
+
+    def test_seek_time_binds_when_yielded_before_the_next_callback(self):
+        routes = ('readings', 'playback_traces', 'stress_summaries')
+        for side, route, ns, declared in product((0, 1), routes, (300_000_000, 300_000_001), ('300', '301')):
+            records = [ENTRY, EVERYDAY]
+            row, key, pairs = records[side]
+            row = replace(row, phone=replace(row.phone, tier='Floor'))
+            records[side] = row, key, pairs
+            events = [[n, n, 1] for n in ORDER]
+            events[-1][2] = ns
+            trace = bench['SeekTrace'](row.phone, row.run, 1, 50, -1, key, events)
+            timing = replace(row, key='seekMs', attempts=None, value=declared, seek_trace=trace)
+
+            def delayed(name):
+                if name == 'readings':
+                    yield timing
+                if name == route:
+                    events[-1][2] = 600_000_001 - ns
+                if name == 'readings':
+                    yield from (record[0] for record in reversed(records))
+
+            evidence = {name: delayed(name) for name in routes}
+            with self.subTest(side=side, route=route, ns=ns, declared=declared):
+                if (ns == 300_000_000) != (declared == '300'):
+                    with self.assertRaisesRegex(ValueError, 'slowest time'):
+                        check_clip_inputs(PLAN, *records, **evidence)
+                else:
+                    report = check_clip_inputs(PLAN, *records, **evidence)
+                    verdict = 'pass' if declared == '300' else 'fail'
+                    self.assertIn(f'| seekMs | 300 | {declared} | {row.run} | {verdict} |', report)
+                self.assertNotEqual(ns, events[-1][2])
 
     def test_compare_raw_order_on_each_phone_without_sorting(self):
         for bad in (SEEKS[::-1], SEEKS[:-1], SEEKS + SEEKS[:1], SEEKS[:1] * 50, ((7.0, 7),) + SEEKS[1:]):
