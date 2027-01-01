@@ -63,8 +63,12 @@ the speech list. Supply stable casting IDs and no text.
 
 * For a whole voice note, pass its written m.ss tag and transcript line count.
 * For each recording, call, scene or stream line, pass the resolved P27.04
-  profile duration in positive integer milliseconds. Leave the note tag null.
-  A missing duration fails the comparison.
+  profile duration directly as `profileMs = profile.durationMs(text)`. Supply
+  positive `Long` milliseconds and leave the note tag null. Missing, zero or
+  negative durations and arithmetic overflow reject the whole comparison.
+  Recompile callers of the earlier draft. For stored `Int` or `Int?` values,
+  use `ms.toLong()` or `ms?.toLong()` in construction and `copy`. Read
+  `profileMs` as `Long?`. Existing integer literals still work.
 
 The first table attributes each kind's time to script or profile. The second
 compares notes, everything and nothing. The last groups casting totals by
@@ -145,9 +149,20 @@ compile -Werror -classpath "$out/report.jar:$cp" -d "$out/tests.jar" \
 java -cp "$out/tests.jar:$out/report.jar:$cp" org.junit.runner.JUnitCore studio.script.cli.SizeVoiceTest
 ```
 
-Expect 14 passing tests. To reproduce the attribution error, use only
+Expect 15 passing tests. The profile test uses 4,294,968,094 milliseconds,
+which would shrink to 798 milliseconds if narrowed to `Int`. It checks the
+time, casting row and byte estimate, then checks that invalid durations and
+overflow in a later season produce just one diagnostic and no tables.
+
+For each historical comparison below, start with `VoiceWeight.kt`,
+`SizeVoice.kt` and `SizeVoiceTest.kt` from H139 at
+`1bf7cdda76a00aa5e0baf59372a2c2b015a06f06`. Replace only the named file
+for that comparison. Earlier reports take `Int?` and cannot compile the
+new `Long` test.
+
+To reproduce the attribution error, use
 `SizeVoice.kt` from H138 at `a6644dc036fdb953a3dab8e369502a4f6f866064`
-with the current tests. The new test checks the compiler warnings at
+with the H139 report and tests. The attribution test checks the warnings at
 lines 3 and 5 of season 2. An excluded speaker on both lines yields two
 membership warnings. Changing only the quoted sender yields a missing
 transcript warning on the note and a membership warning on the quote.
@@ -155,8 +170,7 @@ H138 incorrectly names season 1 for both rejections. The corrected
 handler returns 1 with one title error and no tables. A matching pair
 from the listed member still counts as one 72-second line.
 
-To expose the earlier casting error, compile the current tests against
-only `VoiceWeight.kt` from `09468de96afddfde170108616dbae988814c2462`.
+To expose the earlier casting error, use `VoiceWeight.kt` from `09468de96afddfde170108616dbae988814c2462`.
 The membership test emits a paired 72-second note by a contact
 outside a nonempty chat roster. Both note and transcript carry the
 compiler's membership warning. The old report still lists this contact

@@ -33,7 +33,7 @@ public object VoiceWeight {
         val speaker: String,
         val kind: Kind,
         val noteTag: String? = null,
-        val profileMs: Int? = null,
+        val profileMs: Long? = null,
         val lines: Int = 1,
     )
 
@@ -195,7 +195,7 @@ public object VoiceWeight {
         if (speaker.isBlank() || speaker.any { it.isISOControl() || it == '\u2028' || it == '\u2029' }) return null
         if (kind != Kind.VOICE_NOTE) {
             if (noteTag != null || profileMs == null || profileMs <= 0 || lines != 1) return null
-            return Part(this, profileMs.toLong())
+            return Part(this, profileMs)
         }
         if (profileMs != null || lines <= 0) return null
         val (minutes, seconds) = tag.matchEntire(noteTag ?: return null)?.destructured ?: return null

@@ -459,6 +459,23 @@ class SizeVoiceTest {
         check(exit == 1 && "OK" !in text && !text.startsWith("season"))
     }
 
+    @Test fun profileMillisecondsStayExactOrRejectTheEntireQuote() {
+        // Two words at 150 wpm with two Int.MAX_VALUE stop pauses. Narrowing would leave just 798 ms.
+        val duration = 4_294_968_094L
+        fun quote(vararg lines: Speech) = run(mapOf(1 to single, 2 to Season(empty, mapOf(1 to lines.toList()))))
+        val (code, text) = quote(Speech("d", Kind.CALL, profileMs = duration))
+        check(code == 0)
+        check("1\tCALL\t4294968.094\t1\testimated (profile)\n" in text)
+        check("d\tEVERYTHING\t4294968.094\t1\testimated (profile + script)\n" in text)
+        check("episode 1\tEVERYTHING\t4294968.094\t1\testimated (profile + script)\t24\t" +
+            "12884904282\t0\t12884904282\t12000000\tOVER\n" in text)
+        val rejected = 1 to "Invalid speech or media inventory or rates for season 2\n"
+        for (ms in listOf(Long.MIN_VALUE, -1L, 0L, Long.MAX_VALUE)) {
+            check(quote(call.copy(profileMs = ms)) == rejected)
+        }
+        check(quote(call, call.copy(profileMs = Long.MAX_VALUE)) == rejected)
+    }
+
     @Test fun fractionalBytesRoundUpPerEpisodeAndOutputOrderIsStable() {
         val media = MediaBudget(mapOf(2 to emptyList(), 1 to emptyList()))
         val speech = listOf(call.copy(profileMs = 1))
