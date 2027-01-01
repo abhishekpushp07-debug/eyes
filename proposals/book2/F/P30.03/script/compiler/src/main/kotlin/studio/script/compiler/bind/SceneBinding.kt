@@ -22,6 +22,7 @@ internal data class SceneBinding(
     val ref: SourceRef,
     private val startNode: Item? = null,
     private val endNode: Item? = null,
+    private val fixedQuestions: List<Question?>? = null,
 ) {
     // A read-only List can still share a mutable backing list with the parser.
     class Question(private val node: Item.Choice) {
@@ -89,6 +90,9 @@ internal data class SceneBinding(
                         start, last, place, data["spot"], data.getValue("phone")!!,
                         data.getValue("attention")!!, data.getValue("heading")!!, ref,
                         source[start], last?.let(source::get),
+                        last?.let { end ->
+                            (start..end).map { i -> (source[i] as? Item.Choice)?.let(::Question) }
+                        },
                     ))
                 }
             }
@@ -133,6 +137,15 @@ internal data class SceneBinding(
                         scene.to?.let(source::getOrNull) !== scene.endNode
                     ) {
                         return fail(scene.ref, "BIND_SCENE_ANCHOR")
+                    }
+                    // A tool or thread offset can still point to a different, valid choice.
+                    val fixed = scene.fixedQuestions ?: continue
+                    for ((offset, expected) in fixed.withIndex()) {
+                        val current = source.getOrNull(scene.from + offset) as? Item.Choice
+                        if (current == null && expected == null) continue
+                        if (current == null || expected?.matches(current) != true) {
+                            return fail(scene.ref, "BIND_SCENE_ANCHOR")
+                        }
                     }
                 }
                 // A stale offset can otherwise silently move a tool onto an event.

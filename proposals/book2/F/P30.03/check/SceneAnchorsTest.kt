@@ -11,6 +11,9 @@ import studio.kernel.StoryDate
 import studio.kernel.ThreadId
 import studio.script.compiler.ast.EpisodeAst
 import studio.script.compiler.ast.Item
+import studio.script.compiler.ast.Option
+import studio.script.compiler.parse.OptionKind
+import studio.script.compiler.parse.OptionResult
 import studio.script.compiler.bind.Anchors
 import studio.script.compiler.bind.SceneBinding
 import studio.script.compiler.resolve.Context
@@ -133,5 +136,38 @@ class SceneAnchorsTest {
         assertEquals(0..2, bind(items.toMutableList()).getOrNull()!!.single().span)
         val replacement = items.toMutableList().apply { this[0] = (first() as Item.Event).copy() }
         assertEquals("BIND_SCENE_ANCHOR", bind(replacement).problemsOrEmpty().singleOrNull()?.message)
+    }
+
+    @Test
+    fun equalInteriorQuestionCannotInheritTheOldThread() {
+        val old = decode(fields + ("heading" to "first-beat")).getOrNull()!!
+        val source = items.toMutableList()
+        source[1] = (items[1] as Item.Choice).copy()
+        val place = PlaceId("room")
+        var calls = 0
+        fun bind(scene: SceneBinding) = SceneBinding.bind(
+            source, mapOf(place to PlaceDef(place, "Room")), listOf(scene), mapOf(1 to ThreadId("box")),
+        ) { calls++; "Entry" }
+        assertEquals("BIND_SCENE_ANCHOR", bind(old).problemsOrEmpty().singleOrNull()?.message)
+        assertEquals(0, calls)
+
+        val current = Anchors(anchors.tree, SeasonEpisode(EpisodeAst(1, "", StoryDate(2025, 1, 1), "", source)))
+        val fresh = SceneBinding.decode(source, fields, ref, current::at).getOrNull()!!
+        val run = bind(fresh).getOrNull()!!.single()
+        assertEquals(ThreadId("box"), run.choices[1])
+        assertEquals(true, run.owns(1, source[1] as Item.Choice))
+    }
+
+    @Test
+    fun optionReorderingBeforeBindInvalidatesTheDecodedQuestion() {
+        val left = Option(OptionKind.OK, emptyList(), OptionResult.RIGHT, "left", "", emptyList(), ref)
+        val options = mutableListOf(left, left.copy(label = "right"))
+        val source = listOf(items.first(), Item.Choice("Pick", options, ref), msg)
+        val episode = SeasonEpisode(EpisodeAst(1, "", StoryDate(2025, 1, 1), "", source))
+        val old = SceneBinding.decode(source, fields, ref, Anchors(anchors.tree, episode)::at).getOrNull()!!
+        options.reverse()
+        val id = PlaceId("room")
+        val result = SceneBinding.bind(source, mapOf(id to PlaceDef(id, "Room")), listOf(old), emptyMap()) { null }
+        assertEquals("BIND_SCENE_ANCHOR", result.problemsOrEmpty().singleOrNull()?.message)
     }
 }

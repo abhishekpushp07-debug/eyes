@@ -66,5 +66,11 @@ asking for any heading. Insert a choice immediately before the end message
 after decode. Even with an updated thread route, the old range now fails
 with BIND_SCENE_ANCHOR. Decode again to include the message. Away rejects
 it and in-hand retains the route. A context-end still scans for the next
-switch from the original start. This does not validate the intervening
-tool inventory or add identity evidence to manually supplied indices.
+switch from the original start.
+
+For an explicit end, replace a question between the anchors with an equal
+copy or reverse its options before binding. Both edits invalidate the old
+range with BIND_SCENE_ANCHOR before any heading lookup. Decode the current
+episode and rebuild its routes and tools together. This check cannot prove
+that the caller supplied a complete or correct mapping. Context-end ranges
+still use live content, and manual indices have no decoded identity proof.
