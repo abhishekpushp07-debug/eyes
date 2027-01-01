@@ -113,13 +113,14 @@ internal class ClipAnswer(
     fun drag(handle: Handle, x: Float, width: Float) {
         if (frame == POSTER || form != ClipForm.STRETCH) return
         if (!x.isFinite() || !width.isFinite() || width <= 0f) return cancel()
+        // Cancellation can redraw the handles or start another edit before it returns.
+        strip.drag(x, width)
         if (dragging != handle) {
             dragging = handle
+            revision++
             preview = null
             cancelConfirmation()
-            if (dragging != handle) return
         }
-        strip.drag(x, width)
     }
 
     fun lift() {

@@ -128,6 +128,61 @@ class ClipAnswerTest {
         mark(Handle.TO)
     }
 
+    @Test fun redrawDuringDragCancellationSeesTheNewCellBeforeLift() {
+        var onCancel: () -> Unit = {}
+        fake.loseDecoder()
+        val a = stretch { onCancel() }
+        val old = assertNotNull(a.preview)
+        var drawn: StretchHandles? = null
+        onCancel = {
+            a.present(viewer.drawFrame(), viewer.playbackState.value)
+            drawn = a.handles
+            assertNull(a.preview)
+            assertEquals(StretchHandles(8, 13), a.committed)
+        }
+        a.drag(Handle.FROM, 4f, 100f)
+        assertEquals(25, fake.stillFrame())
+        assertEquals(StretchHandles(4, 13), drawn)
+        assertFalse(a.confirmed(old, sent::add))
+        onCancel = {}
+        a.lift()
+        assertEquals(Stretch(id, 4, 13), a.preview?.target)
+        assertTrue(sent.isEmpty())
+    }
+
+    @Test fun laterDragOfTheSameHandleWinsEvenAfterInterruption() {
+        for (interrupt in listOf(false, true)) {
+            var onCancel: () -> Unit = {}
+            val a = stretch { onCancel() }
+            onCancel = {
+                onCancel = {}
+                if (interrupt) a.cancel()
+                a.drag(Handle.TO, 71f, 100f)
+            }
+            a.drag(Handle.TO, 42f, 100f)
+            assertNull(a.preview)
+            a.lift()
+            assertEquals(Stretch(id, 8, 71), a.preview?.target)
+        }
+    }
+
+    @Test fun cancellationCannotRestoreAPreviewOverANewDrag() {
+        var onCancel: () -> Unit = {}
+        val a = stretch { onCancel() }
+        a.drag(Handle.TO, 42f, 100f)
+        onCancel = {
+            onCancel = {}
+            a.drag(Handle.TO, 71f, 100f)
+        }
+        a.cancel()
+        assertEquals(StretchHandles(8, 71), a.handles)
+        assertNull(a.preview)
+        a.playSelection { error("Unfinished drag played $it") }
+        a.lift()
+        assertTrue(a.confirmed(assertNotNull(a.preview), sent::add))
+        assertEquals(Stretch(id, 8, 71), sent.single())
+    }
+
     @Test fun presentingTheSamePausedFrameDuringCancellationSupersedesPlay() {
         var onCancel: () -> Unit = {}
         fake.loseDecoder()

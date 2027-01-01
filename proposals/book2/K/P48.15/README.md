@@ -25,6 +25,9 @@ P48.11/.12 viewer, strip and step controls. No compiler, engine or surfaces impo
   in normalized picture coordinates independent of options. A leave, interruption or new
   touch during a hit test invalidates its result, even on return to the same frame. A
   redraw alone preserves it. Send the last drag before lift. Use cancel on interruption.
+  To check a drag, pause on frame 13 of 100 and drag the end handle to cell 71.
+  Read the handles in the synchronous bar cancellation redraw. The end must already
+  show 71. The saved stretch stays unchanged until lift. Cancelling the drag restores it.
   The host plays the inclusive range on request. To reproduce the cancellation case,
   mark frames 8 and 13, request playback and present paused frame 13 again inside
   the bar's cancel callback. Only the fresh preview can confirm. The old request
