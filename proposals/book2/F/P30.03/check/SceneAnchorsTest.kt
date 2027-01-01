@@ -170,4 +170,37 @@ class SceneAnchorsTest {
         val result = SceneBinding.bind(source, mapOf(id to PlaceDef(id, "Room")), listOf(old), emptyMap()) { null }
         assertEquals("BIND_SCENE_ANCHOR", result.problemsOrEmpty().singleOrNull()?.message)
     }
+
+    @Test
+    fun resolverCannotSwapOptionsBeforeTheRangeIsRecorded() {
+        val left = Option(OptionKind.OK, emptyList(), OptionResult.RIGHT, "left", "", emptyList(), ref)
+        val options = mutableListOf(left, left.copy(label = "right"))
+        val source = listOf(items.first(), Item.Choice("Pick", options, ref), msg)
+        for (endpoint in listOf("from", "to")) {
+            val result = SceneBinding.decode(source, fields, ref) { key, at ->
+                if (key == fields[endpoint]) options.reverse()
+                anchors.at(key, at)
+            }
+            assertEquals("BIND_SCENE_ANCHOR", result.problemsOrEmpty().singleOrNull()?.message)
+        }
+    }
+
+    @Test
+    fun laterHeadingCannotChangeAnAlreadyBoundQuestion() {
+        val left = Option(OptionKind.OK, emptyList(), OptionResult.RIGHT, "left", "", emptyList(), ref)
+        val options = mutableListOf(left)
+        val source = listOf(items.first(), Item.Choice("Pick", options, ref), msg, Item.Event("Next", ref))
+        val first = SceneBinding.decode(source, fields, ref, anchors::at).getOrNull()!!
+        val id = PlaceId("room")
+        val next = SceneBinding(3, 3, id, null, "in-hand", "free", "first-beat", ref)
+        fun bind(lookup: (Item.Event) -> String?) = SceneBinding.bind(
+            source, mapOf(id to PlaceDef(id, "Room")), listOf(first, next), emptyMap(), firstBeat = lookup,
+        )
+        assertEquals(2, bind { "Next" }.getOrNull()?.size)
+        val changed = bind {
+            options[0] = left.copy()
+            "Next"
+        }
+        assertEquals("BIND_SCENE_ANCHOR", changed.problemsOrEmpty().singleOrNull()?.message)
+    }
 }

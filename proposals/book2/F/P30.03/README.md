@@ -74,3 +74,9 @@ range with BIND_SCENE_ANCHOR before any heading lookup. Decode the current
 episode and rebuild its routes and tools together. This check cannot prove
 that the caller supplied a complete or correct mapping. Context-end ranges
 still use live content, and manual indices have no decoded identity proof.
+
+For explicit spans, reverse the same mutable option list in an anchor
+resolver or replace an earlier option with an equal copy while looking up
+a later heading. Both operations now fail with BIND_SCENE_ANCHOR. Keep
+callbacks pure. Rejection cannot undo their external effects. This checks
+option references and order, not edits inside the option objects.

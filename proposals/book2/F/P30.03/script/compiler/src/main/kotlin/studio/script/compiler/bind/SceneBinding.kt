@@ -28,6 +28,8 @@ internal data class SceneBinding(
     class Question(private val node: Item.Choice) {
         private val order = node.options.toList()
 
+        fun unchanged(): Boolean = matches(node)
+
         fun matches(current: Item.Choice): Boolean =
             node === current && order.size == current.options.size &&
                 order.indices.all { order[it] === current.options[it] }
@@ -79,6 +81,10 @@ internal data class SceneBinding(
                     }
                 }
             }
+            // Resolution can change the backing option list without replacing the AST node.
+            val questions = if (data["to"] == "context-end") null else source.map {
+                (it as? Item.Choice)?.let(::Question)
+            }
             return endpoint(data.getValue("from")!!).flatMap { start ->
                 val to = data.getValue("to")!!
                 val end = if (to == "context-end") Outcome.Ok(null) else endpoint(to)
@@ -86,13 +92,14 @@ internal data class SceneBinding(
                     if (items.size != source.size || source.indices.any { items[it] !== source[it] }) {
                         return@finish fail(ref, "BIND_SCENE_ANCHOR")
                     }
+                    val fixed = questions?.let { snapshot -> (start..last!!).map(snapshot::get) }
+                    if (fixed?.any { it?.unchanged() == false } == true) {
+                        return@finish fail(ref, "BIND_SCENE_ANCHOR")
+                    }
                     Outcome.Ok(SceneBinding(
                         start, last, place, data["spot"], data.getValue("phone")!!,
                         data.getValue("attention")!!, data.getValue("heading")!!, ref,
-                        source[start], last?.let(source::get),
-                        last?.let { end ->
-                            (start..end).map { i -> (source[i] as? Item.Choice)?.let(::Question) }
-                        },
+                        source[start], last?.let(source::get), fixed,
                     ))
                 }
             }
@@ -212,6 +219,12 @@ internal data class SceneBinding(
                     else -> return fail(ref, "BIND_SCENE_HEADING")
                 }
                 result.add(Run(scene, span, title, choices, questions))
+            }
+            // A later heading lookup may have edited an earlier explicit span.
+            for (scene in ordered) {
+                if (scene.fixedQuestions?.any { it?.unchanged() == false } == true) {
+                    return fail(scene.ref, "BIND_SCENE_ANCHOR")
+                }
             }
             return Outcome.Ok(buildList { addAll(result) })
         }
