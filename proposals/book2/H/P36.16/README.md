@@ -50,6 +50,32 @@ Reconcile that aggregate check while preserving individual file checks. Real
 manifest coverage, JSON ingestion, command routing and delivery wiring
 remain open. These checks use synthetic measurements.
 
+## Ambient stage references
+
+The header alone omits stage beds. The sound registry is copied to every
+episode and includes unselected files. For a checked episode pack, import
+`studio.script.compiler.report.ambientUses` from `AmbientUses.kt`. Call
+`pack.ambientUses(manifest)` with the validated asset manifest from that same
+compilation. Include the returned paths in the episode's measured uses before
+deduplication. Verify the source roster independently against that union.
+Keep the selected set separately for speech estimates. A bed can use the same
+path as speech and its measured kind remains `voice`. The existing voice
+estimate cannot recover this role from the measured kind alone.
+
+This helper counts explicit ambient selections across all stage instructions.
+It skips `none` and unmodified studio beds. It requires one exact measured
+path per selected title file, an unambiguous runtime ID and a valid stage
+position. A `pressure` bed conflicting with a tension file is rejected because
+the player installs the tension layer last. Treat resolution exceptions as
+invalid input. Do not substitute an empty set.
+
+This is a partial resolver for trusted compiler output. It cannot authenticate
+a pack, detect a missing stage after tampering, validate the manifest or prove
+that two inputs belong to the same edition. The compiler must first validate
+bindings, timing, audio, header references and the title ID map. Other sounds,
+implicit playback, files opened while loading the registry, delivery and
+command routing remain outside this calculation.
+
 ## Report and CLI tests from the repository root with JDK 21 and existing jars
 
 ```bash
@@ -62,7 +88,7 @@ cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.ja
 compile() {
     java -cp "$LIB/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror -jvm-target 17 "$@"
 }
-compile -Xexplicit-api=strict -classpath "$cp" -d "$out/report.jar" "$src/main/kotlin/studio/script/compiler"
+compile -Xexplicit-api=strict -classpath "$cp" -d "$out/report.jar" "$src/main/kotlin/studio/script/compiler/report/MediaBudget.kt"
 compile -classpath "$cp:$out/report.jar" -d "$out/tests.jar" "$src/main/kotlin/studio/script/cli" \
     "$src/test/kotlin/studio/script/cli/SizeMediaTest.kt" \
     "$src/test/kotlin/studio/script/compiler/MediaBudgetTest.kt" \
@@ -71,7 +97,7 @@ java -cp "$out/tests.jar:$out/report.jar:$cp" org.junit.runner.JUnitCore \
     studio.script.compiler.MediaBudgetTest studio.script.cli.SizeMediaTest
 ```
 
-## Voice sidecar and shared audio regressions
+## Ambient, voice sidecar and shared audio regressions
 
 `VoiceMediaBudgetTest` uses the header-only Ogg from `VoiceSidecarsTest` and
 generates a two-episode fixture in a temporary folder. One test changes only the
@@ -103,8 +129,10 @@ compile() {
 }
 compile -classpath "$cp" -Xplugin="$SUPP/kotlin-serialization-compiler-plugin-embeddable-2.5.0.jar" \
     -d "$out/main.jar" kernel/src/main script/model/src/main script/compiler/src/main \
-    "$src/main/kotlin/studio/script/compiler/report/MediaBudget.kt"
+    "$src/main/kotlin/studio/script/compiler/report/"
 compile -Werror -classpath "$out/main.jar:$cp" -d "$out/test.jar" \
+    "$src/test/kotlin/studio/script/compiler/AmbientUsesTest.kt" \
     "$src/test/kotlin/studio/script/compiler/VoiceMediaBudgetTest.kt"
-java -cp "$out/test.jar:$out/main.jar:$cp" org.junit.runner.JUnitCore studio.script.compiler.VoiceMediaBudgetTest
+java -cp "$out/test.jar:$out/main.jar:$cp" org.junit.runner.JUnitCore \
+    studio.script.compiler.AmbientUsesTest studio.script.compiler.VoiceMediaBudgetTest
 ```
