@@ -25,7 +25,10 @@ P48.11/.12 viewer, strip and step controls. No compiler, engine or surfaces impo
   in normalized picture coordinates independent of options. A leave, interruption or new
   touch during a hit test invalidates its result, even on return to the same frame. A
   redraw alone preserves it. Send the last drag before lift. Use cancel on interruption.
-  The host plays the inclusive range on request.
+  The host plays the inclusive range on request. To reproduce the cancellation case,
+  mark frames 8 and 13, request playback and present paused frame 13 again inside
+  the bar's cancel callback. Only the fresh preview can confirm. The old request
+  must never start playback, even if the new presentation immediately leaves.
 - Pass the shared P32.11 bar's cancel callback. Supply the current preview identity to
   that bar and call confirmed only from its send callback after a live question check.
   The bar owns retry tap, 400 ms hold, two presses, haptics and one-shot dispatch.

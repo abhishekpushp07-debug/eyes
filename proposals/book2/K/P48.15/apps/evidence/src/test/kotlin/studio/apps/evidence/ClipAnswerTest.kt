@@ -110,12 +110,58 @@ class ClipAnswerTest {
         assertNull(a.preview)
         a.lift()
         assertEquals(Stretch(id, 29, 99), a.preview?.target)
-        var played: IntRange? = null
-        a.playSelection { played = it }
-        assertEquals(29..99, played)
+        val played = mutableListOf<IntRange>()
+        a.playSelection {
+            assertNull(a.preview)
+            played += it
+        }
+        assertEquals(29..99, played.single())
         assertNull(a.preview)
         a.at(99)
         assertEquals(Stretch(id, 29, 99), a.preview?.target)
+    }
+
+    private fun stretch(cancel: () -> Unit) = ClipAnswer(clip, ClipForm.STRETCH, cancel).apply {
+        at(8)
+        mark(Handle.FROM)
+        at(13)
+        mark(Handle.TO)
+    }
+
+    @Test fun presentingTheSamePausedFrameDuringCancellationSupersedesPlay() {
+        var onCancel: () -> Unit = {}
+        fake.loseDecoder()
+        val a = stretch { onCancel() }
+        val old = assertNotNull(a.preview)
+        var fresh = old
+        onCancel = {
+            onCancel = {}
+            assertNull(a.preview)
+            a.present(viewer.drawFrame(), viewer.playbackState.value)
+            fresh = assertNotNull(a.preview)
+        }
+        val played = mutableListOf<IntRange>()
+        a.playSelection { played += it }
+        assertEquals(25, fake.stillFrame())
+        assertFalse(a.confirmed(old, sent::add))
+        assertSame(fresh, a.preview)
+        assertTrue(a.confirmed(fresh, sent::add))
+        assertEquals(Stretch(id, 8, 13), sent.single())
+        assertTrue(played.isEmpty(), "Stale playback $played")
+    }
+
+    @Test fun leavingAgainAfterPresentationCannotRevivePlay() {
+        var onCancel: () -> Unit = {}
+        val a = stretch { onCancel() }
+        onCancel = {
+            onCancel = {}
+            a.present(viewer.drawFrame(), viewer.playbackState.value)
+            assertNotNull(a.preview)
+            a.leave()
+        }
+        a.playSelection { error("Stale playback $it") }
+        assertNull(a.preview)
+        assertTrue(sent.isEmpty())
     }
 
     @Test fun cancellationOrInvalidPointerDropsTheUncommittedDrag() {

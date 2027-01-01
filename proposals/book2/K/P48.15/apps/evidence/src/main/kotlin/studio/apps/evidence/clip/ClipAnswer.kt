@@ -128,8 +128,10 @@ internal class ClipAnswer(
     fun playSelection(play: (IntRange) -> Unit) {
         if (preview?.target !is Stretch) return
         val range = saved.range() ?: return
+        // Leave owns one refresh. A newer presentation can itself leave during cancellation.
+        val departure = revision + 1
         leave()
-        if (!retired) play(range)
+        if (!retired && revision == departure) play(range)
     }
 
     fun cancel() {
