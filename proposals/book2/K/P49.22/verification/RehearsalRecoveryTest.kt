@@ -30,11 +30,13 @@ class RehearsalRecoveryTest {
     @Test fun repairedRehearsalMatchesFreshClasses() = recover()
     @Test fun repairingJumpLinkAlsoRebuildsEditedStrip() = recover("JumpLink")
     @Test fun repairingStripAlsoRebuildsEditedLink() = recover("RehearsalStrip")
+    @Test fun linkFailsThenStripFailsBeforeRecovery() = recover("JumpLink", "RehearsalStrip")
+    @Test fun stripFailsThenLinkFailsBeforeRecovery() = recover("RehearsalStrip", "JumpLink")
 
-    private fun recover(brokenInPair: String? = null) {
+    private fun recover(vararg failuresInPair: String) {
         val work = File(System.getProperty("rehearsal.work"))
         val root = work.resolve("recovery")
-        val build = root.resolve(if (brokenInPair == null) "build" else "build-$brokenInPair")
+        val build = root.resolve((listOf("build") + failuresInPair).joinToString("-"))
         val inputs = build.resolve("inputs").apply { mkdirs() }
         val classes = build.resolve("classes")
         val cache = build.resolve("cache")
@@ -47,7 +49,9 @@ class RehearsalRecoveryTest {
         val fresh = inventory(work.resolve("hub"))
         val iterations = mutableListOf<Triple<Boolean, Set<File>, ExitCode>>()
         val reporter = object : ICReporter by DoNothingICReporter {
-            override fun reportCompileIteration(incremental: Boolean, sourceFiles: Collection<File>, exitCode: ExitCode) {
+            override fun reportCompileIteration(
+                incremental: Boolean, sourceFiles: Collection<File>, exitCode: ExitCode,
+            ) {
                 iterations += Triple(incremental, sourceFiles.toSet(), exitCode)
             }
         }
@@ -69,7 +73,8 @@ class RehearsalRecoveryTest {
             }
             val log = ByteArrayOutputStream()
             val diagnostics = PrintingMessageCollector(PrintStream(log), MessageRenderer.PLAIN_FULL_PATHS, false)
-            val emitted = mutableMapOf<String, File>()
+            val emissions = mutableListOf<Pair<String, List<File>>>()
+            val syntaxErrors = mutableSetOf<String>()
             val messages = object : MessageCollector by diagnostics {
                 override fun report(
                     severity: CompilerMessageSeverity,
@@ -77,13 +82,16 @@ class RehearsalRecoveryTest {
                     location: CompilerMessageSourceLocation?,
                 ) {
                     if (severity != CompilerMessageSeverity.OUTPUT) {
+                        if (severity.isError && message.contains("syntax error", ignoreCase = true)) {
+                            syntaxErrors += location?.path.orEmpty()
+                        }
                         return diagnostics.report(severity, message, location)
                     }
                     val output = requireNotNull(OutputMessageUtil.parseOutputMessage(message))
                     val file = requireNotNull(output.outputFile)
                     if (file.extension == "class") {
                         val path = file.relativeTo(classes).invariantSeparatorsPath
-                        check(emitted.put(path, output.sourceFiles.single()) == null) { "Duplicate class $path" }
+                        emissions += path to output.sourceFiles.toList()
                     }
                 }
             }
@@ -96,13 +104,12 @@ class RehearsalRecoveryTest {
             iterations.clear()
             val result = runner.compile(sources, args, messages, changes, FileLocations(root, build))
             assertEquals(expected, result, log.toString())
-            assertEquals(Triple(changed != null, dirty.toSet(), expected), iterations.single())
-            if (broken != null) {
-                assertTrue(log.toString().lineSequence().any {
-                    broken.path in it && "syntax error" in it
-                }, log.toString())
-            }
-            return emitted
+            assertEquals(setOfNotNull(broken?.path), syntaxErrors, log.toString())
+            // Throwing in a compiler callback can itself trigger a fallback.
+            val duplicates = emissions.groupingBy { it.first }.eachCount().filterValues { it > 1 }
+            assertTrue(duplicates.isEmpty(), "Repeated outputs $duplicates in $iterations")
+            assertEquals(listOf(Triple(changed != null, dirty.toSet(), expected)), iterations)
+            return emissions.associate { (path, files) -> path to files.single() }
         }
 
         val originals = staged.keys.associateWith { root.resolve("src/$it.kt").readText() }
@@ -113,14 +120,19 @@ class RehearsalRecoveryTest {
             actions.getValue(name)(input, output.parentFile)
             assertContentEquals(input.readBytes(), output.readBytes())
         }
+        for (name in staged.keys) stage(name)
+        val cleanOwners = compile()
+        assertEquals(fresh.keys, cleanOwners.keys)
         for ((name, text) in originals) {
             val declaration = if (name == "JumpLink") "internal object $name" else "public class $name"
             val old = text.replaceFirst(declaration, "@Deprecated(\"fixture\")\n$declaration")
             stage(name, "$old\ninternal class Obsolete$name { class Nested }\n")
         }
-        val owners = compile()
+        val edited = compile(staged.values.toList())
+        val owners = cleanOwners.filterValues { it !in staged.values } + edited
         val initial = inventory(classes)
         assertEquals(initial.keys, owners.keys)
+        assertEquals(cleanOwners, owners.filterKeys { it in fresh })
         val obsolete = staged.keys.associateWith { name ->
             val path = fresh.keys.single { it.endsWith("/$name.class") }
             assertTrue(!fresh.getValue(path).contentEquals(initial.getValue(path)), path)
@@ -129,30 +141,32 @@ class RehearsalRecoveryTest {
         }
         assertEquals(obsolete.values.flatten().toSet(), initial.keys - fresh.keys)
         assertTrue(initial.keys.containsAll(fresh.keys))
-        for ((name, source) in staged) {
-            if (brokenInPair != null && name != brokenInPair) continue
-            val edits = if (brokenInPair == null) mapOf(name to source) else staged
+        val paired = failuresInPair.isNotEmpty()
+        val sequences = if (paired) listOf(failuresInPair.toList()) else staged.keys.map { listOf(it) }
+        for (failures in sequences) {
+            val edits = if (paired) staged else staged.filterKeys { it in failures }
             val dirty = edits.values.toList()
             val before = inventory(classes)
             val removed = edits.keys.flatMap { obsolete.getValue(it) }.toSet()
             val siblings = before.filterKeys { owners.getValue(it) !in dirty }
-            for (other in edits.keys - name) stage(other)
-            stage(name, originals.getValue(name) + "\ninternal class Broken$name {\n")
-            assertEquals(emptyMap(), compile(dirty, broken = source))
-            val failed = inventory(classes)
-            assertEquals(siblings.keys, failed.keys)
-            stage(name)
-            // Only the repaired file changed again. The compiler must remember its valid peer.
-            val emitted = compile(listOf(source), dirty)
-            assertEquals(owners.filter { (path, owner) -> owner in dirty && path in fresh }, emitted)
+            for (name in failures) {
+                for (other in edits.keys - name) stage(other)
+                stage(name, originals.getValue(name) + "\ninternal class Broken$name {\n")
+                assertEquals(emptyMap(), compile(dirty, broken = staged.getValue(name)))
+                val failed = inventory(classes)
+                assertEquals(siblings.keys, failed.keys)
+                for ((path, bytes) in siblings) assertContentEquals(bytes, failed[path], path)
+                println("broken=$name dirty=${dirty.map { it.name }} emitted=0 classes=${failed.size}")
+            }
+            // Only the last broken file changes again. Its valid peer is still dirty.
+            stage(failures.last())
+            val emitted = compile(listOf(staged.getValue(failures.last())), dirty)
+            assertEquals(cleanOwners.filterValues { it in dirty }, emitted)
             val repaired = inventory(classes)
             assertEquals(before.keys - removed, repaired.keys)
-            for ((path, bytes) in siblings) {
-                assertContentEquals(bytes, failed[path], path)
-                assertContentEquals(bytes, repaired[path], path)
-            }
-            println("broken=$name dirty=${dirty.map { it.name }} emitted=${emitted.size} " +
-                "classes before=${before.size} failed=${failed.size} repaired=${repaired.size}")
+            for ((path, bytes) in siblings) assertContentEquals(bytes, repaired[path], path)
+            println("failures=$failures repaired=${failures.last()} emitted=${emitted.size} " +
+                "classes before=${before.size} repaired=${repaired.size}")
         }
         val final = inventory(classes)
         assertEquals(fresh.keys, final.keys)
