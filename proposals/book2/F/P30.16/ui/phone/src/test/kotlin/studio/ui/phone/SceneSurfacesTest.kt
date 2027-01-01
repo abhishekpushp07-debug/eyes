@@ -18,6 +18,7 @@ import studio.ui.phone.scene.PlaceSceneLayer
 import studio.ui.phone.scene.SceneSurfaces
 import studio.ui.phone.scene.SceneTransitions
 import studio.ui.phone.scene.SceneUi
+import studio.ui.phone.shell.BackTarget
 import studio.ui.phone.shell.PhoneAction
 import studio.ui.phone.shell.PhoneReducer
 import studio.ui.phone.shell.PhoneRoute
@@ -211,6 +212,39 @@ internal class SceneSurfacesTest {
         assertFalse(state.overlay!!.pinned)
         current.submit("current")
         assertEquals(SurfaceResult.Submit("current"), results.single())
+    }
+
+    @Test fun requiredReplacementOnThePhoneCanReturnButOnlyOpensOverThePlace() {
+        val first = show()
+        assertNotNull(tools.project(scene, first)).pin(true)
+        assertTrue(assertNotNull(tools.project(scene, first)).travel())
+        dispatch(PhoneAction.OpenApp(AppId("chat"), "thread"))
+        val phone = assertNotNull(tools.project(scene, first))
+
+        val next = show(compare.copy(view = "clock"))
+        val replaced = state
+        assertSame(next.owner, replaced.modal?.owner)
+        assertEquals(BackTarget.Pulse, PhoneReducer.backTarget(replaced))
+        assertFalse(phone.travel())
+        assertNull(tools.project(scene, first))
+        val returning = assertNotNull(tools.project(scene, next))
+        assertNull(returning.place)
+        assertNull(returning.surface)
+        assertEquals("First", returning.bar?.headline)
+        returning.submit("phone")
+        returning.choose(0)
+        returning.pin(true)
+        assertTrue(results.isEmpty())
+        assertSame(replaced, state)
+
+        assertTrue(returning.travel())
+        assertFalse(returning.travel())
+        val back = assertNotNull(tools.project(scene, next))
+        assertSame(scene, back.place)
+        assertSame(next.request, back.surface)
+        assertSame(replaced.stack, state.stack)
+        back.submit("clock")
+        assertEquals(SurfaceResult.Submit("clock"), results.single())
     }
 
     @Test fun invalidProjectionRevokesThePriorAdvanceAndHidesTheQuestion() {

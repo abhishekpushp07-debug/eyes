@@ -39,7 +39,7 @@ internal class SceneSurfaces<T, V>(
         if (tool == null && overlay != null) return null
         if (tool != null) {
             if (overlay?.owner !== tool.owner || overlay.key != tool.request.key) return null
-            if (overlay.pinned && !tool.request.canPin || !overlay.pinned && place == null) return null
+            if (overlay.pinned && !tool.request.canPin) return null
         }
         val bar = if (tool == null) null else QuestionBar.visible(tool.prompt, tool.glyph, state.locked) ?: return null
         return Frame(handle, state, place, tool, bar).also { active = it }
@@ -53,7 +53,8 @@ internal class SceneSurfaces<T, V>(
         private val tool: Tool<T, V>?,
         val bar: QuestionBar?,
     ) : SurfaceHost<T> {
-        val surface = tool?.request?.takeUnless { state.overlay?.pinned == true }
+        // A retry can replace a pinned question on the phone. Keep the return handle until the place is visible.
+        val surface = tool?.request?.takeIf { place != null && state.overlay?.pinned == false }
         private val current get() = this === active && handle === visit.handle && shell() === state
         private val expanded get() = if (current && surface != null) tool?.host else null
 
