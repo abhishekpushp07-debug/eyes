@@ -21,18 +21,19 @@ internal class FilmOpening(
         retired = true
     }
 
-    fun skip(atNs: Long) = skipFrom(gate, atNs)
+    fun skip(atNs: Long) = skipFrom(this, atNs)
 
-    fun skipFrom(source: FilmGate, atNs: Long) {
-        if (source !== gate || retired || !gate.canSkip) return
+    /** A replacement listener can be bound to the very same gate. Capture this registration when queuing. */
+    fun skipFrom(source: FilmOpening, atNs: Long) {
+        if (source !== this || retired || !gate.canSkip) return
         gate.skip()
         opening = opening.copy(skipAtNs = atNs)
     }
 
-    fun takeExit(atNs: Long): FilmExit? = takeExitFrom(gate, atNs)
+    fun takeExit(atNs: Long): FilmExit? = takeExitFrom(this, atNs)
 
-    fun takeExitFrom(source: FilmGate, atNs: Long): FilmExit? {
-        if (source !== gate || retired) return null
+    fun takeExitFrom(source: FilmOpening, atNs: Long): FilmExit? {
+        if (source !== this || retired) return null
         return gate.takeExit()?.also {
             opening = opening.copy(exit = Exit.valueOf(it.name), exitAtNs = atNs)
         }
@@ -58,11 +59,10 @@ internal class FilmOpening(
         return next to visit
     }
 
-    fun responsiveLock(atNs: Long) = lockFrom(gate, atNs)
+    fun responsiveLock(atNs: Long) = lockFrom(this, atNs)
 
-    /** A forwarding listener must preserve the gate captured when the callback was registered. */
-    fun lockFrom(source: FilmGate, atNs: Long) {
-        if (source !== gate || !awaitingLock(atNs) || atNs == opening.skipAtNs) return
+    fun lockFrom(source: FilmOpening, atNs: Long) {
+        if (source !== this || !awaitingLock(atNs) || atNs == opening.skipAtNs) return
         if (owner.save(gate) != null) opening = opening.copy(lockAtNs = atNs)
     }
 

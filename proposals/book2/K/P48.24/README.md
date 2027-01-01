@@ -69,8 +69,8 @@ and build aliases and nanoseconds from the same cold launch throughout each visi
   ≤ responsive lock. The positive lock minus skip interval must equal skipToLockNs
   before rounding. Preserve incomplete raw runs separately. Never substitute a title response.
 
-For the isolated JVM fixture, bind one `FilmOpening(owner, gate, phone, run, build)`
-to each title-bound P48.21 gate before its first skip. Let the fixture own checkpoint
+For the isolated JVM fixture, keep one active `FilmOpening(owner, gate, phone, run, build)`
+per title-bound P48.21 gate before its first skip. Let the fixture own checkpoint
 refreshes. Its `owner.save(gate)` calls replace the latest checkpoint. On the same
 thread, send skip and exit requests through `skip(atNs)` and `takeExit(atNs)`.
 Deliver the first responsive lock to `responsiveLock(atNs)` on that same visit.
@@ -89,13 +89,15 @@ Bind a fresh visit on the new gate. It must observe its own skip and exit.
 
 Keep bound callbacks (`visit::skip`, `visit::takeExit`, `visit::responsiveLock`)
 with their original visit. For queued dispatch through a changing listener,
-capture the source gate at registration. At delivery, use the current listener's
-`skipFrom(sourceGate, atNs)`, `takeExitFrom(sourceGate, atNs)` and
-`lockFrom(sourceGate, atNs)`. A stale skip leaves the fresh film open. A stale
-exit returns null and leaves any pending exit for the fresh visit. This also
-applies to events queued before teardown and delivered after reconstruction.
-Never look up the source at delivery. A timestamp or a matching run alias
-cannot identify the sender.
+capture the original `FilmOpening` as `source` at registration. At delivery, use
+the current listener's `skipFrom(source, atNs)`, `takeExitFrom(source, atNs)`
+and `lockFrom(source, atNs)`. Never look up the source at delivery.
+
+If replacing a listener before the first skip, retire the old binding and create
+a new one even when the host, gate and run aliases stay the same. A queued skip
+from the old binding leaves the film open. Its exit returns null and leaves
+the pending exit for the new binding. Its lock cannot complete the interval or
+displace the first genuine response. The same rules apply after reconstruction.
 
 After a delivered automatic skip exit, a same-process replacement can keep waiting
 for the lock. Call `visit.replaceForLock(film, atNs)` with the same verified edition
