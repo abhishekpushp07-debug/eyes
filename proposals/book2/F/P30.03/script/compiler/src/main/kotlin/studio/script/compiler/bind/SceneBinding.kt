@@ -138,7 +138,8 @@ internal data class SceneBinding(
                 if (end !in start until source.size) return fail(ref, "BIND_SCENE_RANGE")
                 if (boundary[start] != boundary[end + 1]) return fail(ref, "BIND_SCENE_BRANCH")
                 if (start <= (result.lastOrNull()?.span?.last ?: -1)) return fail(ref, "BIND_SCENE_OVERLAP")
-                val place = definitions[scene.place] ?: return fail(ref, "BIND_PLACE_UNKNOWN")
+                val place = definitions[scene.place]
+                if (place == null || place.id != scene.place) return fail(ref, "BIND_PLACE_UNKNOWN")
                 if (scene.spot != null && place.spots.none { it.id == scene.spot }) {
                     return fail(ref, "BIND_SCENE_SPOT")
                 }

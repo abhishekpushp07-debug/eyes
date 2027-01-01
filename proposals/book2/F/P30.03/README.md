@@ -50,3 +50,7 @@ thread route at 1. With scenes present, binding fails before any heading
 callback with BIND_SCENE_THREAD_INDEX instead of silently routing question 2
 to the scene. Updating the route to 2 preserves the thread. A stale index
 that still names another choice requires caller-side identity validation.
+
+Index a yard definition under the hall ID with an east spot in both places.
+Binding the hall with a place heading must return BIND_PLACE_UNKNOWN before
+using the yard name or spot. The matching hall definition still yields Hall.

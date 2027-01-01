@@ -201,4 +201,14 @@ class SceneBindingTest {
         assertEquals(mapOf(2 to chat), bind(items, scene, routes = mapOf(2 to chat)).getOrNull()!!.single().choices)
         assertEquals(mapOf(2 to null), bind(items, scene).getOrNull()!!.single().choices)
     }
+
+    @Test
+    fun placeHeadingCannotComeFromAnotherDefinitionAtTheSameIndex() {
+        val wrong = PlaceDef(PlaceId("yard"), "Yard", spots = listOf(SpotDef("east", "East")))
+        fun resolve(place: PlaceDef) = SceneBinding.bind(
+            listOf(beat), mapOf(id to place), listOf(scene.copy(heading = "place")), emptyMap(),
+        ) { error("place heading must not read beats") }
+        assertEquals("Hall", resolve(places.getValue(id)).getOrNull()!!.single().title)
+        assertEquals("BIND_PLACE_UNKNOWN", resolve(wrong).problemsOrEmpty().singleOrNull()?.message)
+    }
 }
