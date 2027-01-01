@@ -197,26 +197,28 @@ Set D53 and D55 to these public checkouts and LIB to the existing Kotlin
 - D55 `941afc9afe6343acf1e7852cc7d26e79c4652f5a` uses `checks/d55.sha256`.
   Only `P28.07/ConnectedReturn.kt` differs among the eleven inputs.
 
+For the full-source run, set BASE to `5318a2bce38e7d2a08aaed51390d89613e977155`.
+Include the Kotlin 2.5.0 embeddable serialization compiler plugin and
+kotlinx-serialization core and JSON JVM 1.13.0 jars in LIB.
+
 ```bash
-export D53 D55 LIB
-bash proposals/book2/H/P38.13/checks/verify.sh
+export BASE D53 D55 LIB
+bash proposals/book2/H/P38.13/checks/verify.sh --full
 ```
 
-Both compiles use the P37.02 asset ID fixture and the P38.06 marks data
-class without serialization annotations. Joint checks live outside the
-player source set because they need the director's internal types.
-Run the same player and cached visit tests against both pins. The retained
-reveal identity check is specific to D55. For the negative control, add
-`studio.apps.calls.RetainedVisitTest` to the initial `tests` array in
-a disposable checkout and rerun. D53 stops at that assertion because
-the copy queues a second clip where only one was permitted. Keep this
-failure separate from the shared compatibility run.
+The script checks the hashes of the kernel IDs and their three supporting files,
+IdSerializers.kt and the original annotated P38.06 SpokenMarks.kt. On each pin
+the generated serializer must round-trip the five starts and reject an invalid
+asset ID. Both pins run 26 player and 10 cached visit tests. Joint checks live
+outside the player source set because they need the director's internal types.
 
-For a separate full-source check, add kotlinx-serialization-core-jvm-1.10.0.jar to
-the classpath. Replace the ID fixture and temporary marks file with
-`kernel/src/main/kotlin/studio/kernel/{Ids,Outcome,Problem,SourceRef}.kt`,
-`script/model/src/main/kotlin/studio/script/model/IdSerializers.kt` and the
-original P38.06 SpokenMarks.kt. This full-source check remains open.
+D53 runs the retained reveal test separately. The control requires exactly one
+failure at the copied selection assertion, with two plays instead of one.
+D55 includes that test in its 37 passing cases. Only the original selection
+may resume once and queue the second span. The copy must leave the count at one.
+
+Omit `--full` for the earlier compatibility run with the P37.02 asset ID fixture
+and temporary unannotated marks. It skips the serializer and D53 negative control.
 
 Synthetic JVM cases check requested fades and explicitly delivered drains. The pinned ClipPlayer
 cannot yet select silent bounded spans or acknowledge drainage. Its constructor wiring, platform state
