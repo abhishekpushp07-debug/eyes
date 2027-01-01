@@ -28,6 +28,11 @@ done
         echo '}'
     done
 } > "$out/Stage.kt"
+# Only the disposable child uses this copy. Halt after the stream closes, before the atomic move.
+sed -e 's/^fun stage/fun interrupt/' \
+    -e '/^            Files.move(partial, staged.toPath(), ATOMIC_MOVE)$/i\            Runtime.getRuntime().halt(73)' \
+    "$out/Stage.kt" > "$out/Interrupt.kt"
+test "$(grep -Fc 'Runtime.getRuntime().halt(73)' "$out/Interrupt.kt")" = 2
 mkdir -p "$out/app/src/rehearsal"
 cp "$here/app/src/rehearsal/AndroidManifest.xml" "$out/app/src/rehearsal/"
 jars=$(printf '%s:' "$lib"/*.jar)
@@ -48,7 +53,7 @@ cp "$link" "$strip" "$here/ui/hub/src/rehearsal/kotlin/studio/ui/hub/dev/Rehears
 "${compile[@]}" -Xfriend-paths="$out/deps" -classpath "$out/deps:$lib/kotlin-stdlib-2.5.0.jar" -d "$out/jump" \
     "$here/../P49.06/script/cli/src/main/kotlin/studio/script/cli/Jump.kt"
 "${compile[@]}" -classpath "$out/hub:${jars%:}" -d "$out/test" \
-    "$here/app/src/test" "$here/ui/hub/src/testRehearsal" "$here/verification" "$out/Stage.kt"
+    "$here/app/src/test" "$here/ui/hub/src/testRehearsal" "$here/verification" "$out/Stage.kt" "$out/Interrupt.kt"
 "${jvm[@]}" -Drehearsal.work="$out" -Drehearsal.stdlib="$lib/kotlin-stdlib-2.5.0.jar" \
     -cp "$out/test:$out/hub:$out/jump:$out/deps:${jars%:}" org.junit.runner.JUnitCore \
     studio.ui.hub.RehearsalBuildTest verification.RehearsalArtifactTest verification.RehearsalStageTest \

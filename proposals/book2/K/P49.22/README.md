@@ -7,7 +7,7 @@ name the required originals. Use Bash, sed, GNU patch, JDK 17+, existing Kotlin 
 and JUnit 4.13.2 jars with supporting jars and a fresh output directory.
 The runner applies the diffs only to private copies. It compiles the hub policy
 alongside JumpLink and RehearsalStrip with explicit API and standard library only,
-then runs forty-two isolated JVM checks. The fixture filesystem must support
+then runs forty-four isolated JVM checks. The fixture filesystem must support
 symbolic links and atomic moves within a directory. Two checks need Bash
 with `ulimit -f` and the XFSZ signal.
 Keep P49.04, P49.05, P49.06 and P49.10 beside this pocket. The runner compiles Play.kt
@@ -35,7 +35,8 @@ temporary file and fail the task. The old staged file is already gone.
 Never fall back to a direct copy. If the writer dies before cleanup, staging
 stops on any unexpected file. Before retrying, confirm the writer for that
 directory has stopped. Inspect the exact path and bytes against the source
-from the interrupted build. A name ending in `.part` alone proves nothing.
+from the interrupted build. Even a byte-for-byte match with the current
+source does not authorize promotion or establish who wrote the file.
 If ownership is uncertain, stop. Move only the confirmed file to a new,
 private location outside generated sources. Use a move that refuses to
 overwrite, such as `Files.move(part, destination)` without options. Leave
@@ -49,6 +50,18 @@ down. The fixtures also cover missing input, empty directories in place of
 files, output redirected to the source directory, a different source reached
 through a file or directory link, and recovery without cleaning. Fixtures
 place each build directory directly under the module root.
+
+Two staging tests run disposable child JVMs. The runner copies the
+extracted actions and inserts a halt immediately before each atomic move,
+after the output stream closes. Each child exits with status 73 and leaves
+one complete temporary file in place of the previous staged source.
+Ordinary, unmodified actions must refuse to promote it both when it matches
+the input exactly and after an equal-length edit. A move to an occupied
+inspection path must fail. Moving only the inspected file aside leaves a
+second byte-identical file blocking staging. Its owner moves that file
+separately. Only then may the current source stage. The other module's
+staged source must survive throughout.
+
 The direct JVM compile uses the original files. Eleven recovery tests use
 private copies. Each records the source of every class in a clean compile,
 then adds a temporary annotation to JumpLink and RehearsalStrip to change
