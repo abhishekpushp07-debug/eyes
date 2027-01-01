@@ -24,7 +24,7 @@ internal data class SceneBinding(
     val ref: SourceRef,
     private val startNode: Item? = null,
     private val endNode: Item? = null,
-    private val fixedQuestions: List<Question?>? = null,
+    private val fixedItems: List<FixedItem>? = null,
 ) {
     // A read-only List can still share a mutable backing list with the parser.
     class Question(private val node: Item.Choice) {
@@ -46,6 +46,11 @@ internal data class SceneBinding(
         fun matches(current: Item.Choice): Boolean =
             node === current && order.size == current.options.size &&
                 order.indices.all { order[it].matches(current.options[it]) }
+    }
+
+    // Only the resolved explicit span is retained. Context-end follows the live episode.
+    class FixedItem(private val item: Item, private val question: Question?) {
+        fun matches(current: Item?): Boolean = current === item && question?.unchanged() != false
     }
 
     data class Run(
@@ -105,9 +110,12 @@ internal data class SceneBinding(
                     if (!sameItems(items, source)) {
                         return@finish fail(ref, "BIND_SCENE_ANCHOR")
                     }
-                    val fixed = questions?.let { snapshot -> (start..last!!).map(snapshot::get) }
-                    if (fixed?.any { it?.unchanged() == false } == true) {
-                        return@finish fail(ref, "BIND_SCENE_ANCHOR")
+                    val fixed = questions?.let { snapshot ->
+                        (start..last!!).map { index ->
+                            val question = snapshot[index]
+                            if (question?.unchanged() == false) return@finish fail(ref, "BIND_SCENE_ANCHOR")
+                            FixedItem(source[index], question)
+                        }
                     }
                     Outcome.Ok(SceneBinding(
                         start, last, place, data["spot"], data.getValue("phone")!!,
@@ -177,12 +185,9 @@ internal data class SceneBinding(
                     ) {
                         return fail(scene.ref, "BIND_SCENE_ANCHOR")
                     }
-                    // A tool or thread offset can still point to a different, valid choice.
-                    val fixed = scene.fixedQuestions ?: continue
+                    val fixed = scene.fixedItems ?: continue
                     for ((offset, expected) in fixed.withIndex()) {
-                        val current = source.getOrNull(scene.from + offset) as? Item.Choice
-                        if (current == null && expected == null) continue
-                        if (current == null || expected?.matches(current) != true) {
+                        if (!expected.matches(source.getOrNull(scene.from + offset))) {
                             return fail(scene.ref, "BIND_SCENE_ANCHOR")
                         }
                     }

@@ -343,4 +343,43 @@ class SceneAnchorsTest {
         assertEquals(0..2, bind(false).getOrNull()!!.single().span)
         assertEquals("BIND_SCENE_ANCHOR", bind(true).problemsOrEmpty().singleOrNull()?.message)
     }
+
+    @Test
+    fun removingPhoneContentRequiresFreshAwayDecoding() {
+        val source = mutableListOf(items.first(), msg, Item.Event("Exit", ref))
+        val table = fields + mapOf("to" to """event("Exit")""", "phone" to "away", "heading" to "first-beat")
+        fun current(): SceneBinding {
+            val input = SeasonEpisode(episode.ast!!.copy(items = source))
+            return SceneBinding.decode(source, table, ref, Anchors(anchors.tree, input)::at).getOrNull()!!
+        }
+        val id = PlaceId("room")
+        val calls = mutableListOf<String>()
+        fun bind(scene: SceneBinding) =
+            SceneBinding.bind(source, mapOf(id to PlaceDef(id, "Room")), listOf(scene), emptyMap()) {
+                calls.add(it.text)
+                it.text
+            }
+        val old = current()
+        assertEquals("BIND_SCENE_AWAY_HAS_MESSAGE", bind(old).problemsOrEmpty().single().message)
+        source[1] = Item.Event("Quiet", msg.ref)
+        assertEquals("BIND_SCENE_ANCHOR", bind(old).problemsOrEmpty().singleOrNull()?.message)
+        assertEquals(emptyList(), calls)
+        assertEquals(0..2, bind(current()).getOrNull()!!.single().span)
+        assertEquals(listOf("Entry"), calls)
+    }
+
+    @Test
+    fun swappingInteriorEventsCannotChangeTheFirstNarration() {
+        val source = mutableListOf(items.first(), Item.Event("North", ref), Item.Event("South", ref), msg)
+        val input = SeasonEpisode(episode.ast!!.copy(items = source))
+        val table = fields + ("heading" to "first-beat")
+        val scene = SceneBinding.decode(source, table, ref, Anchors(anchors.tree, input)::at).getOrNull()!!
+        val id = PlaceId("room")
+        fun bind() = SceneBinding.bind(source, mapOf(id to PlaceDef(id, "Room")), listOf(scene), emptyMap()) {
+            it.text.takeUnless { text -> text == "Entry" }
+        }
+        assertEquals("North", bind().getOrNull()!!.single().title)
+        java.util.Collections.swap(source, 1, 2)
+        assertEquals("BIND_SCENE_ANCHOR", bind().problemsOrEmpty().singleOrNull()?.message)
+    }
 }

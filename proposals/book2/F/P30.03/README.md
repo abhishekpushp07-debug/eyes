@@ -111,3 +111,11 @@ longer unique. Binding fails with BIND_SCENE_ANCHOR before heading lookup.
 This also applies to the start of a context-end range. An equal but distinct
 node does not alias the anchor. Re-resolving textual anchors is the caller's
 responsibility.
+
+For an explicit range, decode an away scene with a message between two
+events. Replace just the message with narration. Binding the old range
+now returns BIND_SCENE_ANCHOR before heading lookup. Decode again to bind
+the revised scene. Reordering interior events also invalidates the range,
+since that could change the first narration beat. This compares item
+references and the existing option snapshots. It does not verify a lowered
+pack or change the live context-end rule.
