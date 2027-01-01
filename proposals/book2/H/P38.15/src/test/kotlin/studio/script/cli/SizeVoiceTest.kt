@@ -133,6 +133,34 @@ class SizeVoiceTest {
         check(checked(source, emptyMap(), command + "--release").first == 2)
     }
 
+    @Test fun rejectVoiceFilesUsedAsVisualAssetsBeforePricing() {
+        fixture()
+        val root = temp.root.toPath()
+        val title = Files.readString(root.resolve("title.toml"))
+        val cast = Files.readString(root.resolve("cast.toml"))
+        val binding = "seasons/z/e1.bind.toml"
+        write(binding, Files.readString(root.resolve(binding)).substringBefore("[[stage]]"))
+        fun price(): Pair<Int, String> {
+            val source = read()
+            return checked(source, emit(source))
+        }
+        write("title.toml", "phone.indicators=[{icon=\"status-microphone\",label=\"Mic\"}]\n$title")
+        val (code, text) = price()
+        check(code == 0 && "episode 1\tNOTHING\t0\t0\tno speech\t24\t0\t0\t0\t12000000\tOK" in text)
+        write("title.toml", "cover=\"note\"\n$title")
+        val cover = price()
+        write("title.toml", title)
+        write("cast.toml", cast.replace("name=\"A\"", "name=\"A\",avatar=\"note\""))
+        val avatar = price()
+        for ((exit, output) in listOf(cover, avatar)) {
+            check(exit == 1 && output.startsWith("Invalid") && output.lineSequence().count { it.isNotBlank() } == 1) {
+                listOf(cover, avatar).map { (status, report) ->
+                    status to report.lineSequence().firstOrNull { it.startsWith("episode 1\tNOTHING") }
+                }
+            }
+        }
+    }
+
     @Test fun selectedRosterAndFreshBuildRejectCoOmissionsAndUnsupportedRolesBeforeOutput() {
         fixture()
         val source = read()

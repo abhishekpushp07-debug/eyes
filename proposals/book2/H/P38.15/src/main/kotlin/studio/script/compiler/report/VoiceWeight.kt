@@ -16,6 +16,7 @@ import studio.script.compiler.resolve.Context
 import studio.script.compiler.resolve.Media
 import studio.script.compiler.resolve.SeasonEpisode
 import studio.script.compiler.resolve.SeasonTree
+import studio.script.model.StatusIndicator
 import studio.script.model.ThreadKind
 import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
@@ -64,8 +65,14 @@ public object VoiceWeight {
         // Compare complete envelopes before decoding. Header contentHash is not a file digest.
         for ((name, expected) in built.files) if (!expected.contentEquals(files[name])) return null
         val title = PackReader.readTitle(files.getValue("title.pack"), manifest.id).getOrNull() ?: return null
+        val phone = manifest.phone
         if (title.manifest != manifest || title.release || title.files != null || title.seeds != null ||
-            manifest.phone.soundSet != null || manifest.phone.hapticSet != null
+            phone.soundSet != null || phone.hapticSet != null
+        ) return null
+        // Name matching can resolve a visual reference to a voice file in this voice-only inventory.
+        if (manifest.cover != null || manifest.banner != null || phone.wallpaper != null || phone.lockWallpaper != null ||
+            source.cast.contacts.any { it.avatar != null } || manifest.apps.any { it.icon != null } ||
+            phone.indicators.any { it.icon != StatusIndicator.microphone }
         ) return null
         val reports = mutableMapOf<Int, String>()
         for ((index, season) in manifest.seasons.withIndex()) {

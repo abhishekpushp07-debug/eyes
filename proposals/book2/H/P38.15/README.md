@@ -27,8 +27,14 @@ even before a take exists. Bind a measured take explicitly with `[[art]]`.
 Use the compiler's `assets/audio/voice/e1/name.ogg` layout. Supported titles
 have only voice-kind measured files, no other media uses and no sound table
 overrides beyond beds. Unsupported stage cues, tension, non-chat speech
-and incomplete inventories fail the comparison. The argument check does
-not verify an output directory, its index, moved media bytes or playback.
+and incomplete inventories fail the comparison. The same applies to a
+cover, banner, wallpaper, lock wallpaper, contact avatar, app icon or
+custom status indicator. The compiler can match those references to a
+voice file by ID. A match cannot establish the visual cost. The built-in
+microphone indicator needs no title file and remains supported.
+
+The argument check does not verify an output directory, its index,
+moved media bytes or playback.
 
 ## Compare already resolved scenarios
 
@@ -92,7 +98,7 @@ bindings, the selected title and complete season membership first. Do not
 copy evidence between the two maps or infer empty roles. Agreement cannot
 detect a shared omission or authenticate caller-supplied values.
 
-## Reproduce the isolated checks
+## Reproduce the visual reference regression
 
 Run from a checkout of `5318a2bce38e7d2a08aaed51390d89613e977155`
 with the two H proposal folders available under `proposals/book2/H`.
@@ -120,11 +126,32 @@ src="$p/P38.15/src"
 report=main/kotlin/studio/script/compiler/report
 compile -Werror -Xexplicit-api=strict -classpath "$cp" -Xfriend-paths="$out/tech.jar" \
   -d "$out/report.jar" "$p/P36.16/src/$report/"{MediaBudget,AmbientUses}.kt "$src/$report/VoiceWeight.kt"
-compile -Werror -classpath "$out/report.jar:$cp" -d "$out/tests.jar" "$src/main/kotlin/studio/script/cli" "$src/test"
-java -cp "$out/tests.jar:$out/report.jar:$cp" org.junit.runner.JUnitCore studio.script.cli.SizeVoiceTest
+cat > "$out/OnlyNew.kt" <<'KOTLIN'
+import org.junit.runner.JUnitCore
+import org.junit.runner.Request
+import studio.script.cli.SizeVoiceTest
+
+fun main() {
+    val request = Request.method(SizeVoiceTest::class.java, "rejectVoiceFilesUsedAsVisualAssetsBeforePricing")
+    val result = JUnitCore().run(request)
+    println("tests=${result.runCount} failures=${result.failureCount} ignored=${result.ignoreCount}")
+    result.failures.forEach { println(it.trace) }
+    check(result.runCount == 1 && result.wasSuccessful())
+}
+KOTLIN
+compile -Werror -classpath "$out/report.jar:$cp" -d "$out/tests.jar" \
+  "$src/main/kotlin/studio/script/cli" "$src/test" "$out/OnlyNew.kt"
+java -cp "$out/tests.jar:$out/report.jar:$cp" OnlyNewKt
 ```
 
-All checks use synthetic material. The 240-second example verifies arithmetic.
+The selected test emits three synthetic titles. The built-in microphone
+indicator must permit a comparison. Reusing the measured note as the cover
+or a contact avatar must fail before printing any tables. To reproduce the
+old result, use VoiceWeight.kt from 38c6eea30736f4fa6af9730459a948bc41abd15e
+with the same test. Both unsupported inputs then produce a zero-byte OK row
+at the no-speech level.
+
+Other tests use synthetic material. The 240-second example verifies arithmetic.
 The emitted fixture exercises the actual compiler, two seasons, a silent
 episode, a measured shared path and an unrecorded note. Full title coverage,
 profile extraction for recordings, calls, scenes and streams, the remaining
