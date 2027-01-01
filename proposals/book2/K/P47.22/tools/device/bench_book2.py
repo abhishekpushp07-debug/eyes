@@ -147,24 +147,54 @@ def check_inventory(reference):
     # Read literal declarations only. Importing the Book 1 collector would load device code.
     tree = ast.parse((Path(reference) / 'tools/device/bench_all.py').read_bytes())
     declarations = {}
+    required_names = {'DRIVERS', 'ROWS', 'HOST'}
     for node in tree.body:
-        if not isinstance(node, ast.Assign) or len(node.targets) != 1:
+        if isinstance(node, (ast.Assign, ast.AnnAssign, ast.AugAssign, ast.Expr)):
+            pending = [node]
+            while pending:
+                part = pending.pop()
+                if isinstance(part, ast.NamedExpr) and part.target.id in required_names:
+                    raise ValueError(f'Ambiguous Book 1 assignment to {part.target.id}')
+                if not isinstance(part, ast.Lambda):
+                    pending.extend(ast.iter_child_nodes(part))
+        if isinstance(node, (ast.Assign, ast.Delete)):
+            targets = node.targets
+        elif isinstance(node, (ast.AnnAssign, ast.AugAssign)) and node.value is not None:
+            targets = [node.target]
+        else:
             continue
-        name = getattr(node.targets[0], 'id', None)
-        if name not in ('DRIVERS', 'ROWS', 'HOST'):
+        # Inspect writes only. An annotation without a value or a read in an index changes nothing.
+        writes = set()
+        for target in targets:
+            for part in ast.walk(target):
+                if isinstance(getattr(part, 'ctx', None), (ast.Store, ast.Del)):
+                    base = part.value if isinstance(part, ast.Subscript) else part
+                    if isinstance(base, ast.Name):
+                        writes.add(base.id)
+        if not writes & required_names:
             continue
-        value = ast.literal_eval(node.value)
-        if name in declarations or type(value) is not (list if name == 'HOST' else dict):
+        if len(targets) != 1 or not isinstance(targets[0], ast.Name) or isinstance(node, (ast.AugAssign, ast.Delete)):
+            raise ValueError('Ambiguous Book 1 inventory assignment')
+        name = targets[0].id
+        if name in declarations or not isinstance(node.value, ast.List if name == 'HOST' else ast.Dict):
             raise ValueError(f'Invalid Book 1 declaration {name}')
-        if name != 'HOST' and (len(value) != len(node.value.keys)
-                               or not all(type(v) is str and v.strip() for v in value.values())):
-            raise ValueError(f'Duplicate or invalid Book 1 entry in {name}')
-        declarations[name] = value
+        if name == 'HOST':
+            declarations[name] = ast.literal_eval(node.value)
+            continue
+        # Keep the literal order and every key. A Python dict would collapse duplicate entries.
+        keys = [ast.literal_eval(key) if key is not None else None for key in node.value.keys]
+        if not all(type(k) is str and k.strip() for k in keys) or len(set(keys)) != len(keys):
+            raise ValueError(f'Duplicate or invalid Book 1 key in {name}')
+        if not all(type(v) is str and v.strip() for v in map(ast.literal_eval, node.value.values)):
+            raise ValueError(f'Invalid Book 1 entry in {name}')
+        declarations[name] = keys
+    if missing := required_names - declarations.keys():
+        raise ValueError(f'Missing Book 1 declarations {sorted(missing)}')
     inherited = [driver for driver, _ in _DRIVER_PLAN if '/' not in driver]
     if [f'{driver}.sh' for driver in declarations['DRIVERS']] != inherited:
         raise ValueError('Book 1 driver order disagrees with plan')
     rows = {key for key, driver in claims().items() if driver in inherited and any(BUDGETS[key])}
-    if rows != declarations['ROWS'].keys():
+    if rows != set(declarations['ROWS']):
         raise ValueError('Book 1 budget rows disagree with plan')
     host = declarations['HOST']
     if any(type(row) is not tuple or len(row) != 3 or not all(type(s) is str and s.strip() for s in row)

@@ -9,7 +9,7 @@ bash run.sh /path/to/reference /path/to/new-output
 ```
 
 Use the technical reference at 5318a2bce38e7d2a08aaed51390d89613e977155.
-The 74 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
+The 75 tests need sibling drafts P47.07, P47.16, P47.19, P47.23, P48.06 and P48.24.
 A standalone preview labels its inventory unchecked. For the inventory check, use run.sh or
 set BOOK1_REF to the absolute reference root before invoking the same dry run.
 The checked plan reads literal driver names in order, scored row keys and host labels from
@@ -17,6 +17,12 @@ The checked plan reads literal driver names in order, scored row keys and host l
 budgets in `docs/book1/slice.toml`. The runner checks shell syntax, saves a dry plan and compares
 the blank report against `--template`. This projection never invokes the inherited collector.
 Keep that collector, its observations, regression baselines and reports intact at integration.
+
+Keep one top-level literal assignment each for `DRIVERS`, `ROWS` and `HOST`. The preview checks
+driver and row keys before Python can collapse duplicates. A second assignment, a chained
+or unpacked target, an assignment expression, an update by index or a deletion stops the plan.
+A type annotation alone leaves it unchanged. This static check covers top-level assignments,
+expressions and deletions. It cannot trace aliases, method calls, nested scopes or control flow.
 
 The checked preview requires four scripts and three Kotlin names in the K drafts.
 For the other 14 routes, stage any available proposal directories beside P47.22 by pocket ID.

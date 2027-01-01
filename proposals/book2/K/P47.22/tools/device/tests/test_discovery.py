@@ -6,11 +6,31 @@ import subprocess
 import tempfile
 import unittest
 
+from bench_book2 import check_inventory
+
 DEVICE = Path(__file__).resolve().parents[1]
 REFERENCE = Path(os.environ['BOOK1_REF']) / 'tools/device/bench_all.py'
 
 
 class DiscoveryTest(unittest.TestCase):
+    def test_one_literal_assignment_per_book_one_inventory(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / 'tools/device/bench_all.py'
+            source.parent.mkdir(parents=True)
+            original = 'raise SystemExit("never import the collector")\n' + REFERENCE.read_text() + '\n'
+            source.write_text(original)
+            expected = check_inventory(folder)
+            source.write_text(original + 'DRIVERS: dict\nlabel = ROWS["coldMs"]\nother = copy = HOST\n'
+                                         'local = lambda: (ROWS := {})\n')
+            self.assertEqual(check_inventory(folder), expected)
+            for write in ('DRIVERS: dict = {"cold-start": "one", "cold-start": "two"}',
+                          'copy = DRIVERS = {}', 'ROWS = copy = {}', 'HOST: list = []',
+                          'DRIVERS |= {"cold-start": "new"}', 'ROWS["coldMs"] = "new"',
+                          'DRIVERS, other = {}, 0', '(DRIVERS := {})', 'copy = (ROWS := {})'):
+                with self.subTest(write=write), self.assertRaisesRegex(ValueError, 'Book 1'):
+                    source.write_text(original + write)
+                    check_inventory(folder)
+
     def test_reject_incomplete_or_unclaimed_sources_before_printing_any_stage(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -48,6 +68,7 @@ class DiscoveryTest(unittest.TestCase):
                              ('ROWS = {', "ROWS = {'newMs': 'new',"),
                              ('HOST = [', "HOST = [('new', '10', 'check'),"),
                              ('DRIVERS = {', "DRIVERS = {'bench-chat': 'duplicate',"),
+                             ('ROWS = {', r"ROWS = {'cold\x4ds': 'duplicate',"),
                              ('HOST = [', 'HOST = bad(')):
                 with self.subTest(change=new):
                     source.write_text(original.replace(old, new))
