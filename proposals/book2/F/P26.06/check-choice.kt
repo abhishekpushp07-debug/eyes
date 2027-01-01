@@ -52,6 +52,23 @@ class ReadingDispatchTest {
         return ReadingBinding.readChoices(file, anchors(inferred = inferred), emptyList()) { pins }.map { it.single() }
     }
 
+    @Test fun invalidReadingPrefixPointsToItsKeyAndScriptSource() {
+        for ((prefix, line) in listOf("Blue" to 20, "Oth" to 3, "Missing" to 20)) {
+            val result = resolveTable("""
+                [[choice.option]]
+                at = "Other"
+                targets = ["nothing()"]
+                [[choice.option]]
+                say = true
+                at = "$prefix"
+            """)
+            val problem = result.problemsOrEmpty().single()
+            assertEquals(ProblemCode.BIND_OPTION_NOT_FOUND, problem.code)
+            assertEquals(8, problem.ref?.line)
+            assertEquals("BIND_OPTION_NOT_FOUND at script line $line", problem.message)
+        }
+    }
+
     @Test fun readingPreservesManualClearSpeechAndTimeoutAtZero() {
         val bound = resolveTable("""
             at = "Select"

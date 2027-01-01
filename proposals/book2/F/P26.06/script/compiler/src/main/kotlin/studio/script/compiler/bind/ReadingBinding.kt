@@ -39,6 +39,42 @@ internal class ReadingBinding(
         private val comparisonFields = setOf("compare", "form", "earlier", "later", "tapOn", "reference", "kinds")
         private val readingForms = setOf("phrase", "set", "nothing", "details", "event")
 
+        private fun isReading(target: String) = target.substringBefore('(').trim() in readingForms
+
+        private fun resolveOptions(choice: Choice, overrides: List<Override>): Outcome<List<Option>> {
+            val seen = mutableSetOf<Int>()
+            val options = mutableListOf<Option>()
+            for (row in overrides) {
+                val index = choice.options.indices.singleOrNull { choice.options[it].label.startsWith(row.at) }
+                if (row.at.isBlank() || index == null || !seen.add(index)) {
+                    val ref = index?.let { choice.options[it].ref } ?: choice.ref
+                    val issue = "BIND_OPTION_NOT_FOUND at ${ref.file} line ${ref.line}"
+                    val problem = invalid(row.atRef ?: row.binding, issue, ProblemCode.BIND_OPTION_NOT_FOUND)
+                    return Outcome.Err(listOf(problem))
+                }
+                row.targets?.let { options.add(Option(index, it, row.binding, row.targetRefs)) }
+            }
+            return Outcome.Ok(options)
+        }
+
+        // InteractionBinding reports option errors against the enclosing choice header.
+        private fun readInteraction(
+            anchors: Anchors,
+            block: BindingBlock,
+            index: Int,
+            lines: Map<String, Int>,
+        ): Outcome<InteractionBinding> {
+            val parsed = InteractionBinding.read(anchors, block)
+            if (parsed !is Outcome.Err || parsed.problems.singleOrNull()?.code != ProblemCode.BIND_OPTION_NOT_FOUND) {
+                return parsed
+            }
+            val rows = decode(block, index, lines)
+            if (rows.none { row -> row.targets.orEmpty().any(::isReading) }) return parsed
+            val item = anchors.choice(block).getOrNull() as? Choice ?: return parsed
+            val resolved = resolveOptions(item, rows)
+            return if (resolved is Outcome.Err) resolved else parsed
+        }
+
         /** Use the question's AST position even when the binding tables are out of order. */
         fun readEpisode(
             file: BindingFile,
@@ -81,13 +117,13 @@ internal class ReadingBinding(
             val warnings = mutableListOf<Problem>()
             val seen = mutableSetOf<SourceRef>()
             file.blocks("choice").forEachIndexed { index, block ->
-                val result = InteractionBinding.read(anchors, block).flatMap { choice ->
+                val result = readInteraction(anchors, block, index, file.lines).flatMap { choice ->
                     if (!seen.add(choice.item.ref)) {
                         val issue = invalid(block.ref, "Duplicate choice binding", ProblemCode.BIND_DUPLICATE_KEY)
                         return@flatMap Outcome.Err(listOf(issue))
                     }
                     val reading = choice.options.values.any { option ->
-                        option.targets.any { it.substringBefore('(').trim() in readingForms }
+                        option.targets.any(::isReading)
                     }
                     if (!reading) {
                         return@flatMap clocks.resolve(choice, parser).map { checked ->
@@ -293,16 +329,9 @@ internal class ReadingBinding(
         tool: String?,
         inferredTool: String?,
     ): Outcome<Map<Int, List<Target>>> {
-        val seen = mutableSetOf<Int>()
-        val options = mutableListOf<Option>()
-        for (row in overrides) {
-            val index = choice.options.indices.singleOrNull { choice.options[it].label.startsWith(row.at) }
-            if (row.at.isBlank() || index == null || !seen.add(index)) {
-                val ref = index?.let { choice.options[it].ref } ?: choice.ref
-                val issue = "BIND_OPTION_NOT_FOUND at ${ref.file} line ${ref.line}"
-                return Outcome.Err(listOf(Problem(ProblemCode.BIND_OPTION_NOT_FOUND, Severity.ERROR, issue, row.atRef ?: row.binding)))
-            }
-            row.targets?.let { options.add(Option(index, it, row.binding, row.targetRefs)) }
+        val options = when (val resolved = resolveOptions(choice, overrides)) {
+            is Outcome.Err -> return resolved
+            is Outcome.Ok -> resolved.value
         }
         val inherited = mutableMapOf<Target.Pin, Int>()
         val replaced = options.mapTo(mutableSetOf()) { it.index }
