@@ -47,17 +47,20 @@
  
  android {
      namespace = "studio.app"
-@@ -26,6 +62,13 @@
+@@ -26,6 +62,16 @@
          sourceSets.getByName("debug").manifest.srcFile("src/audition/AndroidManifest.xml")
          buildTypes.getByName("debug").applicationIdSuffix = ".audition"
      }
-+    buildTypes.create("rehearsal") {
-+        initWith(buildTypes.getByName("debug"))
-+        matchingFallbacks.add("debug")
-+        applicationIdSuffix = ".rehearsal"
-+        manifestPlaceholders["studioAppName"] = "Studio Rehearsal"
++    // Solo omits :ui:hub, which owns the rehearsal policy and banner.
++    if (solo == null) {
++        buildTypes.create("rehearsal") {
++            initWith(buildTypes.getByName("debug"))
++            matchingFallbacks.add("debug")
++            applicationIdSuffix = ".rehearsal"
++            manifestPlaceholders["studioAppName"] = "Studio Rehearsal"
++        }
++        sourceSets.getByName("rehearsal").kotlin.directories.add(rehearsalSources.get().asFile.path)
 +    }
-+    sourceSets.getByName("rehearsal").kotlin.directories.add(rehearsalSources.get().asFile.path)
      buildTypes.forEach { variant ->
          val audition = variant.name == "debug" && hapticAudition
          variant.buildConfigField("boolean", "HAPTIC_AUDITION", audition.toString())

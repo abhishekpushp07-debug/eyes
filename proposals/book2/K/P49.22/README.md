@@ -7,11 +7,27 @@ name the required originals. Use Bash, sed, GNU patch, JDK 17+, existing Kotlin 
 and JUnit 4.13.2 jars with supporting jars and a fresh output directory.
 The runner applies the diffs only to private copies. It compiles the hub policy
 alongside JumpLink and RehearsalStrip with explicit API and standard library only,
-then runs forty-four isolated JVM checks. The fixture filesystem must support
+then runs forty-six isolated JVM checks. The fixture filesystem must support
 symbolic links and atomic moves within a directory. Two checks need Bash
 with `ulimit -f` and the XFSZ signal.
 Keep P49.04, P49.05, P49.06 and P49.10 beside this pocket. The runner compiles Play.kt
 and RouteFinder.kt first so that Jump.kt has its own class output directory.
+
+For just the two variant checks use `bash K/P49.22/run.sh lib build-variants refs variants`.
+The app chooses the solo host whenever the studio.solo property is present,
+including an empty string or the literal false. That host omits :ui:hub.
+Only register the app rehearsal build type and its generated source directory
+when the hub dependency is present. Otherwise the app would offer a rehearsal
+without the module that supplies its local policy and banner. The standalone
+staging task remains declared. No solo variant consumes its output.
+
+The focused checks compile the patched app script's host choice, audition
+settings, variant registration and dependency statements against a Kotlin
+recorder. They check the three solo values and the absent property, each with
+audition on and off. The hub keeps its own rehearsal suffix and name in both
+cases. The recorder assumes the reference plugin's debug, release and benchmark
+build types. It cannot establish Gradle task registration, variant matching,
+actual application IDs or banner display.
 
 The hub uses P49.10 from debug. The app uses P49.06 from its opt-in dev tree.
 Each patch stages one named file under its own module's build directory.

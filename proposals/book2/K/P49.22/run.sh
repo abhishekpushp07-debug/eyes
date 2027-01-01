@@ -10,6 +10,17 @@ for path in app/build.gradle.kts ui/hub/build.gradle.kts app/src/test/kotlin/stu
     cp "$ref/$path" "$out/$path"
     patch --batch --forward --fuzz=0 -d "$out" -p1 < "$here/$path.patch"
 done
+bash "$here/verification/variants.sh" "$out/app/build.gradle.kts" > "$out/RehearsalVariantTest.kt"
+jars=$(printf '%s:' "$lib"/*.jar)
+jvm=(java -XX:-UsePerfData -Djava.io.tmpdir="$out" -XX:ActiveProcessorCount=2
+    -Xmx270m -XX:+UseSerialGC -XX:TieredStopAtLevel=1)
+compile=("${jvm[@]}" -cp "${jars%:}" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler
+    -Werror -no-reflect -no-stdlib -jvm-target 17)
+if [[ ${4:-} == variants ]]; then
+    "${compile[@]}" -classpath "${jars%:}" -d "$out/test" "$out/RehearsalVariantTest.kt"
+    "${jvm[@]}" -cp "$out/test:${jars%:}" org.junit.runner.JUnitCore verification.RehearsalVariantTest
+    exit 0
+fi
 # Compile each plain File action verbatim. The surrounding Gradle wiring is checked separately.
 {
     echo 'package verification'
@@ -35,11 +46,6 @@ sed -e 's/^fun stage/fun interrupt/' \
 test "$(grep -Fc 'Runtime.getRuntime().halt(73)' "$out/Interrupt.kt")" = 2
 mkdir -p "$out/app/src/rehearsal"
 cp "$here/app/src/rehearsal/AndroidManifest.xml" "$out/app/src/rehearsal/"
-jars=$(printf '%s:' "$lib"/*.jar)
-jvm=(java -XX:-UsePerfData -Djava.io.tmpdir="$out" -XX:ActiveProcessorCount=2
-    -Xmx270m -XX:+UseSerialGC -XX:TieredStopAtLevel=1)
-compile=("${jvm[@]}" -cp "${jars%:}" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler
-    -Werror -no-reflect -no-stdlib -jvm-target 17)
 link="$here/../P49.06/app/src/dev/kotlin/studio/app/dev/JumpLink.kt"
 strip="$here/../P49.10/ui/hub/src/debug/kotlin/studio/ui/hub/dev/RehearsalStrip.kt"
 mkdir -p "$out/recovery/src"
@@ -53,8 +59,9 @@ cp "$link" "$strip" "$here/ui/hub/src/rehearsal/kotlin/studio/ui/hub/dev/Rehears
 "${compile[@]}" -Xfriend-paths="$out/deps" -classpath "$out/deps:$lib/kotlin-stdlib-2.5.0.jar" -d "$out/jump" \
     "$here/../P49.06/script/cli/src/main/kotlin/studio/script/cli/Jump.kt"
 "${compile[@]}" -classpath "$out/hub:${jars%:}" -d "$out/test" \
-    "$here/app/src/test" "$here/ui/hub/src/testRehearsal" "$here/verification" "$out/Stage.kt" "$out/Interrupt.kt"
+    "$here/app/src/test" "$here/ui/hub/src/testRehearsal" "$here/verification" "$out/Stage.kt" "$out/Interrupt.kt" \
+    "$out/RehearsalVariantTest.kt"
 "${jvm[@]}" -Drehearsal.work="$out" -Drehearsal.stdlib="$lib/kotlin-stdlib-2.5.0.jar" \
     -cp "$out/test:$out/hub:$out/jump:$out/deps:${jars%:}" org.junit.runner.JUnitCore \
     studio.ui.hub.RehearsalBuildTest verification.RehearsalArtifactTest verification.RehearsalStageTest \
-    verification.RehearsalRecoveryTest
+    verification.RehearsalVariantTest verification.RehearsalRecoveryTest
