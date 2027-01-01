@@ -54,3 +54,9 @@ that still names another choice requires caller-side identity validation.
 Index a yard definition under the hall ID with an east spot in both places.
 Binding the hall with a place heading must return BIND_PLACE_UNKNOWN before
 using the yard name or spot. The matching hall definition still yields Hall.
+
+During start resolution, change the end from the message to the preceding
+choice and switch away to in-hand. Decode keeps the validated fields and
+binding still rejects the message. Inserting an item during resolution
+invalidates the returned indices and must fail with BIND_SCENE_ANCHOR.
+The caller must keep the original episode unchanged after decode.

@@ -52,10 +52,13 @@ internal data class SceneBinding(
             ref: SourceRef,
             resolve: (String, SourceRef) -> Outcome<Item>,
         ): Outcome<SceneBinding> {
-            if (!fields.keys.containsAll(required) || fields.any { (k, v) -> k !in allowed || v.isNullOrBlank() }) {
+            // Resolver callbacks must not change validated settings or retarget an index.
+            val data = fields.toMap()
+            val source = items.toList()
+            if (!data.keys.containsAll(required) || data.any { (k, v) -> k !in allowed || v.isNullOrBlank() }) {
                 return fail(ref, "BIND_SCENE_FIELDS")
             }
-            val place = PlaceId.of(fields.getValue("place")!!).getOrNull() ?: return fail(ref, "BIND_SCENE_PLACE")
+            val place = PlaceId.of(data.getValue("place")!!).getOrNull() ?: return fail(ref, "BIND_SCENE_PLACE")
             fun endpoint(value: String): Outcome<Int> {
                 if (value == "context-end") return fail(ref, "BIND_SCENE_RANGE")
                 // Anchors.at strips optional suffixes. Do not let truncated calls bind a prefix.
@@ -65,22 +68,25 @@ internal data class SceneBinding(
                     return fail(ref, "BIND_SCENE_ANCHOR")
                 }
                 return resolve(value, ref).flatMap { item ->
-                    val index = items.indexOfFirst { it === item }
-                    if (index < 0 || index != items.indexOfLast { it === item }) {
+                    val index = source.indexOfFirst { it === item }
+                    if (index < 0 || index != source.indexOfLast { it === item }) {
                         fail(ref, "BIND_SCENE_ANCHOR")
                     } else {
                         Outcome.Ok(index)
                     }
                 }
             }
-            return endpoint(fields.getValue("from")!!).flatMap { start ->
-                val to = fields.getValue("to")!!
+            return endpoint(data.getValue("from")!!).flatMap { start ->
+                val to = data.getValue("to")!!
                 val end = if (to == "context-end") Outcome.Ok(null) else endpoint(to)
-                end.map { last ->
-                    SceneBinding(
-                        start, last, place, fields["spot"], fields.getValue("phone")!!,
-                        fields.getValue("attention")!!, fields.getValue("heading")!!, ref,
-                    )
+                end.flatMap finish@{ last ->
+                    if (items.size != source.size || source.indices.any { items[it] !== source[it] }) {
+                        return@finish fail(ref, "BIND_SCENE_ANCHOR")
+                    }
+                    Outcome.Ok(SceneBinding(
+                        start, last, place, data["spot"], data.getValue("phone")!!,
+                        data.getValue("attention")!!, data.getValue("heading")!!, ref,
+                    ))
                 }
             }
         }

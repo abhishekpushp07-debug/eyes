@@ -76,4 +76,29 @@ class SceneAnchorsTest {
             assertEquals("BIND_SCENE_ANCHOR", result.problemsOrEmpty().single().message)
         }
     }
+
+    @Test
+    fun resolvingStartCannotRewriteEndOrDisableAway() {
+        val input = (fields + ("phone" to "away")).toMutableMap()
+        val scene = SceneBinding.decode(items, input, ref) { value, at ->
+            input["to"] = "Pick"
+            input["phone"] = "in-hand"
+            anchors.at(value, at)
+        }.getOrNull()!!
+        assertEquals(2, scene.to)
+        assertEquals("away", scene.phone)
+        val id = PlaceId("room")
+        val result = SceneBinding.bind(items, mapOf(id to PlaceDef(id, "Room")), listOf(scene), emptyMap()) { null }
+        assertEquals("BIND_SCENE_AWAY_HAS_MESSAGE", result.problemsOrEmpty().single().message)
+    }
+
+    @Test
+    fun insertedItemCannotShiftResolvedIndices() {
+        val source = items.toMutableList()
+        val scene = SceneBinding.decode(source, fields, ref) { value, at ->
+            if (source.size == items.size) source.add(0, msg.copy())
+            anchors.at(value, at)
+        }
+        assertEquals("BIND_SCENE_ANCHOR", scene.problemsOrEmpty().single().message)
+    }
 }
