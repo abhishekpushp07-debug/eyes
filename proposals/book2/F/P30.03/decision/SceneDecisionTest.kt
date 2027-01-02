@@ -1,0 +1,137 @@
+package studio.script.compiler
+
+import java.nio.file.Files
+import kotlin.test.*
+import org.junit.Rule
+import org.junit.rules.TemporaryFolder
+import studio.kernel.*
+import studio.script.compiler.CompileOptions
+import studio.engine.vm.*
+import studio.engine.world.World
+import studio.script.model.pack.TitlePack
+import studio.script.compiler.bind.Anchors
+import studio.script.compiler.bind.SceneBinding
+import studio.script.compiler.bind.bindVerified
+import studio.script.compiler.emit.Emitter
+import studio.script.compiler.read.*
+import studio.script.model.*
+import studio.script.model.ir.*
+import studio.script.model.ir.Target
+import studio.script.model.pack.PackCodec
+
+class SceneDecisionTest {
+    @get:Rule val folder = TemporaryFolder()
+
+    private fun source(reverse: Boolean, toolAt: String): TitleSource {
+        val root = folder.newFolder().toPath()
+        val dir = Files.createDirectories(root.resolve("seasons/test"))
+        val entry = EpisodeRef(EpisodeId("e1"), 1, "probe.story")
+        val season = SeasonDef(SeasonId("test"), "Test", listOf(entry))
+        val manifest = TitleManifest(TitleId("sample"), "Sample", 1, 1, seasons = listOf(season),
+            eventPatterns = listOf(EventPatternDef("cue", "Cue (?<thread>Room)")))
+        val thread = ThreadDef(ThreadId("room"), "Room", ThreadKind.GROUP, "Room", manifest.apps.first().id)
+        val cast = Cast(listOf(Contact(ContactId("self"), "Self", kind = ContactKind.ME)), listOf(thread))
+        val script = """
+            = EP 1 | Sample | 2 Jan 2027 | Test
+            + P01 | Frame | Picture
+            ? Choose
+            - [ok] A
+            - [ok] B
+            - [ok] C
+
+            * Cue Room
+            ? Inspect
+            - [ok] A
+            - [ok] B
+            - [ok] C
+
+            ! Done
+        """.trimIndent()
+        Files.writeString(dir.resolve(entry.file), script)
+        Files.writeString(dir.resolve("e1.bind.toml"), buildString {
+            appendLine("[[art]]\nat='pin(P01)'\nassets=['wide']")
+            for ((i, region) in regions.withIndex()) {
+                appendLine("[[art.regions]]\nid='$region'\ncoords=[0.$i,0.1,0.08,0.2]")
+            }
+            for (at in listOf("Choose", "Inspect")) {
+                appendLine("[[choice]]\nat='$at'\nroute='scene'")
+                if (at == toolAt) appendLine("present='tool'\ntool='focus'")
+                for (i in 2 downTo 0) {
+                    val region = regions[if (at == "Inspect" && reverse) 2 - i else i]
+                    appendLine("[[choice.option]]\nat='${"ABC"[i]}'\ntargets=['hotspot(wide,$region)']")
+                }
+            }
+        })
+        return TitleSource(root, manifest, cast, emptyMap(), TitleWalker.files(root))
+    }
+    private val regions = listOf("red", "blue", "grey")
+    private val place = PlaceDef(PlaceId("room"), "Room", AssetId("wide"))
+
+    private inner class Build(reverse: Boolean, toolAt: String = "Inspect") {
+        val input = source(reverse, toolAt)
+        val result = Emitter.prepare(input, CompileOptions())
+        val tree = result.seasons.single().tree
+        val episode = tree.episodes.single()
+        val pack = PackCodec.V1.decode(result.compilation.packs.single()).checked()
+        val title = TitlePack.decode(result.files.getValue("title.pack")).checked()
+
+        fun bind(mode: String, decoded: EpisodePack = pack): Outcome<List<SceneBinding.Run>> {
+            val fields = mapOf("from" to "event(\"Cue Room\")", "to" to "Inspect", "phone" to mode,
+                "heading" to "none", "attention" to "free", "place" to "room")
+            val scene = SceneBinding.decode(episode.ast!!.items, fields, SourceRef("probe", 1),
+                Anchors(tree, episode)::at).checked()
+            return listOf(scene).bindVerified(input, tree, episode, decoded, mapOf(place.id to place),
+                emptyMap()) { error("no heading") }
+        }
+
+        fun openTool(): Step {
+            assertEquals(setOf(3), bind("in-hand").checked().single().choices.keys)
+            val first = Vm.run(pack, World.start(title, pack))
+            assertEquals(Block.NeedsChoice(0), first.block)
+            val card = Input.Choose(0, 1)
+            val second = Vm.apply(pack, first.world, card).checked()
+            assertEquals(listOf<Input>(card), Journal().append(card, first.world, second).inputs.toList())
+            assertEquals(setOf(1), second.world.pending.attempt(0).tried.toSet())
+            assertEquals(Block.NeedsChoice(1), second.block)
+            assertEquals(Op.Ask(1), pack.ops[second.world.cursor.pc])
+            return second
+        }
+    }
+
+    private fun <T> Outcome<T>.checked(): T = getOrNull() ?: error(problemsOrEmpty())
+    private val tap = Input.Submit(1, Target.Hotspot(AssetId("wide"), "red"))
+
+    @Test fun sameSubmitResolvesDifferentOptions() {
+        for ((reverse, expected) in listOf(false to 0, true to 2)) {
+            val build = Build(reverse)
+            val before = build.openTool().world
+            val after = Vm.apply(build.pack, before, tap).checked()
+            assertEquals(Block.Ended, after.block)
+            assertEquals(listOf<Input>(tap), Journal().append(tap, before, after).inputs.toList())
+            assertTrue(before.pending.attempt(1).tried.isEmpty())
+            assertEquals(setOf(expected), after.world.pending.attempt(1).tried.toSet())
+            assertTrue(after.emits.none { it is Emit.ToolMiss })
+            assertNull(Vm.apply(build.pack, after.world, tap).getOrNull())
+        }
+    }
+
+    @Test fun acceptedMissDoesNotProveSelection() {
+        val build = Build(false)
+        val before = build.openTool().world
+        val miss = Input.Submit(1, Target.Hotspot(AssetId("wide"), "outside"))
+        val after = Vm.apply(build.pack, before, miss).checked()
+        assertEquals(listOf<Input>(miss), Journal().append(miss, before, after).inputs.toList())
+        assertEquals(Block.NeedsChoice(1), after.block)
+        assertTrue(after.world.pending.attempt(1).tried.isEmpty())
+        assertEquals(1, after.world.pending.attempt(1).misses)
+        assertEquals(1, after.emits.filterIsInstance<Emit.ToolMiss>().size)
+    }
+
+    @Test fun movingToolOnlyInBindingChangesAwayEligibility() {
+        val first = Build(false, "Choose")
+        val second = Build(false)
+        assertEquals(2..3, first.bind("away").checked().single().span)
+        assertEquals("BIND_SCENE_AWAY_TOOL", second.bind("away").problemsOrEmpty().single().message)
+        assertEquals("BIND_SCENE_TOOL_MAP", second.bind("away", first.pack).problemsOrEmpty().single().message)
+    }
+}

@@ -151,3 +151,18 @@ this check. An unchanged pack cannot prove the original source revision. The cal
 must supply the current tree and its bindings. The test uses synthetic AST nodes,
 actual choice binding, lowering and codec. No scene table registration or runtime
 dispatch is installed. Whole-episode lowering here is for verification only.
+
+### Verify a decoded tool decision
+
+From the checkout root run
+`LIB=/absolute/path/to/jars bash proposals/book2/F/P30.03/decision-check.sh`
+with the real-check jars, Java 21 and sha256sum. The runner compiles VM and world
+sources plus two pinned query excerpts. A change to either excerpt's source stops the run.
+
+The synthetic fixture goes through the script parser, binding file, emitter and V1
+decoder. It calls the scene draft explicitly. Moving the tool between two questions
+changes which span can be away. Crossing the earlier pack with the later tree fails.
+After an explicit card choice, the same hotspot Submit must try option 0 or 2 according
+to the decoded binding. A miss also appends a journal entry but tries no option.
+These checks use Vm.apply and Journal.append directly. They do not establish a current
+tree issuer, registered scene syntax, actor dispatch, UI callback ownership or device behavior.
