@@ -167,18 +167,24 @@ to the decoded binding. A miss also appends a journal entry but tries no option.
 These checks use Vm.apply and Journal.append directly. They do not establish a current
 tree issuer, registered scene syntax, actor dispatch, UI callback ownership or device behavior.
 
-### Current binding check for one scene
+### Validate an episode batch against a pinned directory
 
-Run the same decision-check.sh command. Build a card inside an away span and a
-tool outside it. Move the tool inside by replacing only the binding file. Reusing
-both the old tree and its pack still passes bindVerified. Use bindCurrentScene
-with the current TitleSource and compile options instead. It checks binding file
-inventory, prepares the title in memory, matches the exact V1 bytes and resolves
-the supplied fields on that preparation's episode. The old pack now fails with
-BIND_SCENE_STALE_INPUT. The newly emitted pack fails with BIND_SCENE_AWAY_TOOL.
+Run decision-check.sh as above. In the temporary fixture, move the tool from
+outside an away span to inside it by replacing the binding at the same path.
+The old pack fails with BIND_SCENE_STALE_INPUT. The new pack fails with
+BIND_SCENE_AWAY_TOOL. A repeated span in the same batch fails with
+BIND_SCENE_OVERLAP. Changing a manifest comment before binding or adding
+files.toml during a heading lookup invalidates the batch.
 
-This is a single-scene compiler probe. It does not register TOML, check overlaps
-across separate calls or replace batch validation. Supply current manifest, cast,
-scene fields, places and thread routes from a stable input directory. File reads
-are not atomic. Equal bytes do not identify a unique build. There is no installed
-callback, actor or mounted behavior in this check.
+Supply bindSceneBatch with the approved sceneInventory and all scene rows
+for one episode together. The draft reads and validates the manifest and cast
+afresh, prepares the title once per batch and matches exact V1 episode bytes.
+All anchors and tool offsets use the same episode. Keep heading lookups pure.
+A later error discards the entire result and cannot undo callback effects.
+
+This probe requires a stable directory. It compares TitleWalker paths and
+SHA-256 values at entry and exit. Changes undone between reads can escape
+detection, and identical bytes cannot establish a revision. An external issuer
+must supply the complete rows, places and thread routes for that edition.
+A stale row supplied at entry with fresh pins cannot be detected here.
+The registered scene reader and title-wide compile hook remain open.

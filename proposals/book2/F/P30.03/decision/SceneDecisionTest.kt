@@ -10,6 +10,8 @@ import studio.engine.vm.*
 import studio.engine.world.World
 import studio.script.model.pack.TitlePack
 import studio.script.compiler.bind.Anchors
+import studio.script.compiler.bind.bindSceneBatch
+import studio.script.compiler.bind.sceneInventory
 import studio.script.compiler.bind.SceneBinding
 import studio.script.compiler.bind.bindVerified
 import studio.script.compiler.emit.Emitter
@@ -66,6 +68,40 @@ class SceneDecisionTest {
     }
     private val regions = listOf("red", "blue", "grey")
     private val place = PlaceDef(PlaceId("room"), "Room", AssetId("wide"))
+    private fun disk(toolAt: String = "Inspect"): TitleSource {
+        val input = source(false, toolAt)
+        val root = input.titleDir
+        Files.writeString(root.resolve("title.toml"), """
+            id='sample'
+            name='Sample'
+            version=1
+            engineApi=1
+            [[seasons]]
+            id='test'
+            name='Test'
+            [[seasons.episodes]]
+            id='e1'
+            number=1
+            file='probe.story'
+            [[eventPatterns]]
+            kind='cue'
+            pattern='Cue (?<thread>Room)'
+        """.trimIndent())
+        Files.writeString(root.resolve("cast.toml"), """
+            [[contacts]]
+            id='self'
+            name='Self'
+            kind='ME'
+            [[threads]]
+            id='room'
+            written='Room'
+            kind='GROUP'
+            title='Room'
+            host='${input.manifest.apps.first().id.value}'
+        """.trimIndent())
+        return ManifestReader.read(root).flatMap(ManifestRules::validate).checked()
+    }
+
 
     private inner class Build(reverse: Boolean, toolAt: String = "Inspect") {
         val input = source(reverse, toolAt)
@@ -136,21 +172,72 @@ class SceneDecisionTest {
     }
 
     @Test fun replacingBindingAtSamePathInvalidatesOldAwayPermission() {
-        val old = Build(false, "Choose")
-        val file = old.input.bindings.single()
-        val fields = mapOf("from" to "event(\"Cue Room\")", "to" to "Inspect", "phone" to "away",
-            "heading" to "none", "attention" to "free", "place" to "room")
-        fun current(pack: EpisodePack, end: String = "Inspect") = studio.script.compiler.bind.bindCurrentScene(
-            old.input, CompileOptions(), pack, fields + ("to" to end), SourceRef("probe", 1),
-            mapOf(place.id to place), emptyMap()
-        ) { error("no heading") }
-        assertEquals(2..3, current(old.pack).checked().single().span)
+        val old = disk("Choose")
+        val file = old.bindings.single()
+        val pack = emitted(old)
+        fun current(decoded: EpisodePack) = bindSceneBatch(
+            old.titleDir, sceneInventory(old.titleDir), CompileOptions(), decoded,
+            listOf(row("away")), mapOf(place.id to place), emptyMap()
+        ) { "Cue" }
+        assertEquals(2..3, current(pack).checked().single().span)
         Files.write(file, Files.readAllBytes(source(false, "Inspect").bindings.single()))
-        // Fresh lowering of a retained tree alone can still authorize the old span.
-        assertEquals(2..3, old.bind("away").checked().single().span)
-        assertEquals("BIND_SCENE_STALE_INPUT", current(old.pack).problemsOrEmpty().single().message)
-        val next = PackCodec.V1.decode(Emitter.prepare(old.input, CompileOptions()).compilation.packs.single()).checked()
-        assertEquals("BIND_SCENE_AWAY_TOOL", current(next).problemsOrEmpty().single().message)
-        assertNull(current(next, "Absent").getOrNull())
+        assertEquals("BIND_SCENE_STALE_INPUT", current(pack).problemsOrEmpty().single().message)
+        assertEquals("BIND_SCENE_AWAY_TOOL", current(emitted(old)).problemsOrEmpty().single().message)
+    }
+
+    private fun emitted(input: TitleSource): EpisodePack =
+        PackCodec.V1.decode(Emitter.prepare(input, CompileOptions()).compilation.packs.single()).checked()
+
+    private fun row(phone: String) = SourceRef("probe", 1) to mapOf(
+        "from" to "event(\"Cue Room\")", "to" to "Inspect", "phone" to phone,
+        "heading" to "first-beat", "attention" to "free", "place" to "room",
+    )
+
+    @Test fun samePathsAndSameEpisodeBytesDoNotAuthorizeChangedInputs() {
+        val input = disk()
+        val root = input.titleDir
+        val pins = sceneInventory(root)
+        val pack = emitted(input)
+        var calls = 0
+        fun batch() = bindSceneBatch(root, pins, CompileOptions(), pack, listOf(row("in-hand")),
+            mapOf(place.id to place), emptyMap()) { calls++; "Cue" }
+        for (name in listOf("title.toml", "cast.toml")) {
+            val file = root.resolve(name)
+            val original = Files.readString(file)
+            Files.writeString(file, original + "\n# change")
+            assertEquals("BIND_SCENE_STALE_INPUT", batch().problemsOrEmpty().single().message)
+            Files.writeString(file, original)
+        }
+        assertEquals(0, calls)
+        assertEquals(2..3, batch().checked().single().span)
+        assertEquals(1, calls)
+    }
+
+    @Test fun batchRejectsOverlapAndChangesDuringHeadingLookup() {
+        val input = disk()
+        val root = input.titleDir
+        val pins = sceneInventory(root)
+        val pack = emitted(input)
+        val original = row("in-hand")
+        val fields = original.second.toMutableMap()
+        val row = original.first to fields
+        fun batch(count: Int, lookup: () -> String) = bindSceneBatch(
+            root, pins, CompileOptions(), pack, List(count) { row }, mapOf(place.id to place), emptyMap()
+        ) { lookup() }
+        assertEquals("BIND_SCENE_OVERLAP", batch(2) { "Cue" }.problemsOrEmpty().single().message)
+        fields["to"] = "Absent"
+        assertNull(batch(1) { error("unexpected heading") }.getOrNull())
+        fields["to"] = "Inspect"
+        val retargeted = batch(1) {
+            fields["phone"] = "away"
+            "Cue"
+        }
+        assertEquals("BIND_SCENE_STALE_INPUT", retargeted.problemsOrEmpty().single().message)
+        fields["phone"] = "in-hand"
+        val changed = batch(1) {
+            Files.writeString(root.resolve("files.toml"), "# added")
+            "Cue"
+        }
+        assertEquals("BIND_SCENE_STALE_INPUT", changed.problemsOrEmpty().single().message)
     }
 }
