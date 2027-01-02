@@ -117,7 +117,7 @@ compile() {
     java -XX:-UsePerfData -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -cp "$LIB/*" \
         org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror -jvm-target 17 "$@"
 }
-compile -Xexplicit-api=strict -classpath "$cp" -d "$out/compiler.jar" \
+compile -Xexplicit-api=strict -Xfriend-paths="$BASE" -classpath "$cp" -d "$out/compiler.jar" \
     "$base/P36.16/src/main/kotlin/studio/script/compiler/report/MediaBudget.kt" \
     "$base/P36.13/src/main"
 compile -Xexplicit-api=strict -classpath "$cp:$out/compiler.jar" -d "$out/cli.jar" "$base/P36.22/src/main"
