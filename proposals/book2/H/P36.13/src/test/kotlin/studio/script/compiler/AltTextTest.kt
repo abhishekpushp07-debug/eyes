@@ -137,7 +137,7 @@ class AltTextTest {
         assertEquals(listOf("BIND_REGION_LABEL_LEAKS"), leak.errors)
     }
 
-    private fun hotspotPack(): EpisodePack {
+    private fun hotspotPack(target: (Int) -> String = { "hotspot(wall, r$it)" }): EpisodePack {
         val root = Files.createTempDirectory("alt-pack")
         try {
             val entry = EpisodeRef(EpisodeId("sample"), 1, "sample.story")
@@ -158,7 +158,7 @@ class AltTextTest {
                 }
                 appendLine("[[choice]]\nat='Locate'\nroute='scene'\npresent='card'\nresolve='commit'")
                 for (i in labels.indices.reversed()) {
-                    appendLine("[[choice.option]]\nat='${labels[i]}'\ntargets=['hotspot(wall, r$i)']")
+                    appendLine("[[choice.option]]\nat='${labels[i]}'\ntargets=['${target(i)}']")
                 }
             })
             val source = TitleSource(root, manifest, cast, emptyMap(), TitleWalker.files(root))
@@ -174,6 +174,33 @@ class AltTextTest {
         } finally {
             root.toFile().deleteRecursively()
         }
+    }
+
+    @Test
+    fun hiddenHotspotsStopBeforeTranslationEvenWithADirectLink() {
+        for (wrapper in listOf("sequence(pin(P1), %s)", "against(C1, %s)", "against(C1, sequence(pin(P1), %s))")) {
+            for (mixed in listOf(false, true)) {
+                val pack = hotspotPack { index ->
+                    val target = "hotspot(wall, r$index)"
+                    if (mixed && index != 2) target else wrapper.replace("%s", target)
+                }
+                val pc = pack.ops.indices.single { pack.ops[it] is Op.Ask }
+                val links = if (mixed) listOf(AltText.Question(1, pc, "wall", 0)) else emptyList()
+                val art = VisibleArt(policies.keys, mapOf(1 to listOf("wall")), policies, mapOf(1 to pack), links) {
+                        _, _, _, _ -> error("unsupported picture target")
+                }
+                assertEquals(null, art.check())
+            }
+        }
+    }
+
+    @Test
+    fun compoundTargetsWithoutPicturesNeedNoQuestionLink() {
+        val pack = hotspotPack { "against(C1, sequence(pin(P1), text(\"word$it\")))" }
+        val art = VisibleArt(policies.keys, mapOf(1 to listOf("wall")), policies, mapOf(1 to pack), emptyList()) {
+                _, id, _, _ -> image.copy(id = id, alt = "X")
+        }
+        assertEquals(2, art.check()?.size)
     }
 
     @Test

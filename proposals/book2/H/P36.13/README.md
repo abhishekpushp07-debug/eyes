@@ -35,8 +35,20 @@ for `pc` and the asset's zero-based occurrence within that episode and ID for
 `ordinal`. The compiler must establish this link from the current binding and
 source references independently of translations. The pack gives the asset and
 region IDs but cannot distinguish two appearances of the same picture by itself.
-Do not infer ordinals from Ask order. Keep ambiguous links, model targets and
-other unsupported profiles out of this path and stop reporting for them.
+Do not infer ordinals from Ask order, a region union or a matching region set.
+Keep ambiguous links and model targets out of this path and stop reporting for
+them. Two different pin anchors can bind the same asset and all the same regions.
+The binder identifies each art item and each option separately. The missing
+evidence is an authoritative link from that question to its intended art item
+within the current source edition, plus the option that each region answers in
+each language. Neither checking a pack in isolation nor comparing translations
+establishes ownership. A caller that swaps both links and labels can still pass.
+
+A hotspot nested in a `Target.Sequence` or `Target.Against` now stops the entire
+pack-aware check before translation, even alongside a valid direct link.
+These compound targets have no supported occurrence mapping. The check walks
+both wrappers without treating a nested hotspot as a direct target. A sequence
+or claim containing only nonpicture evidence needs no picture link.
 
 Construction snapshots the roster and policies and reads every Ask's option
 targets. A missing, duplicate or unused link, invalid interaction or ordinal,
@@ -80,6 +92,8 @@ classes in `BASE` (absolute path to base.jar, SHA-256
 `2fa162464b7ec19193f047db59c3be7f0643a2e7a00e0d71b02517c27e7bab4d`).
 The regression binds, lowers, encodes and decodes a synthetic question, then
 checks omissions and duplicates in all translations on one repeated picture.
+It also binds nested targets alone and alongside direct hotspots, and checks
+that a compound pin and text target still passes. Expect 28 JUnit tests.
 
 ```bash
 set -eu

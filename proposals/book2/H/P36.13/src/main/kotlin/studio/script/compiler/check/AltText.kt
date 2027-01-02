@@ -146,7 +146,9 @@ internal class AltText(
                 for ((pc, op) in pack.ops.withIndex()) {
                     if (op !is Op.Ask) continue
                     val ask = pack.interactions.getOrNull(op.interaction) ?: return null
-                    val hotspots = ask.options.flatMap { it.targets }.filterIsInstance<Target.Hotspot>()
+                    val options = ask.options.flatMap { it.targets }
+                    if (hasNestedHotspot(options)) return null
+                    val hotspots = options.filterIsInstance<Target.Hotspot>()
                     for ((id, targets) in hotspots.groupBy { it.asset.value }) {
                         val link = links.remove(Triple(episode, pc, id)) ?: return null
                         if (link.ordinal !in 0 until (counts[id] ?: 0)) return null
@@ -157,6 +159,25 @@ internal class AltText(
                 }
             }
             return required.takeIf { links.isEmpty() }
+        }
+
+        // A compound target has no approved occurrence link. Never drop its picture or flatten its meaning.
+        private fun hasNestedHotspot(targets: List<Target>): Boolean {
+            val nested = ArrayDeque<Target>()
+            fun descend(target: Target) {
+                when (target) {
+                    is Target.Against -> nested.addLast(target.target)
+                    is Target.Sequence -> nested.addAll(target.items)
+                    else -> Unit
+                }
+            }
+            targets.forEach(::descend)
+            while (nested.isNotEmpty()) {
+                val child = nested.removeLast()
+                if (child is Target.Hotspot) return true
+                descend(child)
+            }
+            return false
         }
 
         /** Null means incomplete evidence. Resolve missing words as an Image with null alt. */
