@@ -38,3 +38,20 @@ and extracts the compiler data constructors. This draft does not install
 the hook in Binder, authorize clock artifact rewrites, or authenticate
 forged or mutated CheckedChoice contents. The caller must supply the
 current binding independently and discard failed compilation results.
+
+## Real compiler regression
+
+From the checkout root, run `LIB=/path/to/jars bash proposals/book2/F/P30.14/real-check.sh`.
+Use the checkout's JVM dependencies in one directory, including Kotlin 2.5.0
+compiler and serialization plugin, serialization core and JSON, immutable
+collections, TOML, coroutines, annotations, Kotlin test, JUnit 4 and Hamcrest.
+The script compiles the main kernel, model and compiler Kotlin sources.
+For a peer replay, BASE can point to that exact combined jar.
+
+Reverse the three option declarations while keeping the original question.
+The test uses BindingFile.read, Binder.apply, the resolved art regions and the
+scene draft before Lowering and V1 round trip. Decoded hotspot order and
+pack bytes must agree. A new mapping must change the selected regions.
+Omit the first row or switch the drawn asset to see the scene check reject
+the input before lowering. The test calls the draft explicitly. It does
+not register a scene parser, patch Binder, or test mounted input.
