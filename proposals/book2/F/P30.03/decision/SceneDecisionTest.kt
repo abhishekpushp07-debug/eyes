@@ -10,6 +10,7 @@ import studio.engine.vm.*
 import studio.engine.world.World
 import studio.script.model.pack.TitlePack
 import studio.script.compiler.bind.Anchors
+import studio.script.compiler.bind.SceneEdition
 import studio.script.compiler.bind.bindSceneBatch
 import studio.script.compiler.bind.sceneInventory
 import studio.script.compiler.bind.SceneBinding
@@ -177,8 +178,8 @@ class SceneDecisionTest {
         val pack = emitted(old)
         fun current(decoded: EpisodePack) = bindSceneBatch(
             old.titleDir, sceneInventory(old.titleDir), CompileOptions(), decoded,
-            listOf(row("away")), mapOf(place.id to place), emptyMap()
-        ) { "Cue" }
+            listOf(noHeading()), mapOf(place.id to place), emptyMap()
+        ) { error("no heading requested") }
         assertEquals(2..3, current(pack).checked().single().span)
         Files.write(file, Files.readAllBytes(source(false, "Inspect").bindings.single()))
         assertEquals("BIND_SCENE_STALE_INPUT", current(pack).problemsOrEmpty().single().message)
@@ -239,5 +240,96 @@ class SceneDecisionTest {
             "Cue"
         }
         assertEquals("BIND_SCENE_STALE_INPUT", changed.problemsOrEmpty().single().message)
+    }
+
+    private fun noHeading() = row("away").let { (at, fields) -> at to (fields + ("heading" to "none")) }
+
+    @Test fun aSystemCueDoesNotSupplyNarration() {
+        val a = Selection()
+        val outcome = a.edition.bind(a.root, "A", a.options, a.pack, a.fields, a.places, emptyMap()) { null }
+        assertEquals("BIND_SCENE_BEAT", outcome.problemsOrEmpty().single().message)
+        val rows = listOf(noHeading())
+        val edition = SceneEdition("A", sceneInventory(a.root), a.options, a.pack, rows, a.places, emptyMap())
+        val run = edition.bind(a.root, "A", a.options, a.pack, rows, a.places, emptyMap()) {
+            error("no heading requested")
+        }.checked().single()
+        assertNull(run.title)
+        assertEquals(mapOf<Int, ThreadId?>(3 to null), run.choices)
+    }
+
+    private inner class Selection(val count: Int = 1) {
+        val source = disk("Choose")
+        val root = source.titleDir
+        val pack = emitted(source)
+        val options = CompileOptions()
+        val fields = List(count) { row("away") }
+        val places = mapOf(place.id to place)
+        val edition = SceneEdition("A", sceneInventory(root), options, pack, fields, places, emptyMap())
+
+        fun bind(lookup: () -> String = { "Cue" }) =
+            edition.bind(root, "A", options, pack, fields, places, emptyMap()) { lookup() }
+    }
+
+    @Test fun approvedSnapshotKeepsTheOriginalAwayDecisionAcrossAReplacement() {
+        val a = Selection()
+        val file = a.source.bindings.single()
+        val original = Files.readAllBytes(file)
+        val replacement = Files.readAllBytes(disk("Inspect").bindings.single())
+        assertFalse(original.contentEquals(replacement))
+        val result = a.bind {
+            Files.write(file, replacement)
+            try {
+                // A second reader sees B and must reject it. The first reader finishes against A.
+                assertNull(a.bind { error("unapproved heading") }.getOrNull())
+                "Cue"
+            } finally {
+                Files.write(file, original)
+            }
+        }
+        val run = result.checked().single()
+        assertEquals(2..3, run.span)
+        assertEquals("Cue", run.title)
+        // Keep B installed past return. Rereading the live directory at exit would lose A.
+        assertEquals(2..3, a.bind {
+            Files.write(file, replacement)
+            "Synthetic heading"
+        }.checked().single().span)
+        assertNull(a.bind().getOrNull())
+        assertEquals("BIND_SCENE_OVERLAP", Selection(2).bind().problemsOrEmpty().single().message)
+    }
+
+    @Test fun incompleteExtraAndLinkedInputsNeverReachHeadingResolution() {
+        val a = Selection()
+        val file = a.root.resolve("cast.toml")
+        val saved = Files.move(file, folder.root.toPath().resolve("saved"))
+        fun rejected() = assertNull(a.bind { error("unexpected heading") }.getOrNull())
+        rejected()
+        Files.createSymbolicLink(file, saved)
+        rejected()
+        Files.delete(file)
+        Files.move(saved, file)
+        val extra = Files.createFile(a.root.resolve("unexpected"))
+        rejected()
+        Files.delete(extra)
+        val dir = Files.createDirectory(a.root.resolve("unused"))
+        rejected()
+        Files.delete(dir)
+        assertEquals(2..3, a.bind().checked().single().span)
+    }
+
+    @Test fun equalPacksDoNotAuthorizeAnotherSelectionOrScene() {
+        val a = Selection()
+        val stale = listOf(row("away").let { (at, fields) -> at to (fields + ("attention" to "follow")) })
+        fun denied(id: String, rows: List<Pair<SourceRef, Map<String, String?>>>, routes: Map<Int, ThreadId>) =
+            assertNull(a.edition.bind(a.root, id, a.options, a.pack, rows, a.places, routes) {
+                error("unexpected heading")
+            }.getOrNull())
+        denied("B", a.fields, emptyMap())
+        denied("A", stale, emptyMap())
+        denied("A", a.fields, mapOf(3 to ThreadId("room")))
+        val wrong = mapOf(3 to ThreadId("room"))
+        val conflict = SceneEdition("A", sceneInventory(a.root), a.options, a.pack, a.fields, a.places, wrong)
+        val result = conflict.bind(a.root, "A", a.options, a.pack, a.fields, a.places, wrong) { "Cue" }
+        assertEquals("BIND_SCENE_TOOL_MAP", result.problemsOrEmpty().single().message)
     }
 }

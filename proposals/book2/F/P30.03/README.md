@@ -188,3 +188,30 @@ detection, and identical bytes cannot establish a revision. An external issuer
 must supply the complete rows, places and thread routes for that edition.
 A stale row supplied at entry with fresh pins cannot be detected here.
 The registered scene reader and title-wide compile hook remain open.
+
+### Bind a selected edition
+
+Use SceneEdition.bind for a complete, externally selected episode batch.
+The issuer supplies the edition ID, full relative file inventory with SHA-256,
+compile options, decoded V1 episode, ordered rows, place definitions and thread
+routes together. The binder freezes those inputs and checks the requested
+selection. For each covered Ask, its decoded direction must agree with the
+thread at the original item index. Only a default or scene route stays local.
+
+Run decision-check.sh on a POSIX filesystem with SecureDirectoryStream support.
+The fixture simulates an issuer. Select A, then replace its binding with B while
+A resolves a heading. A completes from its private copy. A second read rejects
+B even when the live path later returns to A. Try an extra file, a missing
+manifest, a link, an empty directory, a changed row and a contradictory route.
+Each must fail. Heading callbacks in the replacement probes are test hooks.
+A system cue with no narrative beat fails BIND_SCENE_BEAT. The tool-move
+control uses heading none and checks the scene choice independently.
+
+The source tree must contain only the approved compiler inputs. Each opened
+file is hashed on copy under no-follow directory handles. Only the private
+read-only copy reaches manifest validation, the single prepare and anchor
+resolution. This assumes a private temporary parent and trusted same-user
+processes. The result describes the selected bytes, not the latest live tree.
+A caller that invents its own approval can still authorize stale fields.
+Real issuer authentication, registered scene extraction, pure first-beat
+resolution and delivery checks remain outside this draft.
