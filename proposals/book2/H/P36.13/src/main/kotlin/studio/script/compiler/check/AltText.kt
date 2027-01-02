@@ -63,15 +63,15 @@ internal class AltText(
             }
 
             val alt = image.alt.orEmpty()
+            if (alt.codePointCount(0, alt.length) > 240) errors += Error(Code.ASSET_ALT_TOO_LONG, image.id)
             val text = key(alt)
             if (text.isEmpty()) {
                 // Keep the writer's source description verbatim, never substitute it for alt.
                 brief += BriefEntry(image.id, image.description, required = !(image.decorative && allowed))
                 // A rejected decorative mark already has its own error.
                 if (release && !image.decorative) errors += Error(Code.ASSET_ALT_MISSING, image.id)
-            } else {
-                if (alt.codePointCount(0, alt.length) > 240) errors += Error(Code.ASSET_ALT_TOO_LONG, image.id)
-                if (openings.any { text.hasOpening(it) }) errors += Error(Code.ASSET_ALT_PREFIX, image.id)
+            } else if (openings.any { text.hasOpening(it) }) {
+                errors += Error(Code.ASSET_ALT_PREFIX, image.id)
             }
 
             for (region in image.regions) {

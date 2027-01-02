@@ -254,6 +254,26 @@ class AltTextTest {
     }
 
     @Test
+    fun blankAltHasALengthLimitIndependentOfWhetherWordsAreRequired() {
+        val wallpaper = image.copy(kind = Kind.WALLPAPER, decorative = true)
+        val absent = check(wallpaper)
+        val tooLong = Error(Code.ASSET_ALT_TOO_LONG, "a")
+        for (blank in listOf(" ", "\u200b", "\udb40\udd00")) {
+            val limit = blank.repeat(240)
+            assertEquals(absent, check(wallpaper.copy(alt = limit)))
+            val optional = wallpaper.copy(alt = limit + blank)
+            val rejected = absent.copy(errors = listOf(tooLong))
+            assertEquals(rejected, check(optional))
+            assertEquals(rejected, validator.check(listOf(optional), release = false))
+
+            val required = image.copy(alt = limit + blank)
+            val brief = listOf(BriefEntry("a", image.description, required = true))
+            assertEquals(AltText.Result(listOf(tooLong), brief), validator.check(listOf(required), release = false))
+            assertEquals(AltText.Result(listOf(tooLong, Error(Code.ASSET_ALT_MISSING, "a")), brief), check(required))
+        }
+    }
+
+    @Test
     fun rejectsOnlyLeadingPhrasesAtWordBoundaries() {
         for (alt in listOf(" IMAGE\u00a0 OF A", "Picture\tof: A", "image of", "pi\u200bcture of A")) {
             assertEquals(Code.ASSET_ALT_PREFIX, check(image.copy(alt = alt)).errors.single().code)
