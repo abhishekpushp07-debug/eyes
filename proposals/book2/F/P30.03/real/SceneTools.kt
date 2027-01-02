@@ -30,6 +30,7 @@ import studio.script.compiler.resolve.SeasonTree
 import studio.script.model.PlaceDef
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
+import studio.script.model.ir.OpContext
 import studio.script.model.ir.Presentation
 
 /** Verify a decoded episode against fresh lowering. Never interpret an Ask operand as an item offset. */
@@ -40,7 +41,7 @@ internal fun List<SceneBinding>.bindVerified(
     decoded: EpisodePack,
     places: Map<PlaceId, PlaceDef>,
     threads: Map<Int, ThreadId>,
-    firstBeat: (Item.Event) -> String?,
+    onLookup: () -> Unit = {},
 ): Outcome<List<SceneBinding.Run>> {
     if (isEmpty()) return Outcome.Ok(emptyList())
     fun invalid(at: SourceRef = first().ref) = Outcome.Err(
@@ -60,23 +61,45 @@ internal fun List<SceneBinding>.bindVerified(
             decoded.interactions.size != choices.size) return@flatMap invalid()
         val tools = mutableSetOf<Int>()
         val directions = mutableMapOf<Int, String>()
+        val headings = mutableMapOf<SourceRef, String>()
+        val threadMessages = mutableSetOf<Int>()
+        var context: OpContext? = null
         var ordinal = 0
         for ((pc, op) in decoded.ops.withIndex()) {
+            if (op is Op.Enter) context = op.context
+            if (op is Op.Narrate) {
+                val beat = op.beats.firstOrNull() ?: continue
+                if (headings.put(refs[pc], beat) != null) return@flatMap invalid(refs[pc])
+            }
             if (op !is Op.Ask) continue
             val index = choices.getOrNull(ordinal) ?: return@flatMap invalid()
             if (op.interaction != ordinal || refs[pc] != items[index].ref) return@flatMap invalid(items[index].ref)
             val route = decoded.direction["choice.$pc"]?.get("route")
             if (route is JsonPrimitive) directions[index] = route.content
             val interaction = decoded.interactions[ordinal++]
+            if (context is OpContext.InThread && interaction.options.any { option -> option.outcome.any { it is Op.Say } }) {
+                threadMessages.add(index)
+            }
             if (interaction.present == Presentation.TOOL || interaction.tool != null) tools.add(index)
         }
         if (ordinal != choices.size) return@flatMap invalid()
-        SceneBinding.bind(items, places, this, threads, tools, firstBeat).flatMap verify@{ runs ->
+        // Match only emitted narration. A system event or a location label is not a narration line.
+        val events = items.filterIsInstance<Item.Event>().map { it.ref }
+        if (events.size != events.toSet().size) return@flatMap invalid()
+        SceneBinding.bind(items, places, this, threads, tools) { event ->
+            onLookup()
+            headings[event.ref]
+        }.flatMap verify@{ runs ->
             // Only choices covered by a scene belong here. A default or scene route has no thread.
             for (run in runs) for ((index, thread) in run.choices) {
                 val route = directions[index]
                 val agrees = if (thread == null) route == null || route == "scene" else route == "thread($thread)"
                 if (!agrees) return@verify invalid(items[index].ref)
+                if (run.binding.phone == "away" && index in threadMessages) {
+                    return@verify Outcome.Err(listOf(Problem(
+                        ProblemCode.BIND_INVALID, Severity.ERROR, "BIND_SCENE_AWAY_HAS_MESSAGE", items[index].ref
+                    )))
+                }
             }
             Outcome.Ok(runs)
         }
@@ -102,7 +125,7 @@ internal fun bindSceneBatch(
     rows: List<Pair<SourceRef, Map<String, String?>>>,
     places: Map<PlaceId, PlaceDef>,
     threads: Map<Int, ThreadId>,
-    firstBeat: (Item.Event) -> String?,
+    onLookup: () -> Unit = {},
 ): Outcome<List<SceneBinding.Run>> {
     val ref = rows.firstOrNull()?.first ?: SourceRef("title.toml", 1)
     fun stale() = Outcome.Err(
@@ -132,7 +155,7 @@ internal fun bindSceneBatch(
                 is Outcome.Ok -> scene.value
             }
         }
-        val result = scenes.bindVerified(source, tree, episode, decoded, definitions, routes, firstBeat)
+        val result = scenes.bindVerified(source, tree, episode, decoded, definitions, routes, onLookup)
         if (fields != rows || definitions != places || routes != threads || pins != approved ||
             sceneInventory(root) != pins) return stale()
         return result
@@ -167,7 +190,7 @@ internal class SceneEdition(
         rows: List<Pair<SourceRef, Map<String, String?>>>,
         places: Map<PlaceId, PlaceDef>,
         threads: Map<Int, ThreadId>,
-        firstBeat: (Item.Event) -> String?,
+        onLookup: () -> Unit = {},
     ): Outcome<List<SceneBinding.Run>> {
         val at = fields.firstOrNull()?.first ?: SourceRef("title.toml", 1)
         fun stale() = Outcome.Err(listOf(Problem(ProblemCode.BIND_INVALID, Severity.ERROR, "BIND_SCENE_STALE_INPUT", at)))
@@ -182,7 +205,7 @@ internal class SceneEdition(
             val snapshot = Files.createTempDirectory("scenes-", PosixFilePermissions.asFileAttribute(owner))
             try {
                 if (snapshot.startsWith(origin) || !copyEdition(origin, snapshot)) return stale()
-                val result = bindSceneBatch(snapshot, inventory, options, decoded, fields, definitions, routes, firstBeat)
+                val result = bindSceneBatch(snapshot, inventory, options, decoded, fields, definitions, routes, onLookup)
                 if (matches()) result else stale()
             } finally {
                 val paths = Files.walk(snapshot).use { it.toList() }

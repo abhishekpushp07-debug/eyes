@@ -203,7 +203,7 @@ The fixture simulates an issuer. Select A, then replace its binding with B while
 A resolves a heading. A completes from its private copy. A second read rejects
 B even when the live path later returns to A. Try an extra file, a missing
 manifest, a link, an empty directory, a changed row and a contradictory route.
-Each must fail. Heading callbacks in the replacement probes are test hooks.
+Each must fail. The optional Unit observer is a test hook for changing inputs during lookup. Its return value cannot set the title.
 A system cue with no narrative beat fails BIND_SCENE_BEAT. The tool-move
 control uses heading none and checks the scene choice independently.
 
@@ -213,5 +213,30 @@ read-only copy reaches manifest validation, the single prepare and anchor
 resolution. This assumes a private temporary parent and trusted same-user
 processes. The result describes the selected bytes, not the latest live tree.
 A caller that invents its own approval can still authorize stale fields.
-Real issuer authentication, registered scene extraction, pure first-beat
-resolution and delivery checks remain outside this draft.
+Real issuer authentication, registered scene extraction and delivery checks
+remain outside this draft.
+
+### Resolve headings from the verified episode
+
+The verified path uses the first beat of the first Op.Narrate in the span,
+matched by source reference from fresh lowering after the V1 byte check.
+It refuses ambiguous event references. System cues and location changes
+supply no heading. Try a cue followed by a narration with a quoted middle
+dot and another beat. Only the first beat, including its quoted dot, appears.
+The low-level SceneBinding.bind callback remains a caller responsibility.
+
+Provide a compiler-only directory. Its entire file set must equal the
+TitleWalker selection. Even a pinned .extra or unlisted.dat fails closed.
+A broader delivery inventory needs its own approved projection before use.
+Inside a scene, a compiled app(id) route has no representation in this
+draft and is rejected. Outside the span, the original routing is untouched.
+
+### Check the effect of a thread choice
+
+Start with a silent option in a thread while the phone is away. Replace the
+option with a quoted reply. The VM records a new thread bubble for that
+reply in hand. The scene verifier now rejects the away version with
+BIND_SCENE_AWAY_HAS_MESSAGE if any option at a covered thread Ask would
+emit Op.Say. It follows the lowered Enter context and checks all outcome
+operations. This does not suppress speech in a scene or alter the pack.
+Actual host delivery and notification isolation still require separate checks.

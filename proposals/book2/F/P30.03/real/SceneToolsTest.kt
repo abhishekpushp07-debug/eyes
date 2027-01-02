@@ -70,7 +70,7 @@ class SceneToolsTest {
             val other = Lowering.lower(source, changed, changed.episodes.single()).valueOrFail()
             PackCodec.V1.decode(PackCodec.V1.encode(other.pack)).valueOrFail()
         } else decoded
-        return listOf(scene).bindVerified(source, bound, episode, pack, mapOf(place.id to place), emptyMap()) { null }
+        return listOf(scene).bindVerified(source, bound, episode, pack, mapOf(place.id to place), emptyMap())
     }
 
     private fun <T> Outcome<T>.valueOrFail(): T = getOrNull() ?: error(problemsOrEmpty())

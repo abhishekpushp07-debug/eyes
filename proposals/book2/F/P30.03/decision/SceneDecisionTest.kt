@@ -69,9 +69,13 @@ class SceneDecisionTest {
     }
     private val regions = listOf("red", "blue", "grey")
     private val place = PlaceDef(PlaceId("room"), "Room", AssetId("wide"))
-    private fun disk(toolAt: String = "Inspect"): TitleSource {
+    private fun disk(toolAt: String = "Inspect", cue: Boolean = false): TitleSource {
         val input = source(false, toolAt)
         val root = input.titleDir
+        if (!cue) {
+            val file = root.resolve("seasons/test/probe.story")
+            Files.writeString(file, Files.readString(file).replace("* Cue Room", "* Cue Room · Second"))
+        }
         Files.writeString(root.resolve("title.toml"), """
             id='sample'
             name='Sample'
@@ -201,7 +205,7 @@ class SceneDecisionTest {
         val pack = emitted(input)
         var calls = 0
         fun batch() = bindSceneBatch(root, pins, CompileOptions(), pack, listOf(row("in-hand")),
-            mapOf(place.id to place), emptyMap()) { calls++; "Cue" }
+            mapOf(place.id to place), emptyMap()) { calls++ }
         for (name in listOf("title.toml", "cast.toml")) {
             val file = root.resolve(name)
             val original = Files.readString(file)
@@ -222,22 +226,20 @@ class SceneDecisionTest {
         val original = row("in-hand")
         val fields = original.second.toMutableMap()
         val row = original.first to fields
-        fun batch(count: Int, lookup: () -> String) = bindSceneBatch(
+        fun batch(count: Int, lookup: () -> Unit) = bindSceneBatch(
             root, pins, CompileOptions(), pack, List(count) { row }, mapOf(place.id to place), emptyMap()
         ) { lookup() }
-        assertEquals("BIND_SCENE_OVERLAP", batch(2) { "Cue" }.problemsOrEmpty().single().message)
+        assertEquals("BIND_SCENE_OVERLAP", batch(2) {}.problemsOrEmpty().single().message)
         fields["to"] = "Absent"
         assertNull(batch(1) { error("unexpected heading") }.getOrNull())
         fields["to"] = "Inspect"
         val retargeted = batch(1) {
             fields["phone"] = "away"
-            "Cue"
         }
         assertEquals("BIND_SCENE_STALE_INPUT", retargeted.problemsOrEmpty().single().message)
         fields["phone"] = "in-hand"
         val changed = batch(1) {
             Files.writeString(root.resolve("files.toml"), "# added")
-            "Cue"
         }
         assertEquals("BIND_SCENE_STALE_INPUT", changed.problemsOrEmpty().single().message)
     }
@@ -245,8 +247,8 @@ class SceneDecisionTest {
     private fun noHeading() = row("away").let { (at, fields) -> at to (fields + ("heading" to "none")) }
 
     @Test fun aSystemCueDoesNotSupplyNarration() {
-        val a = Selection()
-        val outcome = a.edition.bind(a.root, "A", a.options, a.pack, a.fields, a.places, emptyMap()) { null }
+        val a = Selection(cue = true)
+        val outcome = a.edition.bind(a.root, "A", a.options, a.pack, a.fields, a.places, emptyMap())
         assertEquals("BIND_SCENE_BEAT", outcome.problemsOrEmpty().single().message)
         val rows = listOf(noHeading())
         val edition = SceneEdition("A", sceneInventory(a.root), a.options, a.pack, rows, a.places, emptyMap())
@@ -257,8 +259,8 @@ class SceneDecisionTest {
         assertEquals(mapOf<Int, ThreadId?>(3 to null), run.choices)
     }
 
-    private inner class Selection(val count: Int = 1) {
-        val source = disk("Choose")
+    private inner class Selection(val count: Int = 1, cue: Boolean = false) {
+        val source = disk("Choose", cue)
         val root = source.titleDir
         val pack = emitted(source)
         val options = CompileOptions()
@@ -266,7 +268,7 @@ class SceneDecisionTest {
         val places = mapOf(place.id to place)
         val edition = SceneEdition("A", sceneInventory(root), options, pack, fields, places, emptyMap())
 
-        fun bind(lookup: () -> String = { "Cue" }) =
+        fun bind(lookup: () -> Unit = {}) =
             edition.bind(root, "A", options, pack, fields, places, emptyMap()) { lookup() }
     }
 
@@ -281,18 +283,16 @@ class SceneDecisionTest {
             try {
                 // A second reader sees B and must reject it. The first reader finishes against A.
                 assertNull(a.bind { error("unapproved heading") }.getOrNull())
-                "Cue"
             } finally {
                 Files.write(file, original)
             }
         }
         val run = result.checked().single()
         assertEquals(2..3, run.span)
-        assertEquals("Cue", run.title)
+        assertEquals("Cue Room", run.title)
         // Keep B installed past return. Rereading the live directory at exit would lose A.
         assertEquals(2..3, a.bind {
             Files.write(file, replacement)
-            "Synthetic heading"
         }.checked().single().span)
         assertNull(a.bind().getOrNull())
         assertEquals("BIND_SCENE_OVERLAP", Selection(2).bind().problemsOrEmpty().single().message)
@@ -329,7 +329,73 @@ class SceneDecisionTest {
         denied("A", a.fields, mapOf(3 to ThreadId("room")))
         val wrong = mapOf(3 to ThreadId("room"))
         val conflict = SceneEdition("A", sceneInventory(a.root), a.options, a.pack, a.fields, a.places, wrong)
-        val result = conflict.bind(a.root, "A", a.options, a.pack, a.fields, a.places, wrong) { "Cue" }
+        val result = conflict.bind(a.root, "A", a.options, a.pack, a.fields, a.places, wrong)
         assertEquals("BIND_SCENE_TOOL_MAP", result.problemsOrEmpty().single().message)
+    }
+
+    @Test fun skipSystemCueAndReadOnlyTheFirstEmittedBeat() {
+        val root = disk("Choose", cue = true).titleDir
+        val file = root.resolve("seasons/test/probe.story")
+        val first = "Before \"one · two\""
+        Files.writeString(file, Files.readString(file).replace("* Cue Room", "* Cue Room\n* $first · After"))
+        val pack = emitted(ManifestReader.read(root).checked())
+        assertEquals(listOf(first, "After"), pack.ops.filterIsInstance<Op.Narrate>().single().beats)
+        val fields = listOf(row("away"))
+        val places = mapOf(place.id to place)
+        val edition = SceneEdition("A", sceneInventory(root), CompileOptions(), pack, fields, places, emptyMap())
+        val run = edition.bind(root, "A", CompileOptions(), pack, fields, places, emptyMap()).checked().single()
+        assertEquals(first, run.title)
+        assertEquals(2..4, run.span)
+    }
+
+    @Test fun approvedButIgnoredFilesCannotEnterTheCompilerEdition() {
+        val a = Selection()
+        val pins = sceneInventory(a.root)
+        for (name in listOf(".extra", "unlisted.dat")) {
+            val path = Files.createFile(a.root.resolve(name))
+            assertEquals(pins, sceneInventory(a.root))
+            val complete = pins + (name to "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+            val edition = SceneEdition("A", complete, a.options, a.pack, a.fields, a.places, emptyMap())
+            val result = edition.bind(a.root, "A", a.options, a.pack, a.fields, a.places, emptyMap()) {
+                error("unexpected heading")
+            }
+            assertEquals("BIND_SCENE_STALE_INPUT", result.problemsOrEmpty().single().message)
+            Files.delete(path)
+        }
+        assertEquals("Cue Room", a.bind().checked().single().title)
+    }
+
+    @Test fun aThreadReplyCannotRecordABubbleDuringAway() {
+        val root = disk("Choose").titleDir
+        val dir = root.resolve("seasons/test")
+        val file = dir.resolve("probe.story")
+        val binding = dir.resolve("e1.bind.toml")
+        Files.writeString(binding, Files.readString(binding).replace("at='Inspect'\nroute='scene'", "at='Inspect'\nroute='thread(room)'"))
+        val plain = Files.readString(file).replace("! Done", "@ Room\n! Done")
+        fun check(spoken: Boolean) {
+            Files.writeString(file, if (spoken) plain.replace("? Inspect\n- [ok] A", "? Inspect\n- [ok] A: \"Ready\"") else plain)
+            val prepared = Emitter.prepare(ManifestReader.read(root).checked(), CompileOptions())
+            val pack = PackCodec.V1.decode(prepared.compilation.packs.single()).checked()
+            val title = TitlePack.decode(prepared.files.getValue("title.pack")).checked()
+            val room = ThreadId("room")
+            val routes = mapOf(3 to room)
+            val places = mapOf(place.id to place)
+            fun bind(mode: String): Outcome<List<SceneBinding.Run>> {
+                val fields = listOf(row(mode))
+                val edition = SceneEdition("A", sceneInventory(root), CompileOptions(), pack, fields, places, routes)
+                return edition.bind(root, "A", CompileOptions(), pack, fields, places, routes)
+            }
+            assertEquals(routes, bind("in-hand").checked().single().choices)
+            val initial = Vm.run(pack, World.start(title, pack))
+            val before = Vm.apply(pack, initial.world, Input.Submit(0, Target.Hotspot(AssetId("wide"), "red"))).checked()
+            assertEquals(Block.NeedsChoice(1), before.block)
+            val after = Vm.apply(pack, before.world, Input.Choose(1, 0)).checked()
+            fun bubbles(world: World) = world.threads[room]?.items?.count { it is studio.engine.world.Item.Bubble } ?: 0
+            assertEquals(if (spoken) 1 else 0, bubbles(after.world) - bubbles(before.world))
+            if (spoken) assertEquals("BIND_SCENE_AWAY_HAS_MESSAGE", bind("away").problemsOrEmpty().single().message)
+            else assertEquals(routes, bind("away").checked().single().choices)
+        }
+        check(false)
+        check(true)
     }
 }
