@@ -60,4 +60,30 @@ class VisibleArtStatusTest {
             }
         }
     }
+
+    @Test fun hiddenEpisodeStillRequiresTheBoundHotspotInBothModes() {
+        val fixture = StatusFixture()
+        val current = fixture.withQuestion()
+        val picture = Picture("sample", State.APPROVED_PLACEHOLDER, emptySet(), null)
+        val season = mapOf(1 to listOf(picture), 2 to emptyList())
+        val files = season.mapValues { emptyList<Nothing>() }
+        for (release in listOf(false, true)) {
+            var args = arrayOf("art", "status", "--episode", "2")
+            if (release) args += "--release"
+            for (omit in listOf(false, true, false)) {
+                fixture.omitTarget = omit
+                val text = StringBuilder()
+                val json = StringBuilder()
+                val code = ArtStatus.runCurrent(args, files, season, text, json, emptyMap(), emptyMap(), current)
+                if (omit) {
+                    check(code == 1 && json.isEmpty())
+                    check(text.toString() == "Invalid episode or picture inventory\n")
+                } else {
+                    check(code == 0 && "Season problems: 0 (showing 0)" in text)
+                    check("\"episode\":2" in json && "\"episode\":1" !in json)
+                    check("\"seasonProblems\":0,\"exitCode\":0" in json)
+                }
+            }
+        }
+    }
 }

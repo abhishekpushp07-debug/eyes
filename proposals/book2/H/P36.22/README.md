@@ -21,6 +21,14 @@ words alone allow development and count against the whole release season.
 Rebuild the roster after a script change and use a live resolver. An incomplete
 roster or stale resolver can still conceal a missing translation.
 
+For supported two-dimensional hotspot questions, pass all current episode
+packs and independent Ask-to-occurrence links into P36.13's six-argument
+`VisibleArt` constructor. Include packs for empty episodes. Follow P36.13's
+linkage requirements and stop on unsupported or ambiguous bindings. The
+four-argument constructor cannot establish question coverage. A null compiler
+result invalidates the whole season before JSON output, even for a filtered
+report. Production enumeration and CLI registration remain open.
+
 The lower-level `ArtStatus.run` accepts precomputed evidence for compatibility.
 It cannot establish that a complete batch belongs to the latest translations.
 Pass `AltInventory(languages, uses, checks, script)` and the current `script`
@@ -93,14 +101,18 @@ actual owed list parity, Phase 50 ingestion and the legacy aggregate cap unresol
 ## Standalone JVM checks
 
 Use a JDK 21 shell from the proposal root and point LIB to the existing
-Kotlin 2.5.0 compiler, JUnit 4.13.2 and Hamcrest jars.
+Kotlin 2.5.0 compiler, JUnit, Hamcrest and model runtime jars. Set BASE to
+the absolute path of P36.13's pinned compiler, kernel and model base.jar
+(SHA-256 `2fa162464b7ec19193f047db59c3be7f0643a2e7a00e0d71b02517c27e7bab4d`).
 
 ```bash
 set -eu
 base=proposals/book2/H
 out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
-cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
+cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar:$BASE"
+cp="$cp:$LIB/kotlinx-collections-immutable-jvm-0.5.2.jar:$LIB/tomlj-2.2.0.jar"
+cp="$cp:$LIB/kotlinx-serialization-core-jvm-1.13.0.jar:$LIB/kotlinx-serialization-json-jvm-1.13.0.jar"
 compile() {
     java -XX:-UsePerfData -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -cp "$LIB/*" \
         org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror -jvm-target 17 "$@"
@@ -126,6 +138,12 @@ return 2 and leave JSON empty with zero lookups. A valid
 `art status --release --episode 2` still checks all four translations.
 When episode 1 lacks one translation, expect exit 1 and one season problem
 with no visible details.
+
+The hotspot regression uses synthetic model objects. Episode 1's second
+picture use loses its required region in both languages while the first
+use keeps it. With `--episode 2`, development and release must both exit 1
+with empty JSON. Before removal and after restoration both modes exit 0
+and emit episode 2 only. P36.13 tests the compiler lowering separately.
 
 ```bash
 compile -Xexplicit-api=strict -Xfriend-paths="$out/compiler.jar" -classpath "$cp" \
