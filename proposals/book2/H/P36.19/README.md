@@ -2,16 +2,21 @@
 
 This is a synthetic test proposal for P36.19. It does not read or write a title.
 Run in Bash from the checkout root with JDK 21 and LIB pointing to the existing
-Kotlin 2.5.0 embeddable compiler, runtime and test jars.
+Kotlin 2.5.0 embeddable compiler, runtime and test jars. Set BASE to the absolute
+path of the pinned compiler, model and kernel base.jar used by P36.13, SHA-256
+`2fa162464b7ec19193f047db59c3be7f0643a2e7a00e0d71b02517c27e7bab4d`.
 
 ```bash
 set -eu
 base=proposals/book2/H
 out=$(mktemp -d)
 trap 'rm -rf -- "$out"' EXIT
-cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar"
+cp="$LIB/kotlin-stdlib-2.5.0.jar:$LIB/junit-4.13.2.jar:$LIB/hamcrest-core-1.3.jar:$BASE"
+cp="$cp:$LIB/kotlinx-collections-immutable-jvm-0.5.2.jar:$LIB/tomlj-2.2.0.jar"
+cp="$cp:$LIB/kotlinx-serialization-core-jvm-1.13.0.jar:$LIB/kotlinx-serialization-json-jvm-1.13.0.jar"
 java -XX:-UsePerfData -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -cp "$LIB/*" \
-    org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror -jvm-target 17 -classpath "$cp" -d "$out" \
+    org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror -jvm-target 17 \
+    -Xfriend-paths="$BASE" -classpath "$cp" -d "$out" \
     "$base/P36.19/src" "$base/P36.19/checks" "$base/P36.16/src/main" "$base/P36.22/src/main" \
     "$base/P36.13/src/main"
 java -cp "$out:$cp" org.junit.runner.JUnitCore studio.script.compiler.titles.TareekhArtStatusTest \
