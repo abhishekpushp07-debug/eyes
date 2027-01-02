@@ -1,6 +1,10 @@
 package studio.script.compiler.bind
 
 import studio.kernel.*
+import studio.script.compiler.CompileOptions
+import studio.script.compiler.emit.Emitter
+import studio.script.compiler.read.TitleWalker
+import studio.script.model.pack.PackCodec
 import studio.script.compiler.ast.Item
 import studio.script.compiler.lower.Lowering
 import studio.script.compiler.read.TitleSource
@@ -48,5 +52,38 @@ internal fun List<SceneBinding>.bindVerified(
         }
         if (ordinal != choices.size) return@flatMap invalid()
         SceneBinding.bind(items, places, this, threads, tools, firstBeat)
+    }
+}
+
+/** Reassemble the current binding files before resolving anchors. No caller-supplied bound tree. */
+internal fun bindCurrentScene(
+    source: TitleSource,
+    options: CompileOptions,
+    decoded: EpisodePack,
+    fields: Map<String, String?>,
+    ref: SourceRef,
+    places: Map<PlaceId, PlaceDef>,
+    threads: Map<Int, ThreadId>,
+    firstBeat: (Item.Event) -> String?,
+): Outcome<List<SceneBinding.Run>> {
+    fun stale() = Outcome.Err(
+        listOf(Problem(ProblemCode.BIND_INVALID, Severity.ERROR, "BIND_SCENE_STALE_INPUT", ref))
+    )
+    val prepared = try {
+        val bindings = TitleWalker.files(source.titleDir).filter { it.toString().endsWith(".bind.toml") }
+        if (bindings != source.bindings) return stale()
+        Emitter.prepare(source, options)
+    } catch (_: java.io.IOException) {
+        return stale()
+    }
+    val compilation = prepared.compilation
+    if (compilation.problems.any { it.severity == Severity.ERROR }) return Outcome.Err(compilation.problems)
+    val bytes = PackCodec.V1.encode(decoded)
+    if (compilation.packs.count { it.contentEquals(bytes) } != 1) return stale()
+    val tree = prepared.seasons.singleOrNull { it.tree.season.id == decoded.header.season }?.tree ?: return stale()
+    val episode = tree.episodes.singleOrNull { it.number == decoded.header.episode } ?: return stale()
+    val items = episode.ast?.items ?: return stale()
+    return SceneBinding.decode(items, fields, ref, Anchors(tree, episode)::at).flatMap { scene ->
+        listOf(scene).bindVerified(source, tree, episode, decoded, places, threads, firstBeat)
     }
 }

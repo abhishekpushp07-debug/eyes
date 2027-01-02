@@ -134,4 +134,23 @@ class SceneDecisionTest {
         assertEquals("BIND_SCENE_AWAY_TOOL", second.bind("away").problemsOrEmpty().single().message)
         assertEquals("BIND_SCENE_TOOL_MAP", second.bind("away", first.pack).problemsOrEmpty().single().message)
     }
+
+    @Test fun replacingBindingAtSamePathInvalidatesOldAwayPermission() {
+        val old = Build(false, "Choose")
+        val file = old.input.bindings.single()
+        val fields = mapOf("from" to "event(\"Cue Room\")", "to" to "Inspect", "phone" to "away",
+            "heading" to "none", "attention" to "free", "place" to "room")
+        fun current(pack: EpisodePack, end: String = "Inspect") = studio.script.compiler.bind.bindCurrentScene(
+            old.input, CompileOptions(), pack, fields + ("to" to end), SourceRef("probe", 1),
+            mapOf(place.id to place), emptyMap()
+        ) { error("no heading") }
+        assertEquals(2..3, current(old.pack).checked().single().span)
+        Files.write(file, Files.readAllBytes(source(false, "Inspect").bindings.single()))
+        // Fresh lowering of a retained tree alone can still authorize the old span.
+        assertEquals(2..3, old.bind("away").checked().single().span)
+        assertEquals("BIND_SCENE_STALE_INPUT", current(old.pack).problemsOrEmpty().single().message)
+        val next = PackCodec.V1.decode(Emitter.prepare(old.input, CompileOptions()).compilation.packs.single()).checked()
+        assertEquals("BIND_SCENE_AWAY_TOOL", current(next).problemsOrEmpty().single().message)
+        assertNull(current(next, "Absent").getOrNull())
+    }
 }

@@ -166,3 +166,19 @@ After an explicit card choice, the same hotspot Submit must try option 0 or 2 ac
 to the decoded binding. A miss also appends a journal entry but tries no option.
 These checks use Vm.apply and Journal.append directly. They do not establish a current
 tree issuer, registered scene syntax, actor dispatch, UI callback ownership or device behavior.
+
+### Current binding check for one scene
+
+Run the same decision-check.sh command. Build a card inside an away span and a
+tool outside it. Move the tool inside by replacing only the binding file. Reusing
+both the old tree and its pack still passes bindVerified. Use bindCurrentScene
+with the current TitleSource and compile options instead. It checks binding file
+inventory, prepares the title in memory, matches the exact V1 bytes and resolves
+the supplied fields on that preparation's episode. The old pack now fails with
+BIND_SCENE_STALE_INPUT. The newly emitted pack fails with BIND_SCENE_AWAY_TOOL.
+
+This is a single-scene compiler probe. It does not register TOML, check overlaps
+across separate calls or replace batch validation. Supply current manifest, cast,
+scene fields, places and thread routes from a stable input directory. File reads
+are not atomic. Equal bytes do not identify a unique build. There is no installed
+callback, actor or mounted behavior in this check.
