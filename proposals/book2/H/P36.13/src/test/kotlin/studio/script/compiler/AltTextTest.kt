@@ -99,6 +99,32 @@ class AltTextTest {
     }
 
     @Test
+    fun everyTranslationChecksTheSameRegionTargetsPerOccurrence() {
+        val first = Region("r1", "L1", "A1")
+        val second = Region("r2", "L2", "A2")
+        val targets = listOf(first, second)
+        var translated = listOf(second.copy(label = "X", answeredOptionLabel = "Y"), first)
+        val current = VisibleArt(policies.keys, mapOf(1 to listOf("a", "a")), policies) { _, _, ordinal, tag ->
+            val regions = when {
+                ordinal == 0 -> emptyList()
+                tag == "fr" -> translated
+                else -> targets
+            }
+            image.copy(alt = "X", regions = regions)
+        }
+        assertTrue(requireNotNull(current.check()).all { it.errors.isEmpty() })
+        for (changed in listOf(listOf(first), listOf(first, second.copy(id = "r3")), targets + first)) {
+            translated = changed
+            assertEquals(null, current.check())
+        }
+        translated = listOf(first, second.copy(label = "A2"))
+        val leak = requireNotNull(current.check()).single { it.errors.isNotEmpty() }
+        assertEquals("fr", leak.language)
+        assertEquals(1, leak.ordinal)
+        assertEquals(listOf("BIND_REGION_LABEL_LEAKS"), leak.errors)
+    }
+
+    @Test
     fun callbacksCannotShrinkTheCapturedSeasonOrLanguageRules() {
         val tags = policies.keys.toMutableSet()
         val rules = policies.toMutableMap()

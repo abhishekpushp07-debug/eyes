@@ -13,9 +13,10 @@ one policy per exact language tag. Each policy supplies the locale, both opening
 phrases and the language's word boundary rule.
 
 Resolve the current `Image` by episode, ID, zero-based occurrence within that
-episode and ID, and language. The kind and decorative flag must be the same
-across languages for an occurrence. Resolve the place name and each region's
-answered option in that language. A missing translation has null alt. A missing
+episode and ID, and language. For each occurrence the kind, decorative flag
+and count of each region ID must agree across languages. Regions may appear
+in any order. Resolve the place name, region labels and answered options in
+that language. A missing translation has null alt. A missing
 binding returns null from the resolver. Incomplete evidence returns null for the
 entire check and must stop reporting in both modes. A verified season with no
 visible uses returns an empty list. Otherwise each row carries its coordinates
@@ -26,6 +27,8 @@ inside the compiler for each script edition. It snapshots the roster and policie
 Its public `check()` repeats the full check and exports only occurrence keys,
 language, diagnostic names and the required-text flag. The CLI calls it directly.
 A stale resolver or a reduced original roster can still hide missing text.
+The compiler must enumerate the bound targets independently. Comparing
+translations cannot detect a target omitted in every language.
 Actual script enumeration, binding lookup and CLI registration remain open.
 
 For a direct compile, use `check` with the compile mode and reject any error.
@@ -47,6 +50,10 @@ brief registration and pack exclusion open. P36.03, P06.17 and P19.23 still need
 integration verification. No release, title or owner approval is inferred.
 
 ## Reproduce from the proposal root with JDK 21 and existing jars in LIB
+
+The suite includes `everyTranslationChecksTheSameRegionTargetsPerOccurrence`.
+It checks reordered translations, changed target counts and IDs, and a
+localized answer leak after the missing target is restored.
 
 ```bash
 set -eu

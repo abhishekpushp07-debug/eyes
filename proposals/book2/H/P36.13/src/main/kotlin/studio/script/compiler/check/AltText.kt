@@ -150,14 +150,15 @@ internal class AltText(
                     if (id.isBlank()) return null
                     val ordinal = counts[id] ?: 0
                     counts[id] = ordinal + 1
-                    var role: Pair<Kind, Boolean>? = null
+                    var binding: Triple<Kind, Boolean, Map<String, Int>>? = null
                     for ((tag, policy) in rules) {
                         val image = resolve(episode, id, ordinal, tag) ?: return null
                         if (image.id != id) return null
-                        // Translations cannot turn a required photograph into a decorative use.
-                        val current = image.kind to image.decorative
-                        if (role != null && role != current) return null
-                        role = current
+                        // Translations may reorder labels but must cover the same targets for this use.
+                        val targets = image.regions.groupingBy { it.id }.eachCount()
+                        val current = Triple(image.kind, image.decorative, targets)
+                        if (binding != null && binding != current) return null
+                        binding = current
                         val result = policy.check(listOf(image), release = true)
                         checks += CheckedUse(episode, id, ordinal, tag, result)
                     }
