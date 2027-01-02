@@ -132,3 +132,22 @@ that object fails with BIND_SCENE_AWAY_TOOL at the question. Equal but
 separately allocated choices keep independent routes. This guard cannot
 detect a wrong offset pointing at a different choice or a missing tool
 declaration. The binding producer must still verify occurrence indices.
+
+## Verify tool positions against the decoded episode
+
+Run `LIB=/path/to/jars bash proposals/book2/F/P30.03/real-check.sh` from the repository
+root using the compiler, serialization plugin and JVM test jars used for P30.14.
+The optional absolute BASE path must point to a compiler jar built from the same sources.
+
+The isolated real/ check passes the bound episode to fresh lowering. It pairs each
+Ask with the corresponding choice in traversal order, checks the operand and source,
+then supplies absolute item indices to the existing range validator. Both tool
+presentation and a named tool count. A second tool at item 3 with operand 1 must
+block an away span covering 3 while a card at item 1 stays legal.
+
+Use the decoded V1 pack for comparison. Canonical IR includes targets and direction.
+Release, asset references and info pages are supplied after lowering and are outside
+this check. An unchanged pack cannot prove the original source revision. The caller
+must supply the current tree and its bindings. The test uses synthetic AST nodes,
+actual choice binding, lowering and codec. No scene table registration or runtime
+dispatch is installed. Whole-episode lowering here is for verification only.
