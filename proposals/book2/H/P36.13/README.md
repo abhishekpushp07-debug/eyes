@@ -25,7 +25,7 @@ and the release result of one fresh `check`, including successes.
 
 For a source diagnostic call
 `policy.checkApprovedPhotos(titleDir, selectedEditionId, approval, options)`.
-For a delivery check use the single call below. Each call checks one manifest
+For delivery, choose the call for the actual output below. Each call checks one manifest
 locale and one nonempty season.
 The policy must match the locale. First obtain a completed edition from a trusted
 external owner and authenticate the entire record independently. Supply it as
@@ -61,7 +61,38 @@ same preparation. For each episode it checks the named file bytes against the
 compilation's episode bytes and decodes that named file. A source diagnostic
 can contain errors.
 
-### Verify a dedicated delivery directory
+### Verify the complete emitted title
+
+Call `policy.checkEmittedPhotos(titleDir, selectedEditionId, approval, options, deliveryDir)`.
+Supply the stationary, dedicated title directory returned by `Emitter.emit`,
+including its original title ID as the final path component. Use a private
+temporary parent outside both roots. Allow space for the source snapshot
+and a second copy of the emitted title on a filesystem supporting atomic moves.
+
+The checker validates the selected record and snapshots every source file
+as above. It runs the photo diagnostic and the compiler's own `writeTitle`
+on that one source copy and preparation. The writer uses a private output
+directory and never writes to the supplied delivery tree. Any missing text,
+error finding, absent report, failed write or failed cleanup stops the check.
+
+The expected paths and SHA-256 values come from that private emission.
+Compare the complete tree, including every emitted asset, every pack,
+`catalog.days`, the exact bytes of `index.json` and every directory.
+The emitter creates `assets` even when empty. Only directories it creates
+are accepted. An updated index matching altered files cannot approve them.
+The secure directory walk rejects symbolic links, special files, extra
+paths and missing entries. Never filter or rewrite delivered output to pass.
+
+On success, `OutputReport.edition` carries the source and pack findings above.
+The sorted, read-only `outputSha256` covers every regular file relative to
+the title directory. The sorted, read-only `directories` covers all relative
+directory paths beneath it. Stop on null. Keep the checked tree immutable
+through use. This check cannot enforce that condition, authenticate the issuer,
+verify an installation, establish coverage of other image kinds or authorize
+a release. Identical outputs from different approvals still require independent
+selection of one complete, uniquely identified edition.
+
+### Verify a dedicated pack-only directory
 
 Call `policy.checkDeliveredPhotos(titleDir, selectedEditionId, approval, options, deliveryDir)`.
 It runs the source check once from the independent selection, settings and
@@ -76,8 +107,8 @@ the fresh preparation. Directory order is irrelevant. A missing, extra, renamed,
 changed or swapped entry stops the check, even if the title and the sorted list
 of all digests match. This includes `title.pack` and every episode such as
 `sample/e01.pack`. The same path and file restrictions as for sources apply.
-The full `writeTitle` output also contains `assets/`, `catalog.days` and
-`index.json` and will be refused. Do not filter the directory to make it pass.
+This pack-only call refuses the full `writeTitle` output. Use `checkEmittedPhotos`
+for that directory and preserve every entry.
 
 Stop on null. A successful report describes only the verified bytes read in
 that call. Keep the delivery tree stable through use. The check cannot freeze
@@ -191,7 +222,12 @@ The delivery tests write synthetic packs to disk in reverse order, change
 every filename and file, swap the two episodes and restore them. They also
 check read-only report collections, changed ignored source bytes, symbolic
 links, extra entries, outstanding findings and absent reports.
-Use a POSIX host as described above. Expect 43 JUnit tests.
+Full-output cases exercise the actual emitter on synthetic titles with empty,
+distinct and deduplicated assets. The 30-byte WebP header fixtures test the
+compiler's release option only. No pictures are decoded. The tests swap dates
+and update the index to match, alter every emitted path, check extra and
+missing entries, and exercise both output APIs against each directory kind.
+Use a POSIX host as described above. Expect 48 JUnit tests.
 
 ```bash
 set -eu

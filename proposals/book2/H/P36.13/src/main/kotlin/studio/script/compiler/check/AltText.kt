@@ -1,6 +1,7 @@
 package studio.script.compiler.check
 
 import java.io.IOException
+import java.io.InputStream
 import java.io.OutputStream
 import java.io.UncheckedIOException
 import java.nio.channels.Channels
@@ -24,6 +25,7 @@ import java.util.Collections
 import java.util.HexFormat
 import java.util.IllformedLocaleException
 import java.util.Locale
+import kotlin.io.path.invariantSeparatorsPathString
 import studio.kernel.Severity
 import studio.script.compiler.CompileOptions
 import studio.script.compiler.ast.Item
@@ -31,6 +33,7 @@ import studio.script.compiler.bind.ArtBinding
 import studio.script.compiler.emit.Emitter
 import studio.script.compiler.emit.PreparedTitle
 import studio.script.compiler.emit.pictureMetadata
+import studio.script.compiler.emit.writeTitle
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.TitleSource
@@ -140,6 +143,40 @@ internal class AltText(
         val findings: List<VisibleArt.Finding> = java.util.List.copyOf(rows)
     }
 
+    class OutputReport(val edition: EditionReport, files: Map<String, String>, dirs: Set<String>) {
+        val outputSha256: Map<String, String> = Collections.unmodifiableMap(files.toSortedMap())
+        val directories: Set<String> = Collections.unmodifiableSet(dirs.toSortedSet())
+    }
+
+    /** Compare all of writeTitle's output, including empty directories, to a stationary title root. */
+    fun checkEmittedPhotos(
+        titleDir: Path,
+        selectedEditionId: String,
+        approval: ApprovedEdition,
+        options: CompileOptions,
+        deliveryDir: Path,
+    ): OutputReport? = withEdition(titleDir, selectedEditionId, approval, options) { source, prepared, report, stage ->
+        if (report.findings.any { it.missing || it.errors.isNotEmpty() }) return@withEdition null
+        val root = deliveryDir.toAbsolutePath()
+        if (root.fileName?.toString() != source.manifest.id.value || stage.startsWith(root)) return@withEdition null
+        val expected = writeTitle(source, stage.resolve("output"), prepared)
+        val files = mutableMapOf<String, String>()
+        val dirs = mutableSetOf<String>()
+        Files.walk(expected).use { paths ->
+            for (path in paths.iterator()) {
+                if (path == expected) continue
+                val key = expected.relativize(path).invariantSeparatorsPathString
+                when {
+                    Files.isDirectory(path, NOFOLLOW_LINKS) -> dirs += key
+                    Files.isRegularFile(path, NOFOLLOW_LINKS) -> files[key] = hash(Files.newInputStream(path))
+                    else -> return@withEdition null
+                }
+            }
+        }
+        if (!matchesTree(root, files, directories = dirs)) return@withEdition null
+        OutputReport(report, files, dirs)
+    }
+
     /** Verify a dedicated, stationary pack tree. Never accept a report or a digest list from the caller. */
     fun checkDeliveredPhotos(
         titleDir: Path,
@@ -161,22 +198,32 @@ internal class AltText(
         selectedEditionId: String,
         approval: ApprovedEdition,
         options: CompileOptions,
-    ): EditionReport? {
+    ): EditionReport? = withEdition(titleDir, selectedEditionId, approval, options) { _, _, report, _ -> report }
+
+    private fun <T> withEdition(
+        titleDir: Path,
+        selectedEditionId: String,
+        approval: ApprovedEdition,
+        options: CompileOptions,
+        inspect: (TitleSource, PreparedTitle, EditionReport, Path) -> T?,
+    ): T? {
         if (selectedEditionId.isBlank() || selectedEditionId != approval.id || options != approval.options) return null
         val inventory = approval.sha256
         if ("title.toml" !in inventory || "cast.toml" !in inventory) return null
         return readReport {
             val root = titleDir.toAbsolutePath()
             val owner = setOf(OWNER_READ, OWNER_WRITE, OWNER_EXECUTE)
-            val snapshot = Files.createTempDirectory("alt-edition-", PosixFilePermissions.asFileAttribute(owner))
+            val stage = Files.createTempDirectory("alt-edition-", PosixFilePermissions.asFileAttribute(owner))
             try {
-                if (snapshot.startsWith(root) || !matchesTree(root, inventory, snapshot)) return null
+                if (stage.startsWith(root)) return null
+                val snapshot = Files.createDirectory(stage.resolve("source"))
+                if (!matchesTree(root, inventory, snapshot)) return null
                 val source = ManifestReader.read(snapshot).getOrNull() ?: return null
                 val prepared = Emitter.prepare(source, options)
                 val findings = checkedPhotos(source, prepared, options) ?: return null
-                EditionReport(approval, prepared.files, findings)
+                inspect(source, prepared, EditionReport(approval, prepared.files, findings), stage)
             } finally {
-                val paths = Files.walk(snapshot).use { it.toList() }
+                val paths = Files.walk(stage).use { it.toList() }
                 for (path in paths) {
                     if (Files.isDirectory(path, NOFOLLOW_LINKS)) Files.setPosixFilePermissions(path, owner)
                 }
@@ -185,7 +232,7 @@ internal class AltText(
         }
     }
 
-    private inline fun readReport(read: () -> EditionReport?): EditionReport? = try {
+    private inline fun <T> readReport(read: () -> T?): T? = try {
         read()
     } catch (_: IOException) {
         null
@@ -199,10 +246,24 @@ internal class AltText(
         null
     }
 
+    private fun hash(input: InputStream, to: Path? = null): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        DigestInputStream(input, digest).use {
+            if (to == null) it.transferTo(OutputStream.nullOutputStream()) else Files.copy(it, to)
+        }
+        return HexFormat.of().formatHex(digest.digest())
+    }
+
     // Anchor every lookup at an open directory. No approved key is ever used to resolve a path.
-    private fun matchesTree(root: Path, inventory: Map<String, String>, snapshot: Path? = null): Boolean {
+    private fun matchesTree(
+        root: Path,
+        inventory: Map<String, String>,
+        snapshot: Path? = null,
+        directories: Set<String>? = null,
+    ): Boolean {
         if (root != root.normalize() || root.nameCount == 0) return false
         val pending = inventory.toMutableMap()
+        val pendingDirs = directories?.toMutableSet()
         fun visit(dir: SecureDirectoryStream<Path>, prefix: String, target: Path?): Boolean {
             val before = pending.size
             for (file in dir) {
@@ -216,31 +277,28 @@ internal class AltText(
                 val attrs = dir.getFileAttributeView(name, BasicFileAttributeView::class.java, NOFOLLOW_LINKS)
                     ?.readAttributes() ?: return false
                 if (attrs.isDirectory) {
-                    if (pending.keys.none { it.startsWith("$key/") }) return false
+                    val required = pendingDirs?.remove(key) ?: pending.keys.any { it.startsWith("$key/") }
+                    if (!required) return false
                     if (to != null) Files.createDirectory(to)
                     dir.newDirectoryStream(name, NOFOLLOW_LINKS).use { if (!visit(it, "$key/", to)) return false }
                 } else {
                     if (!attrs.isRegularFile) return false
                     val expected = pending.remove(key) ?: return false
-                    val digest = MessageDigest.getInstance("SHA-256")
                     dir.newByteChannel(name, setOf(READ, NOFOLLOW_LINKS)).use { channel ->
-                        DigestInputStream(Channels.newInputStream(channel), digest).use {
-                            if (to == null) it.transferTo(OutputStream.nullOutputStream()) else Files.copy(it, to)
-                        }
+                        if (hash(Channels.newInputStream(channel), to) != expected) return false
                     }
-                    if (HexFormat.of().formatHex(digest.digest()) != expected) return false
                     if (to != null) Files.setPosixFilePermissions(to, setOf(OWNER_READ))
                 }
             }
             if (target != null) Files.setPosixFilePermissions(target, setOf(OWNER_READ, OWNER_EXECUTE))
-            return pending.size < before
+            return pendingDirs != null || pending.size < before
         }
         fun descend(dir: SecureDirectoryStream<Path>, index: Int): Boolean {
             if (index == root.nameCount) return visit(dir, "", snapshot)
             return dir.newDirectoryStream(root.getName(index), NOFOLLOW_LINKS).use { descend(it, index + 1) }
         }
         return Files.newDirectoryStream(root.root).use {
-            it is SecureDirectoryStream<Path> && descend(it, 0) && pending.isEmpty()
+            it is SecureDirectoryStream<Path> && descend(it, 0) && pending.isEmpty() && pendingDirs.isNullOrEmpty()
         }
     }
 

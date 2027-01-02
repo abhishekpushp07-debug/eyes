@@ -240,6 +240,186 @@ class AltTextTest {
         return root
     }
 
+    private val release = CompileOptions(release = true)
+
+    // Synthetic headers for the compiler only. They contain no image data.
+    private fun illustrated(shared: Boolean = false): TitleSource {
+        val source = pair()
+        val dir = Files.createDirectories(source.titleDir.resolve("assets/img/e1"))
+        for ((index, id) in listOf("wall", "other").withIndex()) {
+            val bytes = ByteArray(30)
+            "RIFF".toByteArray().copyInto(bytes)
+            "WEBPVP8X".toByteArray().copyInto(bytes, 8)
+            bytes[24] = (if (shared) 40 else 40 + index).toByte()
+            bytes[27] = 40
+            Files.write(dir.resolve("$id.webp"), bytes)
+        }
+        return requireNotNull(ManifestReader.read(source.titleDir).getOrNull())
+    }
+
+    private fun fileHashes(root: Path): Map<String, String> = Files.walk(root).use { paths ->
+        paths.filter { Files.isRegularFile(it) }.toList().associate {
+            root.relativize(it).invariantSeparatorsPathString to digest(Files.readAllBytes(it))
+        }
+    }
+
+    private fun emit(source: TitleSource, options: CompileOptions): Path {
+        val result = Emitter.emit(source, temp.newFolder().toPath(), options)
+        return requireNotNull(result.getOrNull()) { result.problemsOrEmpty() }
+    }
+
+    @Test
+    fun fullOutputChecksTheActualWriterIncludingDistinctAndSharedAssetBytes() {
+        for (shared in listOf(false, true)) {
+            val reference = illustrated(shared)
+            val approval = AltText.ApprovedEdition("A", fileHashes(reference.titleDir), release)
+            val source = illustrated(shared).titleDir
+            val output = emit(reference, release)
+            val report = requireNotNull(validator.checkEmittedPhotos(source, "A", approval, release, output))
+            val packs = setOf("title.pack", "sample/e01.pack", "sample/e02.pack")
+            val assets = approval.sha256.filterKeys { it.startsWith("assets/") }.values.map { "assets/$it" }.toSet()
+            assertEquals(if (shared) 1 else 2, assets.size)
+            assertEquals(packs + assets + setOf("catalog.days", "index.json"), report.outputSha256.keys)
+            assertEquals(setOf("assets", "sample"), report.directories)
+            assertEquals(fileHashes(output), report.outputSha256)
+            assertEquals(report.outputSha256.keys.sorted(), report.outputSha256.keys.toList())
+            assertEquals(report.outputSha256.filterKeys { it in packs }, report.edition.packSha256)
+            assertEquals(approval.sha256, report.edition.sourceSha256)
+            assertEquals("A", report.edition.editionId)
+            assertEquals(release, report.edition.options)
+            assertEquals(4, report.edition.findings.size)
+            assertThrows(UnsupportedOperationException::class.java) {
+                (report.outputSha256 as MutableMap<*, *>).clear()
+            }
+            assertThrows(UnsupportedOperationException::class.java) { (report.directories as MutableSet<*>).clear() }
+            assertEquals(null, validator.checkDeliveredPhotos(source, "A", approval, release, output))
+        }
+    }
+
+    @Test
+    fun aRecomputedIndexCannotAuthorizeDifferentCatalogDaysEvenWithOriginalPacksAndAssets() {
+        val reference = illustrated()
+        val approval = AltText.ApprovedEdition("A", fileHashes(reference.titleDir), release)
+        val source = illustrated().titleDir
+        val output = emit(reference, release)
+        fun inspect() = validator.checkEmittedPhotos(source, "A", approval, release, output)
+        val original = requireNotNull(inspect()).outputSha256
+        val path = output.resolve("catalog.days")
+        val days = Files.readAllBytes(path)
+        assertEquals(8, days.size)
+        val swapped = days.copyOfRange(4, 8) + days.copyOfRange(0, 4)
+        val index = output.resolve("index.json")
+        val canonical = Files.readString(index)
+        val changed = canonical.replace(digest(days), digest(swapped))
+        assertTrue(changed != canonical)
+        Files.write(path, swapped)
+        Files.writeString(index, changed)
+        val diff = fileHashes(output).filter { (key, value) -> value != original[key] }
+        assertEquals(setOf("catalog.days", "index.json"), diff.keys)
+        assertTrue(Files.readString(index).contains(diff.getValue("catalog.days")))
+        assertEquals(null, inspect())
+        Files.write(path, days)
+        Files.writeString(index, canonical)
+        assertEquals(original, requireNotNull(inspect()).outputSha256)
+    }
+
+    @Test
+    fun everyEmittedFileIsRequiredAtItsExactNameIncludingTheIndexItself() {
+        val reference = illustrated()
+        val approval = AltText.ApprovedEdition("A", fileHashes(reference.titleDir), release)
+        val source = illustrated().titleDir
+        val output = emit(reference, release)
+        fun inspect() = validator.checkEmittedPhotos(source, "A", approval, release, output)
+        val expected = requireNotNull(inspect()).outputSha256
+        for (name in expected.keys) {
+            val path = output.resolve(name)
+            val bytes = Files.readAllBytes(path)
+            Files.delete(path)
+            assertEquals(null, inspect())
+            Files.write(path, bytes + 0.toByte())
+            assertEquals(null, inspect())
+            Files.write(path, bytes)
+            val extra = Files.move(path, path.resolveSibling(".misplaced"))
+            assertEquals(null, inspect())
+            Files.write(path, bytes)
+            assertEquals(null, inspect())
+            Files.delete(extra)
+        }
+        val extra = Files.createDirectory(output.resolve("assets/empty"))
+        assertEquals(null, inspect())
+        Files.delete(extra)
+        assertEquals(expected, requireNotNull(inspect()).outputSha256)
+    }
+
+    @Test
+    fun requireTheTitleRootAndEmptyAssetsDirectoryWithoutAcceptingLinksOrPackOnlyOutput() {
+        val reference = pair()
+        val approval = AltText.ApprovedEdition("A", inventory(reference), development)
+        val source = pair().titleDir
+        val output = emit(reference, development)
+        fun inspect(dir: Path = output) = validator.checkEmittedPhotos(source, "A", approval, development, dir)
+        val original = requireNotNull(inspect())
+        assertEquals(setOf("assets", "sample"), original.directories)
+        assertEquals(5, original.outputSha256.size)
+        val packs = Files.move(deliver(reference), temp.newFolder().toPath().resolve("sample"))
+        assertEquals(null, inspect(packs))
+        assertEquals(original.edition.packSha256, requireNotNull(
+            validator.checkDeliveredPhotos(source, "A", approval, development, packs)
+        ).packSha256)
+        val assets = output.resolve("assets")
+        Files.delete(assets)
+        assertEquals(null, inspect())
+        Files.createDirectory(assets)
+        for (path in listOf(output, assets, output.resolve("index.json"))) {
+            val moved = Files.move(path, path.resolveSibling("renamed"))
+            if (path == output) assertEquals(null, inspect(moved))
+            Files.createSymbolicLink(path, moved)
+            assertEquals(null, inspect())
+            Files.delete(path)
+            Files.move(moved, path)
+        }
+        assertEquals(original.outputSha256, requireNotNull(inspect()).outputSha256)
+    }
+
+    @Test
+    fun exactEmissionStillRequiresIndependentSelectionSettingsCompleteSourceAndCleanFindings() {
+        val reference = pair()
+        val source = pair()
+        val output = emit(reference, development)
+        val note = Files.writeString(reference.titleDir.resolve(".note"), "approved")
+        val live = Files.writeString(source.titleDir.resolve(".note"), Files.readString(note))
+        val approval = AltText.ApprovedEdition("A", fileHashes(reference.titleDir), development)
+        fun inspect(id: String = "A", options: CompileOptions = development) =
+            validator.checkEmittedPhotos(source.titleDir, id, approval, options, output)
+        assertEquals(4, requireNotNull(inspect()).edition.findings.size)
+        assertEquals(null, inspect("B"))
+        assertEquals(null, inspect(options = development.copy(strict = true)))
+        assertEquals(null, inspect(options = release))
+        assertEquals(null, french.checkEmittedPhotos(source.titleDir, "A", approval, development, output))
+        Files.writeString(live, "different")
+        assertEquals(null, inspect())
+        Files.delete(live)
+        assertEquals(null, inspect())
+        for (leak in listOf(true, false)) {
+            fun invalid(): TitleSource {
+                if (leak) return pair(1)
+                val missing = pair()
+                val binding = missing.bindings.first()
+                Files.writeString(binding, Files.readString(binding).replace("alt='MapB'", ""))
+                return missing
+            }
+            val fixture = invalid()
+            val selected = AltText.ApprovedEdition("B", inventory(fixture), development)
+            val bad = invalid().titleDir
+            val report = requireNotNull(validator.checkApprovedPhotos(bad, "B", selected, development))
+            val errors = report.findings.flatMap { it.errors }
+            val expected = if (leak) List(2) { "BIND_REGION_LABEL_LEAKS" } else listOf("ASSET_ALT_MISSING")
+            assertEquals(expected, errors)
+            val emitted = emit(fixture, development)
+            assertEquals(null, validator.checkEmittedPhotos(bad, "B", selected, development, emitted))
+        }
+    }
+
     @Test
     fun exactDeliveryRequiresTheSelectedIdFlagsAndAllSourceBytesEvenIfPacksStayTheSame() {
         val reference = pair()
