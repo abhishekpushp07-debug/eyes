@@ -1,17 +1,35 @@
 package studio.script.compiler.check
 
+import java.io.IOException
+import java.io.UncheckedIOException
+import java.nio.channels.Channels
+import java.nio.file.DirectoryIteratorException
 import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
+import java.nio.file.SecureDirectoryStream
 import java.nio.file.StandardCopyOption.ATOMIC_MOVE
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import java.nio.file.StandardOpenOption.READ
+import java.nio.file.attribute.BasicFileAttributeView
+import java.nio.file.attribute.PosixFilePermission.OWNER_EXECUTE
+import java.nio.file.attribute.PosixFilePermission.OWNER_READ
+import java.nio.file.attribute.PosixFilePermission.OWNER_WRITE
+import java.nio.file.attribute.PosixFilePermissions
+import java.security.DigestInputStream
+import java.security.MessageDigest
 import java.text.Normalizer
+import java.util.Collections
+import java.util.HexFormat
 import java.util.IllformedLocaleException
 import java.util.Locale
+import kotlin.io.path.invariantSeparatorsPathString
 import studio.kernel.Severity
 import studio.script.compiler.CompileOptions
 import studio.script.compiler.ast.Item
 import studio.script.compiler.bind.ArtBinding
 import studio.script.compiler.emit.Emitter
+import studio.script.compiler.emit.PreparedTitle
 import studio.script.compiler.emit.pictureMetadata
 import studio.script.compiler.lower.LoweredEpisode
 import studio.script.compiler.read.ManifestReader
@@ -103,20 +121,132 @@ internal class AltText(
         return Result(errors, brief)
     }
 
-    /** Current manifest locale, one season, single bound chat photos only. Never accepts links or translated rows. */
+    /** The upstream owner supplies the completed edition. Never infer approval from a working tree. */
+    class ApprovedEdition(val id: String, sha256: Map<String, String>, val options: CompileOptions) {
+        val sha256: Map<String, String> = Collections.unmodifiableMap(sha256.toSortedMap())
+    }
+
+    class EditionReport(
+        val editionId: String,
+        val options: CompileOptions,
+        val sourceSha256: Map<String, String>,
+        val packSha256: Map<String, String>,
+        val findings: List<VisibleArt.Finding>,
+    )
+
+    /** Check one externally selected edition. Null stops the batch, including on snapshot cleanup failure. */
+    fun checkApprovedPhotos(
+        titleDir: Path,
+        selectedEditionId: String,
+        approval: ApprovedEdition,
+        options: CompileOptions,
+    ): EditionReport? {
+        if (selectedEditionId.isBlank() || selectedEditionId != approval.id || options != approval.options) return null
+        val inventory = approval.sha256
+        if ("title.toml" !in inventory || "cast.toml" !in inventory) return null
+        return try {
+            val root = titleDir.toAbsolutePath()
+            if (root != root.normalize() || root.nameCount == 0) return null
+            val owner = setOf(OWNER_READ, OWNER_WRITE, OWNER_EXECUTE)
+            val snapshot = Files.createTempDirectory("alt-edition-", PosixFilePermissions.asFileAttribute(owner))
+            try {
+                if (snapshot.startsWith(root) || !stage(root, snapshot, inventory)) return null
+                val source = ManifestReader.read(snapshot).getOrNull() ?: return null
+                val prepared = Emitter.prepare(source, options)
+                val findings = checkedPhotos(source, prepared, options) ?: return null
+                val hashes = prepared.files.mapValues { (_, bytes) ->
+                    HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
+                }
+                EditionReport(
+                    selectedEditionId, options, inventory, Collections.unmodifiableMap(hashes),
+                    java.util.List.copyOf(findings),
+                )
+            } finally {
+                val paths = Files.walk(snapshot).use { it.toList() }
+                for (path in paths) {
+                    if (Files.isDirectory(path, NOFOLLOW_LINKS)) Files.setPosixFilePermissions(path, owner)
+                }
+                paths.asReversed().forEach { Files.delete(it) }
+            }
+        } catch (_: IOException) {
+            null
+        } catch (_: UncheckedIOException) {
+            null
+        } catch (_: DirectoryIteratorException) {
+            null
+        } catch (_: UnsupportedOperationException) {
+            null
+        } catch (_: SecurityException) {
+            null
+        }
+    }
+
+    // Anchor every lookup at an open directory. No approved key is ever used to resolve a path.
+    private fun stage(root: Path, snapshot: Path, inventory: Map<String, String>): Boolean {
+        val pending = inventory.toMutableMap()
+        fun copy(dir: SecureDirectoryStream<Path>, target: Path): Boolean {
+            val before = pending.size
+            for (file in dir) {
+                val name = file.fileName
+                val part = name.toString()
+                if (part.isBlank() || '\\' in part || ':' in part || part.equals("builders", ignoreCase = true) ||
+                    name != Path.of(part)
+                ) return false
+                val to = target.resolve(name)
+                val key = snapshot.relativize(to).invariantSeparatorsPathString
+                val attrs = dir.getFileAttributeView(name, BasicFileAttributeView::class.java, NOFOLLOW_LINKS)
+                    ?.readAttributes() ?: return false
+                if (attrs.isDirectory) {
+                    if (pending.keys.none { it.startsWith("$key/") }) return false
+                    Files.createDirectory(to)
+                    dir.newDirectoryStream(name, NOFOLLOW_LINKS).use { if (!copy(it, to)) return false }
+                } else {
+                    if (!attrs.isRegularFile) return false
+                    val expected = pending.remove(key) ?: return false
+                    val digest = MessageDigest.getInstance("SHA-256")
+                    dir.newByteChannel(name, setOf(READ, NOFOLLOW_LINKS)).use { channel ->
+                        DigestInputStream(Channels.newInputStream(channel), digest).use { Files.copy(it, to) }
+                    }
+                    if (HexFormat.of().formatHex(digest.digest()) != expected) return false
+                    Files.setPosixFilePermissions(to, setOf(OWNER_READ))
+                }
+            }
+            Files.setPosixFilePermissions(target, setOf(OWNER_READ, OWNER_EXECUTE))
+            return pending.size < before
+        }
+        fun descend(dir: SecureDirectoryStream<Path>, index: Int): Boolean {
+            if (index == root.nameCount) return copy(dir, snapshot)
+            return dir.newDirectoryStream(root.getName(index), NOFOLLOW_LINKS).use { descend(it, index + 1) }
+        }
+        return Files.newDirectoryStream(root.root).use {
+            it is SecureDirectoryStream<Path> && descend(it, 0) && pending.isEmpty()
+        }
+    }
+
+    /** Unapproved working-tree diagnostic. A partial copy may look clean. */
     fun checkBoundPhotos(source: TitleSource): List<VisibleArt.Finding>? {
         val fresh = ManifestReader.read(source.titleDir).getOrNull() ?: return null
         val manifest = fresh.manifest
         if (manifest != source.manifest || fresh.cast != source.cast ||
             fresh.scripts != source.scripts || fresh.bindings != source.bindings
         ) return null
+        val options = CompileOptions()
+        return checkedPhotos(fresh, Emitter.prepare(fresh, options), options)
+    }
+
+    private fun checkedPhotos(
+        source: TitleSource,
+        prepared: PreparedTitle,
+        options: CompileOptions,
+    ): List<VisibleArt.Finding>? {
+        val manifest = source.manifest
         val season = manifest.seasons.singleOrNull() ?: return null
         val numbers = season.episodes.map { it.number }
         if (numbers.isEmpty() || numbers.distinct().size != numbers.size) return null
-        val prepared = Emitter.prepare(fresh, CompileOptions())
         if (prepared.compilation.problems.any { it.severity == Severity.ERROR }) return null
         val title = prepared.files["title.pack"] ?: return null
-        if (TitlePack.decode(title).getOrNull()?.manifest != manifest) return null
+        val decoded = TitlePack.decode(title).getOrNull() ?: return null
+        if (decoded.manifest != manifest || decoded.release != options.release) return null
         val checked = prepared.seasons.singleOrNull() ?: return null
         if (checked.tree.episodes.map { it.entry } != season.episodes) return null
         if (checked.episodes.size != numbers.size || prepared.compilation.packs.size != numbers.size) return null
@@ -414,7 +544,8 @@ public class VisibleArt private constructor(
         return AltText.checkVisible(declared, episodes, rules, targets, resolve)?.map { row ->
             Finding(
                 row.episode, row.id, row.ordinal, row.language,
-                row.result.errors.map { it.code.name }, row.result.writingBrief.any { it.required },
+                java.util.List.copyOf(row.result.errors.map { it.code.name }),
+                row.result.writingBrief.any { it.required },
             )
         }
     }

@@ -21,17 +21,50 @@ entire check and must stop reporting in both modes. A verified season with no
 visible uses returns an empty list. Otherwise each row carries its coordinates
 and the release result of one fresh `check`, including successes.
 
-### Source-backed chat photo check
+### Check one selected edition of bound chat photos
 
-Use the internal `policy.checkBoundPhotos(source)` for one manifest locale and one
-nonempty season of synthetic episodes. Start with `ManifestReader.read`. The policy
-must match the locale. Each call rereads the manifest, cast, script paths and binding
-paths, rejects a mismatch with the input, then passes the fresh source to
-`Emitter.prepare` in development mode. It compares the decoded title manifest,
-including version, and checks the complete episode list and decoded packs against
-that run's lowered operations and interactions. File contents are read anew.
-Use a stable directory during the call. No atomic snapshot or external revision
-authority is available.
+Call `policy.checkApprovedPhotos(titleDir, selectedEditionId, approval, options)` once
+per batch. This internal check covers one manifest locale and one nonempty season.
+The policy must match the locale. First obtain a completed edition from a trusted
+external owner and authenticate the entire record independently. Supply it as
+`AltText.ApprovedEdition(id, sha256, options)`. The approval copies the inventory
+at construction. The nonblank edition ID must equal the separately selected ID,
+and both `CompileOptions` flags must match the requested options exactly.
+
+The inventory covers every regular file under the source root, even ignored files.
+Use exact relative paths with slash separators and lowercase SHA-256 hex of the
+original bytes. Stop on missing or extra files, empty directories, symbolic
+links, special files or unsupported names. Hard-linked regular files still
+require an approved path and digest for every entry. Keep private builder
+material out of this input.
+Never make the approval from the working copy being checked. An issuer that
+mistakenly approves a partial copy can still produce a clean result. This API
+compares the supplied evidence and cannot authenticate or choose its issuer.
+
+Use a trusted private temporary parent outside the input, a POSIX filesystem and
+a provider with secure directory streams. Every component is opened without
+following links. The checker streams the selected files into one private copy,
+checks each digest and the complete set, then gives only that copy to
+`ManifestReader.read` and one `Emitter.prepare` with the specified options.
+Files have mode 0400 and directories 0500 during compilation. Directory write
+access is restored for cleanup after success or refusal. Trust the process and
+other processes running as the same user. These modes cannot prevent an owner
+from changing permissions. Unsupported staging or a cleanup error gives no report.
+
+A report carries the selected ID, options, complete sorted `sourceSha256`,
+the emitted `packSha256` by path in compiler order, and `findings`. The checker
+compares the decoded title manifest, release flag, episode list and decoded
+packs against the same preparation. Before any downstream use, independently
+match the edition, options and complete source inventory and compare the exact
+delivery paths and digests of `title.pack` and **every** episode pack.
+A title pack alone can stay identical across different episode bindings.
+Stop on a missing report or any mismatch. Findings still require review.
+This draft supplies no issuer, delivery check or release approval.
+
+The earlier `policy.checkBoundPhotos(source)` remains an unapproved development
+diagnostic. It rereads the current manifest, cast, scripts and bindings. A
+stationary partial copy may pass even when both finished editions contain
+answer leaks. Never use its output to replace a missing edition report.
 
 The supported pictures are single bound chat photos. Each emitted image must
 match the photo operation, its source item, the bound asset and all emitted
@@ -126,7 +159,11 @@ that a compound pin and text target still passes. The source-backed cases use
 synthetic manifests, cast, story and TOML bindings. They change labels in place,
 reverse declarations, check nonpicture picks and reject stale manifests and cast.
 The compiler friend path exposes the existing internal emitter from the pinned
-module to this isolated source. Expect 33 JUnit tests.
+module to this isolated source. The edition tests use independent synthetic
+reference trees, both interruption orders, exact source and pack inventories,
+mismatched selection and flags, links, missing and extra paths, preserved
+ambiguity checks and development placeholders refused in release mode.
+Use a POSIX host as described above. Expect 38 JUnit tests.
 
 ```bash
 set -eu

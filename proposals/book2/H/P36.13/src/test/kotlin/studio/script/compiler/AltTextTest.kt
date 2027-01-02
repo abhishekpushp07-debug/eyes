@@ -1,13 +1,18 @@
 package studio.script.compiler
 
 import java.nio.file.Files
+import java.nio.file.Path
+import java.security.MessageDigest
+import java.util.HexFormat
 import java.util.Locale
+import kotlin.io.path.invariantSeparatorsPathString
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.kernel.*
 import studio.script.compiler.ast.*
 import studio.script.compiler.bind.*
+import studio.script.compiler.emit.Emitter
 import studio.script.compiler.lower.Lowering
 import studio.script.compiler.parse.OptionKind
 import studio.script.compiler.parse.OptionResult
@@ -193,6 +198,164 @@ class AltTextTest {
         })
         val result = ManifestReader.read(root)
         return requireNotNull(result.getOrNull()) { result.problemsOrEmpty() }
+    }
+
+    private val development = CompileOptions(strict = false, release = false)
+    private fun digest(bytes: ByteArray) = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))
+
+    // Test-only approval inputs always come from a separate completed fixture.
+    private fun inventory(reference: TitleSource): Map<String, String> {
+        val root = reference.titleDir
+        val manifests = listOf(root.resolve("title.toml"), root.resolve("cast.toml"))
+        val paths = manifests + reference.scripts + reference.bindings
+        return paths.associate { root.relativize(it).invariantSeparatorsPathString to digest(Files.readAllBytes(it)) }
+    }
+
+    private fun pair(leakingEpisode: Int): TitleSource {
+        val source = photoSource(reverse = true)
+        val manifest = source.titleDir.resolve("title.toml")
+        val extra = ",{id=\"e2\", number=2, file=\"e2.story\"}]"
+        Files.writeString(manifest, Files.readString(manifest).replace("}]", "}$extra"))
+        val script = source.scripts.single()
+        Files.writeString(script.resolveSibling("e2.story"), Files.readString(script)
+            .replace("EP 1", "EP 2").replace("1 Jan 2026", "2 Jan 2026"))
+        val clean = Files.readString(source.bindings.single())
+        for (episode in 1..2) {
+            val data = if (episode == leakingEpisode) clean.replace("area", "opt") else clean
+            Files.writeString(script.resolveSibling("e$episode.bind.toml"), data)
+        }
+        return requireNotNull(ManifestReader.read(source.titleDir).getOrNull())
+    }
+
+    @Test
+    fun neitherHalfOfAnInterruptedUpdateCanClearEitherEdition() {
+        val first = pair(2)
+        val second = pair(1)
+        val a = AltText.ApprovedEdition("A", inventory(first), development)
+        val b = AltText.ApprovedEdition("B", inventory(second), development)
+        val live = pair(2)
+        fun observe(approval: AltText.ApprovedEdition) =
+            validator.checkApprovedPhotos(live.titleDir, approval.id, approval, development)
+        fun counts(rows: List<VisibleArt.Finding>) = (1..2).map { n ->
+            rows.filter { it.episode == n }.sumOf { it.errors.size }
+        }
+        fun endpoint(approval: AltText.ApprovedEdition, reference: TitleSource, expected: List<Int>) {
+            val report = requireNotNull(observe(approval))
+            assertEquals(approval.id, report.editionId)
+            assertEquals(development, report.options)
+            assertEquals(inventory(reference), report.sourceSha256)
+            val packs = Emitter.prepare(reference, development).files
+            assertEquals(listOf("title.pack", "sample/e01.pack", "sample/e02.pack"), report.packSha256.keys.toList())
+            assertEquals(packs.mapValues { digest(it.value) }, report.packSha256)
+            assertEquals(listOf("other", "wall", "other", "wall"), report.findings.map { it.id })
+            assertEquals(List(2) { "BIND_REGION_LABEL_LEAKS" }, report.findings.flatMap { it.errors })
+            assertEquals(expected, counts(report.findings))
+        }
+        fun interrupted(expected: List<Int>) {
+            assertEquals(expected, counts(requireNotNull(validator.checkBoundPhotos(live))))
+            assertEquals(null, observe(a))
+            assertEquals(null, observe(b))
+        }
+        endpoint(a, first, listOf(0, 2))
+        assertEquals(null, observe(b))
+        Files.write(live.bindings[1], Files.readAllBytes(second.bindings[1]))
+        interrupted(listOf(0, 0))
+        Files.write(live.bindings[0], Files.readAllBytes(second.bindings[0]))
+        endpoint(b, second, listOf(2, 0))
+        assertEquals(null, observe(a))
+        Files.write(live.bindings[1], Files.readAllBytes(first.bindings[1]))
+        interrupted(listOf(2, 2))
+        Files.write(live.bindings[0], Files.readAllBytes(first.bindings[0]))
+        endpoint(a, first, listOf(0, 2))
+    }
+
+    @Test
+    fun selectedIdOptionsAndIndependentlyCapturedBytesMustAllAgree() {
+        val expected = inventory(photoSource()).toMutableMap()
+        val root = photoSource().titleDir
+        val approved = AltText.ApprovedEdition("sample", expected, development)
+        val release = CompileOptions(release = true)
+        val restricted = AltText.ApprovedEdition("sample", expected, release)
+        val blank = AltText.ApprovedEdition("  ", expected, development)
+        expected.clear()
+        assertEquals(2, validator.checkApprovedPhotos(root, "sample", approved, development)?.findings?.size)
+        assertEquals(null, validator.checkApprovedPhotos(root, "other", approved, development))
+        assertEquals(null, validator.checkApprovedPhotos(root, "  ", blank, development))
+        assertEquals(null, validator.checkApprovedPhotos(root, "sample", approved, development.copy(strict = true)))
+        assertEquals(null, validator.checkApprovedPhotos(root, "sample", approved, release))
+        assertEquals(null, validator.checkApprovedPhotos(root, "sample", restricted, development))
+        // Even matching release approvals cannot send development placeholders through the emitter.
+        assertEquals(null, validator.checkApprovedPhotos(root, "sample", restricted, release))
+    }
+
+    @Test
+    fun everyFileIncludingNonEmittedBytesMustMatchAndNoPathCanBeInferred() {
+        val approved = inventory(photoSource())
+        val live = photoSource()
+        val root = live.titleDir
+        fun checkTree(paths: Map<String, String>): AltText.EditionReport? {
+            val approval = AltText.ApprovedEdition("chosen", paths, development)
+            return validator.checkApprovedPhotos(root, "chosen", approval, development)
+        }
+        for ((key, value) in approved) {
+            assertEquals(null, checkTree(approved - key))
+            assertEquals(null, checkTree(approved + (key to value.dropLast(1))))
+            assertEquals(null, checkTree(approved - key + ("./$key" to value)))
+            val path = root.resolve(key)
+            val bytes = Files.readAllBytes(path)
+            Files.write(path, bytes + 10.toByte())
+            assertEquals(null, checkTree(approved))
+            Files.delete(path)
+            assertEquals(null, checkTree(approved))
+            Files.write(path, bytes)
+        }
+        val note = Files.writeString(root.resolve(".extra"), "synthetic")
+        assertEquals(null, checkTree(approved))
+        val exact = approved + (".extra" to digest("synthetic".toByteArray()))
+        assertEquals(exact, checkTree(exact)?.sourceSha256)
+        Files.writeString(note, "altered")
+        assertEquals(null, checkTree(exact))
+        Files.delete(note)
+        assertEquals(null, checkTree(exact))
+        Files.createDirectory(root.resolve("extra"))
+        assertEquals(null, checkTree(approved))
+        Files.delete(root.resolve("extra"))
+        assertEquals(2, checkTree(approved)?.findings?.size)
+    }
+
+    @Test
+    fun linksCannotStandInForTheRootDirectoryOrFileEvenWithIdenticalContent() {
+        val reference = photoSource()
+        val live = photoSource()
+        val approval = AltText.ApprovedEdition("chosen", inventory(reference), development)
+        fun inspect(root: Path) = validator.checkApprovedPhotos(root, "chosen", approval, development)
+        val link = Files.createSymbolicLink(temp.newFolder().toPath().resolve("link"), live.titleDir)
+        assertEquals(null, inspect(link))
+        Files.delete(link)
+        val binding = live.bindings.single()
+        Files.delete(binding)
+        Files.createSymbolicLink(binding, reference.bindings.single())
+        assertEquals(null, inspect(live.titleDir))
+        Files.delete(binding)
+        Files.delete(live.scripts.single())
+        Files.delete(binding.parent)
+        Files.createSymbolicLink(binding.parent, reference.bindings.single().parent)
+        assertEquals(null, inspect(live.titleDir))
+        Files.delete(binding.parent)
+        assertEquals(2, inspect(reference.titleDir)?.findings?.size)
+    }
+
+    @Test
+    fun verifiedEditionDoesNotGrantAnUnsupportedPhotoOrLanguageBinding() {
+        fun inspect(make: () -> TitleSource, policy: AltText = validator): List<VisibleArt.Finding>? {
+            val approval = AltText.ApprovedEdition("chosen", inventory(make()), development)
+            return policy.checkApprovedPhotos(make().titleDir, "chosen", approval, development)?.findings
+        }
+        assertEquals(null, inspect({ photoSource() }, french))
+        assertEquals(null, inspect({ photoSource(repeat = true) }))
+        assertEquals(null, inspect({ photoSource(nested = true) }))
+        val plain = requireNotNull(inspect({ photoSource(repeat = true, plain = true) }))
+        assertEquals(listOf(0, 0, 1), plain.map { it.ordinal })
     }
 
     @Test
