@@ -1,6 +1,6 @@
 # Alternative text for visible image uses
 
-This isolated compiler draft checks each visible occurrence in every declared language.
+The general validator checks each supplied occurrence in every declared language.
 It removes controls, variation selectors and Hangul fillers before Unicode normalization
 so a hidden mark cannot split a letter from its accent during a label check.
 Blank Braille cells count as spaces.
@@ -21,9 +21,38 @@ entire check and must stop reporting in both modes. A verified season with no
 visible uses returns an empty list. Otherwise each row carries its coordinates
 and the release result of one fresh `check`, including successes.
 
-### Bound two-dimensional questions
+### Source-backed chat photo check
 
-For P36.22, construct a fresh
+Use the internal `policy.checkBoundPhotos(source)` for one manifest locale and one
+nonempty season of synthetic episodes. Start with `ManifestReader.read`. The policy
+must match the locale. Each call rereads the manifest, cast, script paths and binding
+paths, rejects a mismatch with the input, then passes the fresh source to
+`Emitter.prepare` in development mode. It compares the decoded title manifest,
+including version, and checks the complete episode list and decoded packs against
+that run's lowered operations and interactions. File contents are read anew.
+Use a stable directory during the call. No atomic snapshot or external revision
+authority is available.
+
+The supported pictures are single bound chat photos. Each emitted image must
+match the photo operation, its source item, the bound asset and all emitted
+picture metadata. A direct hotspot needs exactly one such owner in its episode.
+Check each option using its own source reference, bound targets and script label
+against the decoded interaction. The target's region must have a nonblank label.
+No caller can supply ordinals, packs, region labels or answers on this path.
+An answer copied into a label produces `BIND_REGION_LABEL_LEAKS`. Missing photo
+alt produces `ASSET_ALT_MISSING`, including for development placeholders.
+
+A null result stops reporting. This includes a repeated overlay asset on either side,
+a repeated targeted asset, nested hotspots, reused questions on a picture, model
+bindings, pin art, unbound photos and unsupported picture groups. Plain nonpicture
+choices need no owner. Repeated untargeted photos retain distinct rows. An empty
+result covers zero photos only. These findings establish no title-wide roster,
+other-language coverage, model support, CLI registration or release result.
+Do not fall back to caller-supplied links after a null result.
+
+### Existing caller-supplied two-dimensional questions
+
+For the separate P36.22 compatibility path, construct a fresh
 `VisibleArt(languages, visibleIds, policies, packs, questions, resolve)` inside
 the compiler for each script edition. Give it the complete map from episode
 number to verified lowered `EpisodePack`, including episodes without pictures.
@@ -65,7 +94,7 @@ keys, language, diagnostic names and the required-text flag. The four-argument
 and do not establish hotspot coverage. No production caller has been switched.
 The caller must still establish the complete roster, current title, season and
 edition, and correct occurrence links. Rebuild after any script or binding change.
-Actual enumeration, binding lookup and CLI registration remain open.
+General enumeration, binding lookup and CLI registration remain open.
 
 For a direct compile, use `check` with the compile mode and reject any error.
 Only missing words on an unmarked use
@@ -81,7 +110,7 @@ HTML file under alt-briefs. Each successful write replaces that language's list,
 even when empty. If atomic replacement fails, discard the previous report.
 The prefix and length diagnostic names remain provisional.
 
-These synthetic checks leave compiler registration, binding and locale resolution,
+These synthetic checks leave compiler registration, general binding and locale resolution,
 brief registration and pack exclusion open. P36.03, P06.17 and P19.23 still need
 integration verification. No release, title or owner approval is inferred.
 
@@ -93,7 +122,11 @@ classes in `BASE` (absolute path to base.jar, SHA-256
 The regression binds, lowers, encodes and decodes a synthetic question, then
 checks omissions and duplicates in all translations on one repeated picture.
 It also binds nested targets alone and alongside direct hotspots, and checks
-that a compound pin and text target still passes. Expect 28 JUnit tests.
+that a compound pin and text target still passes. The source-backed cases use
+synthetic manifests, cast, story and TOML bindings. They change labels in place,
+reverse declarations, check nonpicture picks and reject stale manifests and cast.
+The compiler friend path exposes the existing internal emitter from the pinned
+module to this isolated source. Expect 33 JUnit tests.
 
 ```bash
 set -eu
@@ -107,7 +140,7 @@ compile() {
     java -XX:-UsePerfData -XX:TieredStopAtLevel=1 -XX:ActiveProcessorCount=2 -cp "$LIB/*" \
         org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -no-stdlib -no-reflect -Werror -jvm-target 17 "$@"
 }
-compile -Xexplicit-api=strict -classpath "$cp" -d "$out/core.jar" "$src/main"
+compile -Xexplicit-api=strict -Xfriend-paths="$BASE" -classpath "$cp" -d "$out/core.jar" "$src/main"
 compile -Xfriend-paths="$out/core.jar,$BASE" -classpath "$cp:$out/core.jar" -d "$out/test.jar" "$src/test"
 java -cp "$out/test.jar:$out/core.jar:$cp" org.junit.runner.JUnitCore studio.script.compiler.AltTextTest
 ```

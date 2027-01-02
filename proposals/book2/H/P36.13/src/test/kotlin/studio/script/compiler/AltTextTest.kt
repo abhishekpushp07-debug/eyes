@@ -11,6 +11,7 @@ import studio.script.compiler.bind.*
 import studio.script.compiler.lower.Lowering
 import studio.script.compiler.parse.OptionKind
 import studio.script.compiler.parse.OptionResult
+import studio.script.compiler.read.ManifestReader
 import studio.script.compiler.read.TitleSource
 import studio.script.compiler.read.TitleWalker
 import studio.script.compiler.resolve.*
@@ -135,6 +136,124 @@ class AltTextTest {
         assertEquals("fr", leak.language)
         assertEquals(1, leak.ordinal)
         assertEquals(listOf("BIND_REGION_LABEL_LEAKS"), leak.errors)
+    }
+
+    @get:org.junit.Rule
+    val temp = org.junit.rules.TemporaryFolder()
+
+    private fun photoSource(
+        repeat: Boolean = false,
+        reverse: Boolean = false,
+        partial: Boolean = false,
+        plain: Boolean = false,
+        nested: Boolean = false,
+        model: Boolean = false,
+    ): TitleSource {
+        val root = temp.newFolder().toPath()
+        val dir = Files.createDirectories(root.resolve("seasons/sample"))
+        Files.writeString(root.resolve("title.toml"), """
+            id="sample"
+            name="Test"
+            version=1
+            engineApi=1
+            [[seasons]]
+            id="sample"
+            name="Test"
+            episodes=[{id="e1", number=1, file="e1.story"}]
+        """.trimIndent())
+        Files.writeString(root.resolve("cast.toml"), """
+            contacts=[{id="self", name="Self", kind="ME"}, {id="peer", name="Peer"}]
+            threads=[{id="peer", written="Peer", kind="CHAT", title="Peer", host="chat", members=["self","peer"]}]
+        """.trimIndent())
+        val keys = if (repeat) listOf("A", "B", "C") else listOf("A", "B")
+        Files.writeString(dir.resolve("e1.story"), buildString {
+            appendLine("= EP 1 | Test | 1 Jan 2026 | Fixture")
+            appendLine("@ Peer")
+            for ((i, key) in keys.withIndex()) appendLine("10:0${i + 1} Peer: $key [photo]")
+            if (model) appendLine("+ P1 | Map | Map")
+            appendLine("? Select\n- [ok] opt0\n- [ok] opt1\n! End")
+        })
+        Files.writeString(dir.resolve("e1.bind.toml"), buildString {
+            for (key in if (reverse) keys.reversed() else keys) {
+                val asset = if (key == "A") "other" else "wall"
+                appendLine("[[art]]\nat='message(peer, \"$key\")'\nassets=['$asset']\nalt='Map$key'")
+                for (i in 0..1) {
+                    if (partial && key == "C" && i == 1) continue
+                    appendLine("[[art.regions]]\nid='r$i'\ncoords=[0.$i,0.1,0.08,0.2]\naltLabel='area$i'")
+                }
+            }
+            if (model) appendLine("[[pin]]\nid='P1'\nmodel='wall'")
+            appendLine("[[choice]]\nat='Select'\nroute='scene'\npresent='card'\nresolve='commit'")
+            if (plain) return@buildString
+            if (!nested) appendLine("tool='compare'\nform='overlay'\nearlier='other'\nlater='wall'\ntapOn='wall'")
+            for (i in 1 downTo 0) {
+                val target = if (nested) "sequence(hotspot(wall, r$i), hotspot(other, r$i))" else "hotspot(wall, r$i)"
+                appendLine("[[choice.option]]\nat='opt$i'\ntargets=['$target']")
+            }
+        })
+        val result = ManifestReader.read(root)
+        return requireNotNull(result.getOrNull()) { result.problemsOrEmpty() }
+    }
+
+    @Test
+    fun oldManifestOrCastCannotStandInForTheCurrentSource() {
+        val source = photoSource()
+        val title = source.titleDir.resolve("title.toml")
+        Files.writeString(title, Files.readString(title).replace("version=1", "version=2"))
+        assertEquals(null, validator.checkBoundPhotos(source))
+        val current = requireNotNull(ManifestReader.read(source.titleDir).getOrNull())
+        assertEquals(2, validator.checkBoundPhotos(current)?.size)
+        val cast = source.titleDir.resolve("cast.toml")
+        Files.writeString(cast, Files.readString(cast).replace("Self", "Player"))
+        assertEquals(null, validator.checkBoundPhotos(current))
+        Files.delete(title)
+        assertEquals(null, validator.checkBoundPhotos(current))
+    }
+
+    @Test
+    fun currentPhotoAndAnswerAreReadFromTheSameCompile() {
+        val source = photoSource(reverse = true)
+        fun errors(): List<String> {
+            val rows = requireNotNull(validator.checkBoundPhotos(source))
+            assertEquals(listOf("other", "wall"), rows.map { it.id })
+            assertTrue(rows.first().errors.isEmpty())
+            return rows.last().errors
+        }
+        assertTrue(errors().isEmpty())
+        val path = source.bindings.single()
+        val original = Files.readString(path)
+        Files.writeString(path, original.replace("area", "opt"))
+        assertEquals(List(2) { "BIND_REGION_LABEL_LEAKS" }, errors())
+        Files.writeString(path, original.replace("area0", "opt1").replace("area1", "opt0"))
+        assertTrue(errors().isEmpty())
+        Files.writeString(path, original.replace("alt='MapB'", ""))
+        assertEquals(listOf("ASSET_ALT_MISSING"), errors())
+        assertEquals(null, french.checkBoundPhotos(source))
+    }
+
+    @Test
+    fun repeatedPhotosStopInEitherDeclarationOrderEvenWithDifferentRegionSets() {
+        for (reverse in listOf(false, true)) {
+            for (partial in listOf(false, true)) {
+                val source = photoSource(repeat = true, reverse = reverse, partial = partial)
+                assertEquals(null, validator.checkBoundPhotos(source))
+            }
+        }
+    }
+
+    @Test
+    fun modelIdsAndNestedHotspotsCannotBecomeDirectPhotoLinks() {
+        assertEquals(null, validator.checkBoundPhotos(photoSource(model = true)))
+        assertEquals(null, validator.checkBoundPhotos(photoSource(nested = true)))
+    }
+
+    @Test
+    fun plainPickDoesNotSelectEitherRepeatedPhoto() {
+        val source = photoSource(repeat = true, reverse = true, plain = true)
+        val rows = requireNotNull(validator.checkBoundPhotos(source))
+        assertEquals(listOf("other", "wall", "wall"), rows.map { it.id })
+        assertEquals(listOf(0, 0, 1), rows.map { it.ordinal })
+        assertTrue(rows.all { it.errors.isEmpty() && !it.missing })
     }
 
     private fun hotspotPack(target: (Int) -> String = { "hotspot(wall, r$it)" }): EpisodePack {

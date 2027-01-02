@@ -7,9 +7,23 @@ import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.text.Normalizer
 import java.util.IllformedLocaleException
 import java.util.Locale
+import studio.kernel.Severity
+import studio.script.compiler.CompileOptions
+import studio.script.compiler.ast.Item
+import studio.script.compiler.bind.ArtBinding
+import studio.script.compiler.emit.Emitter
+import studio.script.compiler.emit.pictureMetadata
+import studio.script.compiler.lower.LoweredEpisode
+import studio.script.compiler.read.ManifestReader
+import studio.script.compiler.read.TitleSource
+import studio.script.compiler.resolve.Media
+import studio.script.compiler.resolve.SeasonEpisode
+import studio.script.model.ir.Body
 import studio.script.model.ir.EpisodePack
 import studio.script.model.ir.Op
 import studio.script.model.ir.Target
+import studio.script.model.pack.PackCodec
+import studio.script.model.pack.TitlePack
 
 /**
  * Run once per title language, on visible uses with localized labels already resolved.
@@ -87,6 +101,116 @@ internal class AltText(
             }
         }
         return Result(errors, brief)
+    }
+
+    /** Current manifest locale, one season, single bound chat photos only. Never accepts links or translated rows. */
+    fun checkBoundPhotos(source: TitleSource): List<VisibleArt.Finding>? {
+        val fresh = ManifestReader.read(source.titleDir).getOrNull() ?: return null
+        val manifest = fresh.manifest
+        if (manifest != source.manifest || fresh.cast != source.cast ||
+            fresh.scripts != source.scripts || fresh.bindings != source.bindings
+        ) return null
+        val season = manifest.seasons.singleOrNull() ?: return null
+        val numbers = season.episodes.map { it.number }
+        if (numbers.isEmpty() || numbers.distinct().size != numbers.size) return null
+        val prepared = Emitter.prepare(fresh, CompileOptions())
+        if (prepared.compilation.problems.any { it.severity == Severity.ERROR }) return null
+        val title = prepared.files["title.pack"] ?: return null
+        if (TitlePack.decode(title).getOrNull()?.manifest != manifest) return null
+        val checked = prepared.seasons.singleOrNull() ?: return null
+        if (checked.tree.episodes.map { it.entry } != season.episodes) return null
+        if (checked.episodes.size != numbers.size || prepared.compilation.packs.size != numbers.size) return null
+        val roster = mutableMapOf<Int, List<String>>()
+        val images = mutableMapOf<Use, Image>()
+        for ((i, number) in numbers.withIndex()) {
+            val pack = PackCodec.V1.decode(prepared.compilation.packs[i]).getOrNull() ?: return null
+            val header = pack.header
+            if (header.title != manifest.id || header.season != season.id || header.episode != number) return null
+            val shots = photos(checked.tree.episodes[i], checked.episodes[i], pack) ?: return null
+            roster[number] = shots.map { it.id }
+            val ordinals = mutableMapOf<String, Int>()
+            for (image in shots) {
+                val ordinal = ordinals[image.id] ?: 0
+                images[Use(number, image.id, ordinal)] = image
+                ordinals[image.id] = ordinal + 1
+            }
+        }
+        val tag = manifest.locale
+        return VisibleArt(setOf(tag), roster, mapOf(tag to this)) { episode, id, ordinal, _ ->
+            images[Use(episode, id, ordinal)]
+        }.check()
+    }
+
+    private fun photos(episode: SeasonEpisode, lowered: LoweredEpisode, pack: EpisodePack): List<Image>? {
+        val data = episode.bindings.overrides
+        if (data.models.isNotEmpty() || data.pins.values.any { it.model != null }) return null
+        val refs = lowered.sources.refs
+        if (refs.size != pack.ops.size || lowered.pack.ops != pack.ops ||
+            lowered.pack.interactions != pack.interactions || lowered.pack.header.episode != episode.number
+        ) return null
+        val items = episode.ast?.items?.associateBy { it.ref } ?: return null
+        val pictures = episode.media.filterValues { row ->
+            row.media.any { it is Media.Photo || it is Media.Screenshot || it is Media.Scan }
+        }
+        if (pictures.keys != data.art.keys || pictures.values.any { it.media.singleOrNull() != Media.Photo(1) }) {
+            return null
+        }
+        val pending = data.art.toMutableMap()
+        val rows = pack.header.assetRefs.filter { it.kind == "image" }.iterator()
+        val ordered = mutableListOf<ArtBinding>()
+        for ((pc, op) in pack.ops.withIndex()) {
+            val body = (op as? Op.Say)?.body as? Body.Media ?: continue
+            if (body.kind != "photo") continue
+            val art = pending.remove(refs[pc]) ?: return null
+            if (art.item !is Item.Message || art.item !== items[refs[pc]] || body.count != 1) return null
+            if (!rows.hasNext()) return null
+            val row = rows.next()
+            if (row.op != pc || art.assets.singleOrNull() != row.id || row.picture != art.pictureMetadata(row.id)) {
+                return null
+            }
+            ordered += art
+        }
+        if (pending.isNotEmpty() || rows.hasNext()) return null
+        val owners = ordered.groupBy { it.assets.single() }
+        val answers = mutableMapOf<Pair<String, String>, String>()
+        val asked = mutableSetOf<String>()
+        for ((pc, op) in pack.ops.withIndex()) {
+            if (op !is Op.Ask) continue
+            val ask = pack.interactions.getOrNull(op.interaction) ?: return null
+            val choice = items[refs[pc]] as? Item.Choice ?: return null
+            if (choice.prompt != ask.prompt || choice.options.size != ask.options.size) return null
+            val binding = data.choices[choice.ref]
+            if (binding != null && binding.item !== choice) return null
+            val block = binding?.block
+            if (block != null) {
+                val ids = block.strings("compare") + listOfNotNull(block["earlier"], block["later"], block["tapOn"])
+                if (ids.any { owners[it]?.size != 1 }) return null
+            }
+            val used = mutableSetOf<String>()
+            for ((index, option) in choice.options.withIndex()) {
+                val emitted = ask.options[index]
+                val targets = data.targets[option.ref]
+                if (emitted.label != option.label || targets != null && targets != emitted.targets) return null
+                if (hasNestedHotspot(emitted.targets)) return null
+                for (target in emitted.targets.filterIsInstance<Target.Hotspot>()) {
+                    if (targets == null || key(option.label).isEmpty()) return null
+                    val id = target.asset.value
+                    val owner = owners[id]?.singleOrNull() ?: return null
+                    val region = owner.regions.singleOrNull { it.id == target.region } ?: return null
+                    if (key(region.altLabel.orEmpty()).isEmpty() || id in asked) return null
+                    if (answers.put(id to region.id, option.label) != null) return null
+                    used += id
+                }
+            }
+            asked += used
+        }
+        return ordered.map { art ->
+            val id = art.assets.single()
+            val regions = art.regions.map {
+                Region(it.id, it.altLabel.orEmpty(), answers[id to it.id].orEmpty())
+            }
+            Image(id, Kind.CHAT_PHOTOGRAPH, null, art.alt, regions = regions)
+        }
     }
 
     /** A private build output per language, including an empty list after the last correction. */
