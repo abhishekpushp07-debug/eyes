@@ -5,6 +5,19 @@ import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import studio.kernel.*
+import studio.script.compiler.ast.*
+import studio.script.compiler.bind.*
+import studio.script.compiler.lower.Lowering
+import studio.script.compiler.parse.OptionKind
+import studio.script.compiler.parse.OptionResult
+import studio.script.compiler.read.TitleSource
+import studio.script.compiler.read.TitleWalker
+import studio.script.compiler.resolve.*
+import studio.script.model.*
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.pack.PackCodec
 import studio.script.compiler.check.AltText
 import studio.script.compiler.check.AltText.BriefEntry
 import studio.script.compiler.check.AltText.Code
@@ -122,6 +135,110 @@ class AltTextTest {
         assertEquals("fr", leak.language)
         assertEquals(1, leak.ordinal)
         assertEquals(listOf("BIND_REGION_LABEL_LEAKS"), leak.errors)
+    }
+
+    private fun hotspotPack(): EpisodePack {
+        val root = Files.createTempDirectory("alt-pack")
+        try {
+            val entry = EpisodeRef(EpisodeId("sample"), 1, "sample.story")
+            val season = SeasonDef(SeasonId("sample"), "Test", listOf(entry))
+            val manifest = TitleManifest(TitleId("sample"), "Test", 1, 1, seasons = listOf(season))
+            val cast = Cast(listOf(Contact(ContactId("self"), "Self", kind = ContactKind.ME)))
+            fun ref(line: Int) = SourceRef(entry.file, line)
+            val labels = listOf("north", "south", "east")
+            val question = Item.Choice("Locate", labels.mapIndexed { i, label ->
+                Option(OptionKind.OK, emptyList(), OptionResult.RIGHT, label, "", emptyList(), ref(i + 3))
+            }, ref(2))
+            val items = listOf(Item.Pin(PinId("P1"), "Map", "Map", ref(1)), question, Item.Notif("End", ref(6)))
+            val path = root.resolve("e1.bind.toml")
+            Files.writeString(path, buildString {
+                appendLine("[[art]]\nat='pin(P1)'\nassets=['wall']")
+                labels.indices.forEach { i ->
+                    appendLine("[[art.regions]]\nid='r$i'\ncoords=[0.$i,0.1,0.08,0.2]")
+                }
+                appendLine("[[choice]]\nat='Locate'\nroute='scene'\npresent='card'\nresolve='commit'")
+                for (i in labels.indices.reversed()) {
+                    appendLine("[[choice.option]]\nat='${labels[i]}'\ntargets=['hotspot(wall, r$i)']")
+                }
+            })
+            val source = TitleSource(root, manifest, cast, emptyMap(), TitleWalker.files(root))
+            val ast = EpisodeAst(1, "Test", StoryDate(2026, 1, 1), "", items)
+            val all = listOf(ast)
+            val resolved = ResolveEpisodes.resolve(all, manifest, cast)
+            val tables = SeasonRegistries(PinRegistry.build(all, resolved.contexts), FlagRegistry.build(all, emptyList()))
+            val tree = SeasonTree(season, listOf(SeasonEpisode(entry, ast, emptyList())), resolved, tables, emptyList())
+            val bound = Binder.apply(tree, mapOf(1 to requireNotNull(BindingFile.read(path).getOrNull())))
+            assertTrue(bound.problems.isEmpty())
+            val lowered = requireNotNull(Lowering.lower(source, bound, bound.episodes.single()).getOrNull())
+            return requireNotNull(PackCodec.V1.decode(PackCodec.V1.encode(lowered.pack)).getOrNull())
+        } finally {
+            root.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun allLanguagesMustCoverEachLoweredTargetExactlyOnceOnItsOwnUse() {
+        val pack = hotspotPack()
+        val pc = pack.ops.indices.single { pack.ops[it] is Op.Ask }
+        val question = AltText.Question(1, pc, "wall", 1)
+        val packs = mutableMapOf(1 to pack)
+        val links = mutableListOf(question)
+        val visible = mapOf(1 to listOf("wall", "wall"))
+        val required = List(3) { Region("r$it", "L$it", "A$it") }
+        val extra = Region("other", "L", "A")
+        var second = required + extra
+        val current = VisibleArt(policies.keys, visible, policies, packs, links) { _, id, ordinal, tag ->
+            val regions = when {
+                ordinal == 0 -> listOf(required.last())
+                tag == "fr" -> second.reversed()
+                else -> second
+            }
+            image.copy(id = id, alt = "X", regions = regions)
+        }
+        packs.clear()
+        links.clear()
+        assertEquals(4, current.check()?.size)
+        for (bad in listOf(required.dropLast(1), required + required.last(), emptyList())) {
+            second = bad + extra
+            assertEquals(null, current.check())
+        }
+        second = required + extra
+        assertTrue(requireNotNull(current.check()).all { it.errors.isEmpty() })
+        val leak = VisibleArt(policies.keys, visible, policies, mapOf(1 to pack), listOf(question)) { _, id, n, tag ->
+            val regions = when {
+                n == 0 -> emptyList()
+                tag == "fr" -> required.dropLast(1) + required.last().copy(label = "É", answeredOptionLabel = "é")
+                else -> required
+            }
+            image.copy(id = id, alt = "X", regions = regions)
+        }
+        val row = requireNotNull(leak.check()).single { it.errors.isNotEmpty() }
+        assertEquals(listOf("BIND_REGION_LABEL_LEAKS"), row.errors)
+        assertEquals("fr", row.language)
+        assertEquals(1, row.ordinal)
+    }
+
+    @Test
+    fun missingAmbiguousOrStaleQuestionLinksStopBeforeTranslation() {
+        val pack = hotspotPack()
+        val pc = pack.ops.indices.single { pack.ops[it] is Op.Ask }
+        val link = AltText.Question(1, pc, "wall", 0)
+        val visible = mapOf(1 to listOf("wall"))
+        fun rejected(packs: Map<Int, EpisodePack>, vararg links: AltText.Question) {
+            val current = VisibleArt(policies.keys, visible, policies, packs, links.toList()) { _, _, _, _ ->
+                error("incomplete question evidence")
+            }
+            assertEquals(null, current.check())
+        }
+        val packs = mapOf(1 to pack)
+        rejected(emptyMap(), link)
+        rejected(packs)
+        rejected(packs, link, link)
+        rejected(packs, link.copy(id = "other"))
+        rejected(packs, link.copy(ordinal = 1))
+        rejected(packs, link.copy(pc = pc + 1))
+        rejected(packs, link, link.copy(pc = pc + 1))
+        rejected(mapOf(1 to EpisodePack(pack.header, listOf(Op.Ask(99)))))
     }
 
     @Test

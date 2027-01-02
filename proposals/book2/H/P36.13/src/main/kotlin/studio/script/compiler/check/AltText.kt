@@ -7,6 +7,9 @@ import java.nio.file.StandardCopyOption.REPLACE_EXISTING
 import java.text.Normalizer
 import java.util.IllformedLocaleException
 import java.util.Locale
+import studio.script.model.ir.EpisodePack
+import studio.script.model.ir.Op
+import studio.script.model.ir.Target
 
 /**
  * Run once per title language, on visible uses with localized labels already resolved.
@@ -48,6 +51,8 @@ internal class AltText(
     data class BriefEntry(val imageId: String, val description: String?, val required: Boolean)
     data class Result(val errors: List<Error>, val writingBrief: List<BriefEntry>)
     data class CheckedUse(val episode: Int, val id: String, val ordinal: Int, val language: String, val result: Result)
+    data class Use(val episode: Int, val id: String, val ordinal: Int)
+    data class Question(val episode: Int, val pc: Int, val id: String, val ordinal: Int)
 
     fun check(images: Iterable<Image>, release: Boolean): Result {
         val errors = mutableListOf<Error>()
@@ -123,11 +128,50 @@ internal class AltText(
             .lowercase(language)
 
     companion object {
+        /** Link every top-level Ask's hotspot assets to occurrences before reading any translation. */
+        fun requiredRegions(
+            visibleIds: Map<Int, List<String>>,
+            packs: Map<Int, EpisodePack>,
+            questions: List<Question>,
+        ): Map<Use, Set<String>>? {
+            if (packs.keys != visibleIds.keys) return null
+            val first = packs.values.firstOrNull()?.header ?: return null
+            val links = questions.associateBy { Triple(it.episode, it.pc, it.id) }.toMutableMap()
+            if (links.size != questions.size) return null
+            val required = mutableMapOf<Use, Set<String>>()
+            for ((episode, pack) in packs) {
+                val header = pack.header
+                if (header.episode != episode || header.title != first.title || header.season != first.season) return null
+                val counts = visibleIds.getValue(episode).groupingBy { it }.eachCount()
+                for ((pc, op) in pack.ops.withIndex()) {
+                    if (op !is Op.Ask) continue
+                    val ask = pack.interactions.getOrNull(op.interaction) ?: return null
+                    val hotspots = ask.options.flatMap { it.targets }.filterIsInstance<Target.Hotspot>()
+                    for ((id, targets) in hotspots.groupBy { it.asset.value }) {
+                        val link = links.remove(Triple(episode, pc, id)) ?: return null
+                        if (link.ordinal !in 0 until (counts[id] ?: 0)) return null
+                        val regions = targets.map { it.region }.toSet()
+                        if (regions.size != targets.size || regions.any { it.isBlank() }) return null
+                        if (required.put(Use(episode, id, link.ordinal), regions) != null) return null
+                    }
+                }
+            }
+            return required.takeIf { links.isEmpty() }
+        }
+
         /** Null means incomplete evidence. Resolve missing words as an Image with null alt. */
         fun checkVisible(
             languages: Set<String>,
             visibleIds: Map<Int, List<String>>,
             policies: Map<String, AltText>,
+            resolve: (episode: Int, id: String, ordinal: Int, language: String) -> Image?,
+        ): List<CheckedUse>? = checkVisible(languages, visibleIds, policies, emptyMap(), resolve)
+
+        fun checkVisible(
+            languages: Set<String>,
+            visibleIds: Map<Int, List<String>>,
+            policies: Map<String, AltText>,
+            required: Map<Use, Set<String>>,
             resolve: (episode: Int, id: String, ordinal: Int, language: String) -> Image?,
         ): List<CheckedUse>? {
             if (languages.isEmpty() || policies.keys != languages || visibleIds.isEmpty()) return null
@@ -150,12 +194,14 @@ internal class AltText(
                     if (id.isBlank()) return null
                     val ordinal = counts[id] ?: 0
                     counts[id] = ordinal + 1
+                    val expected = required[Use(episode, id, ordinal)].orEmpty()
                     var binding: Triple<Kind, Boolean, Map<String, Int>>? = null
                     for ((tag, policy) in rules) {
                         val image = resolve(episode, id, ordinal, tag) ?: return null
                         if (image.id != id) return null
                         // Translations may reorder labels but must cover the same targets for this use.
                         val targets = image.regions.groupingBy { it.id }.eachCount()
+                        if (expected.any { targets[it] != 1 }) return null
                         val current = Triple(image.kind, image.decorative, targets)
                         if (binding != null && binding != current) return null
                         binding = current
@@ -177,12 +223,30 @@ internal class AltText(
 }
 
 /** Compiler-owned roster. Recheck localized bindings on each call without exporting private writing. */
-public class VisibleArt internal constructor(
+public class VisibleArt private constructor(
     languages: Set<String>,
     visibleIds: Map<Int, List<String>>,
     policies: Map<String, AltText>,
+    private val required: Map<AltText.Use, Set<String>>?,
     private val resolve: (Int, String, Int, String) -> AltText.Image?,
 ) {
+    /** Compatibility for callers without questions. Does not establish hotspot coverage. */
+    internal constructor(
+        languages: Set<String>,
+        visibleIds: Map<Int, List<String>>,
+        policies: Map<String, AltText>,
+        resolve: (Int, String, Int, String) -> AltText.Image?,
+    ) : this(languages, visibleIds, policies, emptyMap(), resolve)
+
+    internal constructor(
+        languages: Set<String>,
+        visibleIds: Map<Int, List<String>>,
+        policies: Map<String, AltText>,
+        packs: Map<Int, EpisodePack>,
+        questions: List<AltText.Question>,
+        resolve: (Int, String, Int, String) -> AltText.Image?,
+    ) : this(languages, visibleIds, policies, AltText.requiredRegions(visibleIds, packs, questions), resolve)
+
     private val declared = languages.toSet()
     private val episodes = visibleIds.mapValues { it.value.toList() }
     private val rules = policies.toMap()
@@ -200,10 +264,13 @@ public class VisibleArt internal constructor(
     )
 
     /** Null means incomplete evidence. Empty means a checked roster with no visible uses. */
-    public fun check(): List<Finding>? = AltText.checkVisible(declared, episodes, rules, resolve)?.map { row ->
-        Finding(
-            row.episode, row.id, row.ordinal, row.language,
-            row.result.errors.map { it.code.name }, row.result.writingBrief.any { it.required },
-        )
+    public fun check(): List<Finding>? {
+        val targets = required ?: return null
+        return AltText.checkVisible(declared, episodes, rules, targets, resolve)?.map { row ->
+            Finding(
+                row.episode, row.id, row.ordinal, row.language,
+                row.result.errors.map { it.code.name }, row.result.writingBrief.any { it.required },
+            )
+        }
     }
 }
