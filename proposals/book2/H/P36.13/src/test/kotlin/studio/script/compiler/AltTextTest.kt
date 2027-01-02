@@ -7,6 +7,7 @@ import java.util.HexFormat
 import java.util.Locale
 import kotlin.io.path.invariantSeparatorsPathString
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import studio.kernel.*
@@ -211,7 +212,7 @@ class AltTextTest {
         return paths.associate { root.relativize(it).invariantSeparatorsPathString to digest(Files.readAllBytes(it)) }
     }
 
-    private fun pair(leakingEpisode: Int): TitleSource {
+    private fun pair(leakingEpisode: Int? = null): TitleSource {
         val source = photoSource(reverse = true)
         val manifest = source.titleDir.resolve("title.toml")
         val extra = ",{id=\"e2\", number=2, file=\"e2.story\"}]"
@@ -225,6 +226,162 @@ class AltTextTest {
             Files.writeString(script.resolveSibling("e$episode.bind.toml"), data)
         }
         return requireNotNull(ManifestReader.read(source.titleDir).getOrNull())
+    }
+
+    private fun deliver(reference: TitleSource): Path {
+        val root = temp.newFolder().toPath()
+        val files = Emitter.prepare(reference, development).files
+        assertEquals(listOf("title.pack", "sample/e01.pack", "sample/e02.pack"), files.keys.toList())
+        for ((name, bytes) in files.entries.reversed()) {
+            val path = root.resolve(name)
+            Files.createDirectories(path.parent)
+            Files.write(path, bytes)
+        }
+        return root
+    }
+
+    @Test
+    fun exactDeliveryRequiresTheSelectedIdFlagsAndAllSourceBytesEvenIfPacksStayTheSame() {
+        val reference = pair()
+        val source = pair().titleDir
+        val original = Files.write(reference.titleDir.resolve(".note"), byteArrayOf(1))
+        val expected = inventory(reference) + (".note" to digest(Files.readAllBytes(original)))
+        val approved = AltText.ApprovedEdition("C", expected, development)
+        val delivery = deliver(reference)
+        fun inspect(id: String = "C", options: CompileOptions = development) =
+            validator.checkDeliveredPhotos(source, id, approved, options, delivery)
+        assertEquals(null, inspect())
+        val note = Files.write(source.resolve(".note"), byteArrayOf(1))
+        val report = requireNotNull(inspect())
+        assertEquals("C", report.editionId)
+        assertEquals(development, report.options)
+        assertEquals(expected, report.sourceSha256)
+        assertEquals(expected.keys.sorted(), report.sourceSha256.keys.toList())
+        assertEquals(4, report.findings.size)
+        assertTrue(report.findings.all { it.errors.isEmpty() && !it.missing })
+        val actual = report.packSha256.mapValues { digest(Files.readAllBytes(delivery.resolve(it.key))) }
+        assertEquals(report.packSha256, actual)
+        assertThrows(UnsupportedOperationException::class.java) { (report.sourceSha256 as MutableMap<*, *>).clear() }
+        assertThrows(UnsupportedOperationException::class.java) { (report.packSha256 as MutableMap<*, *>).clear() }
+        assertThrows(UnsupportedOperationException::class.java) { (report.findings as MutableList<*>).clear() }
+        assertThrows(UnsupportedOperationException::class.java) {
+            (report.findings.first().errors as MutableList<*>).clear()
+        }
+        assertEquals(null, inspect(id = "D"))
+        assertEquals(null, inspect(options = development.copy(strict = true)))
+        assertEquals(null, inspect(options = development.copy(release = true)))
+        Files.write(note, byteArrayOf(2))
+        assertEquals(null, inspect())
+    }
+
+    @Test
+    fun everyTitleAndEpisodeMustExistUnchangedAtItsExactNameWithNoExtraFiles() {
+        val reference = pair()
+        val source = pair().titleDir
+        val approved = AltText.ApprovedEdition("C", inventory(reference), development)
+        val delivery = deliver(reference)
+        fun inspect() = validator.checkDeliveredPhotos(source, "C", approved, development, delivery)
+        val original = requireNotNull(inspect())
+        for (name in original.packSha256.keys) {
+            val path = delivery.resolve(name)
+            val bytes = Files.readAllBytes(path)
+            Files.delete(path)
+            assertEquals(null, inspect())
+            Files.write(path, bytes + 0.toByte())
+            assertEquals(null, inspect())
+            Files.write(path, bytes)
+            val moved = Files.move(path, path.resolveSibling("other.pack"))
+            assertEquals(null, inspect())
+            Files.write(path, bytes)
+            assertEquals(null, inspect())
+            Files.delete(moved)
+        }
+        for (name in listOf(".hidden", "catalog.days", "index.json")) {
+            val extra = Files.createFile(delivery.resolve(name))
+            assertEquals(null, inspect())
+            Files.delete(extra)
+        }
+        val empty = Files.createDirectory(delivery.resolve("assets"))
+        assertEquals(null, inspect())
+        Files.delete(empty)
+        assertEquals(original.packSha256, requireNotNull(inspect()).packSha256)
+    }
+
+    @Test
+    fun swappedActualEpisodesKeepTheTitleAndDigestMultisetButStopDeliveryUntilRestored() {
+        val reference = pair()
+        val source = pair().titleDir
+        val approved = AltText.ApprovedEdition("C", inventory(reference), development)
+        val delivery = deliver(reference)
+        fun inspect() = validator.checkDeliveredPhotos(source, "C", approved, development, delivery)
+        val original = requireNotNull(inspect()).packSha256
+        val a = delivery.resolve("sample/e01.pack")
+        val b = delivery.resolve("sample/e02.pack")
+        val first = Files.readAllBytes(a)
+        val second = Files.readAllBytes(b)
+        Files.write(a, second)
+        Files.write(b, first)
+        val swapped = original.mapValues { digest(Files.readAllBytes(delivery.resolve(it.key))) }
+        assertEquals(original["title.pack"], swapped["title.pack"])
+        assertEquals(original.values.sorted(), swapped.values.sorted())
+        assertTrue(original != swapped)
+        assertEquals(null, inspect())
+        Files.write(a, first)
+        Files.write(b, second)
+        assertEquals(original, requireNotNull(inspect()).packSha256)
+    }
+
+    @Test
+    fun deliveryRejectsLinksEvenWithIdenticalBytesAndRejectsUnavailablePaths() {
+        val reference = pair()
+        val source = pair().titleDir
+        val approved = AltText.ApprovedEdition("C", inventory(reference), development)
+        val delivery = deliver(reference)
+        fun inspect(path: Path) = validator.checkDeliveredPhotos(source, "C", approved, development, path)
+        val link = temp.newFolder().toPath().resolve("link")
+        assertEquals(null, inspect(link))
+        Files.createSymbolicLink(link, delivery)
+        assertEquals(null, inspect(link))
+        Files.delete(link)
+        val season = delivery.resolve("sample")
+        Files.move(season, link)
+        Files.createSymbolicLink(season, link)
+        assertEquals(null, inspect(delivery))
+        Files.delete(season)
+        Files.move(link, season)
+        val episode = season.resolve("e01.pack")
+        Files.move(episode, link)
+        Files.createSymbolicLink(episode, link)
+        assertEquals(null, inspect(delivery))
+        Files.delete(episode)
+        Files.move(link, episode)
+        assertEquals(4, requireNotNull(inspect(delivery)).findings.size)
+    }
+
+    @Test
+    fun matchingPacksCannotClearAnswerLeaksOrMissingAltOrAnAbsentReport() {
+        for (fault in listOf("leak", "missing", "locale")) {
+            fun fixture(): TitleSource {
+                val source = pair(if (fault == "leak") 1 else null)
+                val path = source.bindings.first()
+                val data = Files.readString(path)
+                if (fault == "missing") Files.writeString(path, data.replace("alt='MapB'", ""))
+                return source
+            }
+            val reference = fixture()
+            val approved = AltText.ApprovedEdition("X", inventory(reference), development)
+            val source = fixture().titleDir
+            val delivery = deliver(reference)
+            val policy = if (fault == "locale") french else validator
+            val report = policy.checkApprovedPhotos(source, "X", approved, development)
+            val errors = report?.findings?.flatMap { it.errors }
+            when (fault) {
+                "leak" -> assertEquals(List(2) { "BIND_REGION_LABEL_LEAKS" }, errors)
+                "missing" -> assertEquals(listOf("ASSET_ALT_MISSING"), errors)
+                "locale" -> assertEquals(null, report)
+            }
+            assertEquals(null, policy.checkDeliveredPhotos(source, "X", approved, development, delivery))
+        }
     }
 
     @Test

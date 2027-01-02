@@ -23,13 +23,16 @@ and the release result of one fresh `check`, including successes.
 
 ### Check one selected edition of bound chat photos
 
-Call `policy.checkApprovedPhotos(titleDir, selectedEditionId, approval, options)` once
-per batch. This internal check covers one manifest locale and one nonempty season.
+For a source diagnostic call
+`policy.checkApprovedPhotos(titleDir, selectedEditionId, approval, options)`.
+For a delivery check use the single call below. Each call checks one manifest
+locale and one nonempty season.
 The policy must match the locale. First obtain a completed edition from a trusted
 external owner and authenticate the entire record independently. Supply it as
 `AltText.ApprovedEdition(id, sha256, options)`. The approval copies the inventory
 at construction. The nonblank edition ID must equal the separately selected ID,
 and both `CompileOptions` flags must match the requested options exactly.
+The independent flags `strict` and `release` both default to false.
 
 The inventory covers every regular file under the source root, even ignored files.
 Use exact relative paths with slash separators and lowercase SHA-256 hex of the
@@ -53,13 +56,34 @@ from changing permissions. Unsupported staging or a cleanup error gives no repor
 
 A report carries the selected ID, options, complete sorted `sourceSha256`,
 the emitted `packSha256` by path in compiler order, and `findings`. The checker
-compares the decoded title manifest, release flag, episode list and decoded
-packs against the same preparation. Before any downstream use, independently
-match the edition, options and complete source inventory and compare the exact
-delivery paths and digests of `title.pack` and **every** episode pack.
-A title pack alone can stay identical across different episode bindings.
-Stop on a missing report or any mismatch. Findings still require review.
-This draft supplies no issuer, delivery check or release approval.
+compares the decoded title manifest, release flag and episode list against the
+same preparation. For each episode it checks the named file bytes against the
+compilation's episode bytes and decodes that named file. A source diagnostic
+can contain errors.
+
+### Verify a dedicated delivery directory
+
+Call `policy.checkDeliveredPhotos(titleDir, selectedEditionId, approval, options, deliveryDir)`.
+It runs the source check once from the independent selection, settings and
+complete approved inventory. It accepts no previous report, caller-supplied
+digest list for the packs or substitute diagnostic. Any absent report,
+missing required text or finding with errors stops the check.
+
+Supply the stationary directory containing exactly the prepared pack files.
+The checker opens the delivery tree without following symbolic links. It reads
+each regular file and matches both its exact relative path and its SHA-256 to
+the fresh preparation. Directory order is irrelevant. A missing, extra, renamed,
+changed or swapped entry stops the check, even if the title and the sorted list
+of all digests match. This includes `title.pack` and every episode such as
+`sample/e01.pack`. The same path and file restrictions as for sources apply.
+The full `writeTitle` output also contains `assets/`, `catalog.days` and
+`index.json` and will be refused. Do not filter the directory to make it pass.
+
+Stop on null. A successful report describes only the verified bytes read in
+that call. Keep the delivery tree stable through use. The check cannot freeze
+it or attest to a subsequent deployment. A development result covers only
+development settings. Issuer authentication, whole-title delivery integration
+and release approval remain external.
 
 The earlier `policy.checkBoundPhotos(source)` remains an unapproved development
 diagnostic. It rereads the current manifest, cast, scripts and bindings. A
@@ -163,7 +187,11 @@ module to this isolated source. The edition tests use independent synthetic
 reference trees, both interruption orders, exact source and pack inventories,
 mismatched selection and flags, links, missing and extra paths, preserved
 ambiguity checks and development placeholders refused in release mode.
-Use a POSIX host as described above. Expect 38 JUnit tests.
+The delivery tests write synthetic packs to disk in reverse order, change
+every filename and file, swap the two episodes and restore them. They also
+check read-only report collections, changed ignored source bytes, symbolic
+links, extra entries, outstanding findings and absent reports.
+Use a POSIX host as described above. Expect 43 JUnit tests.
 
 ```bash
 set -eu
